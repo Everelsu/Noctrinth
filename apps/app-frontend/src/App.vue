@@ -134,7 +134,6 @@ import {
 	should_show_ads_consent_popup,
 	take_ads_window_hold,
 } from '@/helpers/ads.js'
-import { debugAnalytics, initAnalytics, trackEvent } from '@/helpers/analytics'
 import { check_reachable } from '@/helpers/auth.js'
 import { get_user, get_user_many, get_version } from '@/helpers/cache.js'
 import {
@@ -840,7 +839,6 @@ async function setupApp() {
 		native_decorations,
 		theme,
 		locale,
-		telemetry,
 		hide_nametag_skins_page,
 		advanced_rendering,
 		toggle_sidebar,
@@ -946,12 +944,6 @@ async function setupApp() {
 			isFullscreen.value = await getCurrentWindow().isFullscreen()
 		}),
 	)
-
-	if (telemetry) {
-		initAnalytics()
-		if (dev) debugAnalytics()
-		trackEvent('Launched', { version, dev })
-	}
 
 	const prefetchCoreRoutes = () => {
 		setPluginNotificationHandler(addNotification)
@@ -1320,24 +1312,27 @@ async function validateSession(sessionToken) {
 	}
 }
 
-async function fetchCredentials() {
+async function fetchCredentials(verifiedCredentials) {
 	const hadSession = !!credentials.value?.session
 	const refreshId = ++credentialsRefreshId
 	credentials.value = undefined
 
-	const creds = await traceStartupStep('Read stored credentials', getCreds).catch(handleError)
+	const creds =
+		verifiedCredentials ??
+		(await traceStartupStep('Read stored credentials', getCreds).catch(handleError))
 	if (refreshId !== credentialsRefreshId) return
 	if (!creds && hadSession) clearLiveNotifications()
 
 	if (creds && creds.user_id) {
 		if (
+			!verifiedCredentials &&
 			creds.session &&
 			!(await traceStartupStep('Validate stored session', () => validateSession(creds.session)))
 		) {
 			if (refreshId !== credentialsRefreshId) return
 
 			clearLiveNotifications()
-			await removeUser(creds.user_id).catch(handleError)
+			await removeUser(creds.user_id, true).catch(handleError)
 			if (refreshId !== credentialsRefreshId) return
 
 			credentials.value = null
@@ -1347,7 +1342,9 @@ async function fetchCredentials() {
 		}
 		creds.user = await traceStartupStep('Fetch signed-in user', () =>
 			get_user(creds.user_id, 'bypass'),
-		).catch(handleError)
+		).catch(() => undefined)
+		creds.user ??= storedModrinthAccounts.value.find((account) => account.user_id === creds.user_id)
+			?.user ?? { id: creds.user_id, username: creds.user_id, avatar_url: null }
 		if (refreshId !== credentialsRefreshId) return
 	}
 	credentials.value = creds ?? null
@@ -1357,14 +1354,16 @@ async function fetchCredentials() {
 
 async function signIn(flow = 'sign-in', addAccount = false) {
 	try {
-		await login(flow, addAccount)
-		await fetchCredentials()
+		const signedIn = await login(flow, addAccount)
+		await fetchCredentials(signedIn)
+		return credentials.value?.session === signedIn.session
 	} catch (error) {
 		if (error?.code === 'login_canceled') {
 			// user closed the login window
 		} else {
 			handleError(error)
 		}
+		return false
 	}
 }
 
@@ -1373,8 +1372,7 @@ async function requestSignIn(flow = 'sign-in', addAccount = false) {
 }
 
 async function requestModrinthAuth(flow = 'sign-in', addAccount = false) {
-	await signIn(flow, addAccount)
-	return !!credentials.value?.session
+	return await signIn(flow, addAccount)
 }
 
 async function logOut() {
@@ -1756,9 +1754,6 @@ async function handleCommand(e) {
 			} else {
 				await install_create_modpack_instance(location).catch(handleError)
 			}
-			trackEvent('InstanceCreate', {
-				source: 'CreationModalFileDrop',
-			})
 		}
 	} else if (e.event === 'LaunchInstance') {
 		const instance = await getInstance(e.id).catch(handleError)

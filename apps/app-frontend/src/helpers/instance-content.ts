@@ -9,7 +9,7 @@ import type { CacheBehaviour } from '@/helpers/types'
 
 export type InstanceContentData = {
 	path: string
-	contentItems: ContentItem[] | null
+	contentItems: ContentItem[]
 	modpack: InstanceContentModpackData | null
 }
 
@@ -25,13 +25,13 @@ export async function loadInstanceContentData(
 	onError?: (error: Error) => unknown,
 ): Promise<InstanceContentData> {
 	const [contentItems, modpackInfo] = await Promise.all([
-		get_content_items(path, cacheBehaviour).catch((error) => handleLoadError(error, onError)),
+		get_content_items(path, cacheBehaviour),
 		get_linked_modpack_info(path, cacheBehaviour).catch((error) => handleLoadError(error, onError)),
 	])
 
 	return {
 		path,
-		contentItems: (contentItems as ContentItem[] | null | undefined) ?? null,
+		contentItems,
 		modpack: normalizeLinkedModpackInfo(modpackInfo as LinkedModpackInfo | null | undefined),
 	}
 }

@@ -39,7 +39,6 @@ import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { handleSevereError } from '@/composables/use-error.js'
 import { injectMinecraftAccounts } from '@/features/minecraft-accounts/context'
 import { deleteLegacySkinPreviewStorage } from '@/features/skins/legacy-preview-storage'
-import { trackEvent } from '@/helpers/analytics'
 import { check_reachable, get_default_user, login as login_flow, users } from '@/helpers/auth'
 import { ely_open_skin_window } from '@/helpers/ely_auth'
 import {
@@ -1506,7 +1505,6 @@ async function login() {
 		await minecraftAccounts.value.refreshValues()
 	}
 
-	trackEvent('AccountLogIn')
 	minecraftAccounts.value?.setLoginDisabled(false)
 }
 

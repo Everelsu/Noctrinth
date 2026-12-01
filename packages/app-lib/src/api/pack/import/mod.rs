@@ -294,10 +294,105 @@ pub async fn remove_source_instance(
 pub fn get_default_launcher_path(
     r#type: ImportLauncherType,
 ) -> Option<PathBuf> {
-    // Where the installer would have put it, and everywhere else it turns up:
-    // another drive, a portable build in Downloads, a Scoop install. See
-    // api/launcher_search.rs.
-    crate::api::launcher_search::find(r#type)
+    if std::env::var_os("FLATPAK_ID").is_none() {
+        return crate::api::launcher_search::find(r#type);
+    }
+    let path = match r#type {
+        ImportLauncherType::MultiMC => {
+            return find_multimc_path();
+        }
+        ImportLauncherType::PrismLauncher => {
+            let native = host_data_dir()?.join("PrismLauncher");
+            if native.exists() {
+                return Some(native);
+            }
+            Some(
+                dirs::home_dir()?
+                    .join(".var")
+                    .join("app")
+                    .join("org.prismlauncher.PrismLauncher")
+                    .join("data")
+                    .join("PrismLauncher"),
+            )
+        }
+        ImportLauncherType::ATLauncher => {
+            Some(host_data_dir()?.join("ATLauncher"))
+        }
+        ImportLauncherType::GDLauncher => {
+            Some(host_data_dir()?.join("gdlauncher_next"))
+        }
+        ImportLauncherType::Curseforge => {
+            let home = dirs::home_dir()?;
+            let primary = home.join("curseforge").join("minecraft");
+            if primary.exists() {
+                return Some(primary);
+            }
+            Some(dirs::document_dir()?.join("curseforge").join("minecraft"))
+        }
+        ImportLauncherType::ModrinthApp | ImportLauncherType::Unknown => {
+            return crate::api::launcher_search::find(r#type);
+        }
+    };
+    let path = path?;
+    if path.exists() { Some(path) } else { None }
+}
+
+fn host_data_dir() -> Option<PathBuf> {
+    if std::env::var_os("FLATPAK_ID").is_none() {
+        return dirs::data_dir();
+    }
+    std::env::var_os("HOST_XDG_DATA_HOME")
+        .filter(|dir| !dir.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| Some(dirs::home_dir()?.join(".local").join("share")))
+}
+
+/// Searches common locations for a MultiMC installation.
+/// MultiMC stores data in its own application directory (not a standard data dir)
+fn find_multimc_path() -> Option<PathBuf> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+
+    // Linux/macOS: ~/.local/share/multimc is the typical location
+    if let Some(data_dir) = host_data_dir() {
+        candidates.push(data_dir.join("multimc"));
+        candidates.push(data_dir.join("MultiMC"));
+    }
+
+    // Windows: check common extraction locations
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(home) = dirs::home_dir() {
+            candidates.push(home.join("MultiMC"));
+            candidates.push(home.join("Desktop").join("MultiMC"));
+            candidates.push(home.join("Downloads").join("MultiMC"));
+        }
+        candidates.push(PathBuf::from("C:\\MultiMC"));
+        if let Some(program_files) =
+            std::env::var_os("ProgramFiles").map(PathBuf::from)
+        {
+            candidates.push(program_files.join("MultiMC"));
+        }
+        if let Some(program_files_x86) =
+            std::env::var_os("ProgramFiles(x86)").map(PathBuf::from)
+        {
+            candidates.push(program_files_x86.join("MultiMC"));
+        }
+    }
+
+    // macOS: MultiMC is a .app bundle with data inside MultiMC.app/Data/
+    #[cfg(target_os = "macos")]
+    {
+        candidates.push(PathBuf::from("/Applications/MultiMC.app/Data"));
+        if let Some(home) = dirs::home_dir() {
+            candidates.push(
+                home.join("Applications").join("MultiMC.app").join("Data"),
+            );
+        }
+    }
+
+    candidates
+        .into_iter()
+        .find(|p| p.join("multimc.cfg").exists())
 }
 
 /// Checks if this PathBuf is a valid instance for the given launcher type

@@ -45,16 +45,18 @@ pub(crate) async fn refresh_content_updates(
     instance_id: &str,
     state: &State,
 ) -> crate::Result<()> {
-    let (modrinth_result, _) = tokio::join!(
+    let (modrinth_result, linked_result, ()) = tokio::join!(
         check_content_updates_with_cache_behaviours(
             instance_id,
             None,
             Some(CacheBehaviour::Bypass),
             state,
         ),
+        super::refresh_linked_modpack_update(instance_id, state),
         refresh_curseforge_updates(instance_id, state),
     );
     modrinth_result?;
+    linked_result?;
 
     Ok(())
 }

@@ -42,6 +42,26 @@ export interface NoctrinthVersionEntry {
 
 export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 	{
+		version: '0.23.6',
+		date: '2026-12-01T00:00:00+00:00',
+		body: `### Added
+- Open the Noctrinth Discord from the website or from Settings → Plugins.
+
+### Fixed
+- A failed content refresh keeps the previous mod list and can be retried.
+- After successful Modrinth sign-in, a failed profile refresh no longer clears the signed-in state.
+- Ely.by sign-in retries a temporarily unavailable profile request.
+- Synced with Modrinth App 0.23.6, including faster instance content loading and fixes to modpack export and Flatpak imports.`,
+		body_ru: `### Добавлено
+- Открыть Discord Noctrinth теперь можно с сайта или из раздела «Настройки → Плагины».
+
+### Исправлено
+- При сбое обновления сохраняется предыдущий список модов, а запрос можно повторить.
+- После входа в Modrinth временный сбой загрузки профиля больше не сбрасывает состояние авторизации.
+- При входе через Ely.by лаунчер повторяет запрос профиля после временного сбоя.
+- Синхронизация с Modrinth App 0.23.6 ускоряет загрузку контента сборок и включает исправления экспорта модпаков и импорта во Flatpak.`,
+	},
+	{
 		version: '0.23.5',
 		date: '2026-11-25T00:00:00+00:00',
 		body: `### Added

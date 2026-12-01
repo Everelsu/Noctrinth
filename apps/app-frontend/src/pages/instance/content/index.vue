@@ -1,8 +1,22 @@
 <template>
 	<ReadyTransition :pending="loading">
 		<ContentPageLayout :highlighted-item-id="highlightedItemId">
-			<template v-if="curseforgePending.length > 0" #notices>
+			<template v-if="contentQuery.isError.value || curseforgePending.length > 0" #notices>
 				<Admonition
+					v-if="contentQuery.isError.value"
+					type="warning"
+					:header="formatMessage(commonMessages.errorNotificationTitle)"
+					inline-actions
+					center-content
+				>
+					<template #actions>
+						<Button :disabled="contentQuery.isFetching.value" @click="contentQuery.refetch()">
+							{{ formatMessage(commonMessages.retryButton) }}
+						</Button>
+					</template>
+				</Admonition>
+				<Admonition
+					v-if="curseforgePending.length > 0"
 					type="warning"
 					:header="
 						formatMessage(messages.curseforgePendingHeader, { count: curseforgePending.length })
@@ -146,7 +160,7 @@ import {
 	type ManagedContentVersion,
 	provideContentManager,
 	ReadyTransition,
-	summarizeManagedContent,
+	summarizeManagedContentCounts,
 	UnknownFileWarningModal,
 	type UpdateAllSelection,
 	useDebugLogger,
@@ -167,7 +181,7 @@ import { useManagedContentPolicy } from '@/composables/instances/use-managed-con
 import { useSyncedPackActions } from '@/composables/instances/use-synced-pack-actions'
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
-import { trackEvent } from '@/helpers/analytics'
+import { linkedModpackContentCountsQueryOptions } from '@/features/instances/queries'
 import { get_project_versions, get_version, get_version_many } from '@/helpers/cache.js'
 import {
 	curseforgeForInstallFlow,
@@ -472,18 +486,23 @@ const unknownFileWarningModal = ref<InstanceType<typeof UnknownFileWarningModal>
 const unknownFileName = ref('')
 let resolveUnknownFileConfirmation: ((confirmed: boolean) => void) | null = null
 
+const modpackContentEnabled = computed(
+	() =>
+		!!instance.value?.id && !!instance.value?.link && instance.value.install_stage === 'installed',
+)
 const modpackContentQueryKey = computed(() => instanceKeys.linkedContent(instance.value.id))
 const modpackContentQuery = useQuery({
 	queryKey: modpackContentQueryKey,
 	networkMode: 'always',
 	queryFn: () => get_linked_modpack_content(instance.value.id),
-	enabled: computed(
-		() =>
-			!!instance.value?.id &&
-			!!instance.value?.link &&
-			instance.value.install_stage === 'installed',
-	),
+	enabled: modpackContentEnabled,
 })
+const modpackContentCountsQuery = useQuery(
+	computed(() => ({
+		...linkedModpackContentCountsQueryOptions(instance.value.id),
+		enabled: modpackContentEnabled.value,
+	})),
+)
 
 const hasSharedManagedContent = computed(() => {
 	if (instance.value.shared_instance?.role === 'owner') return false
@@ -496,15 +515,18 @@ const hasSharedManagedContent = computed(() => {
 	)
 })
 
-const managedContentItems = computed(() => {
-	const linkedContent = instance.value.link ? (modpackContentQuery.data.value ?? []) : []
-	const sourcedContent = hasSharedManagedContent.value
+const sourcedManagedContentItems = computed(() =>
+	hasSharedManagedContent.value
 		? projects.value.filter((item) =>
 				['server_project', 'shared_instance'].includes(item.source_kind ?? ''),
 			)
-		: []
+		: [],
+)
 
-	return dedupeManagedContentItems([...linkedContent, ...sourcedContent])
+const managedContentItems = computed(() => {
+	const linkedContent = instance.value.link ? (modpackContentQuery.data.value ?? []) : []
+
+	return dedupeManagedContentItems([...linkedContent, ...sourcedManagedContentItems.value])
 })
 
 const highlightedManagedItemId = computed(() =>
@@ -522,9 +544,12 @@ watch(
 )
 
 const managedContentSummary = computed(() =>
-	modpackContentQuery.isLoading.value && modpackContentQuery.data.value === undefined
+	modpackContentCountsQuery.isLoading.value
 		? undefined
-		: summarizeManagedContent(managedContentItems.value),
+		: summarizeManagedContentCounts(
+				instance.value.link ? (modpackContentCountsQuery.data.value ?? {}) : {},
+				sourcedManagedContentItems.value,
+			),
 )
 
 const managedContent = computed<ManagedContentData | null>(() => {
@@ -536,7 +561,7 @@ const managedContent = computed<ManagedContentData | null>(() => {
 
 	if (
 		(linkType === 'server_project' || linkType === 'server_project_modpack') &&
-		managedContentItems.value.length === 0
+		!managedContentSummary.value?.length
 	) {
 		return null
 	}
@@ -992,20 +1017,12 @@ const toggleContentMutation = useMutation({
 		return toggle_disable_project(instanceId, originalFilePath, enabled)
 	},
 	onSuccess: async (newPath, variables) => {
-		const { mod, enabled, reconcileSharedState } = variables
+		const { enabled, reconcileSharedState } = variables
 		if (newPath !== null) {
 			updateToggledContent(variables, {
 				file_path: newPath,
 				file_name: fileNameFromPath(newPath),
 				enabled,
-			})
-			trackEvent('InstanceProjectDisable', {
-				loader: instance.value.loader,
-				game_version: instance.value.game_version,
-				id: mod.project?.id,
-				name: mod.project?.title ?? mod.file_name,
-				project_type: mod.project_type,
-				disabled: !enabled,
 			})
 		} else {
 			await refreshContentState('must_revalidate')
@@ -1078,14 +1095,6 @@ async function removeMod(mod: ContentItem) {
 		} else {
 			projects.value = projects.value.filter((x) => removedPath !== x.file_path)
 		}
-
-		trackEvent('InstanceProjectRemove', {
-			loader: instance.value.loader,
-			game_version: instance.value.game_version,
-			id: mod.project?.id,
-			name: mod.project?.title ?? mod.file_name,
-			project_type: mod.project_type,
-		})
 	} catch (err) {
 		handleError(err as Error)
 	} finally {
@@ -1199,14 +1208,6 @@ async function updateProject(mod: ContentItem) {
 
 	try {
 		await switchContentVersion(mod, mod.update_version_id!)
-
-		trackEvent('InstanceProjectUpdate', {
-			loader: instance.value.loader,
-			game_version: instance.value.game_version,
-			id: mod.project?.id,
-			name: mod.project?.title ?? mod.file_name,
-			project_type: mod.project_type,
-		})
 	} catch (err) {
 		handleError(err as Error)
 		throw err
@@ -1226,14 +1227,6 @@ async function switchProjectVersion(mod: ContentItem, version: Labrinth.Versions
 
 	try {
 		await switchContentVersion({ ...mod, file_path: oldPath }, version.id)
-
-		trackEvent('InstanceProjectUpdate', {
-			loader: instance.value.loader,
-			game_version: instance.value.game_version,
-			id: mod.project?.id,
-			name: mod.project?.title ?? mod.file_name,
-			project_type: mod.project_type,
-		})
 	} catch (err) {
 		handleError(err as Error)
 	} finally {
@@ -1809,22 +1802,20 @@ async function handleContentFreeze(item: ContentItem, frozen: boolean) {
 async function initProjects(cacheBehaviour?: CacheBehaviour, staleTime = 0) {
 	if (!instance.value) return
 
-	const contentData = await queryClient.fetchQuery({
-		...instanceContentQueryOptions(instance.value.id),
-		queryFn: () => loadInstanceContentData(instance.value.id, cacheBehaviour, handleError),
-		staleTime,
-	})
-	applyContentData(contentData)
+	const instanceId = instance.value.id
+	const contentData = await queryClient
+		.fetchQuery({
+			...instanceContentQueryOptions(instanceId),
+			queryFn: () => loadInstanceContentData(instanceId, cacheBehaviour, handleError),
+			staleTime,
+		})
+		.catch(() => undefined)
+	if (contentData) applyContentData(contentData)
 }
 
 function applyContentData(contentData: InstanceContentData) {
 	if (contentData.path !== instance.value.id) {
 		return false
-	}
-
-	if (!contentData.contentItems) {
-		loading.value = false
-		return true
 	}
 
 	projects.value = contentData.contentItems.map((item) => ({

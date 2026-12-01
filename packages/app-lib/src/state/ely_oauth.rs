@@ -441,14 +441,26 @@ async fn post_token(form: &[(&str, &str)]) -> crate::Result<TokenResponse> {
 }
 
 async fn account_info(access_token: &str) -> crate::Result<AccountInfo> {
-    let response = INSECURE_REQWEST_CLIENT
-        .get(ACCOUNT_INFO_URL)
-        .bearer_auth(access_token)
-        .send()
-        .await
-        .map_err(|e| {
-            anyhow::anyhow!(format!("Ely.by account request failed: {e}"))
-        })?;
+    let request = || {
+        INSECURE_REQWEST_CLIENT
+            .get(ACCOUNT_INFO_URL)
+            .bearer_auth(access_token)
+            .timeout(std::time::Duration::from_secs(8))
+            .send()
+    };
+    let first = request().await;
+    let response = if match &first {
+        Ok(response) => response.status().is_server_error(),
+        Err(error) => error.is_timeout() || error.is_connect(),
+    } {
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        request().await
+    } else {
+        first
+    }
+    .map_err(|e| {
+        anyhow::anyhow!(format!("Ely.by account request failed: {e}"))
+    })?;
 
     if !response.status().is_success() {
         return Err(anyhow::anyhow!(format!(

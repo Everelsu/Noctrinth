@@ -266,6 +266,7 @@ fn main() {
                         "instance_get_dependencies_as_content_items",
                         "instance_get_linked_modpack_info",
                         "instance_get_linked_modpack_content",
+                        "instance_get_linked_modpack_content_counts",
                         "instance_get_optimal_jre_key",
                         "instance_get_modern_java_status",
                         "instance_install_modern_java",
@@ -383,6 +384,7 @@ fn main() {
                         "store_set_cache_limit",
                         "cancel_directory_change",
                         "default_app_directory",
+                        "reset_analytics_installation_id",
                     ])
                     .default_permission(
                         DefaultPermissionRule::AllowAllCommands,

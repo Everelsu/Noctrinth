@@ -11,11 +11,55 @@ export type VersionEntry = {
 
 const VERSIONS: VersionEntry[] = [
 	{
+		date: `2026-11-30T19:30:53+00:00`,
+		product: 'app',
+		version: '0.23.6',
+		body: `## Added
+- Added support for Minecraft 26.4 to Sync game settings.
+- Added the Improved fog and Prefer DXGI present video options to Game settings for Minecraft 26.4.
+- Added the Repeat recipe/trade keybinding to Game settings for Minecraft 26.4.
+- Added extra debug information when "Check java" action fails in java installation settings page.
+
+## Changed
+- Date formatting now shows smaller units to help show time more accurately, and no longer rounds up.
+- Changed tooltip animation max distance to be half of what it was, so tooltips don't zoom across the screen anymore.
+- Updated the Social interactions keybinding in Game settings to sync with the Other players keybinding in Minecraft 26.4.
+- Updated app analytics to use new system instead of Posthog.
+
+## Fixed
+- Fixed .mrpack exports not using the specified name.
+- Dramatically improved performance of instance content loading and checking for updates.
+- Fixed SVG files being pickable when selecting an instance icon despite not working.
+- Fixed .mrpack exports failing if the instance has invalid characters in its name.
+- Fixed instance import not working when using the app via Flatpak.
+- Fixed cache issue relating to minecraft account information.`,
+	},
+	{
+		date: `2026-11-30T19:30:53+00:00`,
+		product: 'web',
+		body: `## Changed
+- Improved API error handling on frontend to show more human-readable errors when possible.
+- Date formatting now shows smaller units to help show time more accurately, and no longer rounds up.
+- Changed the Reauthentication modal text to sound less technical.
+- Changed tooltip animation max distance to be half of what it was, so tooltips don't zoom across the screen anymore.
+
+## Fixed
+- Fixed the Two-factor authentication modal's title not displaying properly.
+- Improved Legacy Fabric and Orinthe loader detection.
+- Fixed some spacing issues on project pages above the sidebar on mobile.`,
+	},
+	{
 		date: `2026-11-24T20:34:37+00:00`,
 		product: 'app',
 		version: '0.23.5',
 		body: `## Security
-- Modrinth App will now swap out Minecraft libraries on instance launch that don't match what is recorded by the metadata service.`,
+- Modrinth App will now swap out Minecraft libraries on instance launch that don't match what is recorded by the metadata service.
+
+## Added
+- Added a section on the sidebar of Create Aeronautic's page for the Game Awards nomination.
+
+## Changed
+- When searching for filter options, a "No results" message will now show when there are no filters available for the query.`,
 	},
 	{
 		date: `2026-11-24T20:34:37+00:00`,
@@ -37,16 +81,6 @@ const VERSIONS: VersionEntry[] = [
 		product: 'web',
 		body: `## Changed
 - Moved re-authentication prompt to before you perform actions so your state is not lost when you go to save.`,
-	},
-	{
-		date: `2026-11-18T20:04:02+00:00`,
-		product: 'app',
-		version: '0.23.5',
-		body: `## Added
-- Added a section on the sidebar of Create Aeronautic's page for the Game Awards nomination.
-
-## Changed
-- When searching for filter options, a "No results" message will now show when there are no filters available for the query.`,
 	},
 	{
 		date: `2026-11-18T20:04:02+00:00`,

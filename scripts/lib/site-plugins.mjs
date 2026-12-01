@@ -2,7 +2,15 @@
 // https://everelsu.github.io/Noctrinth-Plugins/index.json with one-click
 // noctrinth://plugin/install/<id> deep links.
 
-import { CATALOG_URL, icon, page, PLUGINS_REPO, TEMPLATE_REPO, t } from './site-style.mjs'
+import {
+	CATALOG_URL,
+	DISCORD_INVITE_URL,
+	icon,
+	page,
+	PLUGINS_REPO,
+	TEMPLATE_REPO,
+	t,
+} from './site-style.mjs'
 
 const PLUGINS_CSS = `
 	.plugins-hero {
@@ -423,7 +431,7 @@ export function renderPluginsPage() {
 					<a class="btn btn--brand" href="../docs/">${icon('book')} ${t('Plugin Docs', 'Документация')}</a>
 					<a class="btn" href="${PLUGINS_REPO}" target="_blank" rel="noopener">${icon('github')} ${t('Submit a plugin', 'Добавить плагин')}</a>
 					<a class="btn" href="${TEMPLATE_REPO}" target="_blank" rel="noopener">${icon('external')} ${t('Template', 'Шаблон')}</a>
-					<button type="button" class="btn btn--disabled" disabled aria-disabled="true" title="Discord server coming soon">${icon('discord')} Discord <span class="btn__tag">${t('Soon', 'Скоро')}</span></button>
+					<a class="btn" href="${DISCORD_INVITE_URL}" rel="noopener">${icon('discord')} Discord</a>
 				</div>
 			</div>
 		</header>

@@ -29,8 +29,9 @@ pub(crate) mod synced_servers;
 pub use self::content::{
     get_content_items, get_dependencies_as_content_items,
     get_install_candidates, get_installed_project_ids,
-    get_linked_modpack_content, get_linked_modpack_info, get_projects,
-    list_content_sets, refresh_content_updates, sync_content_files,
+    get_linked_modpack_content, get_linked_modpack_content_counts,
+    get_linked_modpack_info, get_projects, list_content_sets,
+    refresh_content_updates, sync_content_files,
     sync_content_files_with_changed,
 };
 pub use self::export_mrpack::{

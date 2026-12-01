@@ -225,6 +225,45 @@ async fn installed_runtime_for(java_version: u32) -> Option<PathBuf> {
     None
 }
 
+/// Most Azul packages place `Contents/Home/bin/java` directly inside the package directory,
+/// while Java 16 and 18 nest it inside a bundle such as `zulu-16.jre/Contents/Home/bin/java`.
+/// Prefers the direct layout, otherwise requires exactly one matching `.jre` bundle.
+#[cfg(target_os = "macos")]
+fn macos_java_executable(install_dir: &Path) -> crate::Result<PathBuf> {
+    let direct = install_dir.join("Contents/Home/bin/java");
+    if direct.is_file() {
+        return Ok(direct);
+    }
+
+    let entries = std::fs::read_dir(install_dir)
+        .map_err(|err| io::IOError::with_path(err, install_dir))?;
+    let mut candidate = None;
+    for entry in entries {
+        let entry =
+            entry.map_err(|err| io::IOError::with_path(err, install_dir))?;
+        let bundle = entry.path();
+        if bundle
+            .extension()
+            .is_some_and(|extension| extension == "jre")
+            && bundle.is_dir()
+        {
+            let java = bundle.join("Contents/Home/bin/java");
+            if java.is_file() {
+                if candidate.is_some() {
+                    bail!(ErrorKind::InputError(
+                        "Java archive contains multiple Java runtime bundles"
+                            .to_string()
+                    ));
+                }
+                candidate = Some(java);
+            }
+        }
+    }
+    candidate.context(ErrorKind::InputError(
+        "Java archive does not contain the expected executable".to_string(),
+    ))
+}
+
 async fn auto_install_java_inner(
     java_version: u32,
     show_loading: bool,
@@ -727,24 +766,8 @@ pub async fn list_installed_runtimes() -> crate::Result<Vec<InstalledRuntime>> {
 pub(super) fn runtime_executable(runtime_dir: &Path) -> PathBuf {
     #[cfg(target_os = "macos")]
     {
-        let direct = runtime_dir.join("Contents/Home/bin/java");
-        if direct.is_file() {
-            return direct;
-        }
-        let mut candidates = std::fs::read_dir(runtime_dir)
-            .into_iter()
-            .flatten()
-            .filter_map(Result::ok)
-            .map(|entry| entry.path())
-            .filter(|path| {
-                path.extension().is_some_and(|extension| extension == "jre")
-            })
-            .map(|bundle| bundle.join("Contents/Home/bin/java"))
-            .filter(|java| java.is_file());
-        match (candidates.next(), candidates.next()) {
-            (Some(java), None) => java,
-            _ => direct,
-        }
+        macos_java_executable(runtime_dir)
+            .unwrap_or_else(|_| runtime_dir.join("Contents/Home/bin/java"))
     }
     #[cfg(not(target_os = "macos"))]
     {

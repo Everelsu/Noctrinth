@@ -7,6 +7,7 @@ export const TEMPLATE_REPO = 'https://github.com/Everelsu/Noctrinth-Plugin-Templ
 export const CATALOG_URL = 'https://everelsu.github.io/Noctrinth-Plugins/index.json'
 /** Where the site is published, for the links that have to be absolute (the news feed). */
 export const SITE_URL = 'https://everelsu.github.io/Noctrinth'
+export const DISCORD_INVITE_URL = 'https://discord.gg/jfsRQ2Qu9G'
 
 /** One string in both languages; the stylesheet shows the one the page is in. */
 export function t(en, ru) {
@@ -440,6 +441,7 @@ export function page({
 				<button class="btn" type="button" data-lang-toggle aria-label="Language">
 					<span class="i18n" lang="en">RU</span><span class="i18n" lang="ru">EN</span>
 				</button>
+				<a class="btn" href="${DISCORD_INVITE_URL}" rel="noopener" aria-label="Discord">${icon('discord')}</a>
 				<a class="btn" href="${REPO}" rel="noopener" aria-label="GitHub">${icon('github')}</a>
 			</div>
 		</div>

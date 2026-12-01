@@ -1,7 +1,7 @@
 [package]
 name = "theseus"
 # The actual version is set by the theseus-build workflow on tagging
-version = "0.23.5"
+version = "0.23.6"
 edition.workspace = true
 
 [[bin]]
@@ -56,6 +56,7 @@ infer = { workspace = true }
 itertools = { workspace = true }
 json5 = { workspace = true }
 minecraft-meta-manifest = { workspace = true }
+modrinth-app-analytics-sdk = { workspace = true }
 modrinth-content-management = { workspace = true }
 modrinth-skin-rendering = { workspace = true, features = ["serde"] }
 notify = { workspace = true }

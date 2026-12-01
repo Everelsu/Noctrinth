@@ -228,8 +228,11 @@ async fn installed_runtime_for(java_version: u32) -> Option<PathBuf> {
 /// Most Azul packages place `Contents/Home/bin/java` directly inside the package directory,
 /// while Java 16 and 18 nest it inside a bundle such as `zulu-16.jre/Contents/Home/bin/java`.
 /// Prefers the direct layout, otherwise requires exactly one matching `.jre` bundle.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 fn macos_java_executable(install_dir: &Path) -> crate::Result<PathBuf> {
+    use crate::ErrorKind;
+    use anyhow::{Context, bail};
+
     let direct = install_dir.join("Contents/Home/bin/java");
     if direct.is_file() {
         return Ok(direct);
@@ -851,7 +854,29 @@ pub async fn remove_unused_runtimes() -> crate::Result<u64> {
 
 #[cfg(test)]
 mod runtime_name_tests {
-    use super::major_version_from_runtime_name;
+    use super::{macos_java_executable, major_version_from_runtime_name};
+
+    #[test]
+    fn resolves_macos_java_bundle_layouts() {
+        let archives = tempfile::tempdir().unwrap();
+        let root = archives.path();
+        assert!(macos_java_executable(root).is_err());
+
+        let nested = root.join("zulu-16.jre/Contents/Home/bin/java");
+        std::fs::create_dir_all(nested.parent().unwrap()).unwrap();
+        std::fs::File::create(&nested).unwrap();
+        assert_eq!(macos_java_executable(root).unwrap(), nested);
+
+        let other = root.join("zulu-18.jre/Contents/Home/bin/java");
+        std::fs::create_dir_all(other.parent().unwrap()).unwrap();
+        std::fs::File::create(other).unwrap();
+        assert!(macos_java_executable(root).is_err());
+
+        let direct = root.join("Contents/Home/bin/java");
+        std::fs::create_dir_all(direct.parent().unwrap()).unwrap();
+        std::fs::File::create(&direct).unwrap();
+        assert_eq!(macos_java_executable(root).unwrap(), direct);
+    }
 
     #[test]
     fn reads_the_java_version_not_azuls_build_number() {

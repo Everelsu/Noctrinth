@@ -441,6 +441,58 @@ html {
 	--color-gradient-button-bg: linear-gradient(180deg, #1b1b20 0%, #25262b 100%);
 }
 
+.winter-mode {
+	@extend .dark-mode;
+	--surface-1: #0c151d;
+	--surface-1-5: #101b25;
+	--surface-2: #14222c;
+	--surface-2-5: #182833;
+	--surface-3: #1d313e;
+	--surface-4: #2a4351;
+	--surface-5: #385566;
+	--color-base: #c8dce2;
+	--color-secondary: #9db8c3;
+	--color-contrast: #f0f8fa;
+	--color-text-primary: var(--color-contrast);
+	--color-text-default: var(--color-base);
+	--color-text-tertiary: var(--color-secondary);
+	--color-brand: #8cdec0;
+	--color-brand-highlight: #244b47;
+	--color-brand-shadow: rgba(140, 222, 192, 0.4);
+	--color-accent-contrast: #112520;
+	--brand-gradient-bg: linear-gradient(160deg, #12393b 0%, #10202e 60%, #1c2736 100%);
+	--brand-gradient-strong-bg: linear-gradient(110deg, #10232b 0%, #19423e 100%);
+	--brand-gradient-border: rgba(151, 223, 204, 0.16);
+	--brand-gradient-fade-out-color: linear-gradient(to bottom, transparent, var(--surface-1) 80%);
+	--loading-bar-gradient: linear-gradient(to right, var(--color-brand) 0%, #f5d6a0 100%);
+}
+
+.holiday-mode {
+	@extend .dark-mode;
+	--surface-1: #101914;
+	--surface-1-5: #131e17;
+	--surface-2: #18271e;
+	--surface-2-5: #1d2e23;
+	--surface-3: #24372b;
+	--surface-4: #344c3b;
+	--surface-5: #4a6552;
+	--color-base: #d7e5d7;
+	--color-secondary: #aec4b0;
+	--color-contrast: #f5faf1;
+	--color-text-primary: var(--color-contrast);
+	--color-text-default: var(--color-base);
+	--color-text-tertiary: var(--color-secondary);
+	--color-brand: #ff9398;
+	--color-brand-highlight: #593337;
+	--color-brand-shadow: rgba(255, 147, 152, 0.35);
+	--color-accent-contrast: #321519;
+	--brand-gradient-bg: linear-gradient(155deg, #224533, var(--surface-1) 62%, #342121);
+	--brand-gradient-strong-bg: linear-gradient(110deg, #162e22, #432628);
+	--brand-gradient-border: rgba(255, 174, 178, 0.16);
+	--brand-gradient-fade-out-color: linear-gradient(to bottom, transparent, var(--surface-1) 80%);
+	--loading-bar-gradient: linear-gradient(to right, #88d3a2, var(--color-brand));
+}
+
 .retro-mode {
 	@extend .dark-mode;
 	--surface-1: #191917;

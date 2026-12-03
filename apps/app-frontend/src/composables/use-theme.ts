@@ -1,7 +1,15 @@
-import { prepareThemeColorTransition } from '@modrinth/ui'
+import { isSeasonalAppearanceTheme, prepareThemeColorTransition } from '@modrinth/ui'
 import { computed, reactive, ref, watch } from 'vue'
 
-export const THEME_OPTIONS = ['dark', 'light', 'oled', 'retro', 'system'] as const
+export const THEME_OPTIONS = [
+	'dark',
+	'light',
+	'oled',
+	'retro',
+	'winter',
+	'holiday',
+	'system',
+] as const
 export const DARK_THEMES = ['dark', 'oled', 'retro'] as const
 
 export type ColorTheme = (typeof THEME_OPTIONS)[number]
@@ -11,6 +19,7 @@ type NativeTheme = 'light' | 'dark'
 
 const PREFERRED_THEME_KEY = 'modrinth-theme'
 const PREFERRED_DARK_THEME_KEY = 'modrinth-preferred-dark-theme'
+const WINTER_SNOW_KEY = 'noctrinth-winter-snow'
 
 export function isDarkTheme(theme: string): theme is DarkTheme {
 	return (DARK_THEMES as readonly string[]).includes(theme)
@@ -53,6 +62,16 @@ const preview = ref<ColorTheme | null>(null)
 const preferredDark = ref<DarkTheme>(loadPreferredDarkTheme())
 const advancedRendering = ref(true)
 const syncAcrossDevices = ref(false)
+const winterSnow = ref(true)
+try {
+	winterSnow.value = window.localStorage.getItem(WINTER_SNOW_KEY) !== 'false'
+} catch {
+	// Retain the default if local storage is unavailable.
+}
+const winterSnowPreview = ref<boolean | null>(null)
+const canSyncAccountTheme = computed(
+	() => syncAcrossDevices.value && !isSeasonalAppearanceTheme(preferred.value),
+)
 const nativeThemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
 const native = ref<NativeTheme>(nativeThemeQuery.matches ? 'dark' : 'light')
 const active = computed<Theme>(() => {
@@ -62,6 +81,17 @@ const active = computed<Theme>(() => {
 	}
 
 	return native.value === 'light' ? 'light' : preferredDark.value
+})
+const showWinterSnow = computed(
+	() => isSeasonalAppearanceTheme(active.value) && (winterSnowPreview.value ?? winterSnow.value),
+)
+
+watch(winterSnow, (enabled) => {
+	try {
+		window.localStorage.setItem(WINTER_SNOW_KEY, String(enabled))
+	} catch {
+		// The setting remains active for the current session.
+	}
 })
 
 nativeThemeQuery.addEventListener('change', (event) => {
@@ -111,19 +141,23 @@ watch(
 	{ immediate: true },
 )
 
-function applyAccountAppearance(appearance: { auto: boolean; theme: string }): void {
+function applyAccountAppearance(appearance: {
+	auto: boolean
+	theme: string
+}): ColorTheme | undefined {
+	if (isSeasonalAppearanceTheme(preferred.value)) return
+	const selectedTheme = appearance.auto ? 'system' : appearance.theme
+	if (
+		isSeasonalAppearanceTheme(selectedTheme) ||
+		!(THEME_OPTIONS as readonly string[]).includes(selectedTheme)
+	)
+		return
+
 	if (isDarkTheme(appearance.theme)) {
 		preferredDark.value = appearance.theme
 	}
-
-	if (appearance.auto) {
-		preferred.value = 'system'
-		return
-	}
-
-	if ((THEME_OPTIONS as readonly string[]).includes(appearance.theme)) {
-		preferred.value = appearance.theme as ColorTheme
-	}
+	preferred.value = selectedTheme as ColorTheme
+	return preferred.value
 }
 
 const theme = reactive({
@@ -133,7 +167,11 @@ const theme = reactive({
 	active,
 	native,
 	syncAcrossDevices,
+	canSyncAccountTheme,
 	advancedRendering,
+	winterSnow,
+	winterSnowPreview,
+	showWinterSnow,
 	options: THEME_OPTIONS,
 	applyAccountAppearance,
 })

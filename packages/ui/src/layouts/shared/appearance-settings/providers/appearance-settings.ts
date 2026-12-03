@@ -2,6 +2,7 @@ import type { Labrinth } from '@modrinth/api-client'
 import { toValue } from 'vue'
 
 import { createContext } from '#ui/providers/create-context'
+import { isSeasonalAppearanceTheme } from '../types'
 
 import type {
 	AppearanceRef,
@@ -49,14 +50,16 @@ export interface AppearanceSettingsContext {
 	sidebarPreferences?: SidebarSettings
 }
 
-export interface AppearanceSettingsProviderOptions {
+export interface AppearanceSettingsProviderOptions<
+	T extends AppearanceThemeSelection = AppearanceThemeSelection,
+> {
 	deferPersistence?: boolean
 	theme: {
-		current: AppearanceRef<AppearanceThemeSelection>
-		options: AppearanceRef<readonly AppearanceThemeSelection[]>
+		current: AppearanceRef<T>
+		options: AppearanceRef<readonly T[]>
 		system: AppearanceRef<AppearanceTheme>
 		preferredDark: AppearanceRef<AppearanceTheme>
-		set: AppearanceSetter<AppearanceThemeSelection>
+		set: AppearanceSetter<T>
 		syncAcrossDevices: WritableAppearanceSetting<boolean>
 		syncDisabled: AppearanceRef<boolean>
 	}
@@ -102,13 +105,14 @@ function createSetting<T>(setting: WritableAppearanceSetting<T>): AppearanceSett
 	}
 }
 
-export function provideAppearanceSettings(
-	options: AppearanceSettingsProviderOptions,
+export function provideAppearanceSettings<T extends AppearanceThemeSelection>(
+	options: AppearanceSettingsProviderOptions<T>,
 ): AppearanceSettingsContext {
 	const projectLayouts = options.projectLayouts
 	const sidebarPreferences = options.sidebarPreferences
 
 	async function syncThemePreference(theme: AppearanceThemeSelection): Promise<void> {
+		if (isSeasonalAppearanceTheme(theme)) return
 		await options.updatePreferences({
 			appearance:
 				theme === 'system'
@@ -129,7 +133,9 @@ export function provideAppearanceSettings(
 	}
 
 	async function updateTheme(theme: AppearanceThemeSelection): Promise<void> {
-		await options.theme.set(theme)
+		const supported = toValue(options.theme.options).find((option) => option === theme)
+		if (supported === undefined) return
+		await options.theme.set(supported)
 		if (options.deferPersistence) return
 		if (!toValue(options.theme.syncAcrossDevices.value) || toValue(options.theme.syncDisabled)) {
 			return

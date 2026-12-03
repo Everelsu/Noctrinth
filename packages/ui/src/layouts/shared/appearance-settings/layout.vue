@@ -7,6 +7,7 @@ import AppearanceSettingRow from './components/AppearanceSettingRow.vue'
 import ProjectLayoutSelector from './components/ProjectLayoutSelector.vue'
 import { appearanceSettingsMessages as messages } from './messages'
 import { injectAppearanceSettings } from './providers'
+import { isSeasonalAppearanceTheme } from './types'
 
 const appearance = injectAppearanceSettings()
 const { formatMessage } = useVIntl()
@@ -51,7 +52,10 @@ const sidebarPreferenceValues = sidebarPreferences?.value
 				@update:model-value="theme.update"
 			/>
 
+			<slot name="theme-extra" />
+
 			<AppearanceSettingRow
+				v-if="!isSeasonalAppearanceTheme(currentTheme)"
 				class="mt-6"
 				control-id="sync-theme-across-devices"
 				:heading-level="3"

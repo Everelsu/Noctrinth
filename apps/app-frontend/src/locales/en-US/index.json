@@ -6731,6 +6731,9 @@
   "noctrinth.settings.appearance.show-sidebar-news.description": {
     "message": "Show the latest Noctrinth and Modrinth news in the right sidebar."
   },
+  "noctrinth.settings.appearance.winter.snow": {
+    "message": "Show falling snow"
+  },
   "noctrinth.settings.background.blur.description": {
     "message": "Softens it, so it stays behind what is in front of it."
   },

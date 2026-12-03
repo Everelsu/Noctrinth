@@ -3656,6 +3656,12 @@
   "noctrinth.creation-flow.curseforge-code.title": {
     "defaultMessage": "CurseForge profile code"
   },
+  "noctrinth.settings.appearance.holiday.theme": {
+    "defaultMessage": "Holiday"
+  },
+  "noctrinth.settings.appearance.winter.theme": {
+    "defaultMessage": "Frost"
+  },
   "notification.error.title": {
     "defaultMessage": "An error occurred"
   },

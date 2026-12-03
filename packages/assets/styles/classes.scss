@@ -935,11 +935,11 @@ a:not(.no-click-animation),
 		height: auto;
 	}
 
-	html:not(.dark-mode, .oled-mode) & img[src$='#gh-dark-mode-only'] {
+	html:not(.dark-mode, .oled-mode, .winter-mode, .holiday-mode) & img[src$='#gh-dark-mode-only'] {
 		display: none;
 	}
 
-	html:is(.dark-mode, .oled-mode) & img[src$='#gh-light-mode-only'] {
+	html:is(.dark-mode, .oled-mode, .winter-mode, .holiday-mode) & img[src$='#gh-light-mode-only'] {
 		display: none;
 	}
 

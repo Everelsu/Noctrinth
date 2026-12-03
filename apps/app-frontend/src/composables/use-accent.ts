@@ -349,7 +349,11 @@ const theme = useTheme()
  * The accent of a theme that is not purple, which is what "the theme's own"
  * means there: the swatch, the window icon and the shortcuts show it.
  */
-const THEME_ACCENTS: Record<string, string> = { retro: '#4d9227' }
+const THEME_ACCENTS: Record<string, string> = {
+	retro: '#4d9227',
+	winter: '#8cdec0',
+	holiday: '#ff9398',
+}
 
 export function accentColorFor(preset: AccentPreset, active: string = theme.active): string {
 	if (preset.id === DEFAULT_ACCENT_PRESET && THEME_ACCENTS[active]) return THEME_ACCENTS[active]

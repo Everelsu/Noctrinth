@@ -8,6 +8,7 @@ import {
 	defineMessages,
 	injectAuth,
 	injectUserPreferences,
+	isSeasonalAppearanceTheme,
 	provideAppearanceSettings,
 	Toggle,
 	useSavable,
@@ -68,6 +69,10 @@ const savedFont = ref(interfaceFont.value)
 const { formatMessage } = useVIntl()
 
 const messages = defineMessages({
+	winterSnow: {
+		id: 'noctrinth.settings.appearance.winter.snow',
+		defaultMessage: 'Show falling snow',
+	},
 	accentTitle: {
 		id: 'app.appearance-settings.accent.title',
 		defaultMessage: 'Accent colour',
@@ -140,6 +145,7 @@ type AppearanceSettingsState = {
 	accentPreset: string
 	accentTintBackground: boolean
 	interfaceFont: string
+	winterSnow: boolean
 }
 
 function getAppearanceSettingsState(): AppearanceSettingsState {
@@ -151,6 +157,7 @@ function getAppearanceSettingsState(): AppearanceSettingsState {
 		accentPreset: savedAccent.value.preset,
 		accentTintBackground: savedAccent.value.tint,
 		interfaceFont: savedFont.value,
+		winterSnow: theme.winterSnow,
 	}
 }
 
@@ -159,6 +166,7 @@ const { saved, current, changes, saving, hasChanges, reset, save } = useSavable(
 	async (appearanceChanges) => {
 		const value = current.value
 		if (
+			!isSeasonalAppearanceTheme(value.theme) &&
 			value.syncAcrossDevices &&
 			auth.user.value &&
 			(appearanceChanges.theme !== undefined || appearanceChanges.syncAcrossDevices !== undefined)
@@ -186,6 +194,7 @@ const { saved, current, changes, saving, hasChanges, reset, save } = useSavable(
 		theme.preferred = value.theme
 		theme.syncAcrossDevices = value.syncAcrossDevices
 		theme.advancedRendering = value.advancedRendering
+		theme.winterSnow = value.winterSnow
 		appSettings.nativeDecorations = value.nativeDecorations
 		savedAccent.value = { preset: value.accentPreset, tint: value.accentTintBackground }
 		savedFont.value = value.interfaceFont.trim()
@@ -308,9 +317,14 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
 	theme.preview = null
+	theme.winterSnowPreview = null
 	setAccentPreset(saved.value.accentPreset, saved.value.accentTintBackground)
 	setInterfaceFont(saved.value.interfaceFont)
 	settingsModal.registerUnsavedChangesController(null)
+})
+
+watch([() => current.value.winterSnow, () => saved.value.winterSnow], ([enabled, savedSnow]) => {
+	theme.winterSnowPreview = enabled === savedSnow ? null : enabled
 })
 
 provideAppearanceSettings({
@@ -343,7 +357,19 @@ provideAppearanceSettings({
 </script>
 
 <template>
-	<AppearanceSettingsLayout />
+	<AppearanceSettingsLayout>
+		<template #theme-extra>
+			<div
+				v-if="isSeasonalAppearanceTheme(current.theme)"
+				class="mt-4 flex items-center justify-between gap-4"
+			>
+				<label for="winter-snow" class="font-semibold text-contrast">
+					{{ formatMessage(messages.winterSnow) }}
+				</label>
+				<Toggle id="winter-snow" v-model="current.winterSnow" />
+			</div>
+		</template>
+	</AppearanceSettingsLayout>
 
 	<!-- Noctrinth's own: the shared layout has no notion of an accent that can
 	     be chosen, so the picker is added here rather than to it. -->

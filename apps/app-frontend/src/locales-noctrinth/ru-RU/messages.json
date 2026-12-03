@@ -2282,6 +2282,15 @@
 	"noctrinth.settings.appearance.show-sidebar-news.description": {
 		"message": "Показывать последние новости Noctrinth и Modrinth в правой боковой панели."
 	},
+	"noctrinth.settings.appearance.winter.snow": {
+		"message": "Показывать снег"
+	},
+	"noctrinth.settings.appearance.winter.theme": {
+		"message": "Ледышка"
+	},
+	"noctrinth.settings.appearance.holiday.theme": {
+		"message": "Новогодняя"
+	},
 	"noctrinth.settings.background.blur.description": {
 		"message": "Смягчает её, чтобы она не спорила с тем, что поверх."
 	},

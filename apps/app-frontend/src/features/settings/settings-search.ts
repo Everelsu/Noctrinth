@@ -95,8 +95,8 @@ export type SettingsField = (typeof settingsFields)[number]
 
 const KEYWORDS: Record<string, string[]> = {
 	'app.settings.tabs.appearance': [
-		'appearance theme dark light oled accent colour color wheel tint font typeface minecraft font background wallpaper picture gif video blur',
-		'оформление внешний вид тема тёмная светлая акцент цвет круг оттенок шрифт фон обои картинка гифка видео размытие',
+		'appearance theme dark light oled holiday winter snow accent colour color wheel tint font typeface minecraft font background wallpaper picture gif video blur',
+		'оформление внешний вид тема тёмная светлая новогодняя зима снег снежинки акцент цвет круг оттенок шрифт фон обои картинка гифка видео размытие',
 	],
 	'app.settings.tabs.features': [
 		'features worlds tab files tab screenshots tab sidebar skin selector quick instances play page',

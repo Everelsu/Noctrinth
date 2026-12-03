@@ -2,7 +2,12 @@ import type { Labrinth } from '@modrinth/api-client'
 import type { ComputedRef, Ref } from 'vue'
 
 export type AppearanceTheme = Labrinth.Users.v3.Theme
-export type AppearanceThemeSelection = AppearanceTheme | 'system'
+export type SeasonalAppearanceTheme = 'winter' | 'holiday'
+export type AppearanceThemeSelection = AppearanceTheme | 'system' | SeasonalAppearanceTheme
+
+export function isSeasonalAppearanceTheme(theme: string): theme is SeasonalAppearanceTheme {
+	return theme === 'winter' || theme === 'holiday'
+}
 export type ProjectLayout = Labrinth.Users.v3.LayoutOption
 export type SidebarPreferences = Labrinth.Users.v3.SidebarPreferences
 export type AppearanceRef<T> = Ref<T> | ComputedRef<T>

@@ -123,6 +123,7 @@ import SharedInstanceLockNotice from '@/features/library/shared-instances/shared
 import SharedInstanceModals from '@/features/library/shared-instances/shared-instance-modals.vue'
 import { provideMinecraftAccounts } from '@/features/minecraft-accounts/context'
 import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
+import WinterSnow from '@/features/settings/display/WinterSnow.vue'
 import { provideSettingsActions } from '@/features/settings/settings-actions'
 import NewUpdateModal from '@/features/updates/new-update-modal/index.vue'
 import { getAccountAppearance, rememberAccountAppearance } from '@/helpers/account-appearance.ts'
@@ -1196,21 +1197,21 @@ watch(
 				if (userId) {
 					rememberAccountAppearance(userId, preferences.appearance)
 				}
-				if (appTheme.syncAcrossDevices && isDarkTheme(preferences.appearance.theme)) {
+				if (appTheme.canSyncAccountTheme && isDarkTheme(preferences.appearance.theme)) {
 					appTheme.preferredDark = preferences.appearance.theme
 				}
 				const locale = preferences.localization.locale
 				const behavior = preferences.behavior
 				let settingsChanged = false
 
-				if (appTheme.syncAcrossDevices && appTheme.preferred !== selectedTheme) {
+				if (appTheme.canSyncAccountTheme && appTheme.preferred !== selectedTheme) {
 					appTheme.preferred = selectedTheme
 				}
 				if (i18n.global.locale.value !== locale) {
 					await setLocale(locale)
 				}
 
-				if (appTheme.syncAcrossDevices && settings.theme !== selectedTheme) {
+				if (appTheme.canSyncAccountTheme && settings.theme !== selectedTheme) {
 					settings.theme = selectedTheme
 					settingsChanged = true
 				}
@@ -1440,8 +1441,8 @@ const accountSwitcherOptions = computed(() => [
 const isSwitchingAccount = ref(false)
 
 async function persistAppearanceTheme(appearance) {
-	const selectedTheme = appearance.auto ? 'system' : appearance.theme
-	appTheme.applyAccountAppearance(appearance)
+	const selectedTheme = appTheme.applyAccountAppearance(appearance)
+	if (!selectedTheme) return
 	const settings = await getSettings()
 	if (settings.theme !== selectedTheme) {
 		settings.theme = selectedTheme
@@ -2613,6 +2614,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 		}"
 	>
 		<div data-noctrinth-main class="app-viewport flex-grow router-view">
+			<WinterSnow v-if="appTheme.showWinterSnow" :sidebar-visible="sidebarVisible" />
 			<SurveyPopup />
 			<div
 				class="loading-indicator-container h-8 fixed z-50 pointer-events-none"

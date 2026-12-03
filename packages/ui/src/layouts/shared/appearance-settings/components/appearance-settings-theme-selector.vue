@@ -1,5 +1,11 @@
 <script setup lang="ts" generic="T extends string">
-import { MoonIcon, RadioButtonCheckedIcon, RadioButtonIcon, SunIcon } from '@modrinth/assets'
+import {
+	MoonIcon,
+	RadioButtonCheckedIcon,
+	RadioButtonIcon,
+	SparklesIcon,
+	SunIcon,
+} from '@modrinth/assets'
 
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 
@@ -38,6 +44,8 @@ const themeLabels = defineMessages({
 		id: 'settings.display.theme.retro',
 		defaultMessage: 'Retro',
 	},
+	winter: { id: 'noctrinth.settings.appearance.winter.theme', defaultMessage: 'Frost' },
+	holiday: { id: 'noctrinth.settings.appearance.holiday.theme', defaultMessage: 'Holiday' },
 })
 
 const themeTooltips = defineMessages({
@@ -94,6 +102,11 @@ function getPreviewClass(option: T): string {
 					class="theme-icon shrink-0"
 					aria-hidden="true"
 				/>
+				<SparklesIcon
+					v-else-if="option === 'winter' || option === 'holiday'"
+					class="theme-icon shrink-0"
+					aria-hidden="true"
+				/>
 				<MoonIcon
 					v-else-if="option === preferredDarkTheme"
 					v-tooltip="formatMessage(themeTooltips.preferredDark)"
@@ -126,6 +139,42 @@ function getPreviewClass(option: T): string {
 
 		&.retro-mode {
 			@extend .retro-mode;
+		}
+
+		&.winter-mode {
+			@extend .winter-mode;
+			background:
+				radial-gradient(circle at 17% 32%, #ddf7ff 1px, transparent 2px),
+				radial-gradient(circle at 84% 29%, #f5d6a0 1px, transparent 2px),
+				radial-gradient(circle at 74% 77%, #ddf7ff 0.5px, transparent 1.5px),
+				radial-gradient(circle at 29% 82%, #93c9d6 0.75px, transparent 1.75px),
+				linear-gradient(150deg, #16363b, var(--surface-1) 72%);
+
+			.example-card {
+				border-color: #42636f;
+			}
+
+			.example-icon {
+				background-color: var(--color-brand-highlight);
+				background-image: radial-gradient(circle, #f5d6a0 1px, transparent 3px);
+			}
+		}
+
+		&.holiday-mode {
+			@extend .holiday-mode;
+			background:
+				radial-gradient(circle at 16% 29%, #ffb6b4 1px, transparent 2px),
+				radial-gradient(circle at 84% 29%, #f8d093 1px, transparent 2px),
+				radial-gradient(circle at 77% 79%, #c4f5d2 0.75px, transparent 1.75px),
+				linear-gradient(145deg, #294c37, var(--surface-1) 66%, #4b262a);
+
+			.example-card {
+				border-color: var(--surface-5);
+			}
+
+			.example-icon {
+				background-image: radial-gradient(circle, #ffaeaa 2px, #593337 7px, transparent 8px);
+			}
 		}
 	}
 

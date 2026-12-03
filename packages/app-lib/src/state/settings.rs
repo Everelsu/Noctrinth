@@ -584,6 +584,8 @@ pub enum Theme {
     Light,
     Oled,
     Retro,
+    Winter,
+    Holiday,
     System,
 }
 
@@ -594,6 +596,8 @@ impl Theme {
             Theme::Light => "light",
             Theme::Oled => "oled",
             Theme::Retro => "retro",
+            Theme::Winter => "winter",
+            Theme::Holiday => "holiday",
             Theme::System => "system",
         }
     }
@@ -604,6 +608,8 @@ impl Theme {
             "light" => Theme::Light,
             "oled" => Theme::Oled,
             "retro" => Theme::Retro,
+            "winter" => Theme::Winter,
+            "holiday" => Theme::Holiday,
             "system" => Theme::System,
             _ => Theme::Dark,
         }

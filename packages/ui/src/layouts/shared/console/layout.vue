@@ -158,6 +158,7 @@
 </template>
 
 <script setup lang="ts">
+import { alternateSearchLayout } from '#ui/utils/search-text'
 import { ChevronDownIcon, ChevronUpIcon, SearchIcon, TrashIcon, XIcon } from '@modrinth/assets'
 import type { Terminal } from '@xterm/xterm'
 import { computed, isRef, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -281,7 +282,7 @@ const logSourceOptions = computed(() =>
 
 function buildCombinedPredicate(): ((line: LogLine) => boolean) | null {
 	const levelPred = buildFilterPredicate()
-	const query = searchQuery.value.trim().toLowerCase()
+	const query = activeSearchQuery()
 	if (!levelPred && !query) return null
 	return (line: LogLine) => {
 		if (levelPred && !levelPred(line)) return false
@@ -448,8 +449,20 @@ function handleFilterToggle(value: LogLevel | 'all') {
 	rewriteFiltered()
 }
 
+const resolvedSearchQuery = computed(() => {
+	const original = searchQuery.value.trim().toLowerCase()
+	const alternate = alternateSearchLayout(original)
+	if (!alternate) return original
+	const levelFilter = buildFilterPredicate()
+	const hasMatch = (text: string) =>
+		ctx.logLines.value.some(
+			(line) => (!levelFilter || levelFilter(line)) && line.text.toLowerCase().includes(text),
+		)
+	return !hasMatch(original) && hasMatch(alternate) ? alternate : original
+})
+
 function activeSearchQuery(): string {
-	return searchQuery.value.trim().toLowerCase()
+	return resolvedSearchQuery.value
 }
 
 function rewriteFiltered(callback?: () => void) {

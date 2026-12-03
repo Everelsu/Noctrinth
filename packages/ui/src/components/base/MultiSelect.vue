@@ -397,6 +397,8 @@
 </template>
 
 <script setup lang="ts" generic="T">
+import { alternateSearchLayout, createSearchMatcher } from '#ui/utils/search-text'
+
 import 'overlayscrollbars/overlayscrollbars.css'
 
 import { CheckIcon, ChevronLeftIcon, MinusIcon, SearchIcon, XIcon } from '@modrinth/assets'
@@ -691,9 +693,15 @@ const filteredOptions = computed(() => {
 		return props.options
 	}
 
-	const query = searchQuery.value.toLowerCase()
+	const matchesQuery = createSearchMatcher(searchQuery.value)
+	const alternate = alternateSearchLayout(searchQuery.value)
 	const fuzzyMatches = props.fuzzySearch
-		? new Set(fuzzyMatcher.value.search(searchQuery.value).map(({ item }) => item.option))
+		? new Set(
+				[
+					...fuzzyMatcher.value.search(searchQuery.value),
+					...(alternate ? fuzzyMatcher.value.search(alternate) : []),
+				].map(({ item }) => item.option),
+			)
 		: null
 	const items: MultiSelectItem<T>[] = []
 	let pendingSectionHeader: MultiSelectSectionHeader | null = null
@@ -706,8 +714,7 @@ const filteredOptions = computed(() => {
 
 		const matches = fuzzyMatches
 			? fuzzyMatches.has(opt)
-			: opt.label.toLowerCase().includes(query) ||
-				opt.searchTerms?.some((term) => term.toLowerCase().includes(query))
+			: matchesQuery(opt.label, ...(opt.searchTerms ?? []))
 
 		if (!matches) {
 			continue

@@ -65,6 +65,8 @@
 	</TeleportPopoutMenu>
 </template>
 <script setup lang="ts">
+import { createSearchMatcher } from '#ui/utils/search-text'
+
 import { CheckIcon, DropdownIcon, SearchIcon } from '@modrinth/assets'
 import { computed, ref } from 'vue'
 
@@ -123,11 +125,8 @@ const manyValues = computed({
 })
 
 const filteredOptions = computed(() => {
-	return props.options.filter(
-		(x) =>
-			!searchQuery.value ||
-			getOptionLabel(x).toLowerCase().includes(searchQuery.value.toLowerCase()),
-	)
+	const matchesQuery = createSearchMatcher(searchQuery.value)
+	return props.options.filter((option) => matchesQuery(getOptionLabel(option)))
 })
 
 defineOptions({

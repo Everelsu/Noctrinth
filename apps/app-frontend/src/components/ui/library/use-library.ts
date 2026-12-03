@@ -1,6 +1,7 @@
 import type { Labrinth } from '@modrinth/api-client'
 import type { ButtonMenuOption } from '@modrinth/ui'
 import {
+	createSearchMatcher,
 	defineMessages,
 	formatLoader,
 	injectNotificationManager,
@@ -311,10 +312,10 @@ function createLibraryState(instances: Ref<GameInstance[]>) {
 		newGroupName.value.trim().substring(0, MAX_INSTANCE_GROUP_NAME_LENGTH),
 	)
 	const newGroupInstances = computed(() => {
-		const query = newGroupSearch.value.trim().toLowerCase()
+		const matches = createSearchMatcher(newGroupSearch.value)
 
 		return instances.value
-			.filter((instance) => !query || instance.name.toLowerCase().includes(query))
+			.filter((instance) => matches(instance.name))
 			.slice()
 			.sort((a, b) => {
 				const groupedDifference = Number(a.group_ids.length > 0) - Number(b.group_ids.length > 0)
@@ -333,10 +334,10 @@ function createLibraryState(instances: Ref<GameInstance[]>) {
 		)
 	})
 	const groupInstances = computed(() => {
-		const query = groupInstancesSearch.value.trim().toLowerCase()
+		const matches = createSearchMatcher(groupInstancesSearch.value)
 
 		return instances.value
-			.filter((instance) => !query || instance.name.toLowerCase().includes(query))
+			.filter((instance) => matches(instance.name))
 			.slice()
 			.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
 	})

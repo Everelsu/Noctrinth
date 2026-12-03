@@ -12,7 +12,7 @@
  * anywhere: on the library's page it focuses the field, elsewhere it opens the
  * same results in a palette over the page.
  */
-import { type ContentItem, useVIntl } from '@modrinth/ui'
+import { type ContentItem, createSearchMatcher, useVIntl } from '@modrinth/ui'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, type Ref, ref, shallowRef, watch } from 'vue'
 
@@ -20,7 +20,12 @@ import { useInstanceContentIndex } from '@/composables/instances/use-instance-co
 import { canUpdateContentIn } from '@/composables/instances/use-managed-content-policy'
 import { useAppEvent } from '@/composables/use-app-event'
 import { injectSettingsActions } from '@/features/settings/settings-actions'
-import { matchSettingsTab, type SettingsTabEntry } from '@/features/settings/settings-search'
+import {
+	matchSettingsTab,
+	type SettingsField,
+	settingsFields,
+	type SettingsTabEntry,
+} from '@/features/settings/settings-search'
 import { curseforgeEnabled } from '@/helpers/curseforge'
 import { matchContentItem, matchInstance, parseQuery } from '@/helpers/instance-search'
 import { get_all as getRunningProcesses } from '@/helpers/process'
@@ -36,7 +41,7 @@ export type QuickSearchResult =
 			item: ContentItem
 			canUpdate: boolean
 	  }
-	| { kind: 'settings'; key: string; tab: SettingsTabEntry }
+	| { kind: 'settings'; key: string; tab: SettingsTabEntry; field?: SettingsField }
 	| { kind: 'discover'; key: string; source: 'modrinth' | 'curseforge'; query: string }
 
 const MAX_INSTANCES = 6
@@ -60,8 +65,8 @@ export function registerInlineQuickSearch(focus: () => void): () => void {
 }
 
 /** What Ctrl+K does. */
-export function openQuickSearch(): void {
-	if (inlineField.value) inlineField.value()
+export function openQuickSearch(forcePalette = false): void {
+	if (inlineField.value && !forcePalette) inlineField.value()
 	else quickSearchOpen.value = true
 }
 
@@ -179,15 +184,24 @@ export function useQuickSearch(query: Ref<string>, active: Ref<boolean>) {
 		// A query in the query language is about what is installed; plain words
 		// can also be a setting, or be looked for in Discover.
 		if (!/[@#!]/.test(text)) {
-			found.push(
-				...settingsActions
-					.settingsTabs()
-					.filter((tab) =>
+			const tabs = settingsActions.settingsTabs()
+			const matchesField = createSearchMatcher(text, 'prefix')
+			const fieldResults = settingsFields.flatMap((field) => {
+				const tab = tabs.find((entry) => entry.id === field.tabId)
+				return tab &&
+					matchesField(formatMessage(field.label), field.label.defaultMessage, field.terms)
+					? [{ kind: 'settings' as const, key: `settings:${field.anchor}`, tab, field }]
+					: []
+			})
+			const fieldTabs = new Set(fieldResults.map(({ tab }) => tab.id))
+			const tabResults = tabs
+				.filter(
+					(tab) =>
+						!fieldTabs.has(tab.id) &&
 						matchSettingsTab(text, tab, [formatMessage(tab.name), formatMessage(tab.category)]),
-					)
-					.slice(0, MAX_SETTINGS)
-					.map((tab) => ({ kind: 'settings' as const, key: `settings:${tab.id}`, tab })),
-			)
+				)
+				.map((tab) => ({ kind: 'settings' as const, key: `settings:${tab.id}`, tab }))
+			found.push(...[...fieldResults, ...tabResults].slice(0, MAX_SETTINGS))
 			found.push({ kind: 'discover', key: 'discover:modrinth', source: 'modrinth', query: text })
 			if (curseforgeEnabled()) {
 				found.push({

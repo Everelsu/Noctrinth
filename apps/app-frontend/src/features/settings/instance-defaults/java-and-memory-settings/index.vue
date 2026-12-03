@@ -66,7 +66,7 @@ const messages = defineMessages({
 <template>
 	<div class="flex flex-col gap-6">
 		<section class="border-0 border-b border-solid border-surface-5 pb-6">
-			<JavaProviderSetting />
+			<JavaProviderSetting data-settings-search="java-provider" />
 		</section>
 		<section class="flex flex-col gap-4">
 			<h2 class="m-0 text-xl font-semibold text-contrast">
@@ -76,7 +76,7 @@ const messages = defineMessages({
 		</section>
 		<div class="flex flex-col gap-6 border-0 border-t border-solid border-surface-5 pt-6">
 			<template v-if="settings">
-				<div class="flex flex-col gap-2.5">
+				<div data-settings-search="memory" class="flex flex-col gap-2.5 rounded-lg">
 					<h2 class="m-0 text-lg font-semibold text-contrast">
 						{{ formatMessage(messages.memoryAllocationTitle) }}
 					</h2>
@@ -90,7 +90,7 @@ const messages = defineMessages({
 					</p>
 				</div>
 				<div class="flex flex-col gap-2.5">
-					<h2 class="m-0 text-lg font-semibold text-contrast">
+					<h2 data-settings-search="java-arguments" class="m-0 text-lg font-semibold text-contrast">
 						{{ formatMessage(messages.javaArgumentsTitle) }}
 					</h2>
 					<Input

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createSearchMatcher } from '@modrinth/ui'
 import {
 	BoxIcon,
 	GlobeIcon,
@@ -84,6 +85,7 @@ const signedIn = ref(true)
 const collections = ref<Collection[]>([])
 const followsCount = ref(0)
 const filterQuery = ref('')
+const matchesCollection = computed(() => createSearchMatcher(filterQuery.value))
 const sortBy = ref<'updated' | 'created' | 'name'>('updated')
 
 // Top-level await so RouterView's <Suspense> holds the navigation (and shows
@@ -112,9 +114,7 @@ function formatSortOption(option: string) {
 
 const orderedCollections = computed(() => {
 	return [...collections.value]
-		.filter(
-			(c) => !filterQuery.value || c.name.toLowerCase().includes(filterQuery.value.toLowerCase()),
-		)
+		.filter((c) => matchesCollection.value(c.name))
 		.sort((a, b) => {
 			if (sortBy.value === 'name') return a.name.localeCompare(b.name)
 			if (sortBy.value === 'created')
@@ -124,7 +124,7 @@ const orderedCollections = computed(() => {
 })
 
 const showFollowingCard = computed(
-	() => signedIn.value && 'followed projects'.includes(filterQuery.value.toLowerCase()),
+	() => signedIn.value && matchesCollection.value('followed projects'),
 )
 
 function openCollection(id: string) {

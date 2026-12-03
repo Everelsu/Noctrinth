@@ -1,5 +1,5 @@
 <template>
-	<div class="flex flex-col gap-4 h-full">
+	<div class="flex h-full min-h-0 min-w-0 flex-col gap-3">
 		<!--
 			What the launcher itself made of the files this instance last wrote.
 			Upstream's banner above the console is mclo.gs reading the live log;

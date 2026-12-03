@@ -385,7 +385,10 @@ onBeforeUnmount(() => {
 
 			<div class="flex items-center justify-between gap-4">
 				<div>
-					<h3 class="m-0 text-lg font-semibold text-contrast">
+					<h3
+						data-settings-search="sidebar-hosting"
+						class="m-0 text-lg font-semibold text-contrast"
+					>
 						{{ formatMessage(messages.showHosting) }}
 					</h3>
 					<p class="m-0 mt-1">{{ formatMessage(messages.showHostingDescription) }}</p>
@@ -399,7 +402,7 @@ onBeforeUnmount(() => {
 
 			<div class="flex items-center justify-between gap-4">
 				<div>
-					<h3 class="m-0 text-lg font-semibold text-contrast">
+					<h3 data-settings-search="sidebar-news" class="m-0 text-lg font-semibold text-contrast">
 						{{ formatMessage(messages.showSidebarNews) }}
 					</h3>
 					<p class="m-0 mt-1">{{ formatMessage(messages.showSidebarNewsDescription) }}</p>

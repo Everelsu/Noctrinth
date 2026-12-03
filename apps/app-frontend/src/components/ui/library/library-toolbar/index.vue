@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PlusIcon, SearchIcon, SquarePlusIcon } from '@modrinth/assets'
 import { Avatar, Button, defineMessages, Input, useVIntl } from '@modrinth/ui'
-import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 
 import FilterMenu from '@/components/ui/library/library-toolbar/filter-menu.vue'
 import NewGroupModal from '@/components/ui/library/library-toolbar/new-group-modal.vue'
@@ -65,13 +65,21 @@ const showQuickResults = computed(
 const shortcut = /Mac/.test(navigator.userAgent) ? '⌘K' : 'Ctrl+K'
 
 let unregister: (() => void) | undefined
-onMounted(() => {
+function registerSearch() {
+	if (unregister) return
 	unregister = registerInlineQuickSearch(() => {
 		searchWrapper.value?.scrollIntoView({ block: 'center', behavior: 'smooth' })
 		searchInput.value?.focus()
 	})
-})
-onBeforeUnmount(() => unregister?.())
+}
+function unregisterSearch() {
+	unregister?.()
+	unregister = undefined
+}
+onMounted(registerSearch)
+onActivated(registerSearch)
+onDeactivated(unregisterSearch)
+onBeforeUnmount(unregisterSearch)
 
 function leaveSearch() {
 	searchFocused.value = false

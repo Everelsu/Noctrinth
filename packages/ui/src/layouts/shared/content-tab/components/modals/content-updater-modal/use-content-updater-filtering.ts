@@ -2,6 +2,8 @@ import type { Labrinth } from '@modrinth/api-client'
 import type { ComputedRef, Ref } from 'vue'
 import { computed } from 'vue'
 
+import { createSearchMatcher } from '#ui/utils/search-text'
+
 type UseContentUpdaterFilteringOptions = {
 	versions: Readonly<Ref<Labrinth.Versions.v2.Version[]>>
 	searchQuery: Ref<string>
@@ -31,15 +33,15 @@ export function useContentUpdaterFiltering({
 		let versions = [...sourceVersions.value]
 
 		if (searchQuery.value) {
-			const query = searchQuery.value.toLowerCase()
-			versions = versions.filter(
-				(v) =>
-					v.name.toLowerCase().includes(query) ||
-					v.version_number.toLowerCase().includes(query) ||
-					(incompatibilityWarningMode.value &&
-						[...v.loaders, ...v.game_versions].some((value) =>
-							value.toLowerCase().includes(query),
-						)),
+			const matches = createSearchMatcher(searchQuery.value)
+			versions = versions.filter((version) =>
+				matches(
+					version.name,
+					version.version_number,
+					...(incompatibilityWarningMode.value
+						? [...version.loaders, ...version.game_versions]
+						: []),
+				),
 			)
 		}
 

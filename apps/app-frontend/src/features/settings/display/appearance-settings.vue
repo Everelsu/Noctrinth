@@ -349,7 +349,7 @@ provideAppearanceSettings({
 	     be chosen, so the picker is added here rather than to it. -->
 	<div class="mt-6 flex flex-col gap-3">
 		<div>
-			<h2 class="m-0 text-lg font-semibold text-contrast">
+			<h2 data-settings-search="accent" class="m-0 text-lg font-semibold text-contrast">
 				{{ formatMessage(messages.accentTitle) }}
 			</h2>
 			<p class="m-0 mt-1 text-secondary">
@@ -418,7 +418,7 @@ provideAppearanceSettings({
 
 	<div class="mt-6 flex flex-col gap-3">
 		<div>
-			<h2 class="m-0 text-lg font-semibold text-contrast">
+			<h2 data-settings-search="interface-font" class="m-0 text-lg font-semibold text-contrast">
 				{{ formatMessage(messages.fontTitle) }}
 			</h2>
 			<p class="m-0 mt-1 text-secondary">

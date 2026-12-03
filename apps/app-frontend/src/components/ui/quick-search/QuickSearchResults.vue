@@ -125,7 +125,7 @@ function loaderLabel(loader: string): string {
 async function open(result: QuickSearchResult) {
 	emit('done')
 	if (result.kind === 'settings') {
-		openSettingsTab(result.tab.id)
+		openSettingsTab(result.tab.id, result.field?.anchor)
 	} else if (result.kind === 'discover') {
 		await router.push({
 			path: '/browse/mod',
@@ -230,11 +230,11 @@ defineExpose({ onKeydown })
 						</span>
 						<span class="min-w-0 flex-1">
 							<span class="block truncate font-semibold text-contrast">
-								{{ formatMessage(result.tab.name) }}
+								{{ formatMessage(result.field?.label ?? result.tab.name) }}
 							</span>
 							<span class="block truncate text-sm text-secondary">
 								{{ formatMessage(messages.settings) }} ·
-								{{ formatMessage(result.tab.category) }}
+								{{ formatMessage(result.field ? result.tab.name : result.tab.category) }}
 							</span>
 						</span>
 					</template>

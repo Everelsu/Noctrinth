@@ -1,4 +1,5 @@
 <script setup>
+import { createSearchMatcher } from '@modrinth/ui'
 import { CheckIcon, PlusIcon, SearchIcon } from '@modrinth/assets'
 import {
 	Admonition,
@@ -38,6 +39,7 @@ const queryClient = useQueryClient()
 
 const modal = ref()
 const searchFilter = ref('')
+const matchesInstance = computed(() => createSearchMatcher(searchFilter.value))
 const instances = ref([])
 
 const serverName = ref('')
@@ -45,7 +47,7 @@ const serverAddress = ref('')
 
 const shownInstances = computed(() =>
 	instances.value.filter((instance) => {
-		return instance.name.toLowerCase().includes(searchFilter.value.toLowerCase())
+		return matchesInstance.value(instance.name)
 	}),
 )
 

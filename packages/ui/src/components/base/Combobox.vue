@@ -212,6 +212,8 @@
 </template>
 
 <script setup lang="ts" generic="T">
+import { createSearchMatcher } from '#ui/utils/search-text'
+
 import 'overlayscrollbars/overlayscrollbars.css'
 
 import { ChevronLeftIcon, SearchIcon } from '@modrinth/assets'
@@ -502,10 +504,10 @@ const filteredOptions = computed(() => {
 
 	const query = searchQuery.value.toLowerCase()
 	const looseQuery = looseMatchable(query)
+	const matchesQuery = createSearchMatcher(query)
 	return searchOptionsWithKeys.value.filter((opt) => {
 		if (isDivider(opt)) return false
-		if (opt.label.toLowerCase().includes(query)) return true
-		if (opt.searchTerms?.some((term) => term.toLowerCase().includes(query))) return true
+		if (matchesQuery(opt.label, ...(opt.searchTerms ?? []))) return true
 		if (!looseQuery) return false
 		if (looseMatchable(opt.label.toLowerCase()).includes(looseQuery)) return true
 		return !!opt.searchTerms?.some((term) =>

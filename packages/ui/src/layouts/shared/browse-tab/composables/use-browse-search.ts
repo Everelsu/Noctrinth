@@ -21,6 +21,7 @@ import type {
 	SortType,
 } from '#ui/utils/search'
 import { LOADER_FILTER_TYPES, useSearch } from '#ui/utils/search'
+import { alternateSearchLayout } from '#ui/utils/search-text'
 import { useServerSearch } from '#ui/utils/server-search'
 
 import type { BrowseSearchResponse } from '../types'
@@ -36,6 +37,7 @@ export interface UseBrowseSearchOptions {
 	environmentOverride?: ComputedRef<EnvironmentSearchOverride | undefined>
 	active?: ComputedRef<boolean>
 	search: (params: string) => Promise<BrowseSearchResponse>
+	searchAlternateLayout?: boolean
 	persistentQueryParams: string[]
 	getExtraQueryParams?: () => Record<string, string | undefined>
 	maxResultsOptions?: ComputedRef<number[]>
@@ -341,7 +343,26 @@ export function useBrowseSearch(options: UseBrowseSearchOptions): BrowseSearchSt
 		}
 
 		try {
-			const response = await options.search(effectiveRequestParams.value)
+			const originalParams = effectiveRequestParams.value
+			let response = await options.search(originalParams)
+			if (
+				options.searchAlternateLayout &&
+				response.total_hits === 0 &&
+				active.value &&
+				version === searchVersion
+			) {
+				const params = new URLSearchParams(originalParams)
+				const alternate = alternateSearchLayout(params.get('query') ?? '')
+				if (alternate) {
+					params.set('query', alternate)
+					const prefix = originalParams.startsWith('?') ? '?' : ''
+					try {
+						response = await options.search(prefix + params.toString())
+					} catch (error) {
+						debug('alternate layout search failed', error)
+					}
+				}
+			}
 
 			if (!active.value) {
 				return

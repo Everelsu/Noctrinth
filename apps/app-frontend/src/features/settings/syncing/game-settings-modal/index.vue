@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createSearchMatcher } from '@modrinth/ui'
 import {
 	EyeIcon,
 	LanguagesIcon,
@@ -207,20 +208,23 @@ const activeCategory = computed(() =>
 const categorySettings = computed(() => {
 	if (!draftState.value) return []
 
-	const query = search.value.trim().toLocaleLowerCase()
+	const query = search.value.trim()
+	const matches = createSearchMatcher(query)
 	return draftState.value.settings.filter((setting) => {
 		if (!query && setting.category_id !== activeCategoryId.value) return false
 		if (
 			query &&
-			!settingSearchText(
-				setting,
-				settingLabel(setting),
-				setting.kind === 'external'
-					? (localeLabels.value[setting.option_id]?.source?.project?.title ??
-							localeLabels.value[setting.option_id]?.source?.file_name ??
-							'')
-					: formatGameSettingDescription(formatMessage, setting),
-			).includes(query)
+			!matches(
+				settingSearchText(
+					setting,
+					settingLabel(setting),
+					setting.kind === 'external'
+						? (localeLabels.value[setting.option_id]?.source?.project?.title ??
+								localeLabels.value[setting.option_id]?.source?.file_name ??
+								'')
+						: formatGameSettingDescription(formatMessage, setting),
+				),
+			)
 		)
 			return false
 		return true

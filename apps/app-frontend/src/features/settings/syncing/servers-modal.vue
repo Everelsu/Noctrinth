@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createSearchMatcher } from '@modrinth/ui'
 import {
 	ClipboardCopyIcon,
 	EditIcon,
@@ -191,10 +192,9 @@ const statusFilteredSyncedServerRows = computed(() => {
 const filteredSyncedServerRows = computed(() => {
 	const search = serverSearch.value.trim().toLocaleLowerCase()
 	if (!search) return statusFilteredSyncedServerRows.value
+	const matches = createSearchMatcher(search)
 	return statusFilteredSyncedServerRows.value.filter(
-		(server) =>
-			worldNameMatchesQuery(server.name, search) ||
-			server.address.toLocaleLowerCase().includes(search),
+		(server) => worldNameMatchesQuery(server.name, search) || matches(server.address),
 	)
 })
 

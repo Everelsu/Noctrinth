@@ -276,6 +276,7 @@
 </template>
 
 <script setup lang="ts">
+import { createSearchMatcher } from '#ui/utils/search-text'
 import {
 	BoxIcon,
 	CheckIcon,
@@ -460,8 +461,8 @@ const filteredInstances = computed(() => {
 	let list = props.instances
 	if (hideUninstallable.value) list = list.filter((i) => i.compatible && !i.installed)
 	if (searchFilter.value) {
-		const query = searchFilter.value.toLowerCase()
-		list = list.filter((i) => i.name.toLowerCase().includes(query))
+		const matches = createSearchMatcher(searchFilter.value)
+		list = list.filter((instance) => matches(instance.name))
 	}
 	const score = (i: ContentInstallInstance) => (!i.compatible ? 2 : i.installed ? 1 : 0)
 	return list.slice().sort((a, b) => {

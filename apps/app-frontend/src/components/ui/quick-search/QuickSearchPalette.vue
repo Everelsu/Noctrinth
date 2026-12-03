@@ -5,9 +5,9 @@
  * focuses the library's own field instead, which shows the same results.
  */
 import { SearchIcon } from '@modrinth/assets'
-import { defineMessages, Input, useVIntl } from '@modrinth/ui'
+import { defineMessages, Input, NewModal, useModalStack, useVIntl } from '@modrinth/ui'
 import { useEventListener } from '@vueuse/core'
-import { nextTick, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import QuickSearchResults from '@/components/ui/quick-search/QuickSearchResults.vue'
@@ -24,8 +24,10 @@ const messages = defineMessages({
 })
 
 const query = ref('')
-const input = ref<InstanceType<typeof Input> | null>(null)
+const modal = ref<InstanceType<typeof NewModal> | null>(null)
+const inputArea = ref<HTMLElement | null>(null)
 const results = ref<InstanceType<typeof QuickSearchResults> | null>(null)
+const { hasModal } = useModalStack()
 
 /** Whether a key press is Ctrl+K, by the key's place so any layout works. */
 function isShortcut(event: KeyboardEvent): boolean {
@@ -34,90 +36,59 @@ function isShortcut(event: KeyboardEvent): boolean {
 	)
 }
 
-useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-	if (!isShortcut(event) || event.defaultPrevented) return
-	event.preventDefault()
-	if (quickSearchOpen.value) close()
-	else openQuickSearch()
-})
+useEventListener(
+	window,
+	'keydown',
+	(event: KeyboardEvent) => {
+		if (!isShortcut(event)) return
+		event.preventDefault()
+		event.stopPropagation()
+		if (event.repeat) return
+		if (quickSearchOpen.value) close()
+		else openQuickSearch(hasModal.value)
+	},
+	{ capture: true },
+)
 
 function close() {
-	quickSearchOpen.value = false
+	if (quickSearchOpen.value) modal.value?.hide()
 }
 
-watch(quickSearchOpen, async (open) => {
-	if (!open) return
-	query.value = ''
-	await nextTick()
-	input.value?.focus()
-})
+watch(
+	quickSearchOpen,
+	(open) => {
+		if (!open) return
+		query.value = ''
+		modal.value?.show()
+	},
+	{ flush: 'sync' },
+)
 
 // Leaving the page closes it, whichever result led there.
 watch(() => route.fullPath, close)
-
-function onKeydown(event: KeyboardEvent) {
-	if (event.key === 'Escape') {
-		event.preventDefault()
-		close()
-		return
-	}
-	results.value?.onKeydown(event)
-}
 </script>
 
 <template>
-	<Teleport to="body">
-		<Transition name="quick-search">
-			<div
-				v-if="quickSearchOpen"
-				class="fixed inset-0 z-[200] flex items-start justify-center bg-black/50 px-4 pt-[12vh] backdrop-blur-sm"
-				@mousedown.self="close"
-			>
-				<div
-					class="quick-search-panel flex w-full max-w-[40rem] flex-col overflow-hidden rounded-2xl border border-solid border-surface-5 bg-surface-3 shadow-2xl"
-					role="dialog"
-					:aria-label="formatMessage(messages.placeholder)"
-				>
-					<div class="border-0 border-b border-solid border-surface-5 p-2">
-						<Input
-							ref="input"
-							v-model="query"
-							:icon="SearchIcon"
-							:placeholder="formatMessage(messages.placeholder)"
-							wrapper-class="w-full"
-							@keydown="onKeydown"
-						/>
-					</div>
-					<QuickSearchResults
-						ref="results"
-						:query="query"
-						:active="quickSearchOpen"
-						@done="close"
-					/>
-				</div>
-			</div>
-		</Transition>
-	</Teleport>
+	<NewModal
+		ref="modal"
+		:header="formatMessage(messages.placeholder)"
+		hide-header
+		no-padding
+		width="40rem"
+		max-width="calc(100vw - 2rem)"
+		:animate-resize="false"
+		:initial-focus="() => inputArea?.querySelector('input') ?? null"
+		:on-hide="() => (quickSearchOpen = false)"
+	>
+		<div ref="inputArea" class="border-0 border-b border-solid border-surface-5 p-2">
+			<Input
+				v-model="query"
+				:icon="SearchIcon"
+				:placeholder="formatMessage(messages.placeholder)"
+				wrapper-class="w-full"
+				@keydown="results?.onKeydown($event)"
+			/>
+		</div>
+		<QuickSearchResults ref="results" :query="query" :active="quickSearchOpen" @done="close" />
+	</NewModal>
 </template>
-
-<style scoped>
-.quick-search-enter-active,
-.quick-search-leave-active {
-	transition: opacity 120ms ease;
-}
-
-.quick-search-enter-active .quick-search-panel,
-.quick-search-leave-active .quick-search-panel {
-	transition: transform 120ms ease;
-}
-
-.quick-search-enter-from,
-.quick-search-leave-to {
-	opacity: 0;
-}
-
-.quick-search-enter-from .quick-search-panel,
-.quick-search-leave-to .quick-search-panel {
-	transform: translateY(-0.5rem) scale(0.98);
-}
-</style>

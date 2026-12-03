@@ -10,6 +10,7 @@
  * Keyed by the tab name's message id, which is how the settings dialog opens a
  * tab, so upstream's tab list needs no ids of its own.
  */
+import { createSearchMatcher } from '@modrinth/ui'
 import type { Component } from 'vue'
 
 export interface SettingsTabEntry {
@@ -19,6 +20,78 @@ export interface SettingsTabEntry {
 	category: { id: string; defaultMessage: string }
 	icon: Component
 }
+
+export const settingsFields = [
+	{
+		anchor: 'interface-font',
+		tabId: 'app.settings.tabs.appearance',
+		label: { id: 'app.appearance-settings.font.title', defaultMessage: 'Interface font' },
+		terms: 'шрифт гарнитура typeface inter',
+	},
+	{
+		anchor: 'accent',
+		tabId: 'app.settings.tabs.appearance',
+		label: { id: 'app.appearance-settings.accent.title', defaultMessage: 'Accent colour' },
+		terms: 'акцент цвет оттенок color',
+	},
+	{
+		anchor: 'background',
+		tabId: 'app.settings.tabs.appearance',
+		label: { id: 'noctrinth.settings.background.title', defaultMessage: 'Background' },
+		terms: 'фон обои картинка гифка видео wallpaper gif',
+	},
+	{
+		anchor: 'graphics-adapter',
+		tabId: 'app.settings.tabs.java-and-memory',
+		label: { id: 'app.settings.java.gpu.label', defaultMessage: 'Graphics adapter' },
+		terms: 'видеокарта видеоадаптер видео адаптер gpu',
+	},
+	{
+		anchor: 'memory',
+		tabId: 'app.settings.tabs.java-and-memory',
+		label: {
+			id: 'app.settings.default-instance-options.memory-allocation.title',
+			defaultMessage: 'Memory allocation',
+		},
+		terms:
+			'память выделенная выделенную выделеная выделеную выделение оперативная оперативка озу ram allocation allocated',
+	},
+	{
+		anchor: 'java-provider',
+		tabId: 'app.settings.tabs.java-and-memory',
+		label: { id: 'noctrinth.settings.java-provider.title', defaultMessage: 'Download Java from' },
+		terms: 'источник источник скачивания зеркало java provider azul temurin mojang',
+	},
+	{
+		anchor: 'java-arguments',
+		tabId: 'app.settings.tabs.java-and-memory',
+		label: {
+			id: 'app.settings.default-instance-options.java-arguments.title',
+			defaultMessage: 'Java arguments',
+		},
+		terms: 'аргументы параметры java джава jvm args',
+	},
+	{
+		anchor: 'sidebar-hosting',
+		tabId: 'app.settings.tabs.features',
+		label: {
+			id: 'noctrinth.settings.appearance.show-hosting',
+			defaultMessage: 'Show Modrinth Hosting in the sidebar',
+		},
+		terms: 'хостинг панель скрыть убрать',
+	},
+	{
+		anchor: 'sidebar-news',
+		tabId: 'app.settings.tabs.features',
+		label: {
+			id: 'noctrinth.settings.appearance.show-sidebar-news',
+			defaultMessage: 'Show news in the sidebar',
+		},
+		terms: 'новости панель скрыть убрать',
+	},
+] as const
+
+export type SettingsField = (typeof settingsFields)[number]
 
 const KEYWORDS: Record<string, string[]> = {
 	'app.settings.tabs.appearance': [
@@ -93,15 +166,12 @@ const KEYWORDS: Record<string, string[]> = {
  * Java, "мод" does not find "модальн…" in the middle of something else.
  */
 export function matchSettingsTab(query: string, tab: SettingsTabEntry, names: string[]): boolean {
-	const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-	if (!words.length) return false
-	const haystack = [...names, tab.name.defaultMessage, ...(KEYWORDS[tab.id] ?? [])]
-		.join(' ')
-		.toLowerCase()
-		.replace(/ё/g, 'е')
-		.split(/[^\p{L}\p{N}.+-]+/u)
-	return words.every((word) => {
-		const needle = word.replace(/ё/g, 'е')
-		return haystack.some((candidate) => candidate.startsWith(needle))
-	})
+	return (
+		!!query.trim() &&
+		createSearchMatcher(query, 'prefix')(
+			...names,
+			tab.name.defaultMessage,
+			...(KEYWORDS[tab.id] ?? []),
+		)
+	)
 }

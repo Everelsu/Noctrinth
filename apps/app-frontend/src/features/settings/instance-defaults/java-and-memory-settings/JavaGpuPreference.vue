@@ -103,6 +103,7 @@ const selectedSubLabel = computed(
 <template>
 	<div
 		v-if="shown"
+		data-settings-search="graphics-adapter"
 		class="flex flex-wrap items-start justify-between gap-3 border-0 border-t border-solid border-surface-5 pt-3"
 	>
 		<span class="py-2 font-semibold text-contrast">{{ formatMessage(messages.label) }}</span>

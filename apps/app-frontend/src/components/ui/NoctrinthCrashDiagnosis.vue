@@ -887,7 +887,7 @@ const headline = computed(() => props.findings.find((finding) => HEADLINE_RULES.
 const listed = computed(() => props.findings.filter((finding) => !HEADLINE_RULES.has(finding.rule)))
 const primaryFinding = computed(() => listed.value[0] ?? null)
 const secondaryFindings = computed(() => listed.value.slice(1))
-const isOpen = ref(!props.collapsible)
+const isOpen = ref(true)
 const showSecondary = ref(false)
 const firstFindingPreview = computed(() =>
 	primaryFinding.value ? titleOf(primaryFinding.value) : headline.value?.values.description,
@@ -969,18 +969,17 @@ function runAction(finding: CrashFinding) {
 		<section
 			v-if="listed.length || headline"
 			class="flex shrink-0 flex-col"
-			:class="
-				embedded
-					? 'gap-3'
-					: 'overflow-hidden rounded-2xl border border-solid border-surface-5 bg-surface-3'
-			"
+			:class="[
+				embedded ? 'gap-3' : 'overflow-hidden rounded-2xl border border-solid bg-surface-3',
+				!embedded && (collapsible ? TONES[worst].border : 'border-surface-5'),
+			]"
 		>
 			<header
 				v-if="!embedded"
 				class="flex items-center gap-3"
 				:class="[
 					collapsible
-						? 'cursor-pointer select-none px-3.5 py-2.5 transition-colors hover:bg-surface-4/60'
+						? 'cursor-pointer select-none items-start px-4 py-3 transition-colors hover:bg-surface-4/60'
 						: 'items-start p-4',
 				]"
 				@click="collapsible && (isOpen = !isOpen)"
@@ -996,7 +995,10 @@ function runAction(finding: CrashFinding) {
 					<InfoIcon v-else :class="[collapsible ? 'size-4' : 'size-5', TONES[worst].icon]" />
 				</div>
 				<div class="flex min-w-0 flex-1 flex-col gap-0.5">
-					<div class="flex min-w-0 items-center gap-2">
+					<div
+						class="flex min-w-0 items-center gap-x-2 gap-y-1"
+						:class="{ 'flex-wrap': collapsible }"
+					>
 						<span
 							v-if="collapsible"
 							class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
@@ -1004,9 +1006,20 @@ function runAction(finding: CrashFinding) {
 						>
 							{{ severityLabel(worst) }}
 						</span>
+						<span
+							v-if="collapsible && primaryFinding?.source_name"
+							class="min-w-0 max-w-full truncate font-mono text-xs text-secondary"
+							:title="primaryFinding.source_name"
+						>
+							{{ primaryFinding.source_name }}
+						</span>
 						<h3
-							class="m-0 min-w-0 truncate font-semibold text-contrast"
-							:class="collapsible ? 'text-sm' : 'text-base'"
+							class="m-0 min-w-0 font-semibold text-contrast"
+							:class="
+								collapsible
+									? 'order-last basis-full break-words text-sm leading-snug'
+									: 'truncate text-base'
+							"
 							:title="collapsible ? firstFindingPreview : undefined"
 						>
 							{{
@@ -1033,7 +1046,13 @@ function runAction(finding: CrashFinding) {
 					</p>
 				</div>
 				<div class="flex shrink-0 items-center gap-1" @click.stop>
-					<Button v-if="collapsible" type="quiet" size="sm" @click="isOpen = !isOpen">
+					<Button
+						v-if="collapsible"
+						type="quiet"
+						size="sm"
+						:aria-expanded="isOpen"
+						@click="isOpen = !isOpen"
+					>
 						<span>{{ formatMessage(isOpen ? messages.hideDetails : messages.details) }}</span>
 						<ChevronDownIcon
 							class="size-4 transition-transform duration-150"
@@ -1056,13 +1075,15 @@ function runAction(finding: CrashFinding) {
 				<div
 					class="flex flex-col gap-3"
 					:class="[
-						embedded ? '' : 'border-0 border-t border-solid border-surface-5 p-3.5',
-						collapsible ? 'max-h-[40vh] overflow-y-auto' : '',
+						collapsible
+							? 'max-h-[min(34vh,16rem)] overflow-y-auto px-4 pb-3 sm:pl-[3.75rem]'
+							: !embedded && 'border-0 border-t border-solid border-surface-5 p-3.5',
 					]"
 				>
 					<p
 						v-if="headline && (collapsible || embedded)"
 						class="m-0 rounded-xl bg-surface-2.5 px-3 py-2 text-xs text-secondary"
+						:class="{ 'order-last': collapsible && primaryFinding }"
 						:title="headline.values.description"
 					>
 						{{ formatMessage(messages.gameSaid, { description: headline.values.description }) }}
@@ -1070,13 +1091,14 @@ function runAction(finding: CrashFinding) {
 
 					<div
 						v-if="primaryFinding"
-						class="flex flex-col gap-2 rounded-xl border border-solid p-3.5"
+						class="flex min-w-0 flex-col gap-2"
 						:class="[
-							embedded ? 'bg-surface-3' : 'bg-surface-2.5',
-							TONES[primaryFinding.severity].border,
+							!collapsible && 'rounded-xl border border-solid p-3.5',
+							!collapsible && (embedded ? 'bg-surface-3' : 'bg-surface-2.5'),
+							!collapsible && TONES[primaryFinding.severity].border,
 						]"
 					>
-						<div class="flex flex-wrap items-center justify-between gap-2">
+						<div v-if="!collapsible" class="flex flex-wrap items-center justify-between gap-2">
 							<div class="flex items-center gap-2">
 								<span
 									class="rounded-full px-2 py-0.5 text-[11px] font-semibold"
@@ -1096,7 +1118,7 @@ function runAction(finding: CrashFinding) {
 							</span>
 						</div>
 
-						<div class="text-[15px] font-semibold leading-snug text-contrast">
+						<div v-if="!collapsible" class="text-[15px] font-semibold leading-snug text-contrast">
 							{{ titleOf(primaryFinding) }}
 						</div>
 

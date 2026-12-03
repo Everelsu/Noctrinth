@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { alternateSearchLayout } from '#ui/utils/search-text'
+
 import {
 	ArrowLeftRightIcon,
 	BoxIcon,
@@ -267,6 +269,10 @@ const filteredItems = computed(() => {
 	const query = searchQuery.value.trim()
 
 	let result = query ? fuse.value.search(query).map(({ item }) => item) : sortedItems.value
+	const alternate = alternateSearchLayout(query)
+	if (alternate) {
+		result = [...new Set([...result, ...fuse.value.search(alternate).map(({ item }) => item)])]
+	}
 
 	if (selectedFilters.value.length > 0) {
 		result = result.filter(matchesSelectedFilters)

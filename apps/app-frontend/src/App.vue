@@ -1162,7 +1162,7 @@ const settingsActions = provideSettingsActions({
 	openFeatureFlags: () => appSettingsModal.value?.showFeatureFlags(),
 	openSyncedOptions: () => appSettingsModal.value?.showSyncedOptions(),
 	openInstanceDefaults: (tab) => appSettingsModal.value?.showInstanceDefaults(tab),
-	openSettingsTab: (id) => appSettingsModal.value?.showTab(id),
+	openSettingsTab: (id, anchor) => appSettingsModal.value?.showTab(id, anchor),
 	settingsTabs: () => appSettingsModal.value?.searchTabs ?? [],
 })
 

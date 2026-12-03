@@ -1775,6 +1775,7 @@ const sourcePageSizes = computed(() =>
 			: [5, 10, 15, 20, 50, 100],
 )
 const searchState = useBrowseSearch({
+	searchAlternateLayout: true,
 	maxResultsOptions: sourcePageSizes,
 	projectType,
 	tags: browseTags,

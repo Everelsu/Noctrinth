@@ -412,6 +412,8 @@
 </template>
 
 <script setup lang="ts">
+import { createSearchMatcher } from '#ui/utils/search-text'
+
 import 'overlayscrollbars/overlayscrollbars.css'
 
 import {
@@ -700,6 +702,7 @@ const filteredActiveCategoryOptions = computed(() => {
 		return activeCategory.value.options
 	}
 
+	const matchesQuery = createSearchMatcher(query)
 	const items: DropdownFilterBarItem[] = []
 	let pendingSectionHeader: DropdownFilterBarSectionHeader | null = null
 
@@ -709,10 +712,7 @@ const filteredActiveCategoryOptions = computed(() => {
 			continue
 		}
 
-		const matches =
-			option.label.toLowerCase().includes(query) ||
-			option.value.toLowerCase().includes(query) ||
-			(option.searchTerms?.some((term) => term.toLowerCase().includes(query)) ?? false)
+		const matches = matchesQuery(option.label, option.value, ...(option.searchTerms ?? []))
 
 		if (!matches) {
 			continue

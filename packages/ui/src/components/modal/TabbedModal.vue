@@ -88,6 +88,7 @@ const props = withDefaults(
 		onHide?: () => void
 		onAfterHide?: () => void
 		onShow?: () => void
+		onAfterShow?: () => void
 		beforeHide?: () => boolean
 		beforeTabChange?: (fromIndex: number, toIndex: number) => boolean
 		hideTabSelection?: boolean
@@ -102,6 +103,7 @@ const props = withDefaults(
 		onHide: undefined,
 		onAfterHide: undefined,
 		onShow: undefined,
+		onAfterShow: undefined,
 		beforeHide: undefined,
 		beforeTabChange: undefined,
 		hideTabSelection: false,
@@ -223,6 +225,21 @@ function show(event?: MouseEvent, tabIndex?: number) {
 
 function hide(): boolean {
 	return modal.value?.hide() ?? false
+}
+
+function scrollContentTo(element: HTMLElement): boolean {
+	const viewport = scrollContainer.value
+	if (!viewport?.contains(element) || !viewport.clientHeight) return false
+	const viewportRect = viewport.getBoundingClientRect()
+	const elementRect = element.getBoundingClientRect()
+	const scale = viewportRect.height / viewport.clientHeight
+	if (!scale || !elementRect.height) return false
+	const delta = (elementRect.top - viewportRect.top + elementRect.height / 2) / scale
+	viewport.scrollTo({
+		top: viewport.scrollTop + delta - viewport.clientHeight / 2,
+		behavior: 'instant',
+	})
+	return true
 }
 
 const instanceId = useId()
@@ -374,7 +391,7 @@ const floatingActionBarClass = computed(() => {
 	}
 })
 
-defineExpose({ show, hide, selectedTab, setTab })
+defineExpose({ show, hide, selectedTab, setTab, openTab, scrollContentTo })
 </script>
 <template>
 	<NewModal
@@ -386,6 +403,7 @@ defineExpose({ show, hide, selectedTab, setTab })
 		:on-hide="handleHide"
 		:on-after-hide="onAfterHide"
 		:on-show="onShow"
+		:on-after-show="onAfterShow"
 		:before-hide="beforeHide"
 		:disable-close="disableClose"
 		:hide-header="isMobile"

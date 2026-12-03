@@ -1,3 +1,5 @@
+import { createSearchMatcher } from '@modrinth/ui'
+
 import type { GameVersion } from '@modrinth/ui'
 import { autoToHTML } from '@sfirew/minecraft-motd-parser'
 import { invoke } from '@tauri-apps/api/core'
@@ -264,12 +266,7 @@ export function getWorldDisplayName(world: World): string {
 }
 
 export function worldNameMatchesQuery(name: string, query: string): boolean {
-	const normalizedQuery = query.trim().toLocaleLowerCase()
-	if (!normalizedQuery) return true
-	return (
-		name.toLocaleLowerCase().includes(normalizedQuery) ||
-		stripMinecraftFormatting(name).toLocaleLowerCase().includes(normalizedQuery)
-	)
+	return createSearchMatcher(query)(name, stripMinecraftFormatting(name))
 }
 
 const DEFAULT_MINECRAFT_SERVER_PORT = 25565

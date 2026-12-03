@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createSearchMatcher } from '@modrinth/ui'
 import { MailIcon, SearchIcon, SendIcon, UserIcon, UserPlusIcon, XIcon } from '@modrinth/assets'
 import {
 	Avatar,
@@ -93,11 +94,10 @@ const sortedFriends = computed<FriendWithUserData[]>(() =>
 		return b.last_updated.diff(a.last_updated)
 	}),
 )
-const filteredFriends = computed<FriendWithUserData[]>(() =>
-	sortedFriends.value.filter((x) =>
-		x.username.trim().toLowerCase().includes(search.value.trim().toLowerCase()),
-	),
-)
+const filteredFriends = computed<FriendWithUserData[]>(() => {
+	const matches = createSearchMatcher(search.value)
+	return sortedFriends.value.filter((friend) => matches(friend.username))
+})
 
 const activeFriends = computed<FriendWithUserData[]>(() =>
 	filteredFriends.value.filter((x) => !!x.status && x.online && x.accepted),

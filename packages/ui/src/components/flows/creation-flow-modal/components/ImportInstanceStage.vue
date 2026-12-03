@@ -144,6 +144,7 @@
 </template>
 
 <script setup lang="ts">
+import { createSearchMatcher } from '#ui/utils/search-text'
 import { ChevronRightIcon, CurseForgeIcon, FolderSearchIcon, SearchIcon } from '@modrinth/assets'
 import { defineMessages, useVIntl } from '@modrinth/ui'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -288,9 +289,10 @@ onMounted(async () => {
 
 // Filter instances by search query
 function filteredInstances(launcher: ImportableLauncher): string[] {
-	const query = ctx.importSearchQuery.value.toLowerCase().trim()
+	const query = ctx.importSearchQuery.value.trim()
 	if (!query) return launcher.instances
-	return launcher.instances.filter((name) => name.toLowerCase().includes(query))
+	const matches = createSearchMatcher(query)
+	return launcher.instances.filter((name) => matches(name))
 }
 
 // Hide launchers with no matching instances when searching

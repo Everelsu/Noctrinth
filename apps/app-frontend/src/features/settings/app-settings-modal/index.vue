@@ -24,6 +24,7 @@ import {
 	defineMessage,
 	defineMessages,
 	injectNotificationManager,
+	LoadingIndicator,
 	ProgressBar,
 	TabbedModal,
 	UnsavedChangesPopup,
@@ -32,7 +33,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { getVersion } from '@tauri-apps/api/app'
 import { platform as getOsPlatform, version as getOsVersion } from '@tauri-apps/plugin-os'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import NoctrinthIcon from '@/assets/noctrinth-icon.svg?component'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
@@ -49,7 +50,7 @@ import JavaAndMemorySettings from '@/features/settings/instance-defaults/java-an
 import LaunchHooksSettings from '@/features/settings/instance-defaults/launch-hooks-settings.vue'
 import WindowSettings from '@/features/settings/instance-defaults/window-settings.vue'
 import type { InstanceDefaultsTab } from '@/features/settings/settings-actions'
-import type { SettingsTabEntry } from '@/features/settings/settings-search'
+import type { SettingsField, SettingsTabEntry } from '@/features/settings/settings-search'
 import SyncingSettings from '@/features/settings/syncing/syncing-settings.vue'
 import CurseforgeSettings from '@/features/settings/system/CurseforgeSettings.vue'
 import PluginsSettings from '@/features/settings/system/PluginsSettings.vue'
@@ -304,12 +305,64 @@ function showInstanceDefaults(tab: InstanceDefaultsTab): void {
 
 // Noctrinth's own: any tab by its name's message id, for the quick search,
 // which also needs the list of tabs it can offer.
-function showTab(id: string): void {
+const tabContent = ref<HTMLElement>()
+const searchTarget = ref<{ tabId: string; anchor: SettingsField['anchor'] }>()
+const settingsOpen = ref(false)
+const settingsReady = ref(false)
+
+watch(
+	[tabContent, searchTarget, settingsReady, () => modal.value?.selectedTab],
+	([content, target, ready, tabIndex], _, onCleanup) => {
+		if (
+			!content ||
+			!target ||
+			!ready ||
+			tabIndex === undefined ||
+			availableTabs.value[tabIndex]?.name.id !== target.tabId
+		)
+			return
+		const reveal = () => {
+			const field = content.querySelector<HTMLElement>(`[data-settings-search="${target.anchor}"]`)
+			if (!field || !modal.value?.scrollContentTo(field)) return
+			field.animate(
+				[
+					{ outline: '2px solid var(--color-brand)', outlineOffset: '4px' },
+					{ outline: '2px solid transparent', outlineOffset: '4px' },
+				],
+				{ duration: 1800, easing: 'steps(1, end)' },
+			)
+			searchTarget.value = undefined
+		}
+		const view = content.ownerDocument.defaultView
+		if (!view) return
+		let frame = 0
+		const scheduleReveal = () => {
+			view.cancelAnimationFrame(frame)
+			frame = view.requestAnimationFrame(reveal)
+		}
+		const observer = new MutationObserver(scheduleReveal)
+		observer.observe(content, { childList: true, subtree: true })
+		onCleanup(() => {
+			observer.disconnect()
+			view.cancelAnimationFrame(frame)
+		})
+		scheduleReveal()
+	},
+	{ flush: 'post' },
+)
+
+function showTab(id: string, anchor?: SettingsField['anchor']): void {
 	const tabIndex = availableTabs.value.findIndex((tab) => tab.name.id === id)
-	if (tabIndex >= 0) {
-		modal.value?.setTab(tabIndex)
-	}
-	modal.value?.show()
+	if (tabIndex < 0 || !modal.value?.setTab(tabIndex)) return
+	searchTarget.value = anchor ? { tabId: id, anchor } : undefined
+	if (settingsOpen.value) modal.value.openTab(tabIndex)
+	else modal.value.show(undefined, tabIndex)
+}
+
+function onSettingsHide() {
+	settingsOpen.value = false
+	settingsReady.value = false
+	searchTarget.value = undefined
 }
 
 const searchTabs = computed<SettingsTabEntry[]>(() =>
@@ -405,8 +458,19 @@ const messages = defineMessages({
 		:header="formatMessage(commonMessages.settingsLabel)"
 		:before-hide="canLeaveCurrentTab"
 		:before-tab-change="canLeaveCurrentTab"
+		:on-show="() => (settingsOpen = true)"
+		:on-after-show="() => (settingsReady = true)"
+		:on-hide="onSettingsHide"
 		:floating-action-bar-shown="hasUnsavedChanges"
 	>
+		<template #content="{ tab }">
+			<div ref="tabContent" class="flow-root">
+				<Suspense>
+					<component :is="tab?.content" v-if="tab?.content" />
+					<template #fallback><LoadingIndicator class="py-2" /></template>
+				</Suspense>
+			</div>
+		</template>
 		<template #floating-action-bar>
 			<UnsavedChangesPopup
 				ref="unsavedChangesPopup"

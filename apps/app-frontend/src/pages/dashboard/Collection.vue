@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createSearchMatcher } from '@modrinth/ui'
 import {
 	BoxIcon,
 	EditIcon,
@@ -250,18 +251,13 @@ const typeFilterOptions = computed<FilterPillOption[]>(() => {
 const showTypeFilter = computed(() => typeFilterOptions.value.length > 1)
 
 const filteredProjects = computed(() => {
-	const q = searchQuery.value.trim().toLowerCase()
+	const matches = createSearchMatcher(searchQuery.value)
 	const list = projects.value.filter((p) => {
 		if (typeFilters.value.length > 0) {
 			const t = getProjectType(p)
 			if (t == null || !typeFilters.value.includes(t)) return false
 		}
-		if (q) {
-			const haystack =
-				`${p.title ?? p.name ?? ''} ${p.slug ?? ''} ${p.description ?? p.summary ?? ''}`.toLowerCase()
-			if (!haystack.includes(q)) return false
-		}
-		return true
+		return matches(p.title ?? p.name, p.slug, p.description ?? p.summary)
 	})
 
 	const sorted = [...list]

@@ -102,7 +102,9 @@ onUnmounted(() => {
 <template>
 	<div ref="dropZoneRef" class="mt-6 flex flex-col gap-3" v-bind="dropTargetProps">
 		<div>
-			<h2 class="m-0 text-lg font-semibold text-contrast">{{ formatMessage(messages.title) }}</h2>
+			<h2 data-settings-search="background" class="m-0 text-lg font-semibold text-contrast">
+				{{ formatMessage(messages.title) }}
+			</h2>
 			<p class="m-0 mt-1 text-secondary">{{ formatMessage(messages.description) }}</p>
 		</div>
 		<div class="flex flex-wrap items-center gap-4">

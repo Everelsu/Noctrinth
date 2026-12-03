@@ -16,7 +16,13 @@
  * instance as a whole, so `@sodium !outdated` means "Sodium itself is out of
  * date here", not "Sodium is installed and something unrelated is stale".
  */
-import { type ContentItem, defineMessages } from '@modrinth/ui'
+import {
+	alternateSearchLayout,
+	type ContentItem,
+	createSearchMatcher,
+	defineMessages,
+	normalizeSearchText,
+} from '@modrinth/ui'
 
 import type { LibraryInstance } from '@/features/library/library-instance'
 
@@ -30,6 +36,7 @@ export interface SearchToken {
 	kind: TokenKind
 	/** Normalised value: lowercased, and mapped to a canonical name for `type`/`state`. */
 	value: string
+	alternate?: string
 	negated: boolean
 	/** The token exactly as typed, for error messages. */
 	raw: string
@@ -272,10 +279,11 @@ export function suggestionsFor(
 	if (sigil === '@') {
 		const seen = new Set<string>()
 		const matches: SearchSuggestion[] = []
+		const matchesName = createSearchMatcher(value)
 
 		for (const entry of contentNames) {
 			const lower = entry.name.toLowerCase()
-			if (!lower.includes(value) || seen.has(lower)) continue
+			if (!matchesName(entry.name) || seen.has(lower)) continue
 			seen.add(lower)
 			matches.push({
 				insert: `${prefix}@${quoteIfNeeded(entry.name)}`,
@@ -333,19 +341,33 @@ function parseToken(raw: string): SearchToken | null {
 		if (!value) return null
 
 		if (sigil === '@') {
-			return { kind: 'content', value, negated, raw, unknown: false }
+			return {
+				kind: 'content',
+				value,
+				alternate: alternateSearchLayout(value),
+				negated,
+				raw,
+				unknown: false,
+			}
 		}
 		if (sigil === '#') {
-			const canonical = TYPE_ALIASES[value]
+			const canonical = TYPE_ALIASES[value] ?? TYPE_ALIASES[alternateSearchLayout(value) ?? '']
 			return { kind: 'type', value: canonical ?? value, negated, raw, unknown: !canonical }
 		}
-		const canonical = STATE_ALIASES[value]
+		const canonical = STATE_ALIASES[value] ?? STATE_ALIASES[alternateSearchLayout(value) ?? '']
 		return { kind: 'state', value: canonical ?? value, negated, raw, unknown: !canonical }
 	}
 
 	const value = rest.toLowerCase()
 	if (!value) return null
-	return { kind: 'name', value, negated, raw, unknown: false }
+	return {
+		kind: 'name',
+		value,
+		alternate: alternateSearchLayout(value),
+		negated,
+		raw,
+		unknown: false,
+	}
 }
 
 function tokenNeedsContent(token: SearchToken): boolean {
@@ -371,14 +393,19 @@ function contentName(item: ContentItem): string {
 	return (item.project?.title ?? item.embedded_metadata?.name ?? item.file_name ?? '').toLowerCase()
 }
 
+function matchesToken(value: string, token: SearchToken): boolean {
+	const candidate = normalizeSearchText(value)
+	return (
+		candidate.includes(normalizeSearchText(token.value)) ||
+		(token.alternate !== undefined && candidate.includes(normalizeSearchText(token.alternate)))
+	)
+}
+
 /** Whether a single content item satisfies a content-level term, ignoring negation. */
 function contentTokenMatches(token: SearchToken, item: ContentItem): boolean {
 	switch (token.kind) {
 		case 'content':
-			return (
-				contentName(item).includes(token.value) ||
-				(item.project?.slug?.toLowerCase().includes(token.value) ?? false)
-			)
+			return matchesToken(contentName(item), token) || matchesToken(item.project?.slug ?? '', token)
 		case 'type':
 			return item.project_type === token.value
 		case 'state':
@@ -441,7 +468,7 @@ export function matchInstance<T extends LibraryInstance>(
 		if (token.unknown) continue
 
 		if (token.kind === 'name') {
-			const hit = name.includes(token.value)
+			const hit = matchesToken(name, token)
 			if (hit === token.negated) return null
 			continue
 		}

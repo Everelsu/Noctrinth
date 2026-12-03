@@ -56,8 +56,12 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing release tag to build (e.g. v0.17.3)'
+        description: 'Release tag (ignored in build-only mode)'
         required: true
+      build_only:
+        description: 'Build and sign all installers without modifying a release'
+        type: boolean
+        default: false
       publish_only:
         description: 'Publish the current version updater from existing public release files without rebuilding'
         type: boolean
@@ -73,7 +77,7 @@ concurrency:
 
 jobs:
   release:
-    if: github.event_name != 'release' && github.event.inputs.publish_only != 'true'
+    if: github.event_name != 'release' && (github.event.inputs.build_only == 'true' || github.event.inputs.publish_only != 'true')
     permissions:
       contents: write
 
@@ -116,6 +120,7 @@ jobs:
             libayatana-appindicator3-dev \
             librsvg2-dev \
             libgtk-3-dev \
+            libseccomp-dev \
             build-essential \
             libssl-dev
 
@@ -232,7 +237,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install ${{ matrix.platform == 'windows-11-arm' && '--cpu=x64' || '' }}
 
-      - name: Build, sign and publish
+      - name: Build and sign installers
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -240,8 +245,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: apps/app
-          tagName: ${{ github.event.inputs.tag || github.ref_name }}
-          releaseName: 'Noctrinth __VERSION__'
+          tagName: ${{ github.event.inputs.build_only != 'true' && (github.event.inputs.tag || github.ref_name) || '' }}
+          releaseName: ${{ github.event.inputs.build_only != 'true' && 'Noctrinth __VERSION__' || '' }}
           # A micropatch goes onto a release that is already out, so there is
           # nothing to draft and review: the files on it are replaced one by one
           # as each build finishes.
@@ -343,6 +348,7 @@ jobs:
   finalize:
     name: Prepare release notes
     needs: release
+    if: github.event.inputs.build_only != 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -381,7 +387,7 @@ jobs:
     name: Publish updater for public release
     needs: [release, finalize]
     if: >-
-      always() && !cancelled() &&
+      always() && !cancelled() && github.event.inputs.build_only != 'true' &&
       ((github.event_name == 'release' && github.event.release.prerelease == false) ||
        needs.finalize.result == 'success' || github.event.inputs.publish_only == 'true')
     runs-on: ubuntu-24.04
@@ -412,6 +418,12 @@ jobs:
           latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
           if [ "$latest" != "$TAG" ]; then
             echo "Skipping $TAG: latest stable release is $latest"
+            exit 0
+          fi
+
+          if [ "$GITHUB_EVENT_NAME" = release ] &&
+            ! jq -e 'any(.assets[]; .name == "latest.json")' release.json > /dev/null; then
+            echo "Updater manifest for $TAG is unavailable. The build jobs will publish it when all installers are ready."
             exit 0
           fi
 

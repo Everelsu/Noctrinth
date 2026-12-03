@@ -92,6 +92,50 @@ test('updater publication handles published releases, successful rebuilds and pu
 	assert.match(script, /if ! jq -e/)
 })
 
+test('build-only runs build the full matrix without creating or updating a release', () => {
+	const github = {
+		event_name: 'workflow_dispatch',
+		ref_name: 'verify-release',
+		event: { inputs: { build_only: 'true', tag: 'v0.24.0' } },
+	}
+	const context = {
+		github,
+		always: () => true,
+		cancelled: () => false,
+		needs: { finalize: { result: 'success' } },
+	}
+	const build = workflow.jobs.release
+	assert.equal(build.strategy.matrix.include.length, 5)
+	assert.equal(vm.runInNewContext(build.if, context), true)
+	assert.equal(vm.runInNewContext(workflow.jobs.finalize.if, context), false)
+	assert.equal(vm.runInNewContext(job.if, context), false)
+	const inputs = build.steps.find((step) => step.uses?.startsWith('tauri-apps/tauri-action')).with
+	for (const key of ['tagName', 'releaseName']) {
+		assert.equal(vm.runInNewContext(inputs[key].slice(3, -2).trim(), context), '')
+	}
+	assert.equal(Object.hasOwn(inputs, 'releaseId'), false)
+})
+
+test('Linux release and CI jobs install the sandbox linker dependency', () => {
+	for (const [file, buildJob] of [
+		['noctrinth-release.yml', 'release'],
+		['noctrinth-prerelease.yml', 'prerelease'],
+		['noctrinth-ci.yml', 'rust'],
+	]) {
+		const { jobs } = parse(
+			readFileSync(new URL('../.github/workflows/' + file, import.meta.url), 'utf8'),
+		)
+		const dependencies = jobs[buildJob].steps.find((step) =>
+			step.run?.includes('libwebkit2gtk-4.1-dev'),
+		)
+		assert.match(dependencies.run, /\blibseccomp-dev\b/)
+	}
+	const config = JSON.parse(
+		readFileSync(new URL('../apps/app/tauri.conf.json', import.meta.url), 'utf8'),
+	)
+	assert.ok(config.bundle.linux.deb.depends.includes('libseccomp2'))
+})
+
 test('drafts and prereleases cannot publish an updater', () => {
 	for (const [isDraft, isPrerelease, expected] of [
 		[false, false, 0],

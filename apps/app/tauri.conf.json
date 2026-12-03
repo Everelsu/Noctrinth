@@ -47,7 +47,7 @@
 		"shortDescription": "",
 		"linux": {
 			"deb": {
-				"depends": []
+				"depends": ["libseccomp2"]
 			}
 		},
 		"fileAssociations": [

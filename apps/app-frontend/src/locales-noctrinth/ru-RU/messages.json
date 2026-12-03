@@ -1463,6 +1463,12 @@
 	"app.plugins.remove.title": {
 		"message": "Удалить плагин?"
 	},
+	"app.settings.synced-options.game-settings.conflict-text": {
+		"message": "Загружены актуальные настройки. Проверьте изменение и попробуйте ещё раз."
+	},
+	"instance.settings.tabs.synced-options.shared-settings.description": {
+		"message": "Переопределите параметр, чтобы отключить его синхронизацию для этой сборки."
+	},
 	"noctrinth.ftb.load-error": {
 		"message": "Не удалось загрузить сборку."
 	},
@@ -2163,7 +2169,7 @@
 		"message": "Версия Java"
 	},
 	"instance.settings.tabs.java.modern-java-version-hint": {
-		"message": "При выборе версия скачивается. Нажмите «Сохранить», чтобы использовать её в этой сборке. Самая младшая версия проверена лучше всего; более новые поддерживаются, но меньше проверены с модами для этой версии Minecraft."
+		"message": "Выбранная версия Java загрузится и будет применена к этой сборке. Самая ранняя версия лучше всего протестирована. Совместимость с модами на более новых версиях может отличаться."
 	},
 	"minecraft-account.add-ely-account": {
 		"message": "Добавить аккаунт Ely.by"

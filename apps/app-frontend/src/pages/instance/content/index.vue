@@ -48,8 +48,10 @@
 					ref="unknownFileWarningModal"
 					mode="mod"
 					:file-name="unknownFileName"
+					:offer-sandbox="offerSandbox"
 					@cancel="resolveUnknownFileWarning(false)"
 					@continue="handleUnknownFileContinue"
+					@sandbox="handleUnknownFileSandbox"
 				/>
 				<ShareModalWrapper
 					ref="shareModal"
@@ -185,6 +187,8 @@ import {
 	indexedLinkedModpackContentQueryOptions,
 	instanceContentKeys,
 } from '@/features/instances/queries'
+import { enableInstanceSandbox } from '@/features/sandbox/enable-instance-sandbox'
+import { useOfferSandbox } from '@/features/sandbox/use-offer-sandbox'
 import { get_project_versions, get_version, get_version_many } from '@/helpers/cache.js'
 import {
 	curseforgeForInstallFlow,
@@ -358,6 +362,7 @@ const skipNonEssentialWarnings = computed(() => appSettings.skipNonEssentialWarn
 const instancePage = injectInstancePage()
 const sharedInstanceState = injectSharedInstance()
 const instance = instancePage.instance
+const offerSandbox = useOfferSandbox(() => instance.value?.sandbox)
 const isServerInstance = instancePage.isServerInstance
 const openSettings = () => instancePage.openSettings(1)
 const managedContentPolicy = useManagedContentPolicy(computed(() => instance.value))
@@ -487,7 +492,9 @@ const sharedDisableConfirmModal = ref<InstanceType<typeof ConfirmDisableModal> |
 const pendingManagedContentDisableItems = ref<ContentItem[]>([])
 const unknownFileWarningModal = ref<InstanceType<typeof UnknownFileWarningModal> | null>()
 const unknownFileName = ref('')
+let unknownFileInstanceId: string | null = null
 let resolveUnknownFileConfirmation: ((confirmed: boolean) => void) | null = null
+let isInstallingFiles = false
 
 const modpackContentEnabled = computed(
 	() =>
@@ -894,39 +901,60 @@ async function handleUploadFiles() {
 	if (!instance.value || instance.value.content_locked) return
 	const files = await open({ multiple: true })
 	if (!files) return
-	const selectedFiles: Array<{ path: string; filename: string }> = []
+	const paths: string[] = []
 	for (const file of files) {
 		const path = (file as { path?: string }).path ?? file
-		if (typeof path !== 'string') continue
-		selectedFiles.push({
-			path,
-			filename: path.split(/[\\/]/).pop() ?? path,
-		})
+		if (typeof path === 'string') paths.push(path)
 	}
+	await installFilesFromPaths(paths)
+}
+
+async function installFilesFromPaths(paths: string[]) {
+	if (isInstallingFiles) return
+	isInstallingFiles = true
+	try {
+		await addFilesFromPaths(paths)
+	} finally {
+		isInstallingFiles = false
+	}
+}
+
+async function addFilesFromPaths(paths: string[]) {
+	const instanceId = instance.value?.id
+	if (!instanceId || instance.value.content_locked || paths.length === 0) return
+	const stillCurrent = () =>
+		!isUnmounted && instance.value?.id === instanceId && !instance.value.content_locked
+	const selectedFiles = paths.map((path) => ({
+		path,
+		filename: path.split(/[\\/]/).pop() ?? path,
+	}))
 
 	const fileRecognition = await Promise.all(
 		selectedFiles.map(async ({ path }) => {
 			try {
 				return await is_file_on_modrinth(path)
 			} catch {
-				return true
+				return false
 			}
 		}),
 	)
 
 	const confirmedFiles: Array<{ path: string; filename: string }> = []
 	for (const [index, { path, filename }] of selectedFiles.entries()) {
-		if (!fileRecognition[index] && !(await confirmUnknownFileInstallation(filename))) {
+		if (!stillCurrent()) return
+		if (!fileRecognition[index] && !(await confirmUnknownFileInstallation(instanceId, filename))) {
 			continue
 		}
 		confirmedFiles.push({ path, filename })
 	}
 
+	if (!stillCurrent()) return
+
 	const addedFiles = (
 		await Promise.all(
 			confirmedFiles.map(async ({ path, filename }) => {
 				try {
-					const installedPath = await add_project_from_path(instance.value.id, path)
+					const installedPath = await add_project_from_path(instanceId, path)
 					return { filename, installedPath }
 				} catch (error) {
 					handleError(error as Error)
@@ -939,6 +967,7 @@ async function handleUploadFiles() {
 		...new Map(addedFiles.map((file) => [file.installedPath, file])).values(),
 	]
 
+	if (!stillCurrent()) return
 	await initProjects('must_revalidate')
 
 	if (uniqueAddedFiles.length > 0) {
@@ -957,12 +986,13 @@ async function handleUploadFiles() {
 	}
 }
 
-function confirmUnknownFileInstallation(fileName: string) {
+function confirmUnknownFileInstallation(instanceId: string, fileName: string) {
 	if (!appSettings.warnOnUnknownModpacks) {
 		return Promise.resolve(true)
 	}
 
 	unknownFileName.value = fileName
+	unknownFileInstanceId = instanceId
 	return new Promise<boolean>((resolve) => {
 		resolveUnknownFileConfirmation = resolve
 		void nextTick(() => unknownFileWarningModal.value?.show())
@@ -972,6 +1002,7 @@ function confirmUnknownFileInstallation(fileName: string) {
 function resolveUnknownFileWarning(confirmed: boolean) {
 	const resolve = resolveUnknownFileConfirmation
 	resolveUnknownFileConfirmation = null
+	unknownFileInstanceId = null
 	unknownFileName.value = ''
 	resolve?.(confirmed)
 }
@@ -986,6 +1017,22 @@ async function handleUnknownFileContinue(dontShowAgain: boolean) {
 		} catch (error) {
 			handleError(error as Error)
 		}
+	}
+	resolveUnknownFileWarning(true)
+}
+
+async function handleUnknownFileSandbox() {
+	const instanceId = unknownFileInstanceId
+	if (!instanceId || instance.value?.id !== instanceId) {
+		resolveUnknownFileWarning(false)
+		return
+	}
+	try {
+		await enableInstanceSandbox(instanceId)
+	} catch (error) {
+		handleError(error as Error)
+		resolveUnknownFileWarning(false)
+		return
 	}
 	resolveUnknownFileWarning(true)
 }
@@ -2102,11 +2149,7 @@ onMounted(() => {
 	void listenNativeDragDrop(async (event) => {
 		if (event.type !== 'drop' || !instance.value || isInstanceBusy.value) return
 
-		for (const file of event.paths) {
-			if (file.endsWith('.mrpack')) continue
-			await add_project_from_path(instance.value.id, file).catch(handleError)
-		}
-		await initProjects()
+		await installFilesFromPaths(event.paths.filter((file) => !file.endsWith('.mrpack')))
 	})
 		.then((unlisten) => {
 			if (isUnmounted) {
@@ -2150,6 +2193,7 @@ watch(
 
 onUnmounted(() => {
 	isUnmounted = true
+	resolveUnknownFileWarning(false)
 	removeBeforeEach()
 	unlistenDragDrop?.()
 })

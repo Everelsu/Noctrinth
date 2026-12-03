@@ -8,51 +8,32 @@ import {
 	TrashIcon,
 } from '@modrinth/assets'
 import { Button, defineMessages, injectNotificationManager, Input, useVIntl } from '@modrinth/ui'
-import { useQuery } from '@tanstack/vue-query'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 
 import JavaSelector from '@/features/java/java-selector/index.vue'
 import MemorySlider from '@/features/java/memory-slider.vue'
-import { javaVersionsQueryOptions, jreQueryOptions } from '@/features/java/queries'
-import type { ModernJavaStatus } from '@/helpers/instance'
+import { javaKeys, javaVersionsQueryOptions } from '@/features/java/queries'
 import {
-	edit,
 	get_modern_java_status,
 	install_modern_java,
+	type ModernJavaStatus,
 	remove_modern_java,
 } from '@/helpers/instance'
+import { toError } from '@/helpers/errors'
 import { appSettingsQueryOptions, parseEnvVars, serializeEnvVars } from '@/helpers/settings.ts'
-import { instanceRecommendedJavaQueryOptions } from '@/pages/instance/query-options'
-import { autoInstallJava } from '@/platform/app-lib/jre/commands'
+import { instanceKeys, instanceRecommendedJavaQueryOptions } from '@/pages/instance/query-options'
+import { autoInstallJava, getJre } from '@/platform/app-lib/jre/commands'
 
-import DefaultSettingsIntro from './default-settings-intro.vue'
 import { injectInstanceSettings } from './instance-settings-context'
-import ResetToDefaultButton from './reset-to-default-button.vue'
-import { useInstanceSettingsDraft } from './use-instance-settings-draft'
+import SettingsSourceHeader from './settings-source-header.vue'
+import { useSettingsSource } from './use-settings-source'
 
 const { handleError } = injectNotificationManager()
 const { formatMessage } = useVIntl()
 
 const { instance } = injectInstanceSettings()
-
-const draft = useInstanceSettingsDraft(
-	() => ({
-		javaPath: instance.value.java_path ?? null,
-		javaArgs: instance.value.extra_launch_args?.join(' ') ?? null,
-		envVars: instance.value.custom_env_vars
-			? serializeEnvVars(instance.value.custom_env_vars)
-			: null,
-		memory: instance.value.memory?.maximum ?? null,
-	}),
-	(value) =>
-		edit(instance.value.id, {
-			java_path: value.javaPath ? value.javaPath.replace('java.exe', 'javaw.exe') : null,
-			extra_launch_args:
-				value.javaArgs !== null ? value.javaArgs.trim().split(/\s+/).filter(Boolean) : null,
-			custom_env_vars: value.envVars !== null ? parseEnvVars(value.envVars) : null,
-			memory: value.memory !== null ? { maximum: value.memory } : null,
-		}),
-)
+const queryClient = useQueryClient()
 
 const settingsQuery = useQuery(appSettingsQueryOptions())
 const javaVersionsQuery = useQuery(javaVersionsQueryOptions())
@@ -76,16 +57,54 @@ const defaultJavaArgs = computed(() => settingsQuery.data.value?.extra_launch_ar
 const defaultEnvVars = computed(() => serializeEnvVars(settingsQuery.data.value?.custom_env_vars))
 const defaultMemory = computed(() => settingsQuery.data.value?.memory.maximum ?? 0)
 
+const {
+	source,
+	values: javaSettings,
+	update,
+	debouncedField,
+} = useSettingsSource({
+	read: (current) => ({
+		javaPath: current.java_path ?? null,
+		javaArgs: current.extra_launch_args?.join(' ') ?? null,
+		envVars: current.custom_env_vars ? serializeEnvVars(current.custom_env_vars) : null,
+		memory: current.memory?.maximum ?? null,
+	}),
+	write: (value) => ({
+		java_path: value.javaPath ? value.javaPath.replace('java.exe', 'javaw.exe') : null,
+		extra_launch_args:
+			value.javaArgs !== null ? value.javaArgs.trim().split(/\s+/).filter(Boolean) : null,
+		custom_env_vars: value.envVars !== null ? parseEnvVars(value.envVars) : null,
+		memory: value.memory !== null ? { maximum: value.memory } : null,
+	}),
+	defaults: () => ({
+		javaPath: defaultJavaPath.value,
+		javaArgs: defaultJavaArgs.value,
+		envVars: defaultEnvVars.value,
+		memory: defaultMemory.value,
+	}),
+})
+
+const javaArgs = debouncedField(
+	() => javaSettings.value.javaArgs ?? defaultJavaArgs.value,
+	(value) => update({ javaArgs: value }),
+)
+const envVars = debouncedField(
+	() => javaSettings.value.envVars ?? defaultEnvVars.value,
+	(value) => update({ envVars: value }),
+)
+
 const modernJava = ref<ModernJavaStatus | null>(
 	(await get_modern_java_status(instance.value.id).catch(handleError)) ?? null,
 )
 const modernJavaBusy = ref(false)
-const activeJavaQuery = useQuery(
-	computed(() => ({
-		...jreQueryOptions(draft.value.javaPath ?? defaultJavaPath.value),
-		enabled: !!(draft.value.javaPath ?? defaultJavaPath.value),
-	})),
-)
+const activeJavaPath = computed(() => javaSettings.value.javaPath ?? defaultJavaPath.value)
+const activeJavaQuery = useQuery({
+	queryKey: computed(() => javaKeys.jre(activeJavaPath.value)),
+	queryFn: () => getJre(activeJavaPath.value).catch(() => null),
+	networkMode: 'always',
+	enabled: computed(() => !!activeJavaPath.value),
+	staleTime: Infinity,
+})
 const activeJavaMajor = computed(
 	() => activeJavaQuery.data.value?.parsed_version ?? recommendedJavaVersion.value,
 )
@@ -93,10 +112,13 @@ async function applyModernJava(action: typeof install_modern_java) {
 	modernJavaBusy.value = true
 	try {
 		modernJava.value = await action(instance.value.id)
-		await recommendedJavaQuery.refetch()
-		await javaVersionsQuery.refetch()
+		await Promise.all([
+			recommendedJavaQuery.refetch(),
+			javaVersionsQuery.refetch(),
+			queryClient.invalidateQueries({ queryKey: instanceKeys.detail(instance.value.id) }),
+		])
 	} catch (error) {
-		handleError(error)
+		handleError(toError(error))
 	} finally {
 		modernJavaBusy.value = false
 	}
@@ -105,19 +127,18 @@ async function selectJavaMajor(major: number) {
 	if (major === activeJavaMajor.value || modernJavaBusy.value) return
 	modernJavaBusy.value = true
 	try {
-		draft.value.javaPath = await autoInstallJava(major)
+		update({ javaPath: await autoInstallJava(major) })
 	} catch (error) {
-		handleError(error)
+		handleError(toError(error))
 	} finally {
 		modernJavaBusy.value = false
 	}
 }
 
 const messages = defineMessages({
-	defaultSettingsDescription: {
-		id: 'instance.settings.tabs.java.default-settings-description',
-		defaultMessage:
-			'Your instance uses the default Java and memory settings unless you override them here.',
+	settingsHeading: {
+		id: 'instance.settings.tabs.java.settings-heading',
+		defaultMessage: 'Java and memory settings',
 	},
 	modernJava: {
 		id: 'instance.settings.tabs.java.modern-java',
@@ -160,7 +181,7 @@ const messages = defineMessages({
 	modernJavaVersionHint: {
 		id: 'instance.settings.tabs.java.modern-java-version-hint',
 		defaultMessage:
-			'Picking a version downloads it. Select Save to use it for this instance. The lowest version is the best tested; newer ones are supported but less proven with mods for this Minecraft version.',
+			'Picking a version downloads it and sets it for this instance. The lowest version is the best tested; newer ones are supported but less proven with mods for this Minecraft version.',
 	},
 	modernJavaModsNote: {
 		id: 'instance.settings.tabs.java.modern-java-mods-note',
@@ -208,9 +229,10 @@ const messages = defineMessages({
 
 <template>
 	<div class="flex flex-col gap-6">
-		<DefaultSettingsIntro
+		<SettingsSourceHeader
+			v-model="source"
 			tab="java"
-			:description="formatMessage(messages.defaultSettingsDescription)"
+			:title="formatMessage(messages.settingsHeading)"
 		/>
 
 		<section v-if="modernJava?.supported" class="flex flex-col">
@@ -311,30 +333,27 @@ const messages = defineMessages({
 			</div>
 		</section>
 
-		<section class="flex flex-col">
-			<div class="flex items-center justify-between gap-4">
-				<h2 class="m-0 min-w-0 text-lg font-semibold text-contrast">
+		<div
+			class="flex flex-col gap-6 transition-opacity"
+			:class="{ 'opacity-60': source === 'app' }"
+			:inert="source === 'app'"
+		>
+			<section class="flex flex-col">
+				<h2 class="m-0 text-lg font-semibold text-contrast">
 					{{ formatMessage(messages.javaMemory) }}
 				</h2>
-				<ResetToDefaultButton
-					:disabled="draft.memory === null"
-					:setting="formatMessage(messages.javaMemory)"
-					@reset="draft.memory = null"
-				/>
-			</div>
-			<div class="pt-3">
-				<MemorySlider
-					id="max-memory"
-					:model-value="draft.memory ?? defaultMemory"
-					:aria-label="formatMessage(messages.javaMemory)"
-					@update:model-value="(value) => (draft.memory = value)"
-				/>
-			</div>
-		</section>
+				<div class="pt-3">
+					<MemorySlider
+						id="max-memory"
+						:model-value="javaSettings.memory ?? defaultMemory"
+						:aria-label="formatMessage(messages.javaMemory)"
+						@update:model-value="(value) => update({ memory: value })"
+					/>
+				</div>
+			</section>
 
-		<section class="flex flex-col">
-			<div class="flex items-center justify-between gap-4">
-				<div class="flex min-w-0 flex-col gap-1">
+			<section class="flex flex-col">
+				<div class="flex flex-col gap-1">
 					<h2 class="m-0 text-lg font-semibold text-contrast">
 						{{ formatMessage(messages.javaInstallation) }}
 					</h2>
@@ -344,67 +363,52 @@ const messages = defineMessages({
 						}}
 					</p>
 				</div>
-				<ResetToDefaultButton
-					:disabled="draft.javaPath === null"
-					:setting="formatMessage(messages.javaInstallation)"
-					@reset="draft.javaPath = null"
-				/>
-			</div>
-			<div class="pt-3">
-				<JavaSelector
-					id="java-installation"
-					:version="recommendedJavaVersion"
-					:model-value="{ path: draft.javaPath ?? defaultJavaPath }"
-					:placeholder="formatMessage(messages.javaPathPlaceholder)"
-					@update:model-value="(val) => (draft.javaPath = val?.path ?? '')"
-				/>
-			</div>
-		</section>
+				<div class="pt-3">
+					<JavaSelector
+						id="java-installation"
+						:version="recommendedJavaVersion"
+						:model-value="{ path: javaSettings.javaPath ?? defaultJavaPath }"
+						:placeholder="formatMessage(messages.javaPathPlaceholder)"
+						@update:model-value="(val) => update({ javaPath: val?.path ?? '' })"
+					/>
+				</div>
+			</section>
 
-		<section class="flex flex-col">
-			<div class="flex items-center justify-between gap-4">
-				<h2 class="m-0 min-w-0 text-lg font-semibold text-contrast">
+			<section class="flex flex-col">
+				<h2 class="m-0 text-lg font-semibold text-contrast">
 					{{ formatMessage(messages.javaArguments) }}
 				</h2>
-				<ResetToDefaultButton
-					:disabled="draft.javaArgs === null"
-					:setting="formatMessage(messages.javaArguments)"
-					@reset="draft.javaArgs = null"
-				/>
-			</div>
-			<div class="pt-3">
-				<Input
-					id="java-args"
-					:model-value="draft.javaArgs ?? defaultJavaArgs"
-					autocomplete="off"
-					:placeholder="formatMessage(messages.enterJavaArguments)"
-					wrapper-class="w-full"
-					@update:model-value="(value) => (draft.javaArgs = String(value ?? ''))"
-				/>
-			</div>
-		</section>
+				<div class="pt-3">
+					<Input
+						id="java-args"
+						:model-value="javaArgs.model"
+						autocomplete="off"
+						:placeholder="formatMessage(messages.enterJavaArguments)"
+						wrapper-class="w-full"
+						@focus="javaArgs.onFocus"
+						@blur="javaArgs.onBlur"
+						@update:model-value="(value) => (javaArgs.model = String(value ?? ''))"
+					/>
+				</div>
+			</section>
 
-		<section class="flex flex-col">
-			<div class="flex items-center justify-between gap-4">
-				<h2 class="m-0 min-w-0 text-lg font-semibold text-contrast">
+			<section class="flex flex-col">
+				<h2 class="m-0 text-lg font-semibold text-contrast">
 					{{ formatMessage(messages.javaEnvironmentVariables) }}
 				</h2>
-				<ResetToDefaultButton
-					:disabled="draft.envVars === null"
-					:setting="formatMessage(messages.javaEnvironmentVariables)"
-					@reset="draft.envVars = null"
-				/>
-			</div>
-			<div class="pt-3">
-				<Input
-					id="env-vars"
-					:model-value="draft.envVars ?? defaultEnvVars"
-					autocomplete="off"
-					:placeholder="formatMessage(messages.enterEnvironmentVariables)"
-					wrapper-class="w-full"
-					@update:model-value="(value) => (draft.envVars = String(value ?? ''))"
-				/>
-			</div>
-		</section>
+				<div class="pt-3">
+					<Input
+						id="env-vars"
+						:model-value="envVars.model"
+						autocomplete="off"
+						:placeholder="formatMessage(messages.enterEnvironmentVariables)"
+						wrapper-class="w-full"
+						@focus="envVars.onFocus"
+						@blur="envVars.onBlur"
+						@update:model-value="(value) => (envVars.model = String(value ?? ''))"
+					/>
+				</div>
+			</section>
+		</div>
 	</div>
 </template>

@@ -1541,9 +1541,6 @@
   "app.modal.update-to-play.update-required": {
     "message": "Требуется обновление"
   },
-  "app.modal.update-to-play.update-required-description": {
-    "message": "Обновите {name} до последней версии, чтобы запустить игру."
-  },
   "app.nav.add-account": {
     "message": "Добавить аккаунт"
   },
@@ -3269,9 +3266,6 @@
   "app.settings.synced-options.game-settings.retry": {
     "message": "Повторить"
   },
-  "app.settings.synced-options.game-settings.save": {
-    "message": "Сохранить настройки"
-  },
   "app.settings.synced-options.game-settings.search": {
     "message": "Поиск настроек..."
   },
@@ -3289,9 +3283,6 @@
   },
   "app.settings.synced-options.game-settings.title": {
     "message": "Настройки игры"
-  },
-  "app.settings.synced-options.game-settings.unsaved-changes": {
-    "message": "Изменения не сохранены."
   },
   "app.settings.synced-options.game-settings.unsync-setting": {
     "message": "Перестать синхронизировать {setting} между сборками"
@@ -4094,15 +4085,6 @@
   "instance.server-modal.resource-pack": {
     "message": "Набор ресурсов"
   },
-  "instance.settings.defaults.open-app-settings": {
-    "message": "Управление настройками по умолчанию"
-  },
-  "instance.settings.reset-setting-to-default": {
-    "message": "Сбросить «{setting}»"
-  },
-  "instance.settings.reset-to-default": {
-    "message": "Сбросить"
-  },
   "instance.settings.sidebar.label.game": {
     "message": "Игра"
   },
@@ -4229,9 +4211,6 @@
   "instance.settings.tabs.general.update-channel.select": {
     "message": "Выберите канал обновления"
   },
-  "instance.settings.tabs.hooks.default-settings-description": {
-    "message": "Сборка использует стандартные команды запуска если их не поменять."
-  },
   "instance.settings.tabs.hooks.label": {
     "message": "Команды запуска"
   },
@@ -4291,9 +4270,6 @@
   },
   "instance.settings.tabs.installation.locked": {
     "message": "Параметры установки недоступны, пока сборка заблокирована."
-  },
-  "instance.settings.tabs.java.default-settings-description": {
-    "message": "Ваша сборка использует стандартные параметры Java и памяти, пока вы не измените их здесь."
   },
   "instance.settings.tabs.java.enter-environment-variables": {
     "message": "Введите переменные среды..."
@@ -4379,17 +4355,11 @@
   "instance.settings.tabs.synced-options.multiplayer-servers.override-description": {
     "message": "Оставить серверы этой сборки отдельно."
   },
-  "instance.settings.tabs.synced-options.open-app-settings": {
-    "message": "Глобальные настройки"
-  },
   "instance.settings.tabs.synced-options.shared-settings.description": {
     "message": "Включить принудительное разделение, чтобы хранить синхронизированные настройки отдельно для этой сборки."
   },
   "instance.settings.tabs.syncing": {
     "message": "Синхронизация"
-  },
-  "instance.settings.tabs.window.default-settings-description": {
-    "message": "Ваша сборка использует настройки окна по умолчанию, пока вы не замените их здесь."
   },
   "instance.settings.tabs.window.fullscreen": {
     "message": "Полноэкранный режим"
@@ -4417,9 +4387,6 @@
   },
   "instance.settings.tabs.window.width.enter": {
     "message": "Введите ширину..."
-  },
-  "instance.settings.using-defaults": {
-    "message": "Используются предустановки"
   },
   "instance.shared-instance.error.title": {
     "message": "Произошла ошибка"

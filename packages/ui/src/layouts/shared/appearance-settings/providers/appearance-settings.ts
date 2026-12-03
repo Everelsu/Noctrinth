@@ -2,7 +2,6 @@ import type { Labrinth } from '@modrinth/api-client'
 import { toValue } from 'vue'
 
 import { createContext } from '#ui/providers/create-context'
-import { isSeasonalAppearanceTheme } from '../types'
 
 import type {
 	AppearanceRef,
@@ -15,6 +14,7 @@ import type {
 	SidebarPreferences,
 	WritableAppearanceSetting,
 } from '../types'
+import { isSeasonalAppearanceTheme } from '../types'
 
 interface AppearanceSetting<T> {
 	value: AppearanceRef<T>

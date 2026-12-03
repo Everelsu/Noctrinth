@@ -1927,6 +1927,7 @@ async fn get_modpack_identifiers(
             version_id,
             cached.file_hashes.clone(),
             project_ids.clone(),
+            cached.paths,
             pool,
         )
         .await?;
@@ -2073,6 +2074,7 @@ async fn get_modpack_identifiers(
         version_id,
         hashes.clone(),
         project_ids.clone(),
+        Vec::new(),
         pool,
     )
     .await?;

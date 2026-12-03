@@ -731,6 +731,9 @@
 	"app.modal.install-to-play.owner-install-note": {
 		"message": "Будет скачана последняя опубликованная вами версия. Неопубликованные изменения из других установок в неё не войдут."
 	},
+	"app.modal.install-to-play.sandbox-and-install": {
+		"message": "Установить и включить песочницу"
+	},
 	"app.modal.install-to-play.unavailable-description": {
 		"message": "Версию сборки, которую использует этот сервер, сейчас нельзя скачать: её могли снять с публикации или она на проверке. Попробуйте позже или напишите владельцу сервера."
 	},
@@ -742,6 +745,9 @@
 	},
 	"app.modal.update-to-play.owner-description": {
 		"message": "Эти изменения опубликованы из другой установки Modrinth App. Неопубликованные изменения общего контента в этой установке будут заменены."
+	},
+	"app.modal.update-to-play.update-required-description": {
+		"message": "Чтобы запустить <name>{name}</name>, установите последнюю версию сборки."
 	},
 	"app.nav.add-account": {
 		"message": "Добавить аккаунт"
@@ -2129,6 +2135,93 @@
 	"app.settings.resource-management.store.verified": {
 		"message": "Проверка завершена"
 	},
+	"app.settings.sandbox.description": {
+		"message": "Запускайте сборки в изолированной среде, чтобы ограничить доступ модов."
+	},
+	"app.settings.sandbox.disable.confirm": {
+		"message": "Отключить песочницу"
+	},
+	"app.settings.sandbox.disable.description": {
+		"message": "Если мод или кто-то в интернете просит отключить песочницу, это может быть попыткой получить доступ к вашим данным. Перед отключением подтвердите, что понимаете риски."
+	},
+	"app.settings.sandbox.disable.header": {
+		"message": "Отключить песочницу?"
+	},
+	"app.settings.sandbox.disable.help": {
+		"message": "Если остались вопросы, <support>обратитесь в поддержку</support> или прочитайте <article>статью в справке</article>."
+	},
+	"app.settings.sandbox.disable.risk.account.description": {
+		"message": "Кто-то может получить доступ к аккаунту, действовать от вашего имени или закрыть вам доступ."
+	},
+	"app.settings.sandbox.disable.risk.account.title": {
+		"message": "Получить контроль над аккаунтом Minecraft"
+	},
+	"app.settings.sandbox.disable.risk.files.description": {
+		"message": "Ваши документы, фотографии и другие файлы могут быть украдены или удалены."
+	},
+	"app.settings.sandbox.disable.risk.files.title": {
+		"message": "Читать, изменять или удалять файлы"
+	},
+	"app.settings.sandbox.disable.risk.passwords.description": {
+		"message": "Могут быть украдены данные для входа в Discord, пароли из браузера и банковские данные."
+	},
+	"app.settings.sandbox.disable.risk.passwords.title": {
+		"message": "Украсть логины и пароли"
+	},
+	"app.settings.sandbox.disable.risks-title": {
+		"message": "Вредоносный мод может:"
+	},
+	"app.settings.sandbox.documents": {
+		"message": "Чтение папки «Документы»"
+	},
+	"app.settings.sandbox.documents.description": {
+		"message": "Разрешает модам читать файлы в папке «Документы»."
+	},
+	"app.settings.sandbox.downloads": {
+		"message": "Чтение папки «Загрузки»"
+	},
+	"app.settings.sandbox.downloads.description": {
+		"message": "Разрешает модам читать файлы в папке «Загрузки»."
+	},
+	"app.settings.sandbox.folders": {
+		"message": "Доступ к другим папкам"
+	},
+	"app.settings.sandbox.folders.add": {
+		"message": "Добавить"
+	},
+	"app.settings.sandbox.folders.browse": {
+		"message": "Выбрать папку"
+	},
+	"app.settings.sandbox.folders.description": {
+		"message": "Разрешает модам читать и изменять файлы в выбранных папках. Добавляйте только те папки, к которым готовы дать доступ."
+	},
+	"app.settings.sandbox.folders.placeholder": {
+		"message": "Путь к папке…"
+	},
+	"app.settings.sandbox.info": {
+		"message": "Песочница изолирует Minecraft. Моды могут обращаться к системным файлам, папке игры и папкам, к которым разрешён доступ. Некоторые моды могут работать с ограничениями. <link>Подробнее</link>"
+	},
+	"app.settings.sandbox.instance.description": {
+		"message": "Запускать эту сборку в изолированной среде, чтобы ограничить доступ модов."
+	},
+	"app.settings.sandbox.instance.title": {
+		"message": "Запуск в песочнице"
+	},
+	"app.settings.sandbox.network": {
+		"message": "Доступ к сети"
+	},
+	"app.settings.sandbox.network.description": {
+		"message": "Разрешает подключаться к интернету, игровым серверам и онлайн-сервисам."
+	},
+	"app.settings.sandbox.settings-title": {
+		"message": "Настройки песочницы"
+	},
+	"app.settings.sandbox.title": {
+		"message": "Запускать сборки в песочнице"
+	},
+	"app.settings.sandbox.unavailable": {
+		"message": "На этой системе песочница недоступна. Сборки, которым она нужна, не запустятся. Причина: {reason}"
+	},
 	"app.settings.sidebar.label.instance-defaults": {
 		"message": "Сборки по умолчанию"
 	},
@@ -2350,6 +2443,9 @@
 	},
 	"app.settings.tabs.resources": {
 		"message": "Ресурсы"
+	},
+	"app.settings.tabs.sandbox": {
+		"message": "Песочница"
 	},
 	"app.settings.tabs.synced-options": {
 		"message": "Синхронизация"
@@ -2623,6 +2719,9 @@
 	},
 	"content.diff-modal.removed-disabled-count": {
 		"message": "удалено (отключено): {count}"
+	},
+	"content.diff-modal.sandbox-and-install": {
+		"message": "Установить и включить песочницу"
 	},
 	"content.diff-modal.updated-count": {
 		"message": "обновлено: {count}"
@@ -3329,6 +3428,21 @@
 	"instance.settings.sidebar.label.instance": {
 		"message": "Сборка"
 	},
+	"instance.settings.source.app-settings": {
+		"message": "Настройки приложения"
+	},
+	"instance.settings.source.customize": {
+		"message": "Настроить"
+	},
+	"instance.settings.source.reset-to-defaults": {
+		"message": "Вернуть настройки приложения"
+	},
+	"instance.settings.source.using-app-defaults": {
+		"message": "Применяются настройки приложения."
+	},
+	"instance.settings.source.using-custom": {
+		"message": "Применяются отдельные настройки этой сборки."
+	},
 	"instance.settings.synced-options.data-override": {
 		"message": "Отключите это исключение, чтобы править общие данные."
 	},
@@ -3374,6 +3488,9 @@
 	"instance.settings.tabs.hooks.label": {
 		"message": "Хуки запуска"
 	},
+	"instance.settings.tabs.hooks.settings-heading": {
+		"message": "Настройки команд запуска"
+	},
 	"instance.settings.tabs.java.default-settings-description": {
 		"message": "Сборка использует Java и память по умолчанию, пока вы не переопределите их здесь."
 	},
@@ -3383,8 +3500,20 @@
 	"instance.settings.tabs.java.recommended-java-version": {
 		"message": "Для версии Minecraft в этой сборке рекомендуется Java {version}."
 	},
+	"instance.settings.tabs.java.settings-heading": {
+		"message": "Настройки Java и памяти"
+	},
+	"instance.settings.tabs.sandbox": {
+		"message": "Песочница"
+	},
+	"instance.settings.tabs.sandbox.settings-heading": {
+		"message": "Настройки песочницы"
+	},
 	"instance.settings.tabs.settings-overrides": {
 		"message": "Исключения синхронизации"
+	},
+	"instance.settings.tabs.synced-options.app-settings": {
+		"message": "Настройки приложения"
 	},
 	"instance.settings.tabs.synced-options.command-history": {
 		"message": "История команд"
@@ -3406,6 +3535,9 @@
 	},
 	"instance.settings.tabs.synced-options.game-settings.disabled-in-app": {
 		"message": "Синхронизация настроек игры выключена в настройках приложения."
+	},
+	"instance.settings.tabs.synced-options.heading": {
+		"message": "Синхронизация настроек"
 	},
 	"instance.settings.tabs.synced-options.hotbars-conflict.backup-description": {
 		"message": "Заменяемая версия будет сохранена в резервную копию до внесения изменений."
@@ -3442,6 +3574,9 @@
 	},
 	"instance.settings.tabs.window.label": {
 		"message": "Окно"
+	},
+	"instance.settings.tabs.window.settings-heading": {
+		"message": "Настройки окна"
 	},
 	"instance.settings.using-defaults": {
 		"message": "Используются значения по умолчанию"
@@ -4297,6 +4432,18 @@
 	},
 	"ui.pagination.previous-page": {
 		"message": "Предыдущая страница"
+	},
+	"unknown-file-sandbox-notice.description": {
+		"message": "Песочница изолирует Minecraft. Моды могут обращаться к системным файлам, папке игры и папкам, к которым разрешён доступ. Некоторые моды могут работать с ограничениями."
+	},
+	"unknown-file-sandbox-notice.learn-more": {
+		"message": "Подробнее"
+	},
+	"unknown-file-sandbox-notice.title": {
+		"message": "Ограничьте доступ модов песочницей"
+	},
+	"unknown-file-warning-modal.sandbox-and-install": {
+		"message": "Установить и включить песочницу"
 	},
 	"update-all-modal.changelog-for": {
 		"message": "Список изменений {project}"

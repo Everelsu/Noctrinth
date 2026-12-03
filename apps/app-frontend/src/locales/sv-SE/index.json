@@ -1502,9 +1502,6 @@
   "app.modal.update-to-play.update-required": {
     "message": "Uppdatering krävs"
   },
-  "app.modal.update-to-play.update-required-description": {
-    "message": "En uppdatering krävs för att spela {name}. Vänligen uppdatera till den senaste versionen för att köra spelet."
-  },
   "app.nav.add-account": {
     "message": "Lägg till konto"
   },
@@ -2819,6 +2816,9 @@
   "app.settings.resource-management.app-database-backups.title": {
     "message": "Säkerhetskopior av appdatabas"
   },
+  "app.settings.resource-management.app-directory.description": {
+    "message": "Var Modrinth App lagrar instanser och andra filer. Ändringar träder i kraft efter appen startas om."
+  },
   "app.settings.resource-management.app-directory.modal.new": {
     "message": "Ny"
   },
@@ -2969,9 +2969,6 @@
   "app.settings.synced-options.game-settings.retry": {
     "message": "Försök igen"
   },
-  "app.settings.synced-options.game-settings.save": {
-    "message": "Spara inställningar"
-  },
   "app.settings.synced-options.game-settings.search": {
     "message": "Söker inställningar..."
   },
@@ -2986,9 +2983,6 @@
   },
   "app.settings.synced-options.game-settings.title": {
     "message": "Spelinställningar"
-  },
-  "app.settings.synced-options.game-settings.unsaved-changes": {
-    "message": "Du har osparade ändringar."
   },
   "app.settings.synced-options.game-settings.unsync-setting": {
     "message": "Sluta synkronisera {setting} mellan instanser"
@@ -3650,15 +3644,6 @@
   "instance.server-modal.resource-pack": {
     "message": "Resurs pack"
   },
-  "instance.settings.defaults.open-app-settings": {
-    "message": "Hantera standardinställningar"
-  },
-  "instance.settings.reset-setting-to-default": {
-    "message": "Återställ {setting} till standard"
-  },
-  "instance.settings.reset-to-default": {
-    "message": "Återställ till standard"
-  },
   "instance.settings.sidebar.label.game": {
     "message": "Spel"
   },
@@ -3827,6 +3812,15 @@
   "instance.settings.tabs.java.hooks": {
     "message": "Hooks"
   },
+  "instance.settings.tabs.java.java-arguments": {
+    "message": "Anpassade Java-argument"
+  },
+  "instance.settings.tabs.java.java-installation": {
+    "message": "Anpassad Java-installation"
+  },
+  "instance.settings.tabs.java.java-memory": {
+    "message": "Anpassad minnestilldelning"
+  },
   "instance.settings.tabs.java.java-path-placeholder": {
     "message": "/sökväg/till/java"
   },
@@ -3859,9 +3853,6 @@
   },
   "instance.settings.tabs.synced-options.multiplayer-servers.disabled-in-app": {
     "message": "Synkronisering av flerspelarservrar är avstängt i appinställningarna."
-  },
-  "instance.settings.tabs.synced-options.open-app-settings": {
-    "message": "Hantera synkroniserade inställningar"
   },
   "instance.settings.tabs.syncing": {
     "message": "Synkronisering"

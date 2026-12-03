@@ -42,6 +42,42 @@ export interface NoctrinthVersionEntry {
 
 export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 	{
+		version: '0.24.0',
+		date: '2026-12-03T00:00:00+00:00',
+		body: `### Added
+- Synced with Modrinth App 0.24.0, including optional Minecraft sandboxing and per-instance overrides for default settings.
+- Added Frost and Holiday themes with optional snowfall.
+- Quick search opens across the launcher, including inside instances, and jumps directly to matching settings.
+- Added Russian translations for sandbox settings, install warnings, and instance defaults.
+
+### Changed
+- Search recognizes text typed with the wrong Russian or English keyboard layout, including in Discover.
+- Crash diagnostics take up less space above the log.
+- Instance settings inherited from Modrinth save automatically. Noctrinth's appearance and features settings keep their Save and Reset controls.
+- Ely.by authentication and Noctrinth's universal skin lookup are available when the game runs outside the sandbox.
+
+### Fixed
+- Restored the content list for installed CurseForge modpacks. Files and counts appear while project details load in the background.
+- Modrinth modpack updates work when the previously installed version has been removed.
+- Dragging external JAR files into the content list shows an installation warning.`,
+		body_ru: `### Добавлено
+- Синхронизация с Modrinth App 0.24.0. Добавлены запуск Minecraft в песочнице и отдельные настройки по умолчанию для сборок.
+- Добавлены темы «Ледышка» и «Новогодняя». Снег можно отключить.
+- Быстрый поиск открывается по Ctrl+K и внутри сборок. Результаты настроек ведут к нужному параметру и подсвечивают его.
+- Переведены настройки песочницы, предупреждения об установке и параметры сборок.
+
+### Изменено
+- Поиск распознаёт текст, набранный в другой русской или английской раскладке. Это работает и в «Исследовании».
+- Блок диагностики краша занимает меньше места над журналом.
+- Настройки сборок из Modrinth сохраняются автоматически. В разделах «Оформление» и «Возможности» Noctrinth остались кнопки сохранения и сброса.
+- Вход в игру через Ely.by и универсальные скины Noctrinth доступны при запуске вне песочницы.
+
+### Исправлено
+- У установленных сборок CurseForge снова виден контент. Файлы и их количество отображаются, пока сведения о проектах подгружаются в фоне.
+- Сборки Modrinth обновляются, даже если установленная версия удалена.
+- При перетаскивании внешних JAR-файлов в список контента появляется предупреждение об установке.`,
+	},
+	{
 		version: '0.23.6',
 		date: '2026-12-01T00:00:00+00:00',
 		body: `### Added

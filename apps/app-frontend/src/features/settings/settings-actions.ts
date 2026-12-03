@@ -2,7 +2,7 @@ import { createContext } from '@modrinth/ui'
 
 import type { SettingsField, SettingsTabEntry } from '@/features/settings/settings-search'
 
-export type InstanceDefaultsTab = 'java' | 'window' | 'hooks'
+export type InstanceDefaultsTab = 'sandbox' | 'java' | 'window' | 'hooks'
 
 /**
  * Opens the app settings modal from anywhere in the app, optionally on a specific tab.

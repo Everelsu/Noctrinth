@@ -225,6 +225,8 @@ async fn run_credentials(
             .await
         }
     };
+    let sandbox_settings =
+        context.launch_overrides.sandbox.apply(settings.sandbox);
     let resolution = context
         .launch_overrides
         .game_resolution
@@ -386,6 +388,7 @@ async fn run_credentials(
         &launch_env_args,
         &mc_set_options,
         &wrapper,
+        &sandbox_settings,
         &memory,
         &resolution,
         credentials,

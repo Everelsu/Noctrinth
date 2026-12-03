@@ -207,7 +207,6 @@ async fn set_restart_after_pending_update(
 fn noctrinth_patch() -> u32 {
     env!("NOCTRINTH_PATCH").trim().parse().unwrap_or(0)
 }
-
 /// The same number, as the updater manifest gives it.
 ///
 /// It rides in the manifest's notes, which the app itself never shows — the
@@ -264,6 +263,15 @@ fn install_async_runtime() {
 }
 
 fn main() {
+    match modrinth_sandbox::helper::run_default() {
+        Ok(true) => return,
+        Ok(false) => {}
+        Err(error) => {
+            eprintln!("Error running sandbox helper: {error:?}");
+            std::process::exit(1);
+        }
+    }
+
     theseus::install_crypto_provider();
     install_async_runtime();
 

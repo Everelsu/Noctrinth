@@ -437,19 +437,27 @@ pub(crate) async fn generate_pack_from_version_id_with_reporter(
     instance_id: String,
     reason: DownloadReason,
     reporter: InstallProgressReporter,
-) -> crate::Result<CreatePack> {
+) -> crate::Result<Option<CreatePack>> {
     let state = State::get().await?;
 
-    let version = CachedEntry::get_version(
+    reporter
+        .set_context(
+            InstallErrorContext::new("fetch modpack version")
+                .project_id(project_id.clone())
+                .version_id(version_id.clone())
+                .build(),
+        )
+        .await?;
+    let Some(version) = CachedEntry::get_version(
         &version_id,
         Some(CacheBehaviour::Bypass),
         &state.pool,
         &state.api_semaphore,
     )
     .await?
-    .ok_or(ErrorKind::InputError(
-        "invalid version ID specified".to_string(),
-    ))?;
+    else {
+        return Ok(None);
+    };
 
     // Update instance with correct loader and game version from the API version metadata,
     // so the UI shows accurate info while the pack file is still downloading.
@@ -602,7 +610,7 @@ pub(crate) async fn generate_pack_from_version_id_with_reporter(
         .await;
     }
 
-    Ok(CreatePack {
+    Ok(Some(CreatePack {
         file: CreatePackFile::Downloaded(file),
         description: CreatePackDescription {
             icon,
@@ -612,7 +620,7 @@ pub(crate) async fn generate_pack_from_version_id_with_reporter(
             instance_id,
             source_filename: None,
         },
-    })
+    }))
 }
 
 #[tracing::instrument]

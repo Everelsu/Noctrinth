@@ -47,7 +47,8 @@ pub mod data {
         JavaVersion, LinkedModpackInfo, MemorySettings, ModLoader,
         ModrinthCredentials, OfflineCredentials, OnboardingChecklist,
         Organization, OwnerType, ProcessMetadata, Project, ProjectType,
-        ProjectV3, SearchResult, SearchResults, SearchResultsV3, Settings,
+        ProjectV3, SandboxMode, SandboxOverrides, SandboxSettings,
+        SearchResult, SearchResults, SearchResultsV3, Settings,
         SharedInstanceAttachment, SharedInstanceRole, TeamMember, Theme, User,
         UserFriend, Version, WindowSize,
     };

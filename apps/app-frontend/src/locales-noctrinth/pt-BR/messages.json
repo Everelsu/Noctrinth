@@ -2102,6 +2102,12 @@
 	"noctrinth.creation-flow.curseforge-code.title": {
 		"message": "Código de perfil do CurseForge"
 	},
+	"noctrinth.ftb.load-error": {
+		"message": "Não foi possível carregar este modpack."
+	},
+	"noctrinth.ftb.no-versions": {
+		"message": "Este modpack não tem versões públicas."
+	},
 	"noctrinth.instance.logs.open-file": {
 		"message": "Abrir arquivo"
 	},
@@ -2174,6 +2180,9 @@
 	"noctrinth.screenshots.set-launcher-background": {
 		"message": "Definir como plano de fundo do launcher"
 	},
+	"noctrinth.settings.appearance.holiday.theme": {
+		"message": "Natal"
+	},
 	"noctrinth.settings.appearance.show-hosting": {
 		"message": "Mostrar Modrinth Hosting na barra lateral"
 	},
@@ -2185,6 +2194,12 @@
 	},
 	"noctrinth.settings.appearance.show-sidebar-news.description": {
 		"message": "Mostra as últimas notícias do Noctrinth e do Modrinth na barra lateral direita."
+	},
+	"noctrinth.settings.appearance.winter.snow": {
+		"message": "Mostrar neve caindo"
+	},
+	"noctrinth.settings.appearance.winter.theme": {
+		"message": "Geada"
 	},
 	"noctrinth.settings.background.blur.description": {
 		"message": "Suaviza o fundo para que fique discreto atrás do conteúdo."

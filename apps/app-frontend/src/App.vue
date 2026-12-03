@@ -2442,7 +2442,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 		<SharedInstanceModals ref="sharedInstanceModals" />
 		<div
 			data-noctrinth-nav
-			class="app-grid-navbar bg-bg-raised flex flex-col p-[0.5rem] pt-0 gap-[0.25rem] w-[--left-bar-width]"
+			class="app-grid-navbar bg-bg-raised flex flex-col p-[0.5rem] pt-[0.25rem] gap-[0.25rem] w-[--left-bar-width]"
 		>
 			<NavButton
 				v-tooltip.right="formatMessage(messages.home)"

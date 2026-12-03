@@ -20,8 +20,104 @@
 	"app.library.unpublish-shared-instance.modal.header": {
 		"message": "{count, plural, other {取消发布 # 个共享实例}}"
 	},
+	"app.modal.install-to-play.sandbox-and-install": {
+		"message": "安装并启用沙盒"
+	},
+	"app.modal.update-to-play.update-required-description": {
+		"message": "安装最新版本后才能启动 <name>{name}</name>。"
+	},
 	"app.settings.resource-management.app-directory.pending": {
 		"message": "下次打开 Modrinth App 时，你的应用目录将迁移至 {path}。"
+	},
+	"app.settings.sandbox.description": {
+		"message": "在沙盒中启动实例，以限制模组的访问权限。"
+	},
+	"app.settings.sandbox.disable.confirm": {
+		"message": "停用沙盒"
+	},
+	"app.settings.sandbox.disable.description": {
+		"message": "如果网上有人或某个模组要求你停用沙盒，对方可能试图获取你的个人数据。停用前，请确认你了解以下风险。"
+	},
+	"app.settings.sandbox.disable.header": {
+		"message": "停用沙盒？"
+	},
+	"app.settings.sandbox.disable.help": {
+		"message": "如有疑问，请先<support>联系支持团队</support>或阅读我们的<article>帮助文章</article>。"
+	},
+	"app.settings.sandbox.disable.risk.account.description": {
+		"message": "他人可能访问你的账号、冒充你，或阻止你登录。"
+	},
+	"app.settings.sandbox.disable.risk.account.title": {
+		"message": "接管你的 Minecraft 账号"
+	},
+	"app.settings.sandbox.disable.risk.files.description": {
+		"message": "你的文档、照片和其他文件可能被窃取或删除。"
+	},
+	"app.settings.sandbox.disable.risk.files.title": {
+		"message": "读取、修改或删除你的文件"
+	},
+	"app.settings.sandbox.disable.risk.passwords.description": {
+		"message": "你的 Discord 登录信息、浏览器保存的密码和银行登录凭据可能被窃取。"
+	},
+	"app.settings.sandbox.disable.risk.passwords.title": {
+		"message": "窃取你的密码和登录凭据"
+	},
+	"app.settings.sandbox.disable.risks-title": {
+		"message": "恶意模组可能会："
+	},
+	"app.settings.sandbox.documents": {
+		"message": "对“文档”文件夹的只读访问权限"
+	},
+	"app.settings.sandbox.documents.description": {
+		"message": "允许模组读取“文档”文件夹中的文件。"
+	},
+	"app.settings.sandbox.downloads": {
+		"message": "对“下载”文件夹的只读访问权限"
+	},
+	"app.settings.sandbox.downloads.description": {
+		"message": "允许模组读取“下载”文件夹中的文件。"
+	},
+	"app.settings.sandbox.folders": {
+		"message": "访问其他文件夹"
+	},
+	"app.settings.sandbox.folders.add": {
+		"message": "添加"
+	},
+	"app.settings.sandbox.folders.browse": {
+		"message": "选择文件夹"
+	},
+	"app.settings.sandbox.folders.description": {
+		"message": "允许模组读取或修改所选文件夹中的文件。请仅添加你愿意授予访问权限的文件夹。"
+	},
+	"app.settings.sandbox.folders.placeholder": {
+		"message": "文件夹路径…"
+	},
+	"app.settings.sandbox.info": {
+		"message": "沙盒会隔离 Minecraft，将模组的访问范围限制在系统文件、游戏文件夹以及获准访问的文件夹内。如果所需权限受到限制，部分模组可能无法运行。<link>了解详情</link>"
+	},
+	"app.settings.sandbox.instance.description": {
+		"message": "在沙盒中启动此实例，以限制模组的访问权限。"
+	},
+	"app.settings.sandbox.instance.title": {
+		"message": "在沙盒中启动实例"
+	},
+	"app.settings.sandbox.network": {
+		"message": "网络访问"
+	},
+	"app.settings.sandbox.network.description": {
+		"message": "允许连接互联网、多人游戏服务器和在线服务。"
+	},
+	"app.settings.sandbox.settings-title": {
+		"message": "沙盒设置"
+	},
+	"app.settings.sandbox.title": {
+		"message": "在沙盒中启动实例"
+	},
+	"app.settings.sandbox.unavailable": {
+		"message": "此系统不支持沙盒，因此需要沙盒的实例无法启动。原因：{reason}"
+	},
+	"app.settings.tabs.sandbox": {
+		"message": "沙盒"
 	},
 	"button.switch-version": {
 		"message": "切换版本"
@@ -31,6 +127,9 @@
 	},
 	"console.history.load-earlier": {
 		"message": "加载更早的行"
+	},
+	"content.diff-modal.sandbox-and-install": {
+		"message": "安装并启用沙盒"
 	},
 	"content.enabled-for.required-here": {
 		"message": "此内容需要在此处启用才能正常工作。"
@@ -185,11 +284,47 @@
 	"instance.settings.sharing.revoke-invite.admonition-body": {
 		"message": "邀请链接 <monospace>{code}</monospace> 将立即失效。已加入的用户仍将保留访问权限。"
 	},
+	"instance.settings.source.app-settings": {
+		"message": "应用设置"
+	},
+	"instance.settings.source.customize": {
+		"message": "自定义"
+	},
+	"instance.settings.source.reset-to-defaults": {
+		"message": "恢复应用默认设置"
+	},
+	"instance.settings.source.using-app-defaults": {
+		"message": "正在使用应用的默认设置。"
+	},
+	"instance.settings.source.using-custom": {
+		"message": "此实例正在使用自定义设置。"
+	},
 	"instance.settings.tabs.general.duplicate-button.tooltip.locked": {
 		"message": "无法复制已锁定的实例。"
 	},
+	"instance.settings.tabs.hooks.settings-heading": {
+		"message": "启动命令设置"
+	},
 	"instance.settings.tabs.java.recommended-java-version": {
 		"message": "建议为此实例的 Minecraft 版本使用 Java {version}。"
+	},
+	"instance.settings.tabs.java.settings-heading": {
+		"message": "Java 和内存设置"
+	},
+	"instance.settings.tabs.sandbox": {
+		"message": "沙盒"
+	},
+	"instance.settings.tabs.sandbox.settings-heading": {
+		"message": "沙盒设置"
+	},
+	"instance.settings.tabs.synced-options.app-settings": {
+		"message": "应用设置"
+	},
+	"instance.settings.tabs.synced-options.heading": {
+		"message": "已同步的设置"
+	},
+	"instance.settings.tabs.window.settings-heading": {
+		"message": "窗口设置"
 	},
 	"instance.settings.using-defaults": {
 		"message": "使用默认设置"
@@ -892,6 +1027,18 @@
 	},
 	"skin.preview.scroll-to-zoom": {
 		"message": "滚轮以缩放"
+	},
+	"unknown-file-sandbox-notice.description": {
+		"message": "沙盒会隔离 Minecraft，将模组的访问范围限制在系统文件、游戏文件夹以及获准访问的文件夹内。如果所需权限受到限制，部分模组可能无法运行。"
+	},
+	"unknown-file-sandbox-notice.learn-more": {
+		"message": "了解详情"
+	},
+	"unknown-file-sandbox-notice.title": {
+		"message": "使用沙盒限制模组的访问权限"
+	},
+	"unknown-file-warning-modal.sandbox-and-install": {
+		"message": "安装并启用沙盒"
 	},
 	"version.uploaded-by": {
 		"message": "上传者"

@@ -5,6 +5,102 @@
 	"app.error.inspect-debug-info": {
 		"message": "Debug-Informationen ansehen"
 	},
+	"app.modal.install-to-play.sandbox-and-install": {
+		"message": "In Sandbox installieren"
+	},
+	"app.modal.update-to-play.update-required-description": {
+		"message": "Um <name>{name}</name> zu starten, installiere die neueste Version."
+	},
+	"app.settings.sandbox.description": {
+		"message": "Starte Instanzen in einer Sandbox, um den Zugriff von Mods einzuschränken."
+	},
+	"app.settings.sandbox.disable.confirm": {
+		"message": "Sandbox deaktivieren"
+	},
+	"app.settings.sandbox.disable.description": {
+		"message": "Wenn dich jemand im Internet oder ein Mod auffordert, die Sandbox zu deaktivieren, versucht er möglicherweise, auf deine persönlichen Daten zuzugreifen. Bestätige vorher, dass du die folgenden Risiken verstehst."
+	},
+	"app.settings.sandbox.disable.header": {
+		"message": "Sandbox deaktivieren?"
+	},
+	"app.settings.sandbox.disable.help": {
+		"message": "Wenn du Fragen hast, <support>wende dich an den Support</support> oder lies unseren <article>Hilfeartikel</article>, bevor du fortfährst."
+	},
+	"app.settings.sandbox.disable.risk.account.description": {
+		"message": "Jemand könnte auf dein Konto zugreifen, sich als dich ausgeben oder dich aussperren."
+	},
+	"app.settings.sandbox.disable.risk.account.title": {
+		"message": "Dein Minecraft-Konto übernehmen"
+	},
+	"app.settings.sandbox.disable.risk.files.description": {
+		"message": "Deine Dokumente, Fotos und andere Dateien könnten gestohlen oder gelöscht werden."
+	},
+	"app.settings.sandbox.disable.risk.files.title": {
+		"message": "Deine Dateien lesen, ändern oder löschen"
+	},
+	"app.settings.sandbox.disable.risk.passwords.description": {
+		"message": "Discord-Zugangsdaten, im Browser gespeicherte Passwörter und Online-Banking-Daten könnten gestohlen werden."
+	},
+	"app.settings.sandbox.disable.risk.passwords.title": {
+		"message": "Deine Passwörter und Zugangsdaten stehlen"
+	},
+	"app.settings.sandbox.disable.risks-title": {
+		"message": "Ein bösartiger Mod könnte:"
+	},
+	"app.settings.sandbox.documents": {
+		"message": "Lesezugriff auf den Ordner „Dokumente“"
+	},
+	"app.settings.sandbox.documents.description": {
+		"message": "Erlaubt Mods, Dateien im Ordner „Dokumente“ zu lesen."
+	},
+	"app.settings.sandbox.downloads": {
+		"message": "Lesezugriff auf den Ordner „Downloads“"
+	},
+	"app.settings.sandbox.downloads.description": {
+		"message": "Erlaubt Mods, Dateien im Ordner „Downloads“ zu lesen."
+	},
+	"app.settings.sandbox.folders": {
+		"message": "Zugriff auf weitere Ordner"
+	},
+	"app.settings.sandbox.folders.add": {
+		"message": "Hinzufügen"
+	},
+	"app.settings.sandbox.folders.browse": {
+		"message": "Ordner auswählen"
+	},
+	"app.settings.sandbox.folders.description": {
+		"message": "Erlaubt Mods, Dateien in den ausgewählten Ordnern zu lesen oder zu ändern. Füge nur Ordner hinzu, auf die Mods zugreifen dürfen."
+	},
+	"app.settings.sandbox.folders.placeholder": {
+		"message": "Ordnerpfad …"
+	},
+	"app.settings.sandbox.info": {
+		"message": "Die Sandbox isoliert Minecraft. Mods können nur auf Systemdateien, den Minecraft-Ordner und ausdrücklich freigegebene Ordner zugreifen. Manche Mods funktionieren eingeschränkt, wenn ihnen der nötige Zugriff fehlt. <link>Mehr erfahren</link>"
+	},
+	"app.settings.sandbox.instance.description": {
+		"message": "Diese Instanz in einer Sandbox starten, um den Zugriff von Mods einzuschränken."
+	},
+	"app.settings.sandbox.instance.title": {
+		"message": "Instanz in Sandbox starten"
+	},
+	"app.settings.sandbox.network": {
+		"message": "Netzwerkzugriff"
+	},
+	"app.settings.sandbox.network.description": {
+		"message": "Erlaubt Verbindungen zum Internet, zu Mehrspielerservern und zu Onlinediensten."
+	},
+	"app.settings.sandbox.settings-title": {
+		"message": "Sandbox-Einstellungen"
+	},
+	"app.settings.sandbox.title": {
+		"message": "Instanzen in Sandbox starten"
+	},
+	"app.settings.sandbox.unavailable": {
+		"message": "Auf diesem System ist die Sandbox nicht verfügbar. Instanzen, die sie benötigen, können nicht starten. Grund: {reason}"
+	},
+	"app.settings.tabs.sandbox": {
+		"message": "Sandbox"
+	},
 	"button.switch-version": {
 		"message": "Version wechseln"
 	},
@@ -14,11 +110,50 @@
 	"console.history.load-earlier": {
 		"message": "Ältere Zeilen laden"
 	},
+	"content.diff-modal.sandbox-and-install": {
+		"message": "In Sandbox installieren"
+	},
 	"creation-flow.modal.import-instance.delete-source.description": {
 		"message": "Löscht die Dateien jeder importierten Instanz aus dem anderen Launcher, damit sie nicht doppelt gespeichert werden. Lasse dies deaktiviert, um beide Kopien zu behalten."
 	},
 	"creation-flow.modal.import-instance.delete-source.label": {
 		"message": "Nach dem Import aus {launcher} entfernen"
+	},
+	"instance.settings.source.app-settings": {
+		"message": "App-Einstellungen"
+	},
+	"instance.settings.source.customize": {
+		"message": "Anpassen"
+	},
+	"instance.settings.source.reset-to-defaults": {
+		"message": "Auf App-Standardeinstellungen zurücksetzen"
+	},
+	"instance.settings.source.using-app-defaults": {
+		"message": "Die Standardeinstellungen der App werden verwendet."
+	},
+	"instance.settings.source.using-custom": {
+		"message": "Diese Instanz verwendet eigene Einstellungen."
+	},
+	"instance.settings.tabs.hooks.settings-heading": {
+		"message": "Einstellungen für Startbefehle"
+	},
+	"instance.settings.tabs.java.settings-heading": {
+		"message": "Java- und Speichereinstellungen"
+	},
+	"instance.settings.tabs.sandbox": {
+		"message": "Sandbox"
+	},
+	"instance.settings.tabs.sandbox.settings-heading": {
+		"message": "Sandbox-Einstellungen"
+	},
+	"instance.settings.tabs.synced-options.app-settings": {
+		"message": "App-Einstellungen"
+	},
+	"instance.settings.tabs.synced-options.heading": {
+		"message": "Synchronisierte Einstellungen"
+	},
+	"instance.settings.tabs.window.settings-heading": {
+		"message": "Fenstereinstellungen"
 	},
 	"project.versions.column.downloads": {
 		"message": "Downloads"
@@ -34,6 +169,18 @@
 	},
 	"skin.preview.scroll-to-zoom": {
 		"message": "Zum Zoomen scrollen"
+	},
+	"unknown-file-sandbox-notice.description": {
+		"message": "Die Sandbox isoliert Minecraft. Mods können nur auf Systemdateien, den Minecraft-Ordner und ausdrücklich freigegebene Ordner zugreifen. Manche Mods funktionieren eingeschränkt, wenn ihnen der nötige Zugriff fehlt."
+	},
+	"unknown-file-sandbox-notice.learn-more": {
+		"message": "Mehr erfahren"
+	},
+	"unknown-file-sandbox-notice.title": {
+		"message": "Mod-Zugriff mit einer Sandbox einschränken"
+	},
+	"unknown-file-warning-modal.sandbox-and-install": {
+		"message": "In Sandbox installieren"
 	},
 	"version.uploaded-by": {
 		"message": "Hochgeladen von"

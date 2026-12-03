@@ -1028,7 +1028,10 @@ fn exit_of(launcher_log: &str) -> Option<CrashExit> {
         .to_string();
 
     Some(CrashExit {
-        success: status == "exit code: 0" || status == "exit status: 0",
+        success: matches!(
+            status.as_str(),
+            "exit code: 0" | "exit status: 0" | "exitcode=0"
+        ),
         stopped: launcher_log.contains(STOPPED_FROM_LAUNCHER),
         status,
     })
@@ -1963,9 +1966,15 @@ mod tests {
 
     #[test]
     fn a_clean_exit_is_success() {
-        let exit = exit_of("# Process exited with status: exit code: 0\n")
+        for status in ["exit code: 0", "exit status: 0", "exitcode=0"] {
+            let log = format!("# Process exited with status: {status}\n");
+            let exit = exit_of(&log).expect("the exit line should be read");
+            assert!(exit.success && !exit.crashed(), "{status}");
+        }
+
+        let exit = exit_of("# Process exited with status: exitcode=1\n")
             .expect("the exit line should be read");
-        assert!(exit.success && !exit.crashed());
+        assert!(exit.crashed());
     }
 
     #[test]

@@ -1883,6 +1883,12 @@
 	"console.terminal.server-not-running": {
 		"message": "El servidor no está en ejecución"
 	},
+	"creation-flow.modal.import-instance.delete-source.description": {
+		"message": "Borra los archivos de cada instancia importada del otro lanzador para evitar duplicados. Deja esta opción desactivada si quieres conservar las dos copias."
+	},
+	"creation-flow.modal.import-instance.delete-source.label": {
+		"message": "Eliminar de {launcher} tras importar"
+	},
 	"ely-login.back": {
 		"message": "Atrás"
 	},
@@ -2117,6 +2123,12 @@
 	"noctrinth.creation-flow.curseforge-code.title": {
 		"message": "Código de perfil de CurseForge"
 	},
+	"noctrinth.ftb.load-error": {
+		"message": "No se pudo cargar este paquete de mods."
+	},
+	"noctrinth.ftb.no-versions": {
+		"message": "Este paquete de mods no tiene versiones públicas."
+	},
 	"noctrinth.instance.logs.open-file": {
 		"message": "Abrir archivo"
 	},
@@ -2189,6 +2201,9 @@
 	"noctrinth.screenshots.set-launcher-background": {
 		"message": "Establecer como fondo del lanzador"
 	},
+	"noctrinth.settings.appearance.holiday.theme": {
+		"message": "Navidad"
+	},
 	"noctrinth.settings.appearance.show-hosting": {
 		"message": "Mostrar Modrinth Hosting en la barra lateral"
 	},
@@ -2200,6 +2215,12 @@
 	},
 	"noctrinth.settings.appearance.show-sidebar-news.description": {
 		"message": "Muestra las últimas noticias de Noctrinth y Modrinth en la barra lateral derecha."
+	},
+	"noctrinth.settings.appearance.winter.snow": {
+		"message": "Mostrar nieve cayendo"
+	},
+	"noctrinth.settings.appearance.winter.theme": {
+		"message": "Escarcha"
 	},
 	"noctrinth.settings.background.blur.description": {
 		"message": "Lo suaviza para que permanezca detrás del contenido principal."

@@ -5,6 +5,102 @@
 	"app.error.inspect-debug-info": {
 		"message": "Inspecionar informações de depuração"
 	},
+	"app.modal.install-to-play.sandbox-and-install": {
+		"message": "Instalar e ativar o isolamento"
+	},
+	"app.modal.update-to-play.update-required-description": {
+		"message": "Para iniciar <name>{name}</name>, instale a versão mais recente."
+	},
+	"app.settings.sandbox.description": {
+		"message": "Inicie as instâncias em um ambiente isolado para limitar o acesso dos mods."
+	},
+	"app.settings.sandbox.disable.confirm": {
+		"message": "Desativar o isolamento"
+	},
+	"app.settings.sandbox.disable.description": {
+		"message": "Se alguém na internet ou um mod pedir para desativar o isolamento, pode estar tentando acessar seus dados pessoais. Antes de desativá-lo, confirme que você entende os riscos abaixo."
+	},
+	"app.settings.sandbox.disable.header": {
+		"message": "Desativar o isolamento?"
+	},
+	"app.settings.sandbox.disable.help": {
+		"message": "Em caso de dúvidas, <support>entre em contato com o suporte</support> ou leia nosso <article>artigo de ajuda</article> antes de continuar."
+	},
+	"app.settings.sandbox.disable.risk.account.description": {
+		"message": "Alguém pode acessar sua conta, se passar por você ou impedir que você volte a acessá-la."
+	},
+	"app.settings.sandbox.disable.risk.account.title": {
+		"message": "Assumir o controle da sua conta do Minecraft"
+	},
+	"app.settings.sandbox.disable.risk.files.description": {
+		"message": "Seus documentos, fotos e outros arquivos podem ser roubados ou apagados."
+	},
+	"app.settings.sandbox.disable.risk.files.title": {
+		"message": "Ler, alterar ou apagar seus arquivos"
+	},
+	"app.settings.sandbox.disable.risk.passwords.description": {
+		"message": "Podem roubar seus dados de acesso ao Discord e ao banco, além das senhas salvas no navegador."
+	},
+	"app.settings.sandbox.disable.risk.passwords.title": {
+		"message": "Roubar suas senhas e credenciais"
+	},
+	"app.settings.sandbox.disable.risks-title": {
+		"message": "Um mod malicioso pode:"
+	},
+	"app.settings.sandbox.documents": {
+		"message": "Acesso somente leitura à pasta Documentos"
+	},
+	"app.settings.sandbox.documents.description": {
+		"message": "Permite que os mods leiam arquivos da pasta Documentos."
+	},
+	"app.settings.sandbox.downloads": {
+		"message": "Acesso somente leitura à pasta Downloads"
+	},
+	"app.settings.sandbox.downloads.description": {
+		"message": "Permite que os mods leiam arquivos da pasta Downloads."
+	},
+	"app.settings.sandbox.folders": {
+		"message": "Acesso a outras pastas"
+	},
+	"app.settings.sandbox.folders.add": {
+		"message": "Adicionar"
+	},
+	"app.settings.sandbox.folders.browse": {
+		"message": "Selecionar uma pasta"
+	},
+	"app.settings.sandbox.folders.description": {
+		"message": "Permite que os mods leiam ou alterem arquivos nas pastas que você escolher. Adicione somente as pastas às quais deseja dar acesso."
+	},
+	"app.settings.sandbox.folders.placeholder": {
+		"message": "Caminho da pasta…"
+	},
+	"app.settings.sandbox.info": {
+		"message": "O isolamento do Minecraft limita o acesso dos mods aos arquivos do sistema, à pasta do jogo e às pastas autorizadas. Alguns mods podem deixar de funcionar se precisarem de outro acesso. <link>Saiba mais</link>"
+	},
+	"app.settings.sandbox.instance.description": {
+		"message": "Inicie esta instância em um ambiente isolado para limitar o acesso dos mods."
+	},
+	"app.settings.sandbox.instance.title": {
+		"message": "Executar em ambiente isolado"
+	},
+	"app.settings.sandbox.network": {
+		"message": "Acesso à rede"
+	},
+	"app.settings.sandbox.network.description": {
+		"message": "Permite conexões com a internet, servidores multijogador e serviços on-line."
+	},
+	"app.settings.sandbox.settings-title": {
+		"message": "Configurações de isolamento"
+	},
+	"app.settings.sandbox.title": {
+		"message": "Executar instâncias em ambiente isolado"
+	},
+	"app.settings.sandbox.unavailable": {
+		"message": "O isolamento não está disponível neste sistema. As instâncias que dependem dele não serão iniciadas. Motivo: {reason}"
+	},
+	"app.settings.tabs.sandbox": {
+		"message": "Isolamento"
+	},
 	"button.switch-version": {
 		"message": "Trocar versão"
 	},
@@ -14,11 +110,50 @@
 	"console.history.load-earlier": {
 		"message": "Carregar linhas anteriores"
 	},
+	"content.diff-modal.sandbox-and-install": {
+		"message": "Instalar e ativar o isolamento"
+	},
 	"creation-flow.modal.import-instance.delete-source.description": {
 		"message": "Exclui os arquivos de cada instância importada do outro launcher para que não fiquem duplicados. Deixe desativado para manter ambas as cópias."
 	},
 	"creation-flow.modal.import-instance.delete-source.label": {
 		"message": "Remover do {launcher} após importar"
+	},
+	"instance.settings.source.app-settings": {
+		"message": "Configurações do aplicativo"
+	},
+	"instance.settings.source.customize": {
+		"message": "Personalizar"
+	},
+	"instance.settings.source.reset-to-defaults": {
+		"message": "Restaurar os padrões do aplicativo"
+	},
+	"instance.settings.source.using-app-defaults": {
+		"message": "São usados os padrões do aplicativo."
+	},
+	"instance.settings.source.using-custom": {
+		"message": "Esta instância usa configurações próprias."
+	},
+	"instance.settings.tabs.hooks.settings-heading": {
+		"message": "Configurações dos comandos de inicialização"
+	},
+	"instance.settings.tabs.java.settings-heading": {
+		"message": "Configurações de Java e memória"
+	},
+	"instance.settings.tabs.sandbox": {
+		"message": "Isolamento"
+	},
+	"instance.settings.tabs.sandbox.settings-heading": {
+		"message": "Configurações de isolamento"
+	},
+	"instance.settings.tabs.synced-options.app-settings": {
+		"message": "Configurações do aplicativo"
+	},
+	"instance.settings.tabs.synced-options.heading": {
+		"message": "Configurações sincronizadas"
+	},
+	"instance.settings.tabs.window.settings-heading": {
+		"message": "Configurações da janela"
 	},
 	"project.versions.column.downloads": {
 		"message": "Downloads"
@@ -37,6 +172,18 @@
 	},
 	"skin.preview.scroll-to-zoom": {
 		"message": "Role para dar zoom"
+	},
+	"unknown-file-sandbox-notice.description": {
+		"message": "O isolamento do Minecraft limita o acesso dos mods aos arquivos do sistema, à pasta do jogo e às pastas autorizadas. Alguns mods podem deixar de funcionar se precisarem de outro acesso."
+	},
+	"unknown-file-sandbox-notice.learn-more": {
+		"message": "Saiba mais"
+	},
+	"unknown-file-sandbox-notice.title": {
+		"message": "Limite o acesso dos mods com o isolamento"
+	},
+	"unknown-file-warning-modal.sandbox-and-install": {
+		"message": "Instalar e ativar o isolamento"
 	},
 	"version.uploaded-by": {
 		"message": "Enviado por"

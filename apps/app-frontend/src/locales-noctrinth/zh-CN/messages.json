@@ -2114,6 +2114,12 @@
 	"noctrinth.creation-flow.curseforge-code.title": {
 		"message": "CurseForge 配置代码"
 	},
+	"noctrinth.ftb.load-error": {
+		"message": "无法加载此整合包。"
+	},
+	"noctrinth.ftb.no-versions": {
+		"message": "此整合包没有公开版本。"
+	},
 	"noctrinth.instance.logs.open-file": {
 		"message": "打开文件"
 	},
@@ -2186,6 +2192,9 @@
 	"noctrinth.screenshots.set-launcher-background": {
 		"message": "设为启动器背景"
 	},
+	"noctrinth.settings.appearance.holiday.theme": {
+		"message": "圣诞"
+	},
 	"noctrinth.settings.appearance.show-hosting": {
 		"message": "在侧边栏显示 Modrinth 托管"
 	},
@@ -2197,6 +2206,12 @@
 	},
 	"noctrinth.settings.appearance.show-sidebar-news.description": {
 		"message": "在右侧边栏显示最新的 Noctrinth 和 Modrinth 新闻。"
+	},
+	"noctrinth.settings.appearance.winter.snow": {
+		"message": "显示飘雪效果"
+	},
+	"noctrinth.settings.appearance.winter.theme": {
+		"message": "冰霜"
 	},
 	"noctrinth.settings.background.blur.description": {
 		"message": "柔化背景，使其不喧宾夺主。"

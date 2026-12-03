@@ -2189,6 +2189,51 @@
 	"minecraft-account.label-offline-short": {
 		"message": "Оффлайн"
 	},
+	"modal.share.copy-failed.title": {
+		"message": "Не удалось скопировать"
+	},
+	"modal.share.copy-link": {
+		"message": "Копировать ссылку"
+	},
+	"modal.share.copy-qr": {
+		"message": "Копировать QR-код"
+	},
+	"modal.share.copy-text": {
+		"message": "Копировать текст"
+	},
+	"modal.share.header": {
+		"message": "Поделиться"
+	},
+	"modal.share.link-copied.text": {
+		"message": "Ссылка скопирована в буфер обмена."
+	},
+	"modal.share.link-copied.title": {
+		"message": "Ссылка скопирована"
+	},
+	"modal.share.open-in-browser": {
+		"message": "Открыть ссылку в браузере"
+	},
+	"modal.share.open-in-new-tab": {
+		"message": "Открыть в новой вкладке"
+	},
+	"modal.share.send-email": {
+		"message": "Отправить по почте"
+	},
+	"modal.share.share-mastodon": {
+		"message": "Поделиться в Mastodon"
+	},
+	"modal.share.share-reddit": {
+		"message": "Поделиться на Reddit"
+	},
+	"modal.share.share-twitter": {
+		"message": "Поделиться в X"
+	},
+	"modal.share.text-copied.text": {
+		"message": "Текст скопирован в буфер обмена."
+	},
+	"modal.share.text-copied.title": {
+		"message": "Текст скопирован"
+	},
 	"noctrinth.auth-servers.unreachable.retry": {
 		"message": "Проверить снова"
 	},

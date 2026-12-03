@@ -167,6 +167,7 @@ async function runTest() {
 							:options="targetOptions"
 							aria-labelledby="noctrinth-translation-target"
 							searchable
+							select-search-text-on-focus
 							class="w-full"
 						/>
 					</div>

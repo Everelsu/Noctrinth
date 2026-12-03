@@ -45,37 +45,43 @@ export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 		version: '0.24.0',
 		date: '2026-12-03T00:00:00+00:00',
 		body: `### Added
-- Synced with Modrinth App 0.24.0, including optional Minecraft sandboxing and per-instance overrides for default settings.
-- Added Frost and Holiday themes with optional snowfall.
-- Quick search opens across the launcher, including inside instances, and jumps directly to matching settings.
-- Added Russian translations for sandbox settings, install warnings, and instance defaults.
+- Added the Frost (Snowrinth) and Holiday (Noctrinch) themes in Appearance, with optional snowfall.
+- Added a Sandboxing setting that limits what Minecraft mods can access on your computer.
 
 ### Changed
-- Search recognizes text typed with the wrong Russian or English keyboard layout, including in Discover.
-- Crash diagnostics take up less space above the log.
-- Instance settings inherited from Modrinth save automatically. Noctrinth's appearance and features settings keep their Save and Reset controls.
-- Ely.by authentication and Noctrinth's universal skin lookup are available when the game runs outside the sandbox.
+- Synced with Modrinth App 0.24.0, including sandboxing, instance settings improvements, and updated translations across supported languages.
+- Made the app language picker in Settings → Language collapsible so description translation settings stay visible without scrolling.
+- Ctrl+K now opens quick search inside instances, and a settings result scrolls to the matching control and highlights it.
+- Search recognizes text typed in the wrong Russian or English keyboard layout, including in Discover.
+- Made the crash diagnosis above the game log more compact.
 
 ### Fixed
-- Restored the content list for installed CurseForge modpacks. Files and counts appear while project details load in the background.
-- Modrinth modpack updates work when the previously installed version has been removed.
-- Dragging external JAR files into the content list shows an installation warning.`,
+- Localized the Share modal title, button tooltips, and copy notifications.
+- Fixed the clipped focus outline on the top sidebar button.
+- Restored the content list for installed CurseForge modpacks and made files and counts appear sooner.
+- Fixed Modrinth modpack updates when the currently installed version is no longer available.
+
+### Security
+- Dragging an external JAR file into the Content tab now shows the same installation warning as selecting it with the file picker.`,
 		body_ru: `### Добавлено
-- Синхронизация с Modrinth App 0.24.0. Добавлены запуск Minecraft в песочнице и отдельные настройки по умолчанию для сборок.
-- Добавлены темы «Ледышка» и «Новогодняя». Снег можно отключить.
-- Быстрый поиск открывается по Ctrl+K и внутри сборок. Результаты настроек ведут к нужному параметру и подсвечивают его.
-- Переведены настройки песочницы, предупреждения об установке и параметры сборок.
+- В разделе «Внешний вид» появились темы «Ледышка» (Snowrinth) и «Новогодняя» (Noctrinch) с отключаемым снегом.
+- В настройках появилась песочница Minecraft, которая ограничивает доступ модов к файлам на компьютере.
 
 ### Изменено
-- Поиск распознаёт текст, набранный в другой русской или английской раскладке. Это работает и в «Исследовании».
-- Блок диагностики краша занимает меньше места над журналом.
-- Настройки сборок из Modrinth сохраняются автоматически. В разделах «Оформление» и «Возможности» Noctrinth остались кнопки сохранения и сброса.
-- Вход в игру через Ely.by и универсальные скины Noctrinth доступны при запуске вне песочницы.
+- Синхронизация с Modrinth App 0.24.0, включая песочницу, улучшения настроек сборок и обновлённые переводы на поддерживаемые языки.
+- Выбор языка в «Настройки → Язык» стал сворачиваемым, чтобы настройки перевода описаний были видны сразу без прокрутки.
+- Ctrl+K открывает быстрый поиск и внутри сборок. При выборе настройки лаунчер прокручивает страницу к нужному полю и подсвечивает его.
+- Поиск, в том числе в «Исследовании», распознаёт текст, набранный в неправильной русской или английской раскладке.
+- Диагностика сбоя занимает меньше места над журналом игры.
 
 ### Исправлено
-- У установленных сборок CurseForge снова виден контент. Файлы и их количество отображаются, пока сведения о проектах подгружаются в фоне.
-- Сборки Modrinth обновляются, даже если установленная версия удалена.
-- При перетаскивании внешних JAR-файлов в список контента появляется предупреждение об установке.`,
+- Переведены заголовок, подсказки кнопок и уведомления о копировании в окне «Поделиться».
+- Исправлена обрезаемая сверху фокусная обводка у верхней кнопки в боковой панели.
+- В установленных сборках CurseForge снова виден контент. Список файлов и их количество появляются быстрее.
+- Сборки Modrinth обновляются, даже если установленную версию удалили с Modrinth.
+
+### Безопасность
+- При перетаскивании внешнего JAR-файла на вкладку «Контент» появляется то же предупреждение, что и при выборе файла через диалог.`,
 	},
 	{
 		version: '0.23.6',

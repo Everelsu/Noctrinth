@@ -3791,6 +3791,9 @@
 	"project.disclosure.telemetry.title": {
 		"message": "Содержит {consent, select, opt_in {телеметрию с явного согласия} opt_out {телеметрию с возможностью отказа} always_active {всегда включённую телеметрию} other {телеметрию}}"
 	},
+	"project.game-awards.days-left": {
+		"message": "{days, plural, one {Остался # день} few {Осталось # дня} many {Осталось # дней} other {Осталось # дня}}"
+	},
 	"project.settings.disclosures.ai.types-assets": {
 		"message": "Ресурсы"
 	},

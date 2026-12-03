@@ -462,6 +462,11 @@ html {
 	--color-accent-contrast: #112520;
 	--brand-gradient-bg: linear-gradient(160deg, #12393b 0%, #10202e 60%, #1c2736 100%);
 	--brand-gradient-strong-bg: linear-gradient(110deg, #10232b 0%, #19423e 100%);
+	--modal-overlay-standard: linear-gradient(
+		to bottom,
+		rgba(31, 70, 91, 0.45) 0%,
+		rgba(12, 21, 29, 0.95) 100%
+	);
 	--brand-gradient-border: rgba(151, 223, 204, 0.16);
 	--brand-gradient-fade-out-color: linear-gradient(to bottom, transparent, var(--surface-1) 80%);
 	--loading-bar-gradient: linear-gradient(to right, var(--color-brand) 0%, #f5d6a0 100%);
@@ -488,6 +493,11 @@ html {
 	--color-accent-contrast: #321519;
 	--brand-gradient-bg: linear-gradient(155deg, #224533, var(--surface-1) 62%, #342121);
 	--brand-gradient-strong-bg: linear-gradient(110deg, #162e22, #432628);
+	--modal-overlay-standard: linear-gradient(
+		to bottom,
+		rgba(34, 69, 51, 0.45) 0%,
+		rgba(16, 25, 20, 0.95) 100%
+	);
 	--brand-gradient-border: rgba(255, 174, 178, 0.16);
 	--brand-gradient-fade-out-color: linear-gradient(to bottom, transparent, var(--surface-1) 80%);
 	--loading-bar-gradient: linear-gradient(to right, #88d3a2, var(--color-brand));

@@ -14,6 +14,102 @@
 	"app.instance.confirm-delete.bulk-header": {
 		"message": "Видалити {count} примірників"
 	},
+	"app.modal.install-to-play.sandbox-and-install": {
+		"message": "Установити й увімкнути пісочницю"
+	},
+	"app.modal.update-to-play.update-required-description": {
+		"message": "Щоб запустити <name>{name}</name>, установіть найновішу версію."
+	},
+	"app.settings.sandbox.description": {
+		"message": "Запускайте екземпляри в пісочниці, щоб обмежити доступ модів."
+	},
+	"app.settings.sandbox.disable.confirm": {
+		"message": "Вимкнути пісочницю"
+	},
+	"app.settings.sandbox.disable.description": {
+		"message": "Якщо хтось в інтернеті або мод просить вимкнути пісочницю, це може бути спробою отримати доступ до ваших даних. Перш ніж вимкнути її, підтвердьте, що розумієте наведені нижче ризики."
+	},
+	"app.settings.sandbox.disable.header": {
+		"message": "Вимкнути пісочницю?"
+	},
+	"app.settings.sandbox.disable.help": {
+		"message": "Якщо маєте запитання, <support>зверніться до служби підтримки</support> або прочитайте <article>статтю довідки</article>, перш ніж продовжити."
+	},
+	"app.settings.sandbox.disable.risk.account.description": {
+		"message": "Хтось може отримати доступ до вашого облікового запису, діяти від вашого імені або заблокувати вам доступ."
+	},
+	"app.settings.sandbox.disable.risk.account.title": {
+		"message": "Захопити ваш обліковий запис Minecraft"
+	},
+	"app.settings.sandbox.disable.risk.files.description": {
+		"message": "Ваші документи, фотографії та інші файли можуть викрасти або видалити."
+	},
+	"app.settings.sandbox.disable.risk.files.title": {
+		"message": "Прочитати, змінити або видалити ваші файли"
+	},
+	"app.settings.sandbox.disable.risk.passwords.description": {
+		"message": "Можуть викрасти ваші дані для входу в Discord і банківські сервіси, а також паролі, збережені в браузері."
+	},
+	"app.settings.sandbox.disable.risk.passwords.title": {
+		"message": "Викрасти ваші паролі та дані для входу"
+	},
+	"app.settings.sandbox.disable.risks-title": {
+		"message": "Шкідливий мод може:"
+	},
+	"app.settings.sandbox.documents": {
+		"message": "Доступ до папки «Документи» лише для читання"
+	},
+	"app.settings.sandbox.documents.description": {
+		"message": "Дозволяє модам читати файли в папці «Документи»."
+	},
+	"app.settings.sandbox.downloads": {
+		"message": "Доступ до папки «Завантаження» лише для читання"
+	},
+	"app.settings.sandbox.downloads.description": {
+		"message": "Дозволяє модам читати файли в папці «Завантаження»."
+	},
+	"app.settings.sandbox.folders": {
+		"message": "Доступ до інших папок"
+	},
+	"app.settings.sandbox.folders.add": {
+		"message": "Додати"
+	},
+	"app.settings.sandbox.folders.browse": {
+		"message": "Вибрати папку"
+	},
+	"app.settings.sandbox.folders.description": {
+		"message": "Дозволяє модам читати або змінювати файли у вибраних папках. Додавайте лише ті папки, до яких готові надати доступ."
+	},
+	"app.settings.sandbox.folders.placeholder": {
+		"message": "Шлях до папки…"
+	},
+	"app.settings.sandbox.info": {
+		"message": "Пісочниця ізолює Minecraft. Моди можуть отримувати доступ лише до системних файлів, папки гри та дозволених папок. Деякі моди можуть не працювати, якщо їм бракує доступу. <link>Докладніше</link>"
+	},
+	"app.settings.sandbox.instance.description": {
+		"message": "Запускайте цей екземпляр у пісочниці, щоб обмежити доступ модів."
+	},
+	"app.settings.sandbox.instance.title": {
+		"message": "Запускати в пісочниці"
+	},
+	"app.settings.sandbox.network": {
+		"message": "Доступ до мережі"
+	},
+	"app.settings.sandbox.network.description": {
+		"message": "Дозволяє підключатися до інтернету, багатокористувацьких серверів і онлайн-сервісів."
+	},
+	"app.settings.sandbox.settings-title": {
+		"message": "Налаштування пісочниці"
+	},
+	"app.settings.sandbox.title": {
+		"message": "Запускати екземпляри в пісочниці"
+	},
+	"app.settings.sandbox.unavailable": {
+		"message": "Пісочниця недоступна на цій системі. Екземпляри, яким вона потрібна, не запустяться. Причина: {reason}"
+	},
+	"app.settings.tabs.sandbox": {
+		"message": "Пісочниця"
+	},
 	"button.switch-version": {
 		"message": "Змінити версію"
 	},
@@ -25,6 +121,9 @@
 	},
 	"content.confirm-deletion.delete-button": {
 		"message": "Видалити {count, number} {itemType}"
+	},
+	"content.diff-modal.sandbox-and-install": {
+		"message": "Установити й увімкнути пісочницю"
 	},
 	"content.page-layout.empty.hint": {
 		"message": "Переглядайте або завантажте {contentType}, щоб почати"
@@ -77,6 +176,42 @@
 	"creation-flow.modal.import-instance.delete-source.label": {
 		"message": "Видалити з {launcher} після імпорту"
 	},
+	"instance.settings.source.app-settings": {
+		"message": "Налаштування застосунку"
+	},
+	"instance.settings.source.customize": {
+		"message": "Налаштувати"
+	},
+	"instance.settings.source.reset-to-defaults": {
+		"message": "Відновити налаштування застосунку"
+	},
+	"instance.settings.source.using-app-defaults": {
+		"message": "Використовуються типові налаштування застосунку."
+	},
+	"instance.settings.source.using-custom": {
+		"message": "Для цього екземпляра використовуються окремі налаштування."
+	},
+	"instance.settings.tabs.hooks.settings-heading": {
+		"message": "Налаштування команд запуску"
+	},
+	"instance.settings.tabs.java.settings-heading": {
+		"message": "Налаштування Java й пам’яті"
+	},
+	"instance.settings.tabs.sandbox": {
+		"message": "Пісочниця"
+	},
+	"instance.settings.tabs.sandbox.settings-heading": {
+		"message": "Налаштування пісочниці"
+	},
+	"instance.settings.tabs.synced-options.app-settings": {
+		"message": "Налаштування застосунку"
+	},
+	"instance.settings.tabs.synced-options.heading": {
+		"message": "Синхронізовані налаштування"
+	},
+	"instance.settings.tabs.window.settings-heading": {
+		"message": "Налаштування вікна"
+	},
 	"project.versions.column.downloads": {
 		"message": "Завантаження"
 	},
@@ -94,6 +229,18 @@
 	},
 	"skin.preview.scroll-to-zoom": {
 		"message": "Прокрутіть для масштабування"
+	},
+	"unknown-file-sandbox-notice.description": {
+		"message": "Пісочниця ізолює Minecraft. Моди можуть отримувати доступ лише до системних файлів, папки гри та дозволених папок. Деякі моди можуть не працювати, якщо їм бракує доступу."
+	},
+	"unknown-file-sandbox-notice.learn-more": {
+		"message": "Докладніше"
+	},
+	"unknown-file-sandbox-notice.title": {
+		"message": "Обмежте доступ модів за допомогою пісочниці"
+	},
+	"unknown-file-warning-modal.sandbox-and-install": {
+		"message": "Установити й увімкнути пісочницю"
 	},
 	"version.uploaded-by": {
 		"message": "Завантажив"

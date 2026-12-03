@@ -21,10 +21,13 @@
  * them but the lettering — turned about the middle of the symbol.
  */
 import { injectLoadingState } from '@modrinth/ui'
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
+import NoctrinchTextLogo from '@/assets/noctrinch-text.svg?component'
 import NoctrinthTextLogo from '@/assets/noctrinth-text.svg?component'
+import SnowrinthTextLogo from '@/assets/snowrinth-text.svg?component'
 import { useAppBusy } from '@/composables/use-app-busy'
+import { useTheme } from '@/composables/use-theme'
 
 /**
  * How long the sweep stays up once it has started.
@@ -39,6 +42,17 @@ const MINIMUM_VISIBLE_MS = 1200
 const loading = injectLoadingState()
 const working = useAppBusy()
 const active = ref(false)
+const theme = useTheme()
+const logo = computed(() => {
+	switch (theme.active) {
+		case 'holiday':
+			return { name: 'Noctrinch', component: NoctrinchTextLogo }
+		case 'winter':
+			return { name: 'Snowrinth', component: SnowrinthTextLogo }
+		default:
+			return { name: 'Noctrinth', component: NoctrinthTextLogo }
+	}
+})
 
 let startedAt = 0
 let stopTimer: number | undefined
@@ -81,17 +95,32 @@ onBeforeUnmount(clearStopTimer)
 </script>
 
 <template>
-	<span class="noctrinth-logo" :class="{ 'is-loading': active, 'is-working': working }">
-		<NoctrinthTextLogo class="noctrinth-logo__mark" />
+	<span
+		class="noctrinth-logo"
+		:class="{ 'is-loading': active, 'is-working': working }"
+		:data-theme="theme.active"
+		role="img"
+		:aria-label="logo.name"
+	>
+		<component :is="logo.component" class="noctrinth-logo__mark" aria-hidden="true" />
 		<span class="noctrinth-logo__sweep" aria-hidden="true" />
 	</span>
 </template>
 
 <style scoped lang="scss">
 .noctrinth-logo {
+	--logo-mask: url('@/assets/noctrinth-text.svg');
 	position: relative;
 	display: inline-flex;
 	align-items: center;
+}
+
+.noctrinth-logo[data-theme='holiday'] {
+	--logo-mask: url('@/assets/noctrinch-text.svg');
+}
+
+.noctrinth-logo[data-theme='winter'] {
+	--logo-mask: url('@/assets/snowrinth-text.svg');
 }
 
 .noctrinth-logo__mark {
@@ -137,11 +166,11 @@ onBeforeUnmount(clearStopTimer)
 	background-position: 150% 0;
 
 	// Masked by the wordmark, so the light lands on the letters themselves.
-	mask-image: url('@/assets/noctrinth-text.svg');
+	mask-image: var(--logo-mask);
 	mask-size: contain;
 	mask-repeat: no-repeat;
 	mask-position: left center;
-	-webkit-mask-image: url('@/assets/noctrinth-text.svg');
+	-webkit-mask-image: var(--logo-mask);
 	-webkit-mask-size: contain;
 	-webkit-mask-repeat: no-repeat;
 	-webkit-mask-position: left center;

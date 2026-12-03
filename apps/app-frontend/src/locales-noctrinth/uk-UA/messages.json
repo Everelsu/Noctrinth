@@ -2102,6 +2102,12 @@
 	"noctrinth.creation-flow.curseforge-code.title": {
 		"message": "Код профілю CurseForge"
 	},
+	"noctrinth.ftb.load-error": {
+		"message": "Не вдалося завантажити цей модпак."
+	},
+	"noctrinth.ftb.no-versions": {
+		"message": "Цей модпак не має публічних версій."
+	},
 	"noctrinth.instance.logs.open-file": {
 		"message": "Відкрити файл"
 	},
@@ -2174,6 +2180,9 @@
 	"noctrinth.screenshots.set-launcher-background": {
 		"message": "Встановити як фон лаунчера"
 	},
+	"noctrinth.settings.appearance.holiday.theme": {
+		"message": "Новорічна"
+	},
 	"noctrinth.settings.appearance.show-hosting": {
 		"message": "Показувати Modrinth Hosting на бічній панелі"
 	},
@@ -2185,6 +2194,12 @@
 	},
 	"noctrinth.settings.appearance.show-sidebar-news.description": {
 		"message": "Показувати останні новини Noctrinth і Modrinth на правій бічній панелі."
+	},
+	"noctrinth.settings.appearance.winter.snow": {
+		"message": "Показувати снігопад"
+	},
+	"noctrinth.settings.appearance.winter.theme": {
+		"message": "Крижана"
 	},
 	"noctrinth.settings.background.blur.description": {
 		"message": "Пом’якшує фон, щоб він не відволікав від основного інтерфейсу."

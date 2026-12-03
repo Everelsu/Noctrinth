@@ -35,6 +35,12 @@
 	"app.java-selector.valid": {
 		"message": "Válida"
 	},
+	"app.modal.install-to-play.sandbox-and-install": {
+		"message": "Instalar y activar el aislamiento"
+	},
+	"app.modal.update-to-play.update-required-description": {
+		"message": "Para iniciar <name>{name}</name>, instala la versión más reciente."
+	},
 	"app.settings.resource-management.app-directory.cancel-move": {
 		"message": "Cancelar traslado"
 	},
@@ -110,6 +116,96 @@
 	"app.settings.resource-management.app-directory.pending": {
 		"message": "El directorio de la aplicación se moverá a {path} la próxima vez que se abra Modrinth App."
 	},
+	"app.settings.sandbox.description": {
+		"message": "Inicia las instancias en un entorno aislado para limitar el acceso de los mods."
+	},
+	"app.settings.sandbox.disable.confirm": {
+		"message": "Desactivar el aislamiento"
+	},
+	"app.settings.sandbox.disable.description": {
+		"message": "Si alguien en Internet o un mod te pide que desactives el aislamiento, podría estar intentando acceder a tus datos personales. Antes de desactivarlo, confirma que entiendes los riesgos siguientes."
+	},
+	"app.settings.sandbox.disable.header": {
+		"message": "¿Desactivar el aislamiento?"
+	},
+	"app.settings.sandbox.disable.help": {
+		"message": "Si tienes alguna pregunta, <support>contacta con el equipo de soporte</support> o lee nuestro <article>artículo de ayuda</article> antes de continuar."
+	},
+	"app.settings.sandbox.disable.risk.account.description": {
+		"message": "Alguien podría acceder a tu cuenta, hacerse pasar por ti o impedir que vuelvas a entrar."
+	},
+	"app.settings.sandbox.disable.risk.account.title": {
+		"message": "Tomar el control de tu cuenta de Minecraft"
+	},
+	"app.settings.sandbox.disable.risk.files.description": {
+		"message": "Podrían robar o borrar tus documentos, fotos y otros archivos."
+	},
+	"app.settings.sandbox.disable.risk.files.title": {
+		"message": "Leer, modificar o borrar tus archivos"
+	},
+	"app.settings.sandbox.disable.risk.passwords.description": {
+		"message": "Podrían robar tus credenciales de Discord y de banca en línea, además de las contraseñas guardadas en el navegador."
+	},
+	"app.settings.sandbox.disable.risk.passwords.title": {
+		"message": "Robar tus contraseñas y credenciales"
+	},
+	"app.settings.sandbox.disable.risks-title": {
+		"message": "Un mod malicioso podría:"
+	},
+	"app.settings.sandbox.documents": {
+		"message": "Acceso de solo lectura a la carpeta Documentos"
+	},
+	"app.settings.sandbox.documents.description": {
+		"message": "Permite que los mods lean archivos de la carpeta Documentos."
+	},
+	"app.settings.sandbox.downloads": {
+		"message": "Acceso de solo lectura a la carpeta Descargas"
+	},
+	"app.settings.sandbox.downloads.description": {
+		"message": "Permite que los mods lean archivos de la carpeta Descargas."
+	},
+	"app.settings.sandbox.folders": {
+		"message": "Acceso a otras carpetas"
+	},
+	"app.settings.sandbox.folders.add": {
+		"message": "Añadir"
+	},
+	"app.settings.sandbox.folders.browse": {
+		"message": "Seleccionar una carpeta"
+	},
+	"app.settings.sandbox.folders.description": {
+		"message": "Permite que los mods lean o modifiquen archivos de las carpetas que elijas. Añade solo las carpetas a las que quieras darles acceso."
+	},
+	"app.settings.sandbox.folders.placeholder": {
+		"message": "Ruta de la carpeta…"
+	},
+	"app.settings.sandbox.info": {
+		"message": "El entorno aislado limita el acceso de los mods a los archivos del sistema, la carpeta de Minecraft y las carpetas autorizadas. Algunos mods podrían fallar si necesitan otros permisos. <link>Más información</link>"
+	},
+	"app.settings.sandbox.instance.description": {
+		"message": "Inicia esta instancia en un entorno aislado para limitar el acceso de los mods."
+	},
+	"app.settings.sandbox.instance.title": {
+		"message": "Ejecutar en un entorno aislado"
+	},
+	"app.settings.sandbox.network": {
+		"message": "Acceso a la red"
+	},
+	"app.settings.sandbox.network.description": {
+		"message": "Permite conectarse a Internet, a servidores multijugador y a servicios en línea."
+	},
+	"app.settings.sandbox.settings-title": {
+		"message": "Ajustes de aislamiento"
+	},
+	"app.settings.sandbox.title": {
+		"message": "Ejecutar instancias en un entorno aislado"
+	},
+	"app.settings.sandbox.unavailable": {
+		"message": "El aislamiento no está disponible en este sistema. Las instancias que lo requieran no se iniciarán. Motivo: {reason}"
+	},
+	"app.settings.tabs.sandbox": {
+		"message": "Aislamiento"
+	},
 	"app.shared-instance.lock-notice.delete-instance": {
 		"message": "Eliminar instancia"
 	},
@@ -127,6 +223,15 @@
 	},
 	"button.switch-version": {
 		"message": "Cambiar versión"
+	},
+	"console.actions.open-file": {
+		"message": "Abrir archivo"
+	},
+	"console.history.load-earlier": {
+		"message": "Cargar líneas anteriores"
+	},
+	"content.diff-modal.sandbox-and-install": {
+		"message": "Instalar y activar el aislamiento"
 	},
 	"installation-settings.advanced.title": {
 		"message": "Avanzado"
@@ -188,11 +293,47 @@
 	"instance.settings.reset-to-default": {
 		"message": "Restablecer predeterminados"
 	},
+	"instance.settings.source.app-settings": {
+		"message": "Ajustes de la aplicación"
+	},
+	"instance.settings.source.customize": {
+		"message": "Personalizar"
+	},
+	"instance.settings.source.reset-to-defaults": {
+		"message": "Restablecer los valores de la aplicación"
+	},
+	"instance.settings.source.using-app-defaults": {
+		"message": "Se usan los valores predeterminados de la aplicación."
+	},
+	"instance.settings.source.using-custom": {
+		"message": "Esta instancia tiene ajustes propios."
+	},
 	"instance.settings.tabs.general.duplicate-button.tooltip.locked": {
 		"message": "Las instancias bloqueadas no se pueden duplicar."
 	},
+	"instance.settings.tabs.hooks.settings-heading": {
+		"message": "Ajustes de los comandos de inicio"
+	},
 	"instance.settings.tabs.java.recommended-java-version": {
 		"message": "Se recomienda Java {version} para la versión de Minecraft de esta instancia."
+	},
+	"instance.settings.tabs.java.settings-heading": {
+		"message": "Ajustes de Java y memoria"
+	},
+	"instance.settings.tabs.sandbox": {
+		"message": "Aislamiento"
+	},
+	"instance.settings.tabs.sandbox.settings-heading": {
+		"message": "Ajustes de aislamiento"
+	},
+	"instance.settings.tabs.synced-options.app-settings": {
+		"message": "Ajustes de la aplicación"
+	},
+	"instance.settings.tabs.synced-options.heading": {
+		"message": "Ajustes sincronizados"
+	},
+	"instance.settings.tabs.window.settings-heading": {
+		"message": "Ajustes de la ventana"
 	},
 	"instance.settings.using-defaults": {
 		"message": "Usando valores predeterminados"
@@ -202,5 +343,38 @@
 	},
 	"instance.shared-instance.unavailable.locked-owner-title": {
 		"message": "La instancia ya no se puede compartir"
+	},
+	"label.available": {
+		"message": "Disponibles: {amount}."
+	},
+	"project.versions.column.downloads": {
+		"message": "Descargas"
+	},
+	"project.versions.column.environment": {
+		"message": "Entorno"
+	},
+	"project.versions.column.published": {
+		"message": "Publicación"
+	},
+	"skin.preview.drag-to-rotate": {
+		"message": "Arrastra para girar"
+	},
+	"skin.preview.scroll-to-zoom": {
+		"message": "Desplaza la rueda para acercar o alejar"
+	},
+	"unknown-file-sandbox-notice.description": {
+		"message": "El entorno aislado limita el acceso de los mods a los archivos del sistema, la carpeta de Minecraft y las carpetas autorizadas. Algunos mods podrían fallar si necesitan otros permisos."
+	},
+	"unknown-file-sandbox-notice.learn-more": {
+		"message": "Más información"
+	},
+	"unknown-file-sandbox-notice.title": {
+		"message": "Limita el acceso de los mods con el aislamiento"
+	},
+	"unknown-file-warning-modal.sandbox-and-install": {
+		"message": "Instalar y activar el aislamiento"
+	},
+	"version.uploaded-by": {
+		"message": "Subido por"
 	}
 }

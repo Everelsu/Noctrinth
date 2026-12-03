@@ -1,12 +1,19 @@
 <!-- @deprecated Use ShareModal from @modrinth/ui directly. Ads/noblur now handled by injectModalBehavior. -->
 <script setup lang="ts">
-import { ShareModal } from '@modrinth/ui'
+import { defineMessage, ShareModal, useVIntl } from '@modrinth/ui'
 import { ref } from 'vue'
+
+const { formatMessage } = useVIntl()
+
+const defaultHeader = defineMessage({
+	id: 'content.page-layout.share.label',
+	defaultMessage: 'Share',
+})
 
 defineProps({
 	header: {
 		type: String,
-		default: 'Share',
+		default: undefined,
 	},
 	shareTitle: {
 		type: String,
@@ -41,7 +48,7 @@ defineExpose({
 <template>
 	<ShareModal
 		ref="modal"
-		:header="header"
+		:header="header ?? formatMessage(defaultHeader)"
 		:share-title="shareTitle"
 		:share-text="shareText"
 		:link="link"

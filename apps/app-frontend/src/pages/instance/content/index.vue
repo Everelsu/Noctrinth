@@ -181,7 +181,10 @@ import { useManagedContentPolicy } from '@/composables/instances/use-managed-con
 import { useSyncedPackActions } from '@/composables/instances/use-synced-pack-actions'
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
-import { linkedModpackContentCountsQueryOptions } from '@/features/instances/queries'
+import {
+	indexedLinkedModpackContentQueryOptions,
+	instanceContentKeys,
+} from '@/features/instances/queries'
 import { get_project_versions, get_version, get_version_many } from '@/helpers/cache.js'
 import {
 	curseforgeForInstallFlow,
@@ -396,11 +399,11 @@ watch(projects, (newProjects) => {
 })
 
 const mergedProjects = computed<ContentItem[]>(() => {
-	const managedFiles = new Set(managedContentItems.value.map((item) => item.file_name))
-	const additionalProjects = projects.value.filter((item) => !managedFiles.has(item.file_name))
+	const managedFiles = new Set(managedContentItems.value.map((item) => item.file_path))
+	const additionalProjects = projects.value.filter((item) => !managedFiles.has(item.file_path))
 	const active = installingItems.value.get(instance.value.id)
 	const pending = (active ?? installingBuffer.value).filter(
-		(item) => !managedFiles.has(item.file_name),
+		(item) => !managedFiles.has(item.file_path),
 	)
 	if (pending.length === 0) return additionalProjects
 	const pendingProjectIds = new Set(pending.map((p) => p.project?.id).filter(Boolean))
@@ -490,18 +493,22 @@ const modpackContentEnabled = computed(
 	() =>
 		!!instance.value?.id && !!instance.value?.link && instance.value.install_stage === 'installed',
 )
-const modpackContentQueryKey = computed(() => instanceKeys.linkedContent(instance.value.id))
-const modpackContentQuery = useQuery({
-	queryKey: modpackContentQueryKey,
-	networkMode: 'always',
-	queryFn: () => get_linked_modpack_content(instance.value.id),
-	enabled: modpackContentEnabled,
-})
-const modpackContentCountsQuery = useQuery(
+const indexedModpackContentQuery = useQuery(
 	computed(() => ({
-		...linkedModpackContentCountsQueryOptions(instance.value.id),
+		...indexedLinkedModpackContentQueryOptions(instance.value.id),
 		enabled: modpackContentEnabled.value,
 	})),
+)
+const modpackContentQuery = useQuery(
+	computed(() => {
+		const instanceId = instance.value.id
+		return {
+			queryKey: instanceKeys.linkedContent(instanceId),
+			queryFn: () => get_linked_modpack_content(instanceId),
+			enabled: modpackContentEnabled.value && !indexedModpackContentQuery.isPending.value,
+			retry: false,
+		}
+	}),
 )
 
 const hasSharedManagedContent = computed(() => {
@@ -523,11 +530,29 @@ const sourcedManagedContentItems = computed(() =>
 		: [],
 )
 
-const managedContentItems = computed(() => {
-	const linkedContent = instance.value.link ? (modpackContentQuery.data.value ?? []) : []
-
-	return dedupeManagedContentItems([...linkedContent, ...sourcedManagedContentItems.value])
+const linkedContentItems = computed(() => {
+	if (!instance.value.link) return undefined
+	const indexed = indexedModpackContentQuery.data.value
+	const enriched = modpackContentQuery.data.value
+	if (!indexed || !enriched) return indexed ?? enriched
+	if (modpackContentQuery.dataUpdatedAt.value >= indexedModpackContentQuery.dataUpdatedAt.value) {
+		return enriched
+	}
+	const metadata = new Map(enriched.map((item) => [item.file_path, item]))
+	return indexed.map((item) => {
+		const previous = metadata.get(item.file_path)
+		return previous?.id === item.id
+			? { ...previous, enabled: item.enabled, locked: item.locked }
+			: item
+	})
 })
+const managedContentItems = computed(() =>
+	dedupeManagedContentItems([
+		...(linkedContentItems.value ?? []),
+		...sourcedManagedContentItems.value,
+	]),
+)
+watch(managedContentItems, (items) => managedContentModal.value?.setItems(items))
 
 const highlightedManagedItemId = computed(() =>
 	mergedProjects.value.some(matchesHighlightedFile)
@@ -544,12 +569,11 @@ watch(
 )
 
 const managedContentSummary = computed(() =>
-	modpackContentCountsQuery.isLoading.value
+	modpackContentEnabled.value &&
+	!linkedContentItems.value &&
+	indexedModpackContentQuery.isLoading.value
 		? undefined
-		: summarizeManagedContentCounts(
-				instance.value.link ? (modpackContentCountsQuery.data.value ?? {}) : {},
-				sourcedManagedContentItems.value,
-			),
+		: summarizeManagedContentCounts({}, managedContentItems.value),
 )
 
 const managedContent = computed<ManagedContentData | null>(() => {
@@ -682,7 +706,10 @@ function matchesContentItem(
 	originalFileName: string,
 	originalFilePath?: string,
 ) {
-	if (item.file_name === originalFileName || item.file_path === originalFilePath) return true
+	if (originalFilePath && item.file_path) {
+		return item.file_path === originalFilePath || item.file_path === target.file_path
+	}
+	if (item.file_name === originalFileName) return true
 
 	const projectId = target.project?.id
 	if (!projectId || item.project?.id !== projectId) return false
@@ -692,20 +719,24 @@ function matchesContentItem(
 }
 
 function updateLinkedModpackContentCache(
+	instanceId: string,
 	target: ContentItem,
 	originalFileName: string,
 	originalFilePath: string | undefined,
 	updates: Partial<ContentItem>,
 ) {
-	queryClient.setQueryData<ContentItem[]>(modpackContentQueryKey.value, (items) => {
-		if (!items) return items
-
-		return items.map((item) =>
-			matchesContentItem(item, target, originalFileName, originalFilePath)
-				? { ...item, ...updates }
-				: item,
+	for (const key of [
+		instanceKeys.linkedContent(instanceId),
+		instanceContentKeys.indexedLinkedContent(instanceId),
+	]) {
+		queryClient.setQueryData<ContentItem[]>(key, (items) =>
+			items?.map((item) =>
+				matchesContentItem(item, target, originalFileName, originalFilePath)
+					? { ...item, ...updates }
+					: item,
+			),
 		)
-	})
+	}
 }
 
 function getContentItemId(item: ContentItem | null | undefined) {
@@ -975,13 +1006,7 @@ function updateToggledContent(
 ) {
 	Object.assign(mod, updates)
 	managedContentModal.value?.updateItem(originalFileName, updates)
-	queryClient.setQueryData<ContentItem[]>(instanceKeys.linkedContent(instanceId), (items) =>
-		items?.map((item) =>
-			matchesContentItem(item, mod, originalFileName, originalFilePath)
-				? { ...item, ...updates }
-				: item,
-		),
-	)
+	updateLinkedModpackContentCache(instanceId, mod, originalFileName, originalFilePath, updates)
 	queryClient.setQueryData<InstanceContentData>(instanceKeys.content(instanceId), (data) => {
 		if (!data) return data
 		return {
@@ -1416,19 +1441,21 @@ async function setManagedContentEnabled(items: ContentItem[], enabled: boolean) 
 }
 
 async function handleManagedContent() {
-	if (!instance.value?.id) return
+	const instanceId = instance.value?.id
+	if (!instanceId) return
 
-	if (modpackContentQuery.data.value !== undefined) {
+	if (!modpackContentEnabled.value || linkedContentItems.value !== undefined) {
 		managedContentModal.value?.show(managedContentItems.value)
 		return
 	}
 
 	managedContentModal.value?.showLoading()
 
-	const { data, error } = await modpackContentQuery.refetch()
+	const { data, error } = await indexedModpackContentQuery.refetch({ cancelRefetch: false })
+	if (instance.value?.id !== instanceId) return
 
 	if (data !== undefined) {
-		managedContentModal.value?.show(managedContentItems.value)
+		managedContentModal.value?.setItems(managedContentItems.value)
 	} else {
 		if (error) handleError(error)
 		managedContentModal.value?.hide()
@@ -1436,24 +1463,24 @@ async function handleManagedContent() {
 }
 
 async function refreshManagedContentItems(cacheBehaviour?: CacheBehaviour) {
-	if (!instance.value?.id) return
-
-	const contentItems = await queryClient
+	if (!modpackContentEnabled.value) return
+	const instanceId = instance.value.id
+	await queryClient
+		.fetchQuery({ ...indexedLinkedModpackContentQueryOptions(instanceId), staleTime: 0 })
+		.catch(handleError)
+	if (instance.value?.id !== instanceId) return
+	await queryClient
 		.fetchQuery({
-			queryKey: modpackContentQueryKey.value,
-			networkMode: 'always',
-			queryFn: () => get_linked_modpack_content(instance.value.id, cacheBehaviour),
+			queryKey: instanceKeys.linkedContent(instanceId),
+			networkMode: 'offlineFirst',
+			queryFn: () => get_linked_modpack_content(instanceId, cacheBehaviour),
+			retry: false,
 		})
 		.catch(handleError)
-
-	if (contentItems) {
-		managedContentModal.value?.setItems(managedContentItems.value)
-	}
 }
 
 async function refreshContentState(cacheBehaviour?: CacheBehaviour) {
-	await initProjects(cacheBehaviour)
-	await refreshManagedContentItems(cacheBehaviour)
+	await Promise.all([initProjects(cacheBehaviour), refreshManagedContentItems(cacheBehaviour)])
 }
 
 watch(
@@ -1783,15 +1810,22 @@ async function handleContentFreeze(item: ContentItem, frozen: boolean) {
 	if (!item.file_path || !canMutateContent(item)) return
 	const operation = beginContentOperation(item)
 	if (!operation) return
+	const instanceId = instance.value.id
 	const originalFilePath = item.file_path
 
 	try {
-		await set_project_locked(instance.value.id, item.file_path, frozen)
+		await set_project_locked(instanceId, item.file_path, frozen)
 		item.locked = frozen
 		managedContentModal.value?.updateItem(operation.originalFileName, { locked: frozen })
-		updateLinkedModpackContentCache(item, operation.originalFileName, originalFilePath, {
-			locked: frozen,
-		})
+		updateLinkedModpackContentCache(
+			instanceId,
+			item,
+			operation.originalFileName,
+			originalFilePath,
+			{
+				locked: frozen,
+			},
+		)
 	} catch (err) {
 		handleError(err as Error)
 	} finally {
@@ -1881,7 +1915,7 @@ provideContentManager({
 	confirmAction: packActions.confirmAction,
 	confirmDeleteItems: packActions.confirmDeleteItems,
 	getDeleteDependencyWarning,
-	refresh: () => initProjects('must_revalidate'),
+	refresh: () => refreshContentState('must_revalidate'),
 	browse: handleBrowseContent,
 	uploadFiles: handleUploadFiles,
 	hasUpdateSupport: true,

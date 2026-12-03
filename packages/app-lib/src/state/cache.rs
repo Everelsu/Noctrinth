@@ -2345,16 +2345,15 @@ impl CachedEntry {
     pub async fn get_modpack_files(
         version_id: &str,
         pool: &SqlitePool,
-        fetch_semaphore: &FetchSemaphore,
     ) -> crate::Result<Option<CachedModpackFiles>> {
-        let entry = Self::get(
+        let entry = Self::get_cached_many(
             CacheValueType::ModpackFiles,
-            version_id,
-            None,
+            &[version_id],
             pool,
-            fetch_semaphore,
         )
-        .await?;
+        .await?
+        .into_iter()
+        .next();
 
         if let Some(CachedEntry {
             data: Some(CacheValue::ModpackFiles(files)),

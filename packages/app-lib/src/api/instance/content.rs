@@ -121,6 +121,15 @@ pub async fn get_linked_modpack_content(
 }
 
 #[tracing::instrument]
+pub async fn get_indexed_linked_modpack_content(
+    instance_id: &str,
+) -> crate::Result<Vec<ContentItem>> {
+    let state = State::get().await?;
+    crate::state::list_indexed_linked_modpack_content(instance_id, true, &state)
+        .await
+}
+
+#[tracing::instrument]
 pub async fn get_linked_modpack_content_counts(
     instance_id: &str,
 ) -> crate::Result<HashMap<ProjectType, u32>> {

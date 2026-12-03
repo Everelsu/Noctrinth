@@ -698,7 +698,14 @@ pub async fn instance_get_linked_modpack_info(
 pub async fn instance_get_linked_modpack_content(
     instance_id: &str,
     cache_behaviour: Option<CacheBehaviour>,
+    indexed_only: Option<bool>,
 ) -> Result<Vec<ContentItem>> {
+    if indexed_only.unwrap_or_default() {
+        return Ok(theseus::instance::get_indexed_linked_modpack_content(
+            instance_id,
+        )
+        .await?);
+    }
     Ok(theseus::instance::get_linked_modpack_content(
         instance_id,
         cache_behaviour,

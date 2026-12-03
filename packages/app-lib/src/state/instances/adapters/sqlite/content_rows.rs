@@ -539,10 +539,13 @@ where
     rows.into_iter().map(TryInto::try_into).collect()
 }
 
-pub(crate) async fn get_locked_instance_file_ids(
+pub(crate) async fn get_locked_instance_file_ids<'e, E>(
     instance_id: &str,
-    pool: &SqlitePool,
-) -> crate::Result<HashSet<String>> {
+    exec: E,
+) -> crate::Result<HashSet<String>>
+where
+    E: Executor<'e, Database = Sqlite>,
+{
     let file_ids = sqlx::query_scalar::<_, String>(
         "
 		SELECT content_lock.file_id
@@ -552,7 +555,7 @@ pub(crate) async fn get_locked_instance_file_ids(
 		",
     )
     .bind(instance_id)
-    .fetch_all(pool)
+    .fetch_all(exec)
     .await?;
 
     Ok(file_ids.into_iter().collect())

@@ -1,18 +1,18 @@
 import { queryOptions } from '@tanstack/vue-query'
 
 import { instanceKeys } from '@/pages/instance/query-options'
-import { getLinkedModpackContentCounts } from '@/platform/app-lib/instances/commands'
+import { getIndexedLinkedModpackContent } from '@/platform/app-lib/instances/commands'
 
 export const instanceContentKeys = {
-	linkedContentCounts: (instanceId: string) =>
-		[...instanceKeys.linkedContent(instanceId), 'counts'] as const,
+	indexedLinkedContent: (instanceId: string) =>
+		[...instanceKeys.linkedContent(instanceId), 'indexed'] as const,
 }
 
-export function linkedModpackContentCountsQueryOptions(instanceId: string) {
+export function indexedLinkedModpackContentQueryOptions(instanceId: string) {
 	return queryOptions({
-		queryKey: instanceContentKeys.linkedContentCounts(instanceId),
+		queryKey: instanceContentKeys.indexedLinkedContent(instanceId),
 		networkMode: 'always',
-		queryFn: () => getLinkedModpackContentCounts(instanceId),
+		queryFn: () => getIndexedLinkedModpackContent(instanceId),
 		staleTime: 30_000,
 	})
 }

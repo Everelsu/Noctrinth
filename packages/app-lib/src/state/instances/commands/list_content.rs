@@ -270,12 +270,7 @@ async fn list_content_inner(
     } else {
         match linked_modpack_ids(&link) {
             Some((_, version_id)) => {
-                get_cached_modpack_identifiers(
-                    &version_id,
-                    &state.pool,
-                    &state.api_semaphore,
-                )
-                .await?
+                get_cached_modpack_identifiers(&version_id, &state.pool).await?
             }
             None => None,
         }
@@ -376,7 +371,8 @@ pub(crate) async fn list_linked_modpack_content(
         &state.pool,
     )
     .await?;
-    let Some(selection) = linked_modpack_selection(&resolved, state).await?
+    let Some(selection) =
+        linked_modpack_selection(&resolved, false, state).await?
     else {
         return Ok(Vec::new());
     };
@@ -405,24 +401,46 @@ pub(crate) async fn count_linked_modpack_content(
     instance_id: &str,
     state: &State,
 ) -> crate::Result<HashMap<ProjectType, u32>> {
+    let mut counts = HashMap::new();
+    for item in
+        list_indexed_linked_modpack_content(instance_id, false, state).await?
+    {
+        *counts.entry(item.project_type).or_insert(0) += 1;
+    }
+    Ok(counts)
+}
+
+pub(crate) async fn list_indexed_linked_modpack_content(
+    instance_id: &str,
+    local_only: bool,
+    state: &State,
+) -> crate::Result<Vec<ContentItem>> {
     let resolved =
         resolve_content_scope_with_instance(instance_id, None, &state.pool)
             .await?;
-    let Some(selection) = linked_modpack_selection(&resolved, state).await?
+    let Some(selection) =
+        linked_modpack_selection(&resolved, local_only, state).await?
     else {
-        return Ok(HashMap::new());
+        return Ok(Vec::new());
     };
     let filter = selection.filter();
+    let mut tx = state.pool.begin().await?;
     let files = sqlite::content_rows::get_instance_files(
         &resolved.instance.id,
-        &state.pool,
+        &mut *tx,
     )
     .await?;
     let entries = sqlite::content_rows::get_content_entries(
         &resolved.content_set.id,
-        &state.pool,
+        &mut *tx,
     )
     .await?;
+    let locked_file_ids = sqlite::content_rows::get_locked_instance_file_ids(
+        &resolved.instance.id,
+        &mut *tx,
+    )
+    .await?;
+    tx.commit().await?;
     let entries_by_file_id = entries
         .iter()
         .filter_map(|entry| {
@@ -457,25 +475,43 @@ pub(crate) async fn count_linked_modpack_content(
         _ => HashMap::new(),
     };
 
-    let mut counts = HashMap::new();
-    for file in &files {
+    let mut items = Vec::with_capacity(files.len());
+    for file in files {
+        let entry = entries_by_file_id.get(file.id.as_str()).copied();
         if let ContentFilter::OnlyModpack(ids) = filter
             && !ids.is_modpack_file(
                 &file.sha1,
                 file_info_by_hash.get(&file.sha1),
-                entries_by_file_id
-                    .get(file.id.as_str())
-                    .and_then(|entry| entry.project_id.as_deref()),
+                entry.and_then(|entry| entry.project_id.as_deref()),
             )
         {
             continue;
         }
-        if let Some(project_type) = project_type_for_file(file) {
-            *counts.entry(project_type).or_insert(0) += 1;
+        if let Some(project_type) = project_type_for_file(&file) {
+            items.push(ContentItem {
+                file_name: file.file_name,
+                file_path: file.relative_path,
+                id: file.sha1,
+                size: file.size,
+                enabled: file.enabled
+                    && entry.is_none_or(|entry| entry.enabled),
+                locked: locked_file_ids.contains(&file.id),
+                project_type,
+                project: None,
+                version: None,
+                environment: None,
+                owner: None,
+                has_update: false,
+                update_version_id: None,
+                date_added: Some(file.modified_at.to_rfc3339()),
+                source_kind: entry.map(|entry| entry.source_kind),
+                embedded_metadata: None,
+                synced_pack: None,
+            });
         }
     }
 
-    Ok(counts)
+    Ok(items)
 }
 
 enum LinkedModpackSelection {
@@ -503,6 +539,7 @@ impl LinkedModpackSelection {
 
 async fn linked_modpack_selection(
     resolved: &ResolvedContentScope,
+    local_only: bool,
     state: &State,
 ) -> crate::Result<Option<LinkedModpackSelection>> {
     let link = sqlite::instance_rows::get_instance_link(
@@ -521,18 +558,28 @@ async fn linked_modpack_selection(
     let Some((_, version_id)) = linked_modpack_ids(&link) else {
         return Ok(None);
     };
-    match get_modpack_identifiers(
-        &version_id,
-        &resolved.content_set,
-        state,
-        &state.pool,
-        &state.api_semaphore,
-    )
-    .await
-    {
-        Ok(ids) => return Ok(Some(LinkedModpackSelection::Identifiers(ids))),
-        Err(err) => {
-            tracing::warn!("Failed to fetch modpack identifiers: {}", err);
+    if local_only {
+        if let Some(ids) =
+            get_cached_modpack_identifiers(&version_id, &state.pool).await?
+        {
+            return Ok(Some(LinkedModpackSelection::Identifiers(ids)));
+        }
+    } else {
+        match get_modpack_identifiers(
+            &version_id,
+            &resolved.content_set,
+            state,
+            &state.pool,
+            &state.api_semaphore,
+        )
+        .await
+        {
+            Ok(ids) => {
+                return Ok(Some(LinkedModpackSelection::Identifiers(ids)));
+            }
+            Err(err) => {
+                tracing::warn!("Failed to fetch modpack identifiers: {}", err);
+            }
         }
     }
 
@@ -983,17 +1030,6 @@ async fn content_projects_for_scope_inner(
             {
                 continue;
             }
-            ContentFilter::ExcludeSourceKind {
-                source_kind,
-                exclude_untracked,
-            } => {
-                if entry.is_some_and(|entry| {
-                    entry.source_kind.counts_as(source_kind)
-                }) || (exclude_untracked && entry.is_none())
-                {
-                    continue;
-                }
-            }
             ContentFilter::OnlyModpack(ids) => {
                 if !ids.is_modpack_file(
                     &file.sha1,
@@ -1003,18 +1039,10 @@ async fn content_projects_for_scope_inner(
                     continue;
                 }
             }
-            ContentFilter::OnlySourceKind {
-                source_kind,
-                include_untracked,
-            } => {
-                if !(entry.is_some_and(|entry| {
-                    entry.source_kind.counts_as(source_kind)
-                }) || include_untracked && entry.is_none())
-                {
-                    continue;
-                }
-            }
-            _ => {}
+            ContentFilter::All
+            | ContentFilter::ExcludeModpack(_)
+            | ContentFilter::ExcludeSourceKind { .. }
+            | ContentFilter::OnlySourceKind { .. } => {}
         }
 
         let update_version_id = metadata.as_ref().and_then(|metadata| {
@@ -1075,16 +1103,76 @@ fn excluded_before_lookup(
         ContentFilter::ExcludeSourceKind {
             source_kind,
             exclude_untracked,
-        } => {
-            entry.is_some_and(|entry| entry.source_kind == source_kind)
-                || (exclude_untracked && entry.is_none())
-        }
+        } => entry.map_or(exclude_untracked, |entry| {
+            entry.source_kind.counts_as(source_kind)
+        }),
         ContentFilter::OnlySourceKind {
             source_kind,
             include_untracked,
-        } => {
-            !(entry.is_some_and(|entry| entry.source_kind == source_kind)
-                || include_untracked && entry.is_none())
+        } => !entry.map_or(include_untracked, |entry| {
+            entry.source_kind.counts_as(source_kind)
+        }),
+    }
+}
+
+#[cfg(test)]
+mod source_filter_tests {
+    use super::*;
+
+    #[test]
+    fn pack_membership_is_consistent_before_metadata_lookup() {
+        use ContentSourceKind::*;
+
+        for (pack, source, belongs) in [
+            (ImportedModpack, Some(CurseForgeModpack), true),
+            (ImportedModpack, Some(ImportedModpack), true),
+            (ImportedModpack, Some(CurseForge), false),
+            (ImportedModpack, Some(Local), false),
+            (ImportedModpack, None, false),
+            (ModrinthModpack, Some(ModrinthModpack), true),
+            (ModrinthModpack, Some(CurseForgeModpack), false),
+            (ServerProject, Some(ServerProject), true),
+            (ServerProject, Some(SharedInstance), false),
+        ] {
+            let entry = source.map(|source_kind| ContentEntry {
+                id: String::new(),
+                instance_id: String::new(),
+                content_set_id: String::new(),
+                file_id: None,
+                project_type: ProjectType::Mod,
+                project_id: None,
+                version_id: None,
+                source_kind,
+                server_requirement:
+                    crate::state::instances::ContentRequirement::Unknown,
+                client_requirement:
+                    crate::state::instances::ContentRequirement::Unknown,
+                enabled: true,
+                added_at: chrono::DateTime::UNIX_EPOCH,
+                modified_at: chrono::DateTime::UNIX_EPOCH,
+            });
+            for include_untracked in [false, true] {
+                let expected =
+                    belongs || (include_untracked && entry.is_none());
+                let managed = ContentFilter::OnlySourceKind {
+                    source_kind: pack,
+                    include_untracked,
+                };
+                let additional = ContentFilter::ExcludeSourceKind {
+                    source_kind: pack,
+                    exclude_untracked: include_untracked,
+                };
+                assert_eq!(
+                    !excluded_before_lookup(managed, "", entry.as_ref()),
+                    expected,
+                    "managed {source:?} for {pack:?}",
+                );
+                assert_eq!(
+                    excluded_before_lookup(additional, "", entry.as_ref()),
+                    expected,
+                    "additional {source:?} for {pack:?}",
+                );
+            }
         }
     }
 }
@@ -1788,16 +1876,13 @@ impl ModpackIdentifiers {
 async fn get_cached_modpack_identifiers(
     version_id: &str,
     pool: &SqlitePool,
-    fetch_semaphore: &FetchSemaphore,
 ) -> crate::Result<Option<ModpackIdentifiers>> {
-    let Some(cached) =
-        CachedEntry::get_modpack_files(version_id, pool, fetch_semaphore)
-            .await?
+    let Some(cached) = CachedEntry::get_modpack_files(version_id, pool).await?
     else {
         return Ok(None);
     };
 
-    if cached.project_ids.is_empty() {
+    if cached.project_ids.is_empty() && cached.file_hashes.is_empty() {
         return Ok(None);
     }
 
@@ -1815,8 +1900,7 @@ async fn get_modpack_identifiers(
     fetch_semaphore: &FetchSemaphore,
 ) -> crate::Result<ModpackIdentifiers> {
     if let Some(cached) =
-        CachedEntry::get_modpack_files(version_id, pool, fetch_semaphore)
-            .await?
+        CachedEntry::get_modpack_files(version_id, pool).await?
     {
         if !cached.project_ids.is_empty() {
             return Ok(ModpackIdentifiers {

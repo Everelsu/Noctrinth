@@ -90,8 +90,7 @@ jobs:
             refs=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}")
             tagged_commit=$(awk 'END {print $1}' <<< "$refs")
             if [[ -n "$tagged_commit" && "$tagged_commit" != "$GITHUB_SHA" ]]; then
-              echo "::error::The existing tag points to another commit. Select that ref in Run workflow."
-              exit 1
+              echo "::warning::Tag $TAG stays at $tagged_commit. Installers will be built from the selected commit $GITHUB_SHA."
             fi
           fi
 

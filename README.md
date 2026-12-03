@@ -156,6 +156,8 @@ A fix between upstream releases ships as a micropatch (`0.23.5+1`), which instal
 2. In GitHub Releases, choose **New release**, enter a tag such as `v0.24.1`, and choose **Save draft**. For a version such as `0.24.1-beta.1`, use the matching tag and check **Set as a pre-release**.
 3. In **Actions → Noctrinth Release → Run workflow**, select the source branch (or the matching existing tag), choose `release`, and enter the draft's tag. The workflow publishes the draft once the five builds and updater manifest pass validation. Existing release notes are kept. The stable updater is published only for stable versions.
 
+The selected ref is the source of the installers. If the release tag already points to a different commit, Actions shows a warning. GitHub's source archives still come from the tag.
+
 Use `verify` to build all five targets without editing a release. To ship a micropatch, commit a positive build suffix in `VERSION` (for example `0.24.1+1`), then select `micropatch` and pass the existing stable tag `v0.24.1`. A micropatch stages the five builds before uploading new, build-numbered files. Existing download links keep working. If a job fails, use **Re-run failed jobs** on the same run and see **Summary** for the failed step.
 
 ## Contributing

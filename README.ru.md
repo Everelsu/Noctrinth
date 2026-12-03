@@ -17,7 +17,7 @@
 <a href="https://github.com/Everelsu/Noctrinth/releases/latest"><img src=".github/assets/readme/download-macos.ru.svg" alt="Скачать для macOS" height="56"/></a>
 <a href="https://github.com/Everelsu/Noctrinth/releases/latest"><img src=".github/assets/readme/download-linux.ru.svg" alt="Скачать для Linux" height="56"/></a>
 
-[Сайт](https://everelsu.github.io/Noctrinth/) · [Плагины](https://everelsu.github.io/Noctrinth/plugins/) · [Документация плагинов](https://everelsu.github.io/Noctrinth/docs/) · [Список изменений](https://everelsu.github.io/Noctrinth/changelog/) · [Релизы](https://github.com/Everelsu/Noctrinth/releases) · [Issues](https://github.com/Everelsu/Noctrinth/issues) · [Обсуждения](https://github.com/Everelsu/Noctrinth/discussions) · [Оригинал](https://github.com/modrinth/code)
+[Сайт](https://everelsu.github.io/Noctrinth/) · [Плагины](https://everelsu.github.io/Noctrinth/plugins/) · [Документация плагинов](https://everelsu.github.io/Noctrinth/docs/) · [Список изменений](https://everelsu.github.io/Noctrinth/changelog/) · [Релизы](https://github.com/Everelsu/Noctrinth/releases) · [Discord](https://discord.gg/jfsRQ2Qu9G) · [Issues](https://github.com/Everelsu/Noctrinth/issues) · [Обсуждения](https://github.com/Everelsu/Noctrinth/discussions) · [Оригинал](https://github.com/modrinth/code)
 
 </div>
 
@@ -149,6 +149,14 @@ pnpm prepr:frontend:app
 Noctrinth синхронизируется с [modrinth/code](https://github.com/modrinth/code) и привязывает свою версию к версии оригинала один в один: если у Modrinth `0.23.5`, у Noctrinth тоже `0.23.5`. Там, где обе стороны реализуют одно и то же, побеждает вариант оригинала, а вариант форка удаляется. Так ушли общий профиль `options.txt`, своя вкладка скриншотов и свой кэш загрузок: синхронизация настроек, страница «Скриншоты» и хранилище контента из оригинала делают то же самое лучше.
 
 Исправление между релизами оригинала выходит микропатчем (`0.23.5+1`) — установки на этой версии получают его как обычное обновление. Тестовые сборки выходят пре-релизами (`0.23.6-beta.1`), которые сортируются выше текущего стабильного релиза и ниже следующего, так что тестеры сразу переходят на настоящий релиз, как только он выходит.
+
+## Выпуск релиза
+
+1. Укажи версию в файле `VERSION` в корне и отправь коммит, из которого нужно собрать релиз.
+2. В GitHub Releases выбери **New release**, укажи тег, например `v0.24.1`, и нажми **Save draft**. Для беты укажи тег вроде `v0.24.1-beta.1` и включи **Set as a pre-release**.
+3. Открой **Actions → Noctrinth Release → Run workflow**, выбери ветку или существующий тег нужного коммита, режим `release` и введи тег черновика. Workflow сам опубликует черновик после проверки пяти сборок и манифеста обновления. Описание из черновика сохранится. Стабильный канал обновится только для стабильного релиза.
+
+Для проверки сборки без публикации выбери `verify`. Чтобы выпустить микропатч, добавь к `VERSION` номер сборки (например, `0.24.1+1`), выбери `micropatch` и укажи тег выпущенной стабильной версии `v0.24.1`. Микропатч сначала собирает все пять целей, затем загружает файлы с номером сборки. Старые ссылки продолжают работать. При сбое посмотри шаг в **Summary** и нажми **Re-run failed jobs** в том же прогоне.
 
 ## Участие в разработке
 

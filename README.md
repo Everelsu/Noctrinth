@@ -17,7 +17,7 @@
 <a href="https://github.com/Everelsu/Noctrinth/releases/latest"><img src=".github/assets/readme/download-macos.svg" alt="Download for macOS" height="56"/></a>
 <a href="https://github.com/Everelsu/Noctrinth/releases/latest"><img src=".github/assets/readme/download-linux.svg" alt="Download for Linux" height="56"/></a>
 
-[Website](https://everelsu.github.io/Noctrinth/) · [Plugins](https://everelsu.github.io/Noctrinth/plugins/) · [Plugin Docs](https://everelsu.github.io/Noctrinth/docs/) · [Changelog](https://everelsu.github.io/Noctrinth/changelog/) · [Releases](https://github.com/Everelsu/Noctrinth/releases) · [Issues](https://github.com/Everelsu/Noctrinth/issues) · [Discussions](https://github.com/Everelsu/Noctrinth/discussions) · [Upstream](https://github.com/modrinth/code)
+[Website](https://everelsu.github.io/Noctrinth/) · [Plugins](https://everelsu.github.io/Noctrinth/plugins/) · [Plugin Docs](https://everelsu.github.io/Noctrinth/docs/) · [Changelog](https://everelsu.github.io/Noctrinth/changelog/) · [Releases](https://github.com/Everelsu/Noctrinth/releases) · [Discord](https://discord.gg/jfsRQ2Qu9G) · [Issues](https://github.com/Everelsu/Noctrinth/issues) · [Discussions](https://github.com/Everelsu/Noctrinth/discussions) · [Upstream](https://github.com/modrinth/code)
 
 </div>
 
@@ -149,6 +149,14 @@ For architecture and infrastructure that isn't fork-specific, the [upstream repo
 Noctrinth syncs with [modrinth/code](https://github.com/modrinth/code) and pins its version to upstream's exactly: when Modrinth is on `0.23.5`, so is Noctrinth. Where both sides implement the same thing, upstream's version wins and the fork's is dropped. That is how the fork's shared `options.txt` profile, screenshots tab and download cache went: upstream's settings sync, Screenshots page and content store do the same jobs better.
 
 A fix between upstream releases ships as a micropatch (`0.23.5+1`), which installs already on that version take as a normal update. Test builds ship as pre-releases (`0.23.6-beta.1`), which sort above the current stable and below the next one, so testers roll onto the real release the moment it lands.
+
+## Publishing a release
+
+1. Set the root `VERSION` and push the commit you want to build.
+2. In GitHub Releases, choose **New release**, enter a tag such as `v0.24.1`, and choose **Save draft**. For a version such as `0.24.1-beta.1`, use the matching tag and check **Set as a pre-release**.
+3. In **Actions → Noctrinth Release → Run workflow**, select the source branch (or the matching existing tag), choose `release`, and enter the draft's tag. The workflow publishes the draft once the five builds and updater manifest pass validation. Existing release notes are kept. The stable updater is published only for stable versions.
+
+Use `verify` to build all five targets without editing a release. To ship a micropatch, commit a positive build suffix in `VERSION` (for example `0.24.1+1`), then select `micropatch` and pass the existing stable tag `v0.24.1`. A micropatch stages the five builds before uploading new, build-numbered files. Existing download links keep working. If a job fails, use **Re-run failed jobs** on the same run and see **Summary** for the failed step.
 
 ## Contributing
 

@@ -1,21 +1,28 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import vm from 'node:vm'
 import { parse } from 'yaml'
 
+import { releaseInstallers } from './lib/release-installers.mjs'
+import { collectMicropatch } from './release-micropatch.mjs'
+
 const workflow = parse(
 	readFileSync(new URL('../.github/workflows/noctrinth-release.yml', import.meta.url), 'utf8'),
 )
-const job = workflow.jobs['publish-updater']
-const script = job.steps.find((step) => step.run).run
+const build = workflow.jobs.release
+const publish = workflow.jobs.publish
+const script = publish.steps.find(
+	(step) => step.name === 'Verify signed installers and update release',
+).run
+const updater = publish.steps.find((step) => step.name === 'Publish stable updater')
 const validate = /--slurpfile release release.json '([\s\S]*?)' manifest\/latest.json/.exec(
 	script,
 )[1]
-const publicRelease = /jq -e '([^']+)' release\.json/.exec(script)[1]
+const publicRelease = /jq -e '([^']+)' release\.json/.exec(updater.run)[1]
 const keys = [
 	'windows-x86_64',
 	'windows-aarch64',
@@ -52,7 +59,19 @@ function checkManifest(change = () => {}) {
 		writeFileSync(file, JSON.stringify(release))
 		const result = spawnSync(
 			process.env.JQ || 'jq',
-			['-e', '--arg', 'version', '0.23.3', '--slurpfile', 'release', file, validate],
+			[
+				'-e',
+				'--arg',
+				'version',
+				'0.23.3',
+				'--arg',
+				'tag',
+				'v0.23.3',
+				'--slurpfile',
+				'release',
+				file,
+				validate,
+			],
 			{ input: JSON.stringify(manifest), encoding: 'utf8' },
 		)
 		assert.ifError(result.error)
@@ -62,64 +81,82 @@ function checkManifest(change = () => {}) {
 	}
 }
 
-test('updater publication handles published releases, successful rebuilds and publish-only recovery', () => {
-	assert.deepEqual(workflow.on.release.types, ['published'])
-	for (const [event, prerelease, publishOnly, result, expected] of [
-		['push', false, undefined, 'success', true],
-		['workflow_dispatch', false, 'false', 'success', true],
-		['workflow_dispatch', false, 'false', 'failure', false],
-		['workflow_dispatch', false, 'true', 'skipped', true],
-		['release', false, undefined, 'skipped', true],
-		['release', true, undefined, 'skipped', false],
-	]) {
-		const context = {
-			always: () => true,
-			cancelled: () => false,
-			github: {
-				event_name: event,
-				event: { release: { prerelease }, inputs: { publish_only: publishOnly } },
-			},
-			needs: { finalize: { result } },
-		}
-		assert.equal(vm.runInNewContext(job.if, context), expected)
-		assert.equal(vm.runInNewContext(job.if, { ...context, cancelled: () => true }), false)
-		assert.equal(
-			vm.runInNewContext(workflow.jobs.release.if, context),
-			event !== 'release' && publishOnly !== 'true',
-		)
-	}
-	assert.equal(workflow.on.workflow_dispatch.inputs.publish_only.default, false)
-	assert.match(script, /if ! jq -e/)
+test('the release workflow starts only by manual dispatch', () => {
+	assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch'])
+	const { mode } = workflow.on.workflow_dispatch.inputs
+	assert.deepEqual(mode.options, ['verify', 'release', 'micropatch'])
+	assert.equal(mode.default, 'verify')
+	assert.equal(workflow.concurrency.group, 'noctrinth-release')
+	assert.equal(workflow.concurrency['cancel-in-progress'], false)
 })
 
-test('build-only runs build the full matrix without creating or updating a release', () => {
-	const github = {
-		event_name: 'workflow_dispatch',
-		ref_name: 'verify-release',
-		event: { inputs: { build_only: 'true', tag: 'v0.24.0' } },
-	}
-	const context = {
-		github,
-		always: () => true,
-		cancelled: () => false,
-		needs: { finalize: { result: 'success' } },
-	}
-	const build = workflow.jobs.release
+test('verification builds five targets without attaching to a release', () => {
 	assert.equal(build.strategy.matrix.include.length, 5)
-	assert.equal(vm.runInNewContext(build.if, context), true)
-	assert.equal(vm.runInNewContext(workflow.jobs.finalize.if, context), false)
-	assert.equal(vm.runInNewContext(job.if, context), false)
-	const inputs = build.steps.find((step) => step.uses?.startsWith('tauri-apps/tauri-action')).with
-	for (const key of ['tagName', 'releaseName']) {
-		assert.equal(vm.runInNewContext(inputs[key].slice(3, -2).trim(), context), '')
+	const prepare = workflow.jobs.prepare.steps.find((step) => step.id === 'release').run
+	assert.ok(prepare.indexOf('[[ "$MODE" == verify ]]') < prepare.indexOf('gh release view'))
+	const tauri = build.steps.find((step) => step.uses?.startsWith('tauri-apps/tauri-action'))
+	const { releaseId, tagName, releaseDraft, releaseName } = tauri.with
+	for (const mode of ['verify', 'release', 'micropatch']) {
+		const context = {
+			inputs: { mode },
+			needs: { prepare: { outputs: { release_id: '123', tag: 'v0.24.0' } } },
+		}
+		assert.equal(
+			vm.runInNewContext(releaseId.slice(3, -2), context),
+			mode === 'release' ? '123' : '',
+		)
+		assert.equal(
+			vm.runInNewContext(tagName.slice(3, -2), context),
+			mode === 'release' ? 'v0.24.0' : '',
+		)
 	}
-	assert.equal(Object.hasOwn(inputs, 'releaseId'), false)
+	assert.equal(releaseName, undefined)
+	assert.equal(releaseDraft, "${{ inputs.mode == 'release' }}")
+	assert.equal(publish.if, "inputs.mode != 'verify'")
+})
+
+test('the release stage waits for all builds and only stable versions reach the updater', () => {
+	assert.deepEqual(publish.needs, ['prepare', 'release'])
+	assert.ok(script.indexOf('gh release download') < script.indexOf('--draft=false'))
+	assert.ok(script.indexOf('--slurpfile release') < script.indexOf('--draft=false'))
+	assert.equal(updater.if, "needs.prepare.outputs.prerelease == 'false'")
+	const steps = publish.steps.map((step) => step.name)
+	assert.ok(steps.indexOf('Validate and upload micropatch files') < steps.indexOf(updater.name))
+	assert.ok(steps.indexOf(updater.name) < steps.indexOf('Activate micropatch downloads and notes'))
+})
+
+test('micropatch requires the complete signed set and gives every asset an independent build name', async () => {
+	const root = mkdtempSync(join(tmpdir(), 'noctrinth-micropatch-'))
+	try {
+		const input = join(root, 'staged')
+		const output = join(root, 'release-files')
+		mkdirSync(input)
+		const installers = releaseInstallers('0.24.0').map((installer) => installer[3])
+		const files = [...installers, 'Noctrinth_universal.app.tar.gz']
+		for (const file of files) {
+			writeFileSync(join(input, file), 'test archive ' + file)
+			if (!file.endsWith('.dmg')) writeFileSync(join(input, file + '.sig'), 'test signature')
+		}
+		const { assets, platformFiles } = await collectMicropatch(input, output, '0.24.0+2')
+		assert.equal(assets.size, 8)
+		assert.deepEqual(Object.keys(platformFiles), keys)
+		for (const asset of assets.values()) {
+			assert.match(asset.name, /^Noctrinth_0\.24\.0-build\.2_/)
+			assert.match(asset.digest, /^sha256:[0-9a-f]{64}$/)
+		}
+		const signedFile = platformFiles['linux-aarch64-deb']
+		rmSync(join(input, signedFile + '.sig'))
+		await assert.rejects(collectMicropatch(input, output, '0.24.0+2'), /Missing updater signature/)
+		rmSync(join(input, signedFile))
+		await assert.rejects(collectMicropatch(input, output, '0.24.0+2'), /Missing installer/)
+	} finally {
+		rmSync(root, { recursive: true, force: true })
+	}
 })
 
 test('Linux release and CI jobs install the sandbox linker dependency', () => {
 	for (const [file, buildJob] of [
 		['noctrinth-release.yml', 'release'],
-		['noctrinth-prerelease.yml', 'prerelease'],
 		['noctrinth-ci.yml', 'rust'],
 	]) {
 		const { jobs } = parse(
@@ -151,6 +188,17 @@ test('drafts and prereleases cannot publish an updater', () => {
 })
 
 test('complete signed manifest passes', () => assert.equal(checkManifest(), 0))
+test('validates draft asset links before GitHub replaces the temporary tag', () =>
+	assert.equal(
+		checkManifest((manifest, release) => {
+			release.isDraft = true
+			for (const [index, platform] of Object.values(manifest.platforms).entries()) {
+				release.assets[index].url = 'https://example.test/download/untagged-abc123/' + keys[index]
+				platform.url = 'https://example.test/download/v0.23.3/' + keys[index]
+			}
+		}),
+		0,
+	))
 test('missing ARM platform fails', () =>
 	assert.notEqual(
 		checkManifest((manifest) => {
@@ -214,50 +262,38 @@ test('release download table lists available installers without architecture ima
 })
 
 test('Windows ARM uses a Java 17 x64 build tool while Rust still targets ARM64', () => {
-	for (const file of ['noctrinth-release.yml', 'noctrinth-prerelease.yml']) {
-		const release = parse(
-			readFileSync(new URL('../.github/workflows/' + file, import.meta.url), 'utf8'),
-		)
-		const build = Object.values(release.jobs).find((job) => job.strategy?.matrix?.include)
-		const java = build.steps.find((step) => step.uses?.startsWith('actions/setup-java@')).with
-		assert.equal(String(java['java-version']), '17')
-		const expression = java.architecture.slice(3, -2).trim()
-		for (const matrix of build.strategy.matrix.include) {
-			const architecture = vm.runInNewContext(expression, { matrix })
-			assert.equal(architecture, matrix.platform === 'windows-11-arm' ? 'x64' : '')
-			if (matrix.platform === 'windows-11-arm')
-				assert.match(matrix.args, /--target aarch64-pc-windows-msvc/)
-		}
+	const java = build.steps.find((step) => step.uses?.startsWith('actions/setup-java@')).with
+	assert.equal(String(java['java-version']), '17')
+	const expression = java.architecture.slice(3, -2).trim()
+	for (const matrix of build.strategy.matrix.include) {
+		const architecture = vm.runInNewContext(expression, { matrix })
+		assert.equal(architecture, matrix.platform === 'windows-11-arm' ? 'x64' : '')
+		if (matrix.platform === 'windows-11-arm')
+			assert.match(matrix.args, /--target aarch64-pc-windows-msvc/)
 	}
 })
 
 test('Windows ARM installs frontend dependencies with Node x64 and matching Corepack shims', () => {
-	for (const file of ['noctrinth-release.yml', 'noctrinth-prerelease.yml']) {
-		const release = parse(
-			readFileSync(new URL('../.github/workflows/' + file, import.meta.url), 'utf8'),
+	const nodeIndex = build.steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'))
+	const bindIndex = build.steps.findIndex((step) => step.name === 'Bind Corepack to Node x64')
+	const installIndex = build.steps.findIndex((step) => step.name === 'Install dependencies')
+	const expression = build.steps[nodeIndex].with.architecture.slice(3, -2).trim()
+	for (const matrix of build.strategy.matrix.include)
+		assert.equal(
+			vm.runInNewContext(expression, { matrix }),
+			matrix.platform === 'windows-11-arm' ? 'x64' : '',
 		)
-		const build = Object.values(release.jobs).find((job) => job.strategy?.matrix?.include)
-		const nodeIndex = build.steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'))
-		const bindIndex = build.steps.findIndex((step) => step.name === 'Bind Corepack to Node x64')
-		const installIndex = build.steps.findIndex((step) => step.name === 'Install dependencies')
-		const expression = build.steps[nodeIndex].with.architecture.slice(3, -2).trim()
-		for (const matrix of build.strategy.matrix.include)
-			assert.equal(
-				vm.runInNewContext(expression, { matrix }),
-				matrix.platform === 'windows-11-arm' ? 'x64' : '',
-			)
-		assert.ok(nodeIndex < bindIndex && bindIndex < installIndex)
-		const install = build.steps[installIndex].run
-		assert.match(install, /--cpu=x64/)
-		const cpuExpression = /\$\{\{(.*?)\}\}/.exec(install)[1]
-		for (const matrix of build.strategy.matrix.include)
-			assert.equal(
-				vm.runInNewContext(cpuExpression, { matrix }),
-				matrix.platform === 'windows-11-arm' ? '--cpu=x64' : '',
-			)
-		assert.equal(build.steps[bindIndex].if, "matrix.platform == 'windows-11-arm'")
-		assert.match(build.steps[bindIndex].run, /corepack enable --install-directory/)
-	}
+	assert.ok(nodeIndex < bindIndex && bindIndex < installIndex)
+	const install = build.steps[installIndex].run
+	assert.match(install, /--cpu=x64/)
+	const cpuExpression = /\$\{\{(.*?)\}\}/.exec(install)[1]
+	for (const matrix of build.strategy.matrix.include)
+		assert.equal(
+			vm.runInNewContext(cpuExpression, { matrix }),
+			matrix.platform === 'windows-11-arm' ? '--cpu=x64' : '',
+		)
+	assert.equal(build.steps[bindIndex].if, "matrix.platform == 'windows-11-arm'")
+	assert.match(build.steps[bindIndex].run, /corepack enable --install-directory/)
 })
 
 test('ARM build preflight uses the same frontend preparation as Tauri packaging', () => {

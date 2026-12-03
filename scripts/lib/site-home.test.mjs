@@ -16,7 +16,7 @@ const files = [
 	'Noctrinth_0.23.3_amd64.deb',
 ]
 
-async function browser({ ua, entropy, assets = files, fail = false, slowEntropy = false }) {
+async function browser({ ua, entropy, assets = files, body, fail = false, slowEntropy = false }) {
 	const html = renderHome({ version: '0.23.99', articles: [] })
 	const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1]
 	const links = Object.fromEntries(
@@ -52,6 +52,7 @@ async function browser({ ua, entropy, assets = files, fail = false, slowEntropy 
 				json: async () => ({
 					tag_name: 'noctrinth-v0.23.3',
 					html_url: releasePage,
+					body,
 					assets: assets.map((name) => ({
 						name,
 						browser_download_url: 'https://example.test/' + name,
@@ -65,6 +66,19 @@ async function browser({ ua, entropy, assets = files, fail = false, slowEntropy 
 	await setImmediate()
 	return { html, main, label, links }
 }
+
+test('only the activated micropatch supplies site downloads', async () => {
+	const assets = [
+		'Noctrinth_0.23.3-build.2_x64-setup.exe',
+		...files,
+		...files.map((file) => file.replace('0.23.3_', '0.23.3-build.1_')),
+	]
+	const ua = 'Windows NT 10.0; Win64; x64'
+	const before = await browser({ ua, assets })
+	const after = await browser({ ua, assets, body: 'Notes\n\n<!-- noctrinth-build:1 -->\n' })
+	assert.match(before.links.windows.href, /Noctrinth_0\.23\.3_x64-setup\.exe$/)
+	assert.match(after.links.windows.href, /Noctrinth_0\.23\.3-build\.1_x64-setup\.exe$/)
+})
 
 for (const [name, ua, entropy, expected] of [
 	[

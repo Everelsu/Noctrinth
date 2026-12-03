@@ -7,9 +7,7 @@
 // Entries live in apps/app-frontend/src/helpers/noctrinth-changelog.ts, newest
 // first, and are read with the same parser the changelog site uses.
 //
-// A micropatch (`0.21.9+1`) goes out on its version's existing release, with
-// files named for the version alone, so its notes are that build's entry
-// followed by every earlier build of the same version.
+// Micropatch notes include the current and earlier builds of the same version.
 //
 // Usage:
 //   node scripts/extract-changelog.mjs <version> [output-file]
@@ -19,6 +17,7 @@
 import { writeFileSync } from 'node:fs'
 
 import { NOCTRINTH_CHANGELOG_SRC, readEntries } from './lib/changelog-entries.mjs'
+import { releaseAssetVersion, releaseInstallers } from './lib/release-installers.mjs'
 
 const [, , versionArg, outputArg] = process.argv
 
@@ -59,15 +58,7 @@ const tag = process.env.TAG || `v${version}`
 const raw = (path) => `https://raw.githubusercontent.com/${REPO}/main/${path}`
 const download = (name) => `https://github.com/${REPO}/releases/download/${tag}/${name}`
 
-const installers = [
-	['Windows', 'x64 (Intel / AMD)', '.exe', `Noctrinth_${version}_x64-setup.exe`],
-	['Windows', 'ARM64', '.exe', `Noctrinth_${version}_arm64-setup.exe`],
-	['macOS', 'Universal (Intel / Apple Silicon)', '.dmg', `Noctrinth_${version}_universal.dmg`],
-	['Linux', 'x64 (Intel / AMD)', 'AppImage', `Noctrinth_${version}_amd64.AppImage`],
-	['Linux', 'x64 (Intel / AMD)', '.deb', `Noctrinth_${version}_amd64.deb`],
-	['Linux', 'ARM64', 'AppImage', `Noctrinth_${version}_aarch64.AppImage`],
-	['Linux', 'ARM64', '.deb', `Noctrinth_${version}_arm64.deb`],
-]
+const installers = releaseInstallers(releaseAssetVersion(versionArg))
 const assets = process.env.RELEASE_ASSETS ? new Set(JSON.parse(process.env.RELEASE_ASSETS)) : null
 const rows = installers
 	.filter(([, , , file]) => !assets || assets.has(file))

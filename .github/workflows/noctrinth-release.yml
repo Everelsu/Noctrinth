@@ -1,83 +1,109 @@
 name: Noctrinth Release
 
-# Builds, signs and publishes Noctrinth desktop bundles to GitHub Releases.
-# The Tauri updater (configured in apps/app/tauri.conf.json) reads the
-# generated `latest.json` from the latest published release.
-#
-# Release flow:
-#   1. Bump the version in VERSION at the repo root (the single source of
-#      truth — `scripts/sync-version.mjs` mirrors it into package.json and the
-#      crate versions, and the release name is derived from it).
-#   2. Commit, then push a matching tag, e.g.
-#        git tag v0.17.3 && git push origin v0.17.3
-#      Either `v0.17.3` or `noctrinth-v0.17.3` triggers a release; the tag
-#      name is only a label, the built version always comes from VERSION.
-#   3. This workflow builds every OS, creates a DRAFT release, uploads the
-#      bundles + latest.json. Review it, then publish the draft — updates go
-#      live for existing installs once the release is published.
-#
-# Micropatches:
-#   A version that is already out sometimes needs fixing under the number it
-#   went out as, because the number is upstream's to set and not this fork's to
-#   invent. To ship one:
-#     1. Add a build number to VERSION after a `+`, as semver build metadata:
-#        `0.18.2` -> `0.18.2+1`, then `+2`, and so on. It goes away on its own
-#        when the version moves, since the whole line is rewritten then.
-#     2. Commit, then run this workflow by hand ("Run workflow") with the
-#        release's existing tag and Micropatch ticked.
-#   The bundles on that release are replaced one by one as each build finishes,
-#   and the manifest is stamped with the new build number, which is what makes
-#   installs already on that version take the update — the version alone cannot
-#   tell two builds of it apart. See `manifest_patch` in apps/app/src/main.rs.
-#
-# Note on tags: `git fetch upstream` pulls in Modrinth's own `v*` tags. Those
-# stay local unless you run `git push --tags`; push only the specific release
-# tag (`git push origin v0.17.3`) so an upstream tag never triggers a build.
-# The `noctrinth-v*` pattern is offered as a collision-free alternative.
-#
-# Required repository secrets:
-#   TAURI_SIGNING_PRIVATE_KEY           contents of ~/.tauri/noctrinth-updater.key
-#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  the key password (empty string if none)
-#   CURSEFORGE_API_KEY                  CurseForge API key; without it importing
-#                                       a CurseForge modpack zip is disabled
-
 on:
-  push:
-    tags:
-      - 'v*'
-      - 'noctrinth-v*'
-      # Semver pre-release tags (`v0.17.4-beta.1`) belong to
-      # noctrinth-prerelease.yml — excluded here so one tag never starts two
-      # builds that would fight over the same GitHub release.
-      - '!v*-*'
-      - '!noctrinth-v*-*'
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'Verify installers, publish a draft, or update an existing stable release'
+        type: choice
+        options:
+          - verify
+          - release
+          - micropatch
+        default: verify
       tag:
-        description: 'Release tag (ignored in build-only mode)'
-        required: true
-      build_only:
-        description: 'Build and sign all installers without modifying a release'
-        type: boolean
-        default: false
-      publish_only:
-        description: 'Publish the current version updater from existing public release files without rebuilding'
-        type: boolean
-        default: false
-      micropatch:
-        description: 'Rebuild an already published release under the same version (add a +build to VERSION first)'
-        type: boolean
-        default: false
+        description: 'Exact GitHub release tag (required for release and micropatch)'
+        type: string
+
+run-name: Noctrinth ${{ inputs.mode }} · ${{ inputs.tag || github.ref_name }}
+
+permissions:
+  contents: read
 
 concurrency:
-  group: noctrinth-release-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: noctrinth-release
+  cancel-in-progress: false
 
 jobs:
+  prepare:
+    name: Check version and release
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      release_id: ${{ steps.release.outputs.release_id }}
+      tag: ${{ steps.release.outputs.tag }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate release settings
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MODE: ${{ inputs.mode }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          declared=$(tr -d '[:space:]' < VERSION)
+          if [[ ! "$declared" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9]+)?$ ]]; then
+            echo "::error::VERSION must contain a Noctrinth release version."
+            exit 1
+          fi
+          echo "version=$declared" >> "$GITHUB_OUTPUT"
+          if [[ "$MODE" == verify ]]; then
+            exit 0
+          fi
+
+          version=${declared%%+*}
+          prerelease=false
+          if [[ "$version" == *-* ]]; then prerelease=true; fi
+          if [[ "$TAG" != "v$version" && "$TAG" != "noctrinth-v$version" ]]; then
+            echo "::error::The tag must match VERSION. Expected v$version or noctrinth-v$version."
+            exit 1
+          fi
+
+          if ! release=$(gh release view "$TAG" --json databaseId,isDraft,isPrerelease,isImmutable); then
+            echo "::error::Release $TAG was not found or could not be read. For a new release, save it as a draft first."
+            exit 1
+          fi
+          if [[ "$MODE" == micropatch ]]; then
+            if [[ "$declared" != *+* || ! "${declared#*+}" =~ ^[1-9][0-9]*$ || "$prerelease" == true ]] ||
+              ! jq -e '(.isDraft or .isPrerelease or .isImmutable) | not' <<< "$release"; then
+              echo "::error::A micropatch needs a positive +build in VERSION and an editable public stable release."
+              exit 1
+            fi
+            latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+            if [[ "$TAG" != "$latest" ]]; then
+              echo "::error::Only the latest stable release can receive a micropatch."
+              exit 1
+            fi
+          else
+            if [[ "$declared" == *+* ]] ||
+              ! jq -e --argjson pre "$prerelease" '.isDraft and .isPrerelease == $pre' <<< "$release"; then
+              echo "::error::Save a draft and match its pre-release checkbox to VERSION. Use micropatch for +build."
+              exit 1
+            fi
+            refs=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}")
+            tagged_commit=$(awk 'END {print $1}' <<< "$refs")
+            if [[ -n "$tagged_commit" && "$tagged_commit" != "$GITHUB_SHA" ]]; then
+              echo "::error::The existing tag points to another commit. Select that ref in Run workflow."
+              exit 1
+            fi
+          fi
+
+          {
+            echo "release_id=$(jq -er .databaseId <<< "$release")"
+            echo "tag=$TAG"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+
   release:
-    if: github.event_name != 'release' && (github.event.inputs.build_only == 'true' || github.event.inputs.publish_only != 'true')
+    name: Build (${{ matrix.platform }})
+    needs: prepare
     permissions:
       contents: write
 
@@ -101,7 +127,7 @@ jobs:
     env:
       # Thin LTO instead of the workspace's full LTO for the release binary.
       # Full LTO optimises the whole dependency graph as one unit on one thread
-      # at link time — twice on macOS, once per architecture. Thin LTO does that
+      # at link time â€” twice on macOS, once per architecture. Thin LTO does that
       # work in parallel, for a binary a few percent larger.
       CARGO_PROFILE_RELEASE_LTO: thin
       # Public Stripe publishable key used by the frontend build (safe to expose).
@@ -110,6 +136,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install Linux dependencies
         if: startsWith(matrix.platform, 'ubuntu-22.04')
@@ -176,7 +204,7 @@ jobs:
           # clang/<ver>/lib/darwin path that no longer exists). Find the real
           # libclang_rt.osx.a and add its directory to LIBRARY_PATH so the
           # linker resolves -lclang_rt.osx regardless of the clang version dir.
-          rt_lib=$(find "$(xcode-select -p)" -name 'libclang_rt.osx.a' 2>/dev/null | head -n1)
+          rt_lib=$(find "$(xcode-select -p)" -name 'libclang_rt.osx.a' 2>/dev/null | sed -n '1p')
           if [ -n "$rt_lib" ]; then
             echo "Using compiler-rt at: $(dirname "$rt_lib")"
             echo "LIBRARY_PATH=$(dirname "$rt_lib"):${LIBRARY_PATH:-}" >> "$GITHUB_ENV"
@@ -205,25 +233,6 @@ jobs:
           printf 'VITE_CURSEFORGE_API_KEY=%s\n' "$CURSEFORGE_API_KEY" \
             > apps/app-frontend/.env.local
 
-      - name: Check the version is a stable one
-        shell: bash
-        run: |
-          # A stable build must not ship a pre-release version: the updater
-          # manifest published by this workflow is what every existing install
-          # follows, so a `-beta` slipping through would push a beta to
-          # everyone. Pre-releases go through noctrinth-prerelease.yml.
-          # VERSION may carry the build number of a rebuild after a `+`; the
-          # release number is the part in front of it.
-          VERSION=$(tr -d "[:space:]" < VERSION)
-          VERSION=${VERSION%%+*}
-          case "$VERSION" in
-            *-*)
-              echo "::error::VERSION is at pre-release $VERSION. Use the Noctrinth Pre-release workflow, or set a stable version."
-              exit 1
-              ;;
-          esac
-          echo "Building stable version $VERSION"
-
       - name: Sync versions from the VERSION file
         shell: bash
         run: |
@@ -238,20 +247,17 @@ jobs:
         run: pnpm install ${{ matrix.platform == 'windows-11-arm' && '--cpu=x64' || '' }}
 
       - name: Build and sign installers
+        id: tauri
         uses: tauri-apps/tauri-action@v0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ inputs.mode == 'release' && github.token || '' }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: apps/app
-          tagName: ${{ github.event.inputs.build_only != 'true' && (github.event.inputs.tag || github.ref_name) || '' }}
-          releaseName: ${{ github.event.inputs.build_only != 'true' && 'Noctrinth __VERSION__' || '' }}
-          # A micropatch goes onto a release that is already out, so there is
-          # nothing to draft and review: the files on it are replaced one by one
-          # as each build finishes.
-          releaseDraft: ${{ github.event.inputs.micropatch != 'true' }}
-          prerelease: false
+          releaseId: ${{ inputs.mode == 'release' && needs.prepare.outputs.release_id || '' }}
+          tagName: ${{ inputs.mode == 'release' && needs.prepare.outputs.tag || '' }}
+          releaseDraft: ${{ inputs.mode == 'release' }}
           args: ${{ matrix.args }}
 
       - name: Verify Linux bundles declare their bundle type
@@ -263,7 +269,7 @@ jobs:
           # The updater decides how to install itself from a marker the bundler
           # patches into each binary. Tauri CLI 2.5 never wrote it, so
           # `bundle_type()` returned None and *every* Linux install fell through
-          # to rewriting the executable in place — which, for a .deb installed
+          # to rewriting the executable in place â€” which, for a .deb installed
           # under /usr, dies as "Permission denied (os error 13)".
           #
           # The fix was to move the CLI forward, but the release is built by
@@ -284,7 +290,7 @@ jobs:
               echo "::error::$label was bundled without a bundle type ($UNPATCHED left in place). Its updater would try to overwrite the installed binary and fail with os error 13."
               failed=1
             else
-              echo "::error::$label carries neither $expected nor $UNPATCHED — the marker moved or the binary was stripped; the check needs revisiting."
+              echo "::error::$label carries neither $expected nor $UNPATCHED â€” the marker moved or the binary was stripped; the check needs revisiting."
               failed=1
             fi
           }
@@ -292,12 +298,11 @@ jobs:
           # The app's own binary is the executable that carries a bundle-type
           # marker. An AppImage holds others beside it (AppRun, bundled
           # helpers), so "the first executable" is not reliably the app; look
-          # for the one with a marker, patched or not. `|| true`: head closes
-          # the pipe early, and pipefail would otherwise fail the step.
+          # for the one with a marker, patched or not.
           app_binary() {
             find "$1" -type f -executable -print0 \
               | xargs -0 -r grep -la '__TAURI_BUNDLE_TYPE_VAR_' \
-              | head -n1 || true
+              | sed -n '1p' || true
           }
 
           shopt -s nullglob
@@ -306,7 +311,7 @@ jobs:
           for appimage in target/release/bundle/appimage/*.AppImage; do
             found=1
             # An AppImage is a compressed squashfs, so the marker is not
-            # greppable in the file itself — unpack it first. `--appimage-extract`
+            # greppable in the file itself â€” unpack it first. `--appimage-extract`
             # needs no FUSE, which the runner does not have.
             workdir=$(mktemp -d)
             chmod +x "$appimage"
@@ -314,7 +319,7 @@ jobs:
             (cd "$workdir" && "$abs_appimage" --appimage-extract >/dev/null)
             binary=$(app_binary "$workdir/squashfs-root")
             if [ -z "$binary" ]; then
-              echo "::error::no executable inside $(basename "$appimage") carries a bundle-type marker — the marker moved or the binary was stripped; the check needs revisiting."
+              echo "::error::no executable inside $(basename "$appimage") carries a bundle-type marker â€” the marker moved or the binary was stripped; the check needs revisiting."
               failed=1
             else
               check "$(basename "$appimage")" "$binary" '__TAURI_BUNDLE_TYPE_VAR_APP'
@@ -330,7 +335,7 @@ jobs:
             # hard-coding a path that a rename would silently break.
             binary=$(app_binary "$workdir")
             if [ -z "$binary" ]; then
-              echo "::error::no executable inside $(basename "$deb") carries a bundle-type marker — the marker moved or the binary was stripped; the check needs revisiting."
+              echo "::error::no executable inside $(basename "$deb") carries a bundle-type marker â€” the marker moved or the binary was stripped; the check needs revisiting."
               failed=1
             else
               check "$(basename "$deb")" "$binary" '__TAURI_BUNDLE_TYPE_VAR_DEB'
@@ -339,101 +344,89 @@ jobs:
           done
 
           if [ "$found" -eq 0 ]; then
-            echo "::error::no Linux bundles found under target/release/bundle — did the bundle output path move?"
+            echo "::error::no Linux bundles found under target/release/bundle â€” did the bundle output path move?"
             exit 1
           fi
 
           exit "$failed"
 
-  finalize:
-    name: Prepare release notes
-    needs: release
-    if: github.event.inputs.build_only != 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set release notes from Noctrinth changelog
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      - name: Locate signed micropatch files
+        if: inputs.mode == 'micropatch'
+        id: files
         shell: bash
+        env:
+          TAURI_ARTIFACTS: ${{ steps.tauri.outputs.artifactPaths }}
         run: |
-          set -euo pipefail
-          # Match the changelog entry by the VERSION file, the same source the
-          # crate versions came from — independent of the tag name.
-          # VERSION may carry the build number of a micropatch after a `+`,
-          # which has an entry of its own; the script reads both.
-          VERSION=$(tr -d "[:space:]" < VERSION)
+          node -e '
+            const files = JSON.parse(process.env.TAURI_ARTIFACTS)
+              .filter(path => /(?:-setup\.exe|\.(?:deb|AppImage|dmg|app\.tar\.gz))(?:\.sig)?$/.test(path))
+              .map(path => path.replaceAll("\\", "/"));
+            if (!files.length) throw Error("No signed installer files produced");
+            console.log(["paths<<EOF", ...files, "EOF"].join("\n"));
+          ' >> "$GITHUB_OUTPUT"
 
-          # Pull the matching entry out of noctrinth-changelog.ts. If there
-          # isn't one we leave the auto-generated body alone rather than fail
-          # the whole release pipeline.
-          RELEASE_ASSETS=$(gh release view "$TAG" --json assets --jq '[.assets[].name]')
-          export RELEASE_ASSETS
-          if node scripts/extract-changelog.mjs "$VERSION" RELEASE_BODY.md; then
-            echo "Updating release body for $TAG"
-            gh release edit "$TAG" --notes-file RELEASE_BODY.md
-          else
-            echo "::warning::No changelog entry for $VERSION — release body left as-is"
-          fi
+      - name: Stage signed micropatch files
+        if: inputs.mode == 'micropatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: micropatch-${{ matrix.platform }}
+          path: ${{ steps.files.outputs.paths }}
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
 
-  publish-updater:
-    name: Publish updater for public release
-    needs: [release, finalize]
-    if: >-
-      always() && !cancelled() && github.event.inputs.build_only != 'true' &&
-      ((github.event_name == 'release' && github.event.release.prerelease == false) ||
-       needs.finalize.result == 'success' || github.event.inputs.publish_only == 'true')
+  publish:
+    name: Verify and publish release
+    needs: [prepare, release]
+    if: inputs.mode != 'verify'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-    concurrency:
-      group: noctrinth-updater
-      cancel-in-progress: false
     env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref_name }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+      MODE: ${{ inputs.mode }}
+      RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
     steps:
-      - name: Checkout release source
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.release.tag_name || github.sha }}
+      - uses: actions/checkout@v7
 
-      - name: Relocate updater manifest and strip signatures
+      - name: Download staged micropatch files
+        if: inputs.mode == 'micropatch'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: micropatch-*
+          path: staged
+
+      - name: Validate and upload micropatch files
+        if: inputs.mode == 'micropatch'
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json databaseId,isDraft,isPrerelease,isImmutable | jq -e --arg id "$RELEASE_ID" '
+            (.databaseId | tostring) == $id and (.isDraft or .isPrerelease or .isImmutable | not)
+          ' >/dev/null
+          mkdir -p manifest
+          node scripts/release-micropatch.mjs staged manifest/latest.json
+
+      - name: Verify signed installers and update release
         run: |
           set -euo pipefail
 
-          gh release view "$TAG" --json isDraft,isPrerelease,assets > release.json
-          if ! jq -e '.isDraft == false and .isPrerelease == false' release.json > /dev/null; then
-            echo "Skipping updater: $TAG is a draft or prerelease"
-            exit 0
-          fi
-          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
-          if [ "$latest" != "$TAG" ]; then
-            echo "Skipping $TAG: latest stable release is $latest"
-            exit 0
-          fi
+          declared=$(tr -d '[:space:]' < VERSION)
+          version=${declared%%+*}
+          gh release view "$TAG" --json databaseId,isDraft,isPrerelease,assets,body > release.json
+          jq -e --arg id "$RELEASE_ID" --argjson pre "$PRERELEASE" '
+            (.databaseId | tostring) == $id and .isPrerelease == $pre and
+            any(.assets[]; .name | endswith(".dmg"))
+          ' release.json > /dev/null
 
-          if [ "$GITHUB_EVENT_NAME" = release ] &&
-            ! jq -e 'any(.assets[]; .name == "latest.json")' release.json > /dev/null; then
-            echo "Updater manifest for $TAG is unavailable. The build jobs will publish it when all installers are ready."
-            exit 0
-          fi
-
-          # Grab the updater manifest produced by the build jobs.
           mkdir -p manifest
-          gh release download "$TAG" --pattern latest.json --dir manifest --clobber
-
-          DECLARED=$(tr -d "[:space:]" < VERSION)
-          BASE_VERSION=${DECLARED%%+*}
-          jq -e --arg version "$BASE_VERSION" --slurpfile release release.json '
+          if [[ "$MODE" == release ]]; then
+            gh release download "$TAG" --pattern latest.json --dir manifest
+          fi
+          jq -e --arg version "$version" --arg tag "$TAG" --slurpfile release release.json '
             .version == $version and
             (.platforms as $platforms |
               ["windows-x86_64", "windows-aarch64", "linux-x86_64", "linux-aarch64", "darwin-x86_64", "darwin-aarch64",
@@ -442,47 +435,142 @@ jobs:
               all(. as $key | $platforms[$key] != null)) and
             (.platforms | to_entries | all(.value as $platform |
               ($platform.signature | type == "string" and length > 0) and
-              any($release[0].assets[]; .url == $platform.url)))
+              any($release[0].assets[];
+                (.url | if $release[0].isDraft then
+                  sub("/download/untagged-[^/]+/"; "/download/\($tag | @uri)/")
+                else . end) == $platform.url)))
           ' manifest/latest.json > /dev/null
+
+          if [[ "$MODE" == release ]] && jq -e '(.body | gsub("[[:space:]]"; "")) == ""' release.json >/dev/null; then
+            RELEASE_ASSETS=$(jq -c '[.assets[].name]' release.json)
+            export RELEASE_ASSETS
+            if node scripts/extract-changelog.mjs "$declared" RELEASE_BODY.md; then
+              gh release edit "$TAG" --notes-file RELEASE_BODY.md
+            fi
+          fi
+
+          if jq -e .isDraft release.json >/dev/null; then
+            latest=true
+            if [[ "$PRERELEASE" == true ]]; then latest=false; fi
+            gh release edit "$TAG" --target "$GITHUB_SHA" --draft=false --latest="$latest"
+          fi
+
+      - name: Publish stable updater
+        if: needs.prepare.outputs.prerelease == 'false'
+        run: |
+          set -euo pipefail
+
+          gh release view "$TAG" --json isDraft,isPrerelease > release.json
+          jq -e '.isDraft == false and .isPrerelease == false' release.json >/dev/null
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          if [[ "$latest" != "$TAG" ]]; then
+            echo "::error::$TAG is no longer the latest stable release. The updater was left intact."
+            exit 1
+          fi
+
+          declared=$(tr -d '[:space:]' < VERSION)
+          patch=0
+          if [[ "$declared" == *+* ]]; then patch=${declared#*+}; fi
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          # Which build of this version this is: the part of VERSION after a
-          # `+`, and 0 when it has none. Read before switching branches — the
-          # `updater` branch holds nothing but the manifest.
-          DECLARED=$(tr -d "[:space:]" < VERSION)
-          case "$DECLARED" in
-            *+*) PATCH=${DECLARED#*+} ;;
-            *) PATCH=0 ;;
-          esac
-
           # Commit latest.json to the dedicated `updater` branch (orphan branch
-          # holding only the manifest — the Tauri updater endpoint points here).
+          # holding only the manifest â€” the Tauri updater endpoint points here).
           if git ls-remote --exit-code --heads origin updater >/dev/null 2>&1; then
             git fetch origin updater
-            git checkout updater
+            git checkout -B updater FETCH_HEAD
           else
             git checkout --orphan updater
             git rm -rf . >/dev/null 2>&1 || true
           fi
 
-          # Stamp the build number into the manifest's notes, which the app
-          # never displays — its changelog is the one it shipped with. It is
-          # what tells two builds of one version apart, so that a rebuild
-          # published under a number that is already out still reaches the
-          # installs that have it. See `manifest_patch` in apps/app/src/main.rs.
-          jq --arg notes "noctrinth-patch:${PATCH:-0}" '.notes = $notes' manifest/latest.json > latest.json
-          echo "Manifest for $TAG marked as build ${PATCH:-0}"
-          git add latest.json
-          git commit -m "updater: $TAG" || echo "Manifest unchanged"
-          git push origin updater
+          if [[ -f latest.json ]]; then
+            current=$(jq -r --arg version "${declared%%+*}" '
+              if .version == $version then (.notes // "" | try capture("^noctrinth-patch:(?<patch>[0-9]+)$").patch catch "0") // "0"
+              else "0" end
+            ' latest.json)
+            if (( 10#$patch < 10#$current )); then
+              echo "::error::Build $current is already live for this version. Set a higher build number."
+              exit 1
+            fi
+          fi
 
-          # Remove the manifest and signature files from the release page so
-          # only the installers are shown to users.
-          gh release view "$TAG" --json assets --jq '.assets[].name' \
-            | grep -E '(^latest\.json$|\.sig$)' \
-            | while read -r asset; do
-                echo "Removing release asset: $asset"
-                gh release delete-asset "$TAG" "$asset" --yes
-              done
+          jq --arg notes "noctrinth-patch:$patch" '.notes = $notes' manifest/latest.json > latest.json
+          git add latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "updater: $TAG"
+            git push origin updater
+          fi
+          git checkout --detach "$GITHUB_SHA"
+
+      - name: Activate micropatch downloads and notes
+        if: inputs.mode == 'micropatch'
+        run: |
+          set -euo pipefail
+          declared=$(tr -d '[:space:]' < VERSION)
+          RELEASE_ASSETS=$(gh release view "$TAG" --json assets --jq '[.assets[].name]')
+          export RELEASE_ASSETS
+          if ! node scripts/extract-changelog.mjs "$declared" RELEASE_BODY.md; then
+            gh release view "$TAG" --json body --jq .body > RELEASE_BODY.md
+            sed -i '/^<!-- noctrinth-build:[0-9]\+ -->$/d' RELEASE_BODY.md
+            old="Noctrinth_${declared%%+*}"
+            sed -i -E "s|(${old//./\\.})(-build\\.[0-9]+)?(_[^/)]+\\.(exe\|dmg\|AppImage\|deb))|\1-build.${declared#*+}\3|g" RELEASE_BODY.md
+          fi
+          printf '\n<!-- noctrinth-build:%s -->\n' "${declared#*+}" >> RELEASE_BODY.md
+          gh release edit "$TAG" --notes-file RELEASE_BODY.md
+
+      - name: Remove intermediate updater assets
+        if: inputs.mode == 'release'
+        run: |
+          set -euo pipefail
+
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name | select(endswith(".sig"))')
+          while IFS= read -r asset; do
+            if [[ -n "$asset" ]]; then gh release delete-asset "$TAG" "$asset" --yes; fi
+          done <<< "$assets"
+          gh release delete-asset "$TAG" latest.json --yes
+
+  summary:
+    name: Release summary
+    needs: [prepare, release, publish]
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version || 'Unavailable' }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      MODE: ${{ inputs.mode }}
+      PREFLIGHT: ${{ needs.prepare.result }}
+      PUBLISH: ${{ needs.publish.result }}
+    steps:
+      - name: Summarize builds and publication
+        run: |
+          set -euo pipefail
+
+          {
+            printf '## Noctrinth release\n\n'
+            printf -- '- Mode: %s\n- VERSION: %s\n' "$MODE" "$VERSION"
+            printf -- '- Source: [%s](%s/%s/commit/%s)\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+            if [[ -n "$TAG" ]]; then
+              printf -- '- Release: [%s](%s/%s/releases/tag/%s)\n' "$TAG" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$TAG"
+            fi
+            printf -- '- Preflight: %s\n- Publication: %s\n\n' "$PREFLIGHT" "$PUBLISH"
+            printf '| Platform | Result | Failed step |\n| --- | --- | --- |\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=all" --paginate --slurp > jobs.json
+          jq -r '
+            ([.[].jobs[]] | sort_by(.id) | INDEX(.name)) as $jobs |
+            (["macos-latest", "windows-latest", "windows-11-arm", "ubuntu-22.04", "ubuntu-22.04-arm"][] |
+              . as $platform | $jobs["Build (\($platform))"] as $job |
+              "| \($platform) | \($job.conclusion // "skipped") | \(([$job.steps[]? | select(.conclusion == "failure") | .name][0]) // "—") |"),
+            "",
+            "| Publication step | Result |",
+            "| --- | --- |",
+            (["Validate and upload micropatch files", "Verify signed installers and update release", "Publish stable updater", "Activate micropatch downloads and notes"][] |
+              . as $step |
+              "| \($step) | \(([$jobs["Verify and publish release"].steps[]? | select(.name == $step) | .conclusion][0]) // "skipped") |")
+          ' jobs.json >> "$GITHUB_STEP_SUMMARY"

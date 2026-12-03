@@ -345,9 +345,11 @@ function downloadScript() {
 				if (!release || !Array.isArray(release.assets)) return;
 				releasePage = release.html_url || releasePage;
 				version = String(release.tag_name || '').replace(/^(?:noctrinth-)?v/, '');
+				var patch = String(release.body || '').match(/^<!-- noctrinth-build:([1-9][0-9]*) -->$/m);
+				var assetPrefix = 'Noctrinth_' + version + (patch ? '-build.' + patch[1] : '') + '_';
 				var patterns = { windowsArm: /_arm64-setup\\.exe$/, windows: /_x64-setup\\.exe$/, macos: /_universal\\.dmg$/, appimage: /_amd64\\.AppImage$/, appimageArm: /_aarch64\\.AppImage$/, deb: /_amd64\\.deb$/, debArm: /_arm64\\.deb$/ };
 				for (var key in patterns) {
-					var asset = release.assets.find(function (a) { return patterns[key].test(a.name); });
+					var asset = release.assets.find(function (a) { return a.name.startsWith(assetPrefix) && patterns[key].test(a.name); });
 					var link = document.querySelector('[data-os="' + key + '"]');
 					if (asset) available[key] = asset.browser_download_url;
 					if (link) {

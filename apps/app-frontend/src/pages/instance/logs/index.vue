@@ -1,11 +1,21 @@
 <template>
 	<div class="flex h-full min-h-0 min-w-0 flex-col gap-3">
-		<!--
-			What the launcher itself made of the files this instance last wrote.
-			Upstream's banner above the console is mclo.gs reading the live log;
-			this one reads the crash report and the JVM's own error file too, and
-			says so without a connection. See helpers/noctrinth-crash.ts.
-		-->
+		<div
+			v-if="isLive && (unexplainedExit || canAnalyseWithMclogs)"
+			class="flex flex-wrap items-center justify-between gap-2"
+		>
+			<p v-if="unexplainedExit" class="m-0 text-sm text-secondary">
+				{{ formatMessage(messages.unexplainedExit, { status: unexplainedExit }) }}
+			</p>
+			<ButtonStyled v-if="canAnalyseWithMclogs" class="ml-auto">
+				<button type="button" :disabled="analysingWithMclogs" @click="analyseForCrash">
+					{{ formatMessage(messages.analyseWithMclogs) }}
+				</button>
+			</ButtonStyled>
+		</div>
+		<p v-if="isLive && remoteAnalysisMessage" class="m-0 text-sm text-secondary" role="status">
+			{{ formatMessage(remoteAnalysisMessage) }}
+		</p>
 		<NoctrinthCrashDiagnosis
 			v-if="localFindings.length"
 			:instance-id="instanceId"
@@ -26,6 +36,7 @@
 
 <script setup>
 import {
+	ButtonStyled,
 	ConsolePageLayout,
 	defineMessages,
 	injectModrinthClient,
@@ -42,8 +53,8 @@ import { useAppEvent } from '@/composables/use-app-event'
 import { useInstanceConsole } from '@/composables/useInstanceConsole'
 import { useHistoricalLog } from '@/features/instances/logs/use-historical-log'
 import { get_full_path } from '@/helpers/instance'
-import { delete_logs_by_filename } from '@/helpers/logs.js'
-import { analyzeInstanceCrash } from '@/helpers/noctrinth-crash'
+import { delete_logs_by_filename, get_live_log_buffer } from '@/helpers/logs.js'
+import { analyzeInstanceCrash, hasUnexplainedExit } from '@/helpers/noctrinth-crash'
 import { highlightInFolder, openPath } from '@/helpers/utils.js'
 
 import { injectInstancePage } from '../instance-context'
@@ -56,6 +67,22 @@ const messages = defineMessages({
 	unknownLog: { id: 'app.instance.logs.unknown-file', defaultMessage: 'Unknown' },
 	openLogFile: { id: 'noctrinth.instance.logs.open-file', defaultMessage: 'Open file' },
 	openLogsFolder: { id: 'noctrinth.instance.logs.open-folder', defaultMessage: 'Logs folder' },
+	unexplainedExit: {
+		id: 'noctrinth.instance.logs.unexplained-exit',
+		defaultMessage: 'Minecraft exited with status {status}. The cause could not be determined.',
+	},
+	analyseWithMclogs: {
+		id: 'noctrinth.instance.logs.analyse-with-mclogs',
+		defaultMessage: 'Analyse log with mclo.gs',
+	},
+	noRemoteFindings: {
+		id: 'noctrinth.instance.logs.no-remote-findings',
+		defaultMessage: 'mclo.gs found no known issues in this log.',
+	},
+	remoteAnalysisFailed: {
+		id: 'noctrinth.instance.logs.remote-analysis-failed',
+		defaultMessage: 'Could not analyse the log with mclo.gs.',
+	},
 })
 
 const client = injectModrinthClient()
@@ -165,6 +192,14 @@ watchEffect(() => {
 })
 
 const crashAnalysis = ref(null)
+const analysingWithMclogs = ref(false)
+const remoteAnalysisMessage = shallowRef(null)
+const unexplainedExit = ref(null)
+const canAnalyseWithMclogs = computed(
+	() => !instancePage.offline.value && liveConsole.output.value.length > 0,
+)
+let diagnosisRequest = 0
+let remoteAnalysisRequest = 0
 
 const localFindings = ref([])
 const currentDiagnosisFingerprint = ref(null)
@@ -196,7 +231,11 @@ function dismissLocalFindings() {
  * is when those files are complete.
  */
 async function diagnoseInstance() {
+	if (!isLive.value) return
+	const request = ++diagnosisRequest
 	const diagnosis = await analyzeInstanceCrash(instanceId.value)
+	if (request !== diagnosisRequest || !isLive.value) return
+	unexplainedExit.value = hasUnexplainedExit(diagnosis) ? diagnosis.exit.status : null
 	if (!diagnosis.findings.length) {
 		currentDiagnosisFingerprint.value = null
 		localFindings.value = []
@@ -216,18 +255,43 @@ async function diagnoseInstance() {
 }
 
 async function analyseForCrash() {
-	const lines = liveConsole.output.value
-	if (lines.length === 0) return
-
-	const content = lines.map((l) => l.text).join('\n')
+	if (!isLive.value || !canAnalyseWithMclogs.value || analysingWithMclogs.value) return
+	const request = ++remoteAnalysisRequest
+	analysingWithMclogs.value = true
+	remoteAnalysisMessage.value = null
+	crashAnalysis.value = null
 	try {
+		const content = await get_live_log_buffer(instanceId.value)
+		if (request !== remoteAnalysisRequest || !isLive.value) return
+		if (!content) {
+			remoteAnalysisMessage.value = messages.remoteAnalysisFailed
+			return
+		}
 		const data = await client.mclogs.insights_v1.analyse(content)
+		if (request !== remoteAnalysisRequest) return
 		if (data.analysis?.problems?.length > 0) {
 			crashAnalysis.value = data
+		} else {
+			remoteAnalysisMessage.value = messages.noRemoteFindings
 		}
 	} catch {
-		// Crash analysis is best-effort
+		if (request === remoteAnalysisRequest) {
+			remoteAnalysisMessage.value = messages.remoteAnalysisFailed
+		}
+	} finally {
+		if (request === remoteAnalysisRequest) analysingWithMclogs.value = false
 	}
+}
+
+function resetDiagnosis() {
+	diagnosisRequest++
+	remoteAnalysisRequest++
+	localFindings.value = []
+	unexplainedExit.value = null
+	currentDiagnosisFingerprint.value = null
+	crashAnalysis.value = null
+	remoteAnalysisMessage.value = null
+	analysingWithMclogs.value = false
 }
 
 const selectedLog = computed(() => filteredLogs.value[selectedLogIndex.value])
@@ -316,14 +380,13 @@ provideConsoleManager({
 })
 
 watch(selectedLogIndex, (newIndex) => {
-	localFindings.value = []
+	resetDiagnosis()
 	if (newIndex === 0) void diagnoseInstance()
 })
 
 selectedLogIndex.value = 0
 
 if (!instancePage.playing.value) {
-	void analyseForCrash()
 	void diagnoseInstance()
 }
 
@@ -350,8 +413,7 @@ useAppEvent('process', async (e) => {
 	void processesQuery.refetch()
 	if (e.event === 'launched') {
 		liveConsole.clear()
-		localFindings.value = []
-		currentDiagnosisFingerprint.value = null
+		resetDiagnosis()
 		invalidate()
 		void historicalLogsQuery.refetch()
 		selectedLogIndex.value = 0
@@ -360,7 +422,6 @@ useAppEvent('process', async (e) => {
 		invalidate()
 		const { data } = await historicalLogsQuery.refetch()
 		if (data) logs.value = buildLogList(data)
-		void analyseForCrash()
 		void diagnoseInstance()
 	}
 })

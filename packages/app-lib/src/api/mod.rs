@@ -3,6 +3,7 @@ pub mod analytics;
 pub mod cache;
 pub mod crash_analysis;
 pub mod crash_culprits;
+pub mod crash_win_events;
 pub mod curseforge_blocked;
 pub mod curseforge_browse;
 pub mod curseforge_metadata;

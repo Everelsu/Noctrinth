@@ -29,7 +29,8 @@ const MAX_BYTES: u64 = 32 * 1024 * 1024;
 /// Looping videos are streamed from disk, so they can be larger than stills.
 const MAX_VIDEO_BYTES: u64 = 100 * 1024 * 1024;
 
-const IMAGE_EXTENSIONS: [&str; 6] = ["png", "jpg", "jpeg", "webp", "gif", "avif"];
+const IMAGE_EXTENSIONS: [&str; 6] =
+    ["png", "jpg", "jpeg", "webp", "gif", "avif"];
 const VIDEO_EXTENSIONS: [&str; 3] = ["mp4", "m4v", "webm"];
 
 #[derive(Debug, Clone, Serialize)]
@@ -106,10 +107,7 @@ async fn remove_existing_backgrounds(dir: &Path) -> Result<()> {
 async fn find_stored_background(dir: &Path) -> Result<Option<(PathBuf, bool)>> {
     for ext in IMAGE_EXTENSIONS.iter().chain(VIDEO_EXTENSIONS.iter()) {
         let candidate = dir.join(format!("background.{ext}"));
-        if tokio::fs::try_exists(&candidate)
-            .await
-            .unwrap_or(false)
-        {
+        if tokio::fs::try_exists(&candidate).await.unwrap_or(false) {
             return Ok(Some((candidate, is_video_extension(ext))));
         }
     }

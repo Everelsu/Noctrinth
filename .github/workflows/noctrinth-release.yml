@@ -451,7 +451,7 @@ jobs:
           if jq -e .isDraft release.json >/dev/null; then
             latest=true
             if [[ "$PRERELEASE" == true ]]; then latest=false; fi
-            gh release edit "$TAG" --target "$GITHUB_SHA" --draft=false --latest="$latest"
+            gh release edit "$TAG" --title "Noctrinth v$version" --target "$GITHUB_SHA" --draft=false --latest="$latest"
           fi
 
       - name: Publish stable updater
@@ -461,11 +461,16 @@ jobs:
 
           gh release view "$TAG" --json isDraft,isPrerelease > release.json
           jq -e '.isDraft == false and .isPrerelease == false' release.json >/dev/null
-          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
-          if [[ "$latest" != "$TAG" ]]; then
-            echo "::error::$TAG is no longer the latest stable release. The updater was left intact."
-            exit 1
-          fi
+          for delay in 1 3 0; do
+            if latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name) && [[ "$latest" == "$TAG" ]]; then
+              break
+            fi
+            if [[ "$delay" == 0 ]]; then
+              echo "::error::Could not confirm $TAG as the latest stable release. The updater was left intact."
+              exit 1
+            fi
+            sleep "$delay"
+          done
 
           declared=$(tr -d '[:space:]' < VERSION)
           patch=0
@@ -517,18 +522,20 @@ jobs:
             sed -i -E "s|(${old//./\\.})(-build\\.[0-9]+)?(_[^/)]+\\.(exe\|dmg\|AppImage\|deb))|\1-build.${declared#*+}\3|g" RELEASE_BODY.md
           fi
           printf '\n<!-- noctrinth-build:%s -->\n' "${declared#*+}" >> RELEASE_BODY.md
-          gh release edit "$TAG" --notes-file RELEASE_BODY.md
+          gh release edit "$TAG" --title "Noctrinth v${declared%%+*}" --notes-file RELEASE_BODY.md
 
       - name: Remove intermediate updater assets
         if: inputs.mode == 'release'
+        continue-on-error: true
         run: |
           set -euo pipefail
 
-          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name | select(endswith(".sig"))')
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name | select(endswith(".sig") or . == "latest.json")')
           while IFS= read -r asset; do
-            if [[ -n "$asset" ]]; then gh release delete-asset "$TAG" "$asset" --yes; fi
+            if [[ -n "$asset" ]] && ! gh release delete-asset "$TAG" "$asset" --yes; then
+              echo "::warning::Could not remove intermediate release asset $asset."
+            fi
           done <<< "$assets"
-          gh release delete-asset "$TAG" latest.json --yes
 
   summary:
     name: Release summary
@@ -543,9 +550,11 @@ jobs:
       TAG: ${{ needs.prepare.outputs.tag }}
       MODE: ${{ inputs.mode }}
       PREFLIGHT: ${{ needs.prepare.result }}
+      BUILD: ${{ needs.release.result }}
       PUBLISH: ${{ needs.publish.result }}
     steps:
       - name: Summarize builds and publication
+        continue-on-error: true
         run: |
           set -euo pipefail
 
@@ -556,11 +565,23 @@ jobs:
             if [[ -n "$TAG" ]]; then
               printf -- '- Release: [%s](%s/%s/releases/tag/%s)\n' "$TAG" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$TAG"
             fi
-            printf -- '- Preflight: %s\n- Publication: %s\n\n' "$PREFLIGHT" "$PUBLISH"
-            printf '| Platform | Result | Failed step |\n| --- | --- | --- |\n'
+            printf -- '- Preflight: %s\n- Build matrix: %s\n- Publication: %s\n\n' "$PREFLIGHT" "$BUILD" "$PUBLISH"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=all" --paginate --slurp > jobs.json
+          for delay in 1 3 0; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=all" --paginate --slurp > jobs.json &&
+              jq -e 'type == "array" and length > 0 and all(.[]; .jobs | type == "array")' jobs.json >/dev/null; then
+              break
+            fi
+            if [[ "$delay" == 0 ]]; then
+              printf '%s\n' 'GitHub could not provide job details. See the run jobs for individual results.' >> "$GITHUB_STEP_SUMMARY"
+              echo '::warning::GitHub Actions API did not return job details.'
+              exit 0
+            fi
+            sleep "$delay"
+          done
+
+          printf '| Platform | Result | Failed step |\n| --- | --- | --- |\n' >> "$GITHUB_STEP_SUMMARY"
           jq -r '
             ([.[].jobs[]] | sort_by(.id) | INDEX(.name)) as $jobs |
             (["macos-latest", "windows-latest", "windows-11-arm", "ubuntu-22.04", "ubuntu-22.04-arm"][] |

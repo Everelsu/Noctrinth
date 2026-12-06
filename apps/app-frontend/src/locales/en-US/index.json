@@ -566,6 +566,9 @@
   "app.crash-modal.header": {
     "message": "{instance} crashed"
   },
+  "app.crash-modal.no-logs": {
+    "message": "No log files are available to upload."
+  },
   "app.crash-modal.nothing-found": {
     "message": "The launcher did not recognise the cause. The log has the details, and can be shared from there."
   },
@@ -575,11 +578,32 @@
   "app.crash-modal.status": {
     "message": "Exit status: {status}"
   },
+  "app.crash-modal.upload-all": {
+    "message": "Upload all logs"
+  },
+  "app.crash-modal.upload-result": {
+    "message": "Uploaded {count} of {total} log files."
+  },
+  "app.crash-modal.uploaded-copied": {
+    "message": "{count} log links copied to clipboard"
+  },
+  "app.crash-modal.uploading-all": {
+    "message": "Uploading…"
+  },
+  "app.crash.add-ipv4-arg": {
+    "message": "Add -Djava.net.preferIPv4Stack=true"
+  },
+  "app.crash.config-deleted": {
+    "message": "Config backed up (.broken.bak) — it will regenerate on launch"
+  },
   "app.crash.copied-line": {
     "message": "Copied"
   },
   "app.crash.copy-line": {
     "message": "Copy line"
+  },
+  "app.crash.delete-config": {
+    "message": "Reset damaged config (keep backup)"
   },
   "app.crash.details": {
     "message": "Details"
@@ -587,8 +611,20 @@
   "app.crash.disable-mod": {
     "message": "Disable {mod}"
   },
+  "app.crash.discrete-gpu-set": {
+    "message": "High-performance GPU enabled for Java"
+  },
   "app.crash.dismiss": {
     "message": "Dismiss"
+  },
+  "app.crash.duplicates-cleaned": {
+    "message": "Kept {file} and disabled older copies"
+  },
+  "app.crash.ferritecore-fixed": {
+    "message": "FerriteCore config updated"
+  },
+  "app.crash.fix-ferritecore": {
+    "message": "Enable populateNeighborTable"
   },
   "app.crash.found-in": {
     "message": "In {file}"
@@ -607,6 +643,12 @@
   },
   "app.crash.hide-evidence": {
     "message": "Hide the line"
+  },
+  "app.crash.ipv4-arg-added": {
+    "message": "IPv4 JVM argument added"
+  },
+  "app.crash.keep-latest-duplicate": {
+    "message": "Keep latest & disable older copies"
   },
   "app.crash.memory-hint": {
     "message": "It had {current} GB for {mods} mods. {gb} GB is what a pack this size usually needs, and this computer has it to spare."
@@ -629,6 +671,24 @@
   "app.crash.primary-cause": {
     "message": "Most likely cause"
   },
+  "app.crash.rule.al-lib-alc-cleanup.fix": {
+    "message": "Usually caused by too much or too little memory allocated to the game. Check your instance memory settings."
+  },
+  "app.crash.rule.al-lib-alc-cleanup.title": {
+    "message": "The JVM exited abnormally before audio could close"
+  },
+  "app.crash.rule.azurelib-addon-incompatible-found.fix": {
+    "message": "Bytecode scan found {referencing_mods} referencing {symbol}, which does not exist in your installed AzureLib version. Update or disable it."
+  },
+  "app.crash.rule.azurelib-addon-incompatible-found.title": {
+    "message": "Incompatible AzureLib mod detected: {referencing_mods}"
+  },
+  "app.crash.rule.azurelib-addon-incompatible.fix": {
+    "message": "Missing class {symbol}. Update the mod that depends on AzureLib or match the AzureLib version it expects."
+  },
+  "app.crash.rule.azurelib-addon-incompatible.title": {
+    "message": "An AzureLib addon does not match your AzureLib version"
+  },
   "app.crash.rule.broken-mod-file.fix": {
     "message": "It is not a readable archive — a download that was cut off. Disable it and download it again."
   },
@@ -640,6 +700,12 @@
   },
   "app.crash.rule.chunk-unreadable.title": {
     "message": "Part of the world could not be read (chunk {chunk})"
+  },
+  "app.crash.rule.config-corrupted.fix": {
+    "message": "Reset this damaged config (a .broken.bak backup is kept) so the mod generates a clean default file."
+  },
+  "app.crash.rule.config-corrupted.title": {
+    "message": "{file} has invalid syntax and cannot be parsed"
   },
   "app.crash.rule.config-file-empty.fix": {
     "message": "The game went down while saving it. Delete it and the mod will write it again with defaults."
@@ -665,6 +731,12 @@
   "app.crash.rule.connector-fabric-mod.title": {
     "message": "Sinytra Connector could not carry a Fabric mod ({exception})"
   },
+  "app.crash.rule.connector-incompatible-fabric-mod.fix": {
+    "message": "Remove {mod_name} and install its native Forge equivalent ({alternative}) instead."
+  },
+  "app.crash.rule.connector-incompatible-fabric-mod.title": {
+    "message": "{mod_name} (Fabric) cannot run on Forge through Sinytra Connector"
+  },
   "app.crash.rule.corrupted-archive.fix": {
     "message": "Repair the instance so the launcher fetches it again. A download that was interrupted leaves exactly this."
   },
@@ -673,6 +745,18 @@
   },
   "app.crash.rule.crash-description.title": {
     "message": "The game described it as: {description}"
+  },
+  "app.crash.rule.create6-addon-incompatible-found.fix": {
+    "message": "Bytecode scan found {referencing_mods} referencing {symbol}, which does not exist in your installed Create version. Update or disable it."
+  },
+  "app.crash.rule.create6-addon-incompatible-found.title": {
+    "message": "Incompatible Create addon detected: {referencing_mods}"
+  },
+  "app.crash.rule.create6-addon-incompatible.fix": {
+    "message": "Missing class {symbol}. Create 6 broke compatibility with older Create 0.5 addons — update your Create addons or downgrade Create."
+  },
+  "app.crash.rule.create6-addon-incompatible.title": {
+    "message": "A Create addon does not match your Create version"
   },
   "app.crash.rule.datapack-blocked-world.fix": {
     "message": "A mod that adds recipes or world generation was removed or changed. Put it back, or open the world with \"safe mode\" to load it without the broken datapack."
@@ -697,6 +781,30 @@
   },
   "app.crash.rule.duplicate-mods.title": {
     "message": "The same mod is installed more than once"
+  },
+  "app.crash.rule.epicfight-addon-incompatible-found.fix": {
+    "message": "Bytecode scan found {referencing_mods} referencing {symbol}, which does not exist in your installed Epic Fight version. Update or disable it."
+  },
+  "app.crash.rule.epicfight-addon-incompatible-found.title": {
+    "message": "Incompatible Epic Fight addon detected: {referencing_mods}"
+  },
+  "app.crash.rule.epicfight-addon-incompatible.fix": {
+    "message": "Missing class {symbol}. Update your Epic Fight addons to match the installed Epic Fight version."
+  },
+  "app.crash.rule.epicfight-addon-incompatible.title": {
+    "message": "An Epic Fight addon does not match your Epic Fight version"
+  },
+  "app.crash.rule.erroring-block-entity.fix": {
+    "message": "Location: {location}. Update or disable the mod that adds this block, or remove it from the world."
+  },
+  "app.crash.rule.erroring-block-entity.title": {
+    "message": "A block entity in the world caused the crash ({block})"
+  },
+  "app.crash.rule.erroring-entity.fix": {
+    "message": "Location: {location}. Update or disable the mod that adds this entity, or remove the entity from the world."
+  },
+  "app.crash.rule.erroring-entity.title": {
+    "message": "An entity in the world caused the crash ({entity})"
   },
   "app.crash.rule.exit-access-violation.fix": {
     "message": "Most often the graphics driver or an overlay. Update the driver, turn shaders and overlays off, and launch again."
@@ -753,7 +861,7 @@
     "message": "Two world-generation mods disagree about what comes first"
   },
   "app.crash.rule.ferritecore-neighbor-table.fix": {
-    "message": "Set replaceNeighborLookup to false in config/ferritecore-mixin.toml until the mod named in the line below is fixed."
+    "message": "Enable populateNeighborTable = true in config/ferritecore-mixin.toml until the mod named in the line below is fixed."
   },
   "app.crash.rule.ferritecore-neighbor-table.title": {
     "message": "A mod clashed with FerriteCore’s memory savings"
@@ -770,6 +878,12 @@
   "app.crash.rule.forge-missing-dependency.title": {
     "message": "{mod_id} needs {dependency}, which is missing"
   },
+  "app.crash.rule.geckolib-oculus-compat.fix": {
+    "message": "GeckoLib and Oculus already work together on Minecraft 1.20.1 and newer. Disable {mod_name}."
+  },
+  "app.crash.rule.geckolib-oculus-compat.title": {
+    "message": "{mod_name} is unnecessary on 1.20.1+ and can cause crashes"
+  },
   "app.crash.rule.gpu-driver-amd.title": {
     "message": "The AMD graphics driver crashed ({library})"
   },
@@ -785,6 +899,12 @@
   "app.crash.rule.gpu-driver.fix": {
     "message": "Update the graphics driver from the maker’s site rather than through Windows Update, and turn off shaders while testing."
   },
+  "app.crash.rule.groovy-mod-loader-ipv6.fix": {
+    "message": "Add -Djava.net.preferIPv4Stack=true to this instance’s Java arguments, or check your network connection."
+  },
+  "app.crash.rule.groovy-mod-loader-ipv6.title": {
+    "message": "Groovy Mod Loader could not download mappings over IPv6"
+  },
   "app.crash.rule.heap-too-large-to-start.fix": {
     "message": "Lower the allocation for this instance and launch again."
   },
@@ -797,17 +917,41 @@
   "app.crash.rule.install-incomplete.title": {
     "message": "The game or its loader is not fully installed"
   },
+  "app.crash.rule.integrated-gpu-in-use-discrete.fix": {
+    "message": "Windows handed Java the integrated graphics chip even though {discrete_gpu} is available. Switch Java to High Performance GPU and launch again."
+  },
+  "app.crash.rule.integrated-gpu-in-use-discrete.title": {
+    "message": "The game used {renderer} instead of {discrete_gpu}"
+  },
   "app.crash.rule.integrated-gpu-in-use.fix": {
     "message": "If this computer also has a separate graphics card, the game is using the slower one. The launcher can ask Windows to use the other."
   },
   "app.crash.rule.integrated-gpu-in-use.title": {
     "message": "The game is running on the built-in graphics chip ({renderer})"
   },
+  "app.crash.rule.intel-cpu-instability-microcode.fix": {
+    "message": "Intel 13th and 14th generation CPUs need BIOS microcode 0x129 or newer to prevent voltage instability crashes. Update your motherboard BIOS; changing mods will not fix this."
+  },
+  "app.crash.rule.intel-cpu-instability-microcode.title": {
+    "message": "This processor ({model}) is running vulnerable microcode ({microcode})"
+  },
   "app.crash.rule.intel-cpu-instability.fix": {
     "message": "Intel 13th and 14th generation desktop processors degrade and crash under load. Update the motherboard BIOS to one with Intel’s microcode fix; no change to mods helps if this is the cause."
   },
   "app.crash.rule.intel-cpu-instability.title": {
     "message": "This processor ({model}) is known to become unstable"
+  },
+  "app.crash.rule.irlandacore-backdoor.fix": {
+    "message": "Disable and remove {mod_name} immediately."
+  },
+  "app.crash.rule.irlandacore-backdoor.title": {
+    "message": "IrlandaCore ({mod_name}) is a known malicious mod"
+  },
+  "app.crash.rule.java-module-error-mods.fix": {
+    "message": "These mods both expose package {package}. Update them, or remove one of the conflicting mods."
+  },
+  "app.crash.rule.java-module-error-mods.title": {
+    "message": "Mods conflicted over the same library ({mods})"
   },
   "app.crash.rule.java-module-error.fix": {
     "message": "Java refuses to start when two files claim the same module. The detail below names it — find which mods carry it and keep the newer one."
@@ -820,6 +964,12 @@
   },
   "app.crash.rule.java-too-new.title": {
     "message": "This Java is newer than the game can use"
+  },
+  "app.crash.rule.java-too-old-mod.fix": {
+    "message": "Point this instance at a Java {needs} installation, or use a build of {owner_name} made for Java {has}."
+  },
+  "app.crash.rule.java-too-old-mod.title": {
+    "message": "{owner_name} needs Java {needs}, and the instance ran on Java {has}"
   },
   "app.crash.rule.java-too-old.fix": {
     "message": "Point this instance at a Java {needs} installation, or let it download one."
@@ -838,6 +988,12 @@
   },
   "app.crash.rule.jna-blocked.title": {
     "message": "A library could not unpack itself into the temporary folder"
+  },
+  "app.crash.rule.jvm-itself-failed-java17.fix": {
+    "message": "This specific Java 17 build has a known Hotspot crash bug. Update to a newer Java 17 release (17.0.10+) in the instance settings."
+  },
+  "app.crash.rule.jvm-itself-failed-java17.title": {
+    "message": "Java 17.0.7–17.0.9 crashed due to a known JVM bug"
   },
   "app.crash.rule.jvm-itself-failed.fix": {
     "message": "A crash inside Java itself is either failing hardware or a bug in that Java build. Test the memory first; if it is clean, install a different Java version for this instance."
@@ -869,11 +1025,29 @@
   "app.crash.rule.loader-suggestion.title": {
     "message": "The mod loader worked out a fix itself"
   },
+  "app.crash.rule.mcda-mcdw-vs-clumps.fix": {
+    "message": "Update or remove Clumps or the MC Dungeons mod that failed to load."
+  },
+  "app.crash.rule.mcda-mcdw-vs-clumps.title": {
+    "message": "MC Dungeons Armors/Weapons conflicted with Clumps"
+  },
+  "app.crash.rule.medieval-origins-vs-forge-origins.fix": {
+    "message": "Use matching Forge builds of Origins and Medieval Origins, or remove one of them."
+  },
+  "app.crash.rule.medieval-origins-vs-forge-origins.title": {
+    "message": "Medieval Origins (Fabric) conflicted with Origins (Forge)"
+  },
   "app.crash.rule.missing-class-owner.fix": {
     "message": "It expected {symbol}, which the installed {owner_name} does not have. An addon has to match the version of the mod it extends: update both, or roll {owner_name} back to what the addon was made for."
   },
   "app.crash.rule.missing-class-owner.title": {
     "message": "A mod was built for a different version of {owner_name}"
+  },
+  "app.crash.rule.missing-class-referencing.fix": {
+    "message": "Bytecode analysis found {referencing_mods} referencing {symbol}. Install its missing dependency or disable it."
+  },
+  "app.crash.rule.missing-class-referencing.title": {
+    "message": "{referencing_mods} needs something that is not installed"
   },
   "app.crash.rule.missing-class.fix": {
     "message": "It looked for {symbol} and no installed mod has it. Install the mod it depends on, or remove the one that needs it."
@@ -899,6 +1073,18 @@
   "app.crash.rule.missing-native-library.title": {
     "message": "A library the game loads from disk could not be loaded"
   },
+  "app.crash.rule.mixin-config-corrupted.fix": {
+    "message": "The mod jar carrying this mixin config is damaged or incompatible with this loader. Re-download or disable it."
+  },
+  "app.crash.rule.mixin-config-corrupted.title": {
+    "message": "A mod’s mixin config is missing or unreadable ({config})"
+  },
+  "app.crash.rule.mixin-failed-conflict.fix": {
+    "message": "Both mods modified the same part of the game ({config}). Update both, or disable one of them."
+  },
+  "app.crash.rule.mixin-failed-conflict.title": {
+    "message": "{mod_name} clashed with {conflict_name} while patching the game"
+  },
   "app.crash.rule.mixin-failed.fix": {
     "message": "The name in front of .mixins.json is the mod to update or remove first; when two mods patch the same thing, it is the pair that has to change."
   },
@@ -916,6 +1102,12 @@
   },
   "app.crash.rule.mixin-invalid-injection.title": {
     "message": "Two mods changed the same part of the game"
+  },
+  "app.crash.rule.mixin-java-version.fix": {
+    "message": "Switch this instance to a newer Java version in its settings."
+  },
+  "app.crash.rule.mixin-java-version.title": {
+    "message": "A mod’s mixin requires {level}, which this Java cannot run"
   },
   "app.crash.rule.mod-for-other-version.fix": {
     "message": "It went looking for {symbol}, which this version does not have. Update the mod, or use the version of it built for this one."
@@ -1001,11 +1193,23 @@
   "app.crash.rule.out-of-memory-metaspace.title": {
     "message": "The game ran out of room for the code it was loading"
   },
+  "app.crash.rule.out-of-memory-system-pagefile.fix": {
+    "message": "Re-enable automatic page file management in Windows Virtual Memory settings, or lower the memory allocation for this instance."
+  },
+  "app.crash.rule.out-of-memory-system-pagefile.title": {
+    "message": "The machine ran out of memory and the Windows page file is disabled"
+  },
   "app.crash.rule.out-of-memory-system.fix": {
     "message": "Lower the memory this instance asks for, or close what else is running. Asking for more than the machine has is what stops it starting at all."
   },
   "app.crash.rule.out-of-memory-system.title": {
     "message": "The machine had no memory left to give"
+  },
+  "app.crash.rule.outdated-forge-1-20-1.fix": {
+    "message": "Many modern 1.20.1 mods require Forge 47.3.0 or newer. Update the loader version in instance settings."
+  },
+  "app.crash.rule.outdated-forge-1-20-1.title": {
+    "message": "Forge/NeoForge {loader_version} on 1.20.1 is outdated"
   },
   "app.crash.rule.resource-location-invalid.fix": {
     "message": "Minecraft only accepts lowercase Latin letters, digits and a few symbols in these names. The usual cause is the Windows account being named in another alphabet, which puts those letters in the path to everything. Move the launcher folder somewhere with a plain Latin path."
@@ -1024,6 +1228,12 @@
   },
   "app.crash.rule.server-thread-stuck.title": {
     "message": "The world stopped responding and was shut down"
+  },
+  "app.crash.rule.simple-clouds-shaders.fix": {
+    "message": "Remove Oculus/Iris to play with Simple Clouds and Distant Horizons, or remove Simple Clouds to keep shaders."
+  },
+  "app.crash.rule.simple-clouds-shaders.title": {
+    "message": "Simple Clouds cannot run with shaders and Distant Horizons"
   },
   "app.crash.rule.software-renderer.fix": {
     "message": "Windows is falling back to software rendering, which Minecraft cannot run on. Install the driver for your graphics card from its maker."
@@ -1055,6 +1265,30 @@
   "app.crash.rule.too-many-block-ids.title": {
     "message": "The pack ran out of ids for blocks or items"
   },
+  "app.crash.rule.version-1-21-0.fix": {
+    "message": "Most mods targeting 1.21 are built for 1.21.1 and crash on 1.21.0. Switch the instance to Minecraft 1.21.1."
+  },
+  "app.crash.rule.version-1-21-0.title": {
+    "message": "This instance uses Minecraft 1.21 instead of 1.21.1"
+  },
+  "app.crash.rule.watermedia-vlc-missing.fix": {
+    "message": "Install VLC media player for your OS and architecture, then launch again."
+  },
+  "app.crash.rule.watermedia-vlc-missing.title": {
+    "message": "WATERMeDIA could not find VLC for this system"
+  },
+  "app.crash.rule.win-event-faulting-module.fix": {
+    "message": "If this library belongs to an overlay or recorder (RivaTuner, MSI Afterburner, Discord, OBS, Nahimic), disable the overlay; otherwise update the driver or software that owns it."
+  },
+  "app.crash.rule.win-event-faulting-module.title": {
+    "message": "Windows reported a native crash in {library}"
+  },
+  "app.crash.rule.win-event-physx.fix": {
+    "message": "Update Physics Mod or switch its physics backend / disable it if the crash keeps happening."
+  },
+  "app.crash.rule.win-event-physx.title": {
+    "message": "Physics Mod’s native PhysX library crashed ({library})"
+  },
   "app.crash.rule.wrong-jdk-apple-silicon.fix": {
     "message": "An Apple Silicon Mac running an Intel Java, or the reverse. Let the launcher install Java for this instance rather than using one already on the system."
   },
@@ -1081,6 +1315,9 @@
   },
   "app.crash.show-more": {
     "message": "Show {count} more"
+  },
+  "app.crash.use-discrete-gpu": {
+    "message": "Use {gpu}"
   },
   "app.curseforge.pending.all-done": {
     "message": "Everything is installed"
@@ -5681,6 +5918,9 @@
   "collections.status.unlisted": {
     "message": "Unlisted"
   },
+  "content.page-layout.share.label": {
+    "message": "Share"
+  },
   "content.shared-instance.change-version-body": {
     "message": "Changing the version only changes your local copy. Future shared instance updates may restore or change it again."
   },
@@ -6746,11 +6986,23 @@
   "noctrinth.ftb.no-versions": {
     "message": "This modpack has no public versions."
   },
+  "noctrinth.instance.logs.analyse-with-mclogs": {
+    "message": "Analyse log with mclo.gs"
+  },
+  "noctrinth.instance.logs.no-remote-findings": {
+    "message": "mclo.gs found no known issues in this log."
+  },
   "noctrinth.instance.logs.open-file": {
     "message": "Open file"
   },
   "noctrinth.instance.logs.open-folder": {
     "message": "Logs folder"
+  },
+  "noctrinth.instance.logs.remote-analysis-failed": {
+    "message": "Could not analyse the log with mclo.gs."
+  },
+  "noctrinth.instance.logs.unexplained-exit": {
+    "message": "Minecraft exited with status {status}. The cause could not be determined."
   },
   "noctrinth.instance.stop-all-copies": {
     "message": "Stop every copy"
@@ -7201,6 +7453,9 @@
   },
   "search.filter.locked.server.sync": {
     "message": "Sync with server"
+  },
+  "settings.language.coverage.app-tooltip": {
+    "message": "About {percentage}% of the Modrinth App is available in this language."
   },
   "settings.sidebar.label.account": {
     "message": "Account"

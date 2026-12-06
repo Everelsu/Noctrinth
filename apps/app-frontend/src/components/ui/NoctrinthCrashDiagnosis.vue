@@ -30,7 +30,15 @@ import {
 import { computed, ref } from 'vue'
 
 import { edit, toggle_disable_project } from '@/helpers/instance'
-import type { CrashFinding, CrashSeverity } from '@/helpers/noctrinth-crash'
+import { set_gpu_preference } from '@/helpers/jre'
+import {
+	addCrashJvmArg,
+	type CrashFinding,
+	type CrashSeverity,
+	deleteBrokenConfig,
+	fixFerriteCoreConfig,
+	keepLatestDuplicate,
+} from '@/helpers/noctrinth-crash'
 import { showInstanceInFolder } from '@/helpers/utils.js'
 
 const props = defineProps<{
@@ -138,6 +146,15 @@ const messages = defineMessages({
 		defaultMessage:
 			'Lower the memory this instance asks for, or close what else is running. Asking for more than the machine has is what stops it starting at all.',
 	},
+	out_of_memory_system_pagefile: {
+		id: 'app.crash.rule.out-of-memory-system-pagefile.title',
+		defaultMessage: 'The machine ran out of memory and the Windows page file is disabled',
+	},
+	out_of_memory_system_pagefile_fix: {
+		id: 'app.crash.rule.out-of-memory-system-pagefile.fix',
+		defaultMessage:
+			'Re-enable automatic page file management in Windows Virtual Memory settings, or lower the memory allocation for this instance.',
+	},
 	heap_too_large_to_start: {
 		id: 'app.crash.rule.heap-too-large-to-start.title',
 		defaultMessage: 'The instance asked for more memory than could be reserved ({size})',
@@ -153,6 +170,15 @@ const messages = defineMessages({
 	java_too_old_fix: {
 		id: 'app.crash.rule.java-too-old.fix',
 		defaultMessage: 'Point this instance at a Java {needs} installation, or let it download one.',
+	},
+	java_too_old_mod: {
+		id: 'app.crash.rule.java-too-old-mod.title',
+		defaultMessage: '{owner_name} needs Java {needs}, and the instance ran on Java {has}',
+	},
+	java_too_old_mod_fix: {
+		id: 'app.crash.rule.java-too-old-mod.fix',
+		defaultMessage:
+			'Point this instance at a Java {needs} installation, or use a build of {owner_name} made for Java {has}.',
 	},
 	java_unsupported_class: {
 		id: 'app.crash.rule.java-unsupported-class.title',
@@ -212,6 +238,58 @@ const messages = defineMessages({
 		id: 'app.crash.rule.mixin-failed.fix',
 		defaultMessage:
 			'The name in front of .mixins.json is the mod to update or remove first; when two mods patch the same thing, it is the pair that has to change.',
+	},
+	mixin_failed_conflict: {
+		id: 'app.crash.rule.mixin-failed-conflict.title',
+		defaultMessage: '{mod_name} clashed with {conflict_name} while patching the game',
+	},
+	mixin_failed_conflict_fix: {
+		id: 'app.crash.rule.mixin-failed-conflict.fix',
+		defaultMessage:
+			'Both mods modified the same part of the game ({config}). Update both, or disable one of them.',
+	},
+	mixin_java_version: {
+		id: 'app.crash.rule.mixin-java-version.title',
+		defaultMessage: 'A mod’s mixin requires {level}, which this Java cannot run',
+	},
+	mixin_java_version_fix: {
+		id: 'app.crash.rule.mixin-java-version.fix',
+		defaultMessage: 'Switch this instance to a newer Java version in its settings.',
+	},
+	mixin_config_corrupted: {
+		id: 'app.crash.rule.mixin-config-corrupted.title',
+		defaultMessage: 'A mod’s mixin config is missing or unreadable ({config})',
+	},
+	mixin_config_corrupted_fix: {
+		id: 'app.crash.rule.mixin-config-corrupted.fix',
+		defaultMessage:
+			'The mod jar carrying this mixin config is damaged or incompatible with this loader. Re-download or disable it.',
+	},
+	connector_incompatible_fabric_mod: {
+		id: 'app.crash.rule.connector-incompatible-fabric-mod.title',
+		defaultMessage: '{mod_name} (Fabric) cannot run on Forge through Sinytra Connector',
+	},
+	connector_incompatible_fabric_mod_fix: {
+		id: 'app.crash.rule.connector-incompatible-fabric-mod.fix',
+		defaultMessage:
+			'Remove {mod_name} and install its native Forge equivalent ({alternative}) instead.',
+	},
+	mcda_mcdw_vs_clumps: {
+		id: 'app.crash.rule.mcda-mcdw-vs-clumps.title',
+		defaultMessage: 'MC Dungeons Armors/Weapons conflicted with Clumps',
+	},
+	mcda_mcdw_vs_clumps_fix: {
+		id: 'app.crash.rule.mcda-mcdw-vs-clumps.fix',
+		defaultMessage: 'Update or remove Clumps or the MC Dungeons mod that failed to load.',
+	},
+	medieval_origins_vs_forge_origins: {
+		id: 'app.crash.rule.medieval-origins-vs-forge-origins.title',
+		defaultMessage: 'Medieval Origins (Fabric) conflicted with Origins (Forge)',
+	},
+	medieval_origins_vs_forge_origins_fix: {
+		id: 'app.crash.rule.medieval-origins-vs-forge-origins.fix',
+		defaultMessage:
+			'Use matching Forge builds of Origins and Medieval Origins, or remove one of them.',
 	},
 	optifine_present: {
 		id: 'app.crash.rule.optifine-present.title',
@@ -382,6 +460,23 @@ const messages = defineMessages({
 		defaultMessage:
 			'If this computer also has a separate graphics card, the game is using the slower one. The launcher can ask Windows to use the other.',
 	},
+	integrated_gpu_in_use_discrete: {
+		id: 'app.crash.rule.integrated-gpu-in-use-discrete.title',
+		defaultMessage: 'The game used {renderer} instead of {discrete_gpu}',
+	},
+	integrated_gpu_in_use_discrete_fix: {
+		id: 'app.crash.rule.integrated-gpu-in-use-discrete.fix',
+		defaultMessage:
+			'Windows handed Java the integrated graphics chip even though {discrete_gpu} is available. Switch Java to High Performance GPU and launch again.',
+	},
+	useDiscreteGpu: {
+		id: 'app.crash.use-discrete-gpu',
+		defaultMessage: 'Use {gpu}',
+	},
+	discreteGpuSet: {
+		id: 'app.crash.discrete-gpu-set',
+		defaultMessage: 'High-performance GPU enabled for Java',
+	},
 	datapack_blocked_world: {
 		id: 'app.crash.rule.datapack-blocked-world.title',
 		defaultMessage: 'The world would not load because a datapack has errors',
@@ -464,6 +559,15 @@ const messages = defineMessages({
 		defaultMessage:
 			'A crash inside Java itself is either failing hardware or a bug in that Java build. Test the memory first; if it is clean, install a different Java version for this instance.',
 	},
+	jvm_itself_failed_java17: {
+		id: 'app.crash.rule.jvm-itself-failed-java17.title',
+		defaultMessage: 'Java 17.0.7–17.0.9 crashed due to a known JVM bug',
+	},
+	jvm_itself_failed_java17_fix: {
+		id: 'app.crash.rule.jvm-itself-failed-java17.fix',
+		defaultMessage:
+			'This specific Java 17 build has a known Hotspot crash bug. Update to a newer Java 17 release (17.0.10+) in the instance settings.',
+	},
 	resource_location_invalid: {
 		id: 'app.crash.rule.resource-location-invalid.title',
 		defaultMessage: 'A name the game cannot use got into a path',
@@ -490,6 +594,41 @@ const messages = defineMessages({
 		id: 'app.crash.rule.java-module-error.fix',
 		defaultMessage:
 			'Java refuses to start when two files claim the same module. The detail below names it — find which mods carry it and keep the newer one.',
+	},
+	java_module_error_mods: {
+		id: 'app.crash.rule.java-module-error-mods.title',
+		defaultMessage: 'Mods conflicted over the same library ({mods})',
+	},
+	java_module_error_mods_fix: {
+		id: 'app.crash.rule.java-module-error-mods.fix',
+		defaultMessage:
+			'These mods both expose package {package}. Update them, or remove one of the conflicting mods.',
+	},
+	groovy_mod_loader_ipv6: {
+		id: 'app.crash.rule.groovy-mod-loader-ipv6.title',
+		defaultMessage: 'Groovy Mod Loader could not download mappings over IPv6',
+	},
+	groovy_mod_loader_ipv6_fix: {
+		id: 'app.crash.rule.groovy-mod-loader-ipv6.fix',
+		defaultMessage:
+			'Add -Djava.net.preferIPv4Stack=true to this instance’s Java arguments, or check your network connection.',
+	},
+	watermedia_vlc_missing: {
+		id: 'app.crash.rule.watermedia-vlc-missing.title',
+		defaultMessage: 'WATERMeDIA could not find VLC for this system',
+	},
+	watermedia_vlc_missing_fix: {
+		id: 'app.crash.rule.watermedia-vlc-missing.fix',
+		defaultMessage: 'Install VLC media player for your OS and architecture, then launch again.',
+	},
+	simple_clouds_shaders: {
+		id: 'app.crash.rule.simple-clouds-shaders.title',
+		defaultMessage: 'Simple Clouds cannot run with shaders and Distant Horizons',
+	},
+	simple_clouds_shaders_fix: {
+		id: 'app.crash.rule.simple-clouds-shaders.fix',
+		defaultMessage:
+			'Remove Oculus/Iris to play with Simple Clouds and Distant Horizons, or remove Simple Clouds to keep shaders.',
 	},
 	oculus_without_embeddium: {
 		id: 'app.crash.rule.oculus-without-embeddium.title',
@@ -574,6 +713,69 @@ const messages = defineMessages({
 		defaultMessage:
 			'It expected {symbol}, which the installed {owner_name} does not have. An addon has to match the version of the mod it extends: update both, or roll {owner_name} back to what the addon was made for.',
 	},
+	missing_class_referencing: {
+		id: 'app.crash.rule.missing-class-referencing.title',
+		defaultMessage: '{referencing_mods} needs something that is not installed',
+	},
+	missing_class_referencing_fix: {
+		id: 'app.crash.rule.missing-class-referencing.fix',
+		defaultMessage:
+			'Bytecode analysis found {referencing_mods} referencing {symbol}. Install its missing dependency or disable it.',
+	},
+	create6_addon_incompatible: {
+		id: 'app.crash.rule.create6-addon-incompatible.title',
+		defaultMessage: 'A Create addon does not match your Create version',
+	},
+	create6_addon_incompatible_fix: {
+		id: 'app.crash.rule.create6-addon-incompatible.fix',
+		defaultMessage:
+			'Missing class {symbol}. Create 6 broke compatibility with older Create 0.5 addons — update your Create addons or downgrade Create.',
+	},
+	create6_addon_incompatible_found: {
+		id: 'app.crash.rule.create6-addon-incompatible-found.title',
+		defaultMessage: 'Incompatible Create addon detected: {referencing_mods}',
+	},
+	create6_addon_incompatible_found_fix: {
+		id: 'app.crash.rule.create6-addon-incompatible-found.fix',
+		defaultMessage:
+			'Bytecode scan found {referencing_mods} referencing {symbol}, which does not exist in your installed Create version. Update or disable it.',
+	},
+	epicfight_addon_incompatible: {
+		id: 'app.crash.rule.epicfight-addon-incompatible.title',
+		defaultMessage: 'An Epic Fight addon does not match your Epic Fight version',
+	},
+	epicfight_addon_incompatible_fix: {
+		id: 'app.crash.rule.epicfight-addon-incompatible.fix',
+		defaultMessage:
+			'Missing class {symbol}. Update your Epic Fight addons to match the installed Epic Fight version.',
+	},
+	epicfight_addon_incompatible_found: {
+		id: 'app.crash.rule.epicfight-addon-incompatible-found.title',
+		defaultMessage: 'Incompatible Epic Fight addon detected: {referencing_mods}',
+	},
+	epicfight_addon_incompatible_found_fix: {
+		id: 'app.crash.rule.epicfight-addon-incompatible-found.fix',
+		defaultMessage:
+			'Bytecode scan found {referencing_mods} referencing {symbol}, which does not exist in your installed Epic Fight version. Update or disable it.',
+	},
+	azurelib_addon_incompatible: {
+		id: 'app.crash.rule.azurelib-addon-incompatible.title',
+		defaultMessage: 'An AzureLib addon does not match your AzureLib version',
+	},
+	azurelib_addon_incompatible_fix: {
+		id: 'app.crash.rule.azurelib-addon-incompatible.fix',
+		defaultMessage:
+			'Missing class {symbol}. Update the mod that depends on AzureLib or match the AzureLib version it expects.',
+	},
+	azurelib_addon_incompatible_found: {
+		id: 'app.crash.rule.azurelib-addon-incompatible-found.title',
+		defaultMessage: 'Incompatible AzureLib mod detected: {referencing_mods}',
+	},
+	azurelib_addon_incompatible_found_fix: {
+		id: 'app.crash.rule.azurelib-addon-incompatible-found.fix',
+		defaultMessage:
+			'Bytecode scan found {referencing_mods} referencing {symbol}, which does not exist in your installed AzureLib version. Update or disable it.',
+	},
 	server_config_broken: {
 		id: 'app.crash.rule.server-config-broken.title',
 		defaultMessage: 'A world’s settings file is damaged ({file})',
@@ -599,7 +801,110 @@ const messages = defineMessages({
 	ferritecore_neighbor_table_fix: {
 		id: 'app.crash.rule.ferritecore-neighbor-table.fix',
 		defaultMessage:
-			'Set replaceNeighborLookup to false in config/ferritecore-mixin.toml until the mod named in the line below is fixed.',
+			'Enable populateNeighborTable = true in config/ferritecore-mixin.toml until the mod named in the line below is fixed.',
+	},
+	al_lib_alc_cleanup: {
+		id: 'app.crash.rule.al-lib-alc-cleanup.title',
+		defaultMessage: 'The JVM exited abnormally before audio could close',
+	},
+	al_lib_alc_cleanup_fix: {
+		id: 'app.crash.rule.al-lib-alc-cleanup.fix',
+		defaultMessage:
+			'Usually caused by too much or too little memory allocated to the game. Check your instance memory settings.',
+	},
+	win_event_physx: {
+		id: 'app.crash.rule.win-event-physx.title',
+		defaultMessage: 'Physics Mod’s native PhysX library crashed ({library})',
+	},
+	win_event_physx_fix: {
+		id: 'app.crash.rule.win-event-physx.fix',
+		defaultMessage:
+			'Update Physics Mod or switch its physics backend / disable it if the crash keeps happening.',
+	},
+	win_event_faulting_module: {
+		id: 'app.crash.rule.win-event-faulting-module.title',
+		defaultMessage: 'Windows reported a native crash in {library}',
+	},
+	win_event_faulting_module_fix: {
+		id: 'app.crash.rule.win-event-faulting-module.fix',
+		defaultMessage:
+			'If this library belongs to an overlay or recorder (RivaTuner, MSI Afterburner, Discord, OBS, Nahimic), disable the overlay; otherwise update the driver or software that owns it.',
+	},
+	erroring_entity: {
+		id: 'app.crash.rule.erroring-entity.title',
+		defaultMessage: 'An entity in the world caused the crash ({entity})',
+	},
+	erroring_entity_fix: {
+		id: 'app.crash.rule.erroring-entity.fix',
+		defaultMessage:
+			'Location: {location}. Update or disable the mod that adds this entity, or remove the entity from the world.',
+	},
+	erroring_block_entity: {
+		id: 'app.crash.rule.erroring-block-entity.title',
+		defaultMessage: 'A block entity in the world caused the crash ({block})',
+	},
+	erroring_block_entity_fix: {
+		id: 'app.crash.rule.erroring-block-entity.fix',
+		defaultMessage:
+			'Location: {location}. Update or disable the mod that adds this block, or remove it from the world.',
+	},
+	geckolib_oculus_compat: {
+		id: 'app.crash.rule.geckolib-oculus-compat.title',
+		defaultMessage: '{mod_name} is unnecessary on 1.20.1+ and can cause crashes',
+	},
+	geckolib_oculus_compat_fix: {
+		id: 'app.crash.rule.geckolib-oculus-compat.fix',
+		defaultMessage:
+			'GeckoLib and Oculus already work together on Minecraft 1.20.1 and newer. Disable {mod_name}.',
+	},
+	irlandacore_backdoor: {
+		id: 'app.crash.rule.irlandacore-backdoor.title',
+		defaultMessage: 'IrlandaCore ({mod_name}) is a known malicious mod',
+	},
+	irlandacore_backdoor_fix: {
+		id: 'app.crash.rule.irlandacore-backdoor.fix',
+		defaultMessage: 'Disable and remove {mod_name} immediately.',
+	},
+	version_1_21_0: {
+		id: 'app.crash.rule.version-1-21-0.title',
+		defaultMessage: 'This instance uses Minecraft 1.21 instead of 1.21.1',
+	},
+	version_1_21_0_fix: {
+		id: 'app.crash.rule.version-1-21-0.fix',
+		defaultMessage:
+			'Most mods targeting 1.21 are built for 1.21.1 and crash on 1.21.0. Switch the instance to Minecraft 1.21.1.',
+	},
+	deleteConfig: {
+		id: 'app.crash.delete-config',
+		defaultMessage: 'Reset damaged config (keep backup)',
+	},
+	configDeleted: {
+		id: 'app.crash.config-deleted',
+		defaultMessage: 'Config backed up (.broken.bak) — it will regenerate on launch',
+	},
+	addIpv4Arg: {
+		id: 'app.crash.add-ipv4-arg',
+		defaultMessage: 'Add -Djava.net.preferIPv4Stack=true',
+	},
+	ipv4ArgAdded: {
+		id: 'app.crash.ipv4-arg-added',
+		defaultMessage: 'IPv4 JVM argument added',
+	},
+	fixFerriteCore: {
+		id: 'app.crash.fix-ferritecore',
+		defaultMessage: 'Enable populateNeighborTable',
+	},
+	ferriteCoreFixed: {
+		id: 'app.crash.ferritecore-fixed',
+		defaultMessage: 'FerriteCore config updated',
+	},
+	keepLatestDuplicate: {
+		id: 'app.crash.keep-latest-duplicate',
+		defaultMessage: 'Keep latest & disable older copies',
+	},
+	duplicatesCleaned: {
+		id: 'app.crash.duplicates-cleaned',
+		defaultMessage: 'Kept {file} and disabled older copies',
 	},
 	install_incomplete: {
 		id: 'app.crash.rule.install-incomplete.title',
@@ -721,6 +1026,24 @@ const messages = defineMessages({
 		defaultMessage:
 			'The game went down while saving it. Delete it and the mod will write it again with defaults.',
 	},
+	config_corrupted: {
+		id: 'app.crash.rule.config-corrupted.title',
+		defaultMessage: '{file} has invalid syntax and cannot be parsed',
+	},
+	config_corrupted_fix: {
+		id: 'app.crash.rule.config-corrupted.fix',
+		defaultMessage:
+			'Reset this damaged config (a .broken.bak backup is kept) so the mod generates a clean default file.',
+	},
+	outdated_forge_1_20_1: {
+		id: 'app.crash.rule.outdated-forge-1-20-1.title',
+		defaultMessage: 'Forge/NeoForge {loader_version} on 1.20.1 is outdated',
+	},
+	outdated_forge_1_20_1_fix: {
+		id: 'app.crash.rule.outdated-forge-1-20-1.fix',
+		defaultMessage:
+			'Many modern 1.20.1 mods require Forge 47.3.0 or newer. Update the loader version in instance settings.',
+	},
 	mods_changed_since_working: {
 		id: 'app.crash.rule.mods-changed-since-working.title',
 		defaultMessage: 'Mods changed since this instance last ran without crashing',
@@ -738,6 +1061,15 @@ const messages = defineMessages({
 		id: 'app.crash.rule.intel-cpu-instability.fix',
 		defaultMessage:
 			'Intel 13th and 14th generation desktop processors degrade and crash under load. Update the motherboard BIOS to one with Intel’s microcode fix; no change to mods helps if this is the cause.',
+	},
+	intel_cpu_instability_microcode: {
+		id: 'app.crash.rule.intel-cpu-instability-microcode.title',
+		defaultMessage: 'This processor ({model}) is running vulnerable microcode ({microcode})',
+	},
+	intel_cpu_instability_microcode_fix: {
+		id: 'app.crash.rule.intel-cpu-instability-microcode.fix',
+		defaultMessage:
+			'Intel 13th and 14th generation CPUs need BIOS microcode 0x129 or newer to prevent voltage instability crashes. Update your motherboard BIOS; changing mods will not fix this.',
 	},
 })
 
@@ -763,12 +1095,18 @@ const ACTIONS: Record<string, 'settings' | 'folder'> = {
 	server_config_broken: 'folder',
 	config_truncated: 'folder',
 	config_file_empty: 'folder',
+	config_corrupted: 'folder',
+	outdated_forge_1_20_1: 'settings',
 	ferritecore_neighbor_table: 'folder',
 	kubejs_datapack: 'folder',
 	duplicate_mod_files: 'folder',
 	broken_mod_file: 'folder',
 	install_incomplete: 'folder',
 	spark_profiler_crash: 'settings',
+	mixin_java_version: 'settings',
+	mixin_config_corrupted: 'folder',
+	groovy_mod_loader_ipv6: 'settings',
+	simple_clouds_shaders: 'folder',
 }
 
 /**
@@ -785,10 +1123,32 @@ const DISABLE_RULES = new Set([
 	'mod_incompatible',
 	'mixin_failed',
 	'mixin_injection_failed',
+	'connector_incompatible_fabric_mod',
+	'create6_railways_mismatch',
+	'rubidium_present',
+	'geckolib_oculus_compat',
+	'irlandacore_backdoor',
+	'create6_addon_incompatible',
+	'epicfight_addon_incompatible',
+	'azurelib_addon_incompatible',
+	'missing_class',
+])
+
+const CONFIG_DELETE_RULES = new Set([
+	'config_file_empty',
+	'config_corrupted',
+	'server_config_broken',
+	'config_unreadable',
+	'config_truncated',
 ])
 
 const disabled = ref(new Set<string>())
+const deletedConfigs = ref(new Set<string>())
 const memorySetTo = ref<number | null>(null)
+const gpuSwitchedPath = ref<string | null>(null)
+const ipv4ArgAdded = ref(false)
+const ferriteCoreFixed = ref(false)
+const duplicateKept = ref<Record<string, string>>({})
 const busy = ref(false)
 
 function gigabytes(mb: string | number | undefined): string {
@@ -832,6 +1192,88 @@ async function giveMemory(finding: CrashFinding) {
 	}
 }
 
+async function useDiscreteGpu(finding: CrashFinding) {
+	const javaPath = finding.values.java_path
+	if (!javaPath || busy.value) return
+	busy.value = true
+	try {
+		await set_gpu_preference(javaPath, 'high_performance')
+		gpuSwitchedPath.value = javaPath
+	} catch (error) {
+		handleError(error as Error)
+	} finally {
+		busy.value = false
+	}
+}
+
+function configToDelete(finding: CrashFinding): string | undefined {
+	return CONFIG_DELETE_RULES.has(finding.rule) ? finding.values.file : undefined
+}
+
+async function deleteConfig(finding: CrashFinding) {
+	const file = configToDelete(finding)
+	if (!file || busy.value) return
+	busy.value = true
+	try {
+		await deleteBrokenConfig(props.instanceId, file)
+		deletedConfigs.value = new Set([...deletedConfigs.value, file])
+	} catch (error) {
+		handleError(error as Error)
+	} finally {
+		busy.value = false
+	}
+}
+
+async function applyIpv4Fix() {
+	if (busy.value) return
+	busy.value = true
+	try {
+		await addCrashJvmArg(props.instanceId, '-Djava.net.preferIPv4Stack=true')
+		ipv4ArgAdded.value = true
+	} catch (error) {
+		handleError(error as Error)
+	} finally {
+		busy.value = false
+	}
+}
+
+async function applyFerriteCoreFix() {
+	if (busy.value) return
+	busy.value = true
+	try {
+		await fixFerriteCoreConfig(props.instanceId)
+		ferriteCoreFixed.value = true
+	} catch (error) {
+		handleError(error as Error)
+	} finally {
+		busy.value = false
+	}
+}
+
+function duplicateFilesOf(finding: CrashFinding): string[] {
+	if (finding.rule !== 'duplicate_mod_files' && finding.rule !== 'duplicate_mods') return []
+	const raw = finding.values.files
+	if (!raw) return []
+	return raw
+		.split(',')
+		.map((f) => f.trim())
+		.filter((f) => f.startsWith('mods/') && f.endsWith('.jar'))
+}
+
+async function cleanDuplicates(finding: CrashFinding) {
+	const files = duplicateFilesOf(finding)
+	if (files.length < 2 || busy.value) return
+	busy.value = true
+	try {
+		const kept = await keepLatestDuplicate(props.instanceId, files)
+		duplicateKept.value = { ...duplicateKept.value, [finding.values.files]: kept }
+	} catch (error) {
+		handleError(error as Error)
+	} finally {
+		busy.value = false
+	}
+}
+
 /** A class file version is its Java version plus forty-four. */
 function javaOf(classVersion: string | undefined): string {
 	const version = Number(classVersion)
@@ -859,6 +1301,38 @@ function messageFor(key: string, finding: CrashFinding): string | undefined {
 /** The message key a finding reads under, where one rule has two readings. */
 function keyOf(finding: CrashFinding): string {
 	if (finding.rule === 'missing_class' && finding.values.owner_name) return 'missing_class_owner'
+	if (finding.rule === 'missing_class' && finding.values.referencing_mods) {
+		return 'missing_class_referencing'
+	}
+	if (
+		(finding.rule === 'create6_addon_incompatible' ||
+			finding.rule === 'epicfight_addon_incompatible' ||
+			finding.rule === 'azurelib_addon_incompatible') &&
+		finding.values.referencing_mods
+	) {
+		return `${finding.rule}_found`
+	}
+	if (finding.rule === 'java_too_old' && finding.values.owner_name) return 'java_too_old_mod'
+	if (
+		(finding.rule === 'mixin_failed' || finding.rule === 'mixin_injection_failed') &&
+		finding.values.conflict_name &&
+		finding.values.mod_name
+	) {
+		return 'mixin_failed_conflict'
+	}
+	if (finding.rule === 'java_module_error' && finding.values.mods) return 'java_module_error_mods'
+	if (finding.rule === 'integrated_gpu_in_use' && finding.values.discrete_gpu) {
+		return 'integrated_gpu_in_use_discrete'
+	}
+	if (finding.rule === 'out_of_memory_system' && finding.values.page_file_disabled === 'true') {
+		return 'out_of_memory_system_pagefile'
+	}
+	if (finding.rule === 'intel_cpu_instability' && finding.values.microcode) {
+		return 'intel_cpu_instability_microcode'
+	}
+	if (finding.rule === 'jvm_itself_failed' && finding.values.buggy_java_17 === 'true') {
+		return 'jvm_itself_failed_java17'
+	}
 	return finding.rule
 }
 
@@ -1175,6 +1649,114 @@ function runAction(finding: CrashFinding) {
 										{{ formatMessage(messages.disableMod, { mod: modLabel(primaryFinding) }) }}
 									</Button>
 								</template>
+								<template
+									v-if="
+										primaryFinding.rule === 'integrated_gpu_in_use' &&
+										primaryFinding.values.java_path &&
+										primaryFinding.values.discrete_gpu
+									"
+								>
+									<span
+										v-if="gpuSwitchedPath === primaryFinding.values.java_path"
+										class="flex items-center gap-1 text-sm text-brand"
+									>
+										<CheckIcon aria-hidden="true" />
+										{{ formatMessage(messages.discreteGpuSet) }}
+									</span>
+									<Button
+										v-else
+										type="colored"
+										color="brand"
+										size="sm"
+										:disabled="busy"
+										@click="useDiscreteGpu(primaryFinding)"
+									>
+										<SettingsIcon aria-hidden="true" />
+										{{
+											formatMessage(messages.useDiscreteGpu, {
+												gpu: primaryFinding.values.discrete_gpu,
+											})
+										}}
+									</Button>
+								</template>
+								<template v-if="configToDelete(primaryFinding)">
+									<span
+										v-if="deletedConfigs.has(configToDelete(primaryFinding)!)"
+										class="flex items-center gap-1 text-sm text-brand"
+									>
+										<CheckIcon aria-hidden="true" />
+										{{ formatMessage(messages.configDeleted) }}
+									</span>
+									<Button
+										v-else
+										type="colored"
+										color="brand"
+										size="sm"
+										:disabled="busy"
+										@click="deleteConfig(primaryFinding)"
+									>
+										<XIcon aria-hidden="true" />
+										{{ formatMessage(messages.deleteConfig) }}
+									</Button>
+								</template>
+								<template v-if="primaryFinding.rule === 'groovy_mod_loader_ipv6'">
+									<span v-if="ipv4ArgAdded" class="flex items-center gap-1 text-sm text-brand">
+										<CheckIcon aria-hidden="true" />
+										{{ formatMessage(messages.ipv4ArgAdded) }}
+									</span>
+									<Button
+										v-else
+										type="colored"
+										color="brand"
+										size="sm"
+										:disabled="busy"
+										@click="applyIpv4Fix()"
+									>
+										<SettingsIcon aria-hidden="true" />
+										{{ formatMessage(messages.addIpv4Arg) }}
+									</Button>
+								</template>
+								<template v-if="primaryFinding.rule === 'ferritecore_neighbor_table'">
+									<span v-if="ferriteCoreFixed" class="flex items-center gap-1 text-sm text-brand">
+										<CheckIcon aria-hidden="true" />
+										{{ formatMessage(messages.ferriteCoreFixed) }}
+									</span>
+									<Button
+										v-else
+										type="colored"
+										color="brand"
+										size="sm"
+										:disabled="busy"
+										@click="applyFerriteCoreFix()"
+									>
+										<SettingsIcon aria-hidden="true" />
+										{{ formatMessage(messages.fixFerriteCore) }}
+									</Button>
+								</template>
+								<template v-if="duplicateFilesOf(primaryFinding).length >= 2">
+									<span
+										v-if="duplicateKept[primaryFinding.values.files]"
+										class="flex items-center gap-1 text-sm text-brand"
+									>
+										<CheckIcon aria-hidden="true" />
+										{{
+											formatMessage(messages.duplicatesCleaned, {
+												file: duplicateKept[primaryFinding.values.files],
+											})
+										}}
+									</span>
+									<Button
+										v-else
+										type="colored"
+										color="brand"
+										size="sm"
+										:disabled="busy"
+										@click="cleanDuplicates(primaryFinding)"
+									>
+										<PowerOffIcon aria-hidden="true" />
+										{{ formatMessage(messages.keepLatestDuplicate) }}
+									</Button>
+								</template>
 								<Button
 									v-if="ACTIONS[primaryFinding.rule] === 'settings' && onOpenSettings"
 									type="outlined"
@@ -1330,6 +1912,115 @@ function runAction(finding: CrashFinding) {
 												>
 													<PowerOffIcon aria-hidden="true" />
 													{{ formatMessage(messages.disableMod, { mod: modLabel(finding) }) }}
+												</Button>
+											</template>
+											<template
+												v-if="
+													finding.rule === 'integrated_gpu_in_use' &&
+													finding.values.java_path &&
+													finding.values.discrete_gpu
+												"
+											>
+												<span
+													v-if="gpuSwitchedPath === finding.values.java_path"
+													class="flex items-center gap-1 text-xs text-brand"
+												>
+													<CheckIcon aria-hidden="true" />
+													{{ formatMessage(messages.discreteGpuSet) }}
+												</span>
+												<Button
+													v-else
+													type="outlined"
+													size="sm"
+													:disabled="busy"
+													@click="useDiscreteGpu(finding)"
+												>
+													<SettingsIcon aria-hidden="true" />
+													{{
+														formatMessage(messages.useDiscreteGpu, {
+															gpu: finding.values.discrete_gpu,
+														})
+													}}
+												</Button>
+											</template>
+											<template v-if="configToDelete(finding)">
+												<span
+													v-if="deletedConfigs.has(configToDelete(finding)!)"
+													class="flex items-center gap-1 text-xs text-brand"
+												>
+													<CheckIcon aria-hidden="true" />
+													{{ formatMessage(messages.configDeleted) }}
+												</span>
+												<Button
+													v-else
+													type="outlined"
+													size="sm"
+													:disabled="busy"
+													@click="deleteConfig(finding)"
+												>
+													<XIcon aria-hidden="true" />
+													{{ formatMessage(messages.deleteConfig) }}
+												</Button>
+											</template>
+											<template v-if="finding.rule === 'groovy_mod_loader_ipv6'">
+												<span
+													v-if="ipv4ArgAdded"
+													class="flex items-center gap-1 text-xs text-brand"
+												>
+													<CheckIcon aria-hidden="true" />
+													{{ formatMessage(messages.ipv4ArgAdded) }}
+												</span>
+												<Button
+													v-else
+													type="outlined"
+													size="sm"
+													:disabled="busy"
+													@click="applyIpv4Fix()"
+												>
+													<SettingsIcon aria-hidden="true" />
+													{{ formatMessage(messages.addIpv4Arg) }}
+												</Button>
+											</template>
+											<template v-if="finding.rule === 'ferritecore_neighbor_table'">
+												<span
+													v-if="ferriteCoreFixed"
+													class="flex items-center gap-1 text-xs text-brand"
+												>
+													<CheckIcon aria-hidden="true" />
+													{{ formatMessage(messages.ferriteCoreFixed) }}
+												</span>
+												<Button
+													v-else
+													type="outlined"
+													size="sm"
+													:disabled="busy"
+													@click="applyFerriteCoreFix()"
+												>
+													<SettingsIcon aria-hidden="true" />
+													{{ formatMessage(messages.fixFerriteCore) }}
+												</Button>
+											</template>
+											<template v-if="duplicateFilesOf(finding).length >= 2">
+												<span
+													v-if="duplicateKept[finding.values.files]"
+													class="flex items-center gap-1 text-xs text-brand"
+												>
+													<CheckIcon aria-hidden="true" />
+													{{
+														formatMessage(messages.duplicatesCleaned, {
+															file: duplicateKept[finding.values.files],
+														})
+													}}
+												</span>
+												<Button
+													v-else
+													type="outlined"
+													size="sm"
+													:disabled="busy"
+													@click="cleanDuplicates(finding)"
+												>
+													<PowerOffIcon aria-hidden="true" />
+													{{ formatMessage(messages.keepLatestDuplicate) }}
 												</Button>
 											</template>
 											<Button

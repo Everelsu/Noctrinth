@@ -343,6 +343,10 @@ impl ProcessManager {
             .await
             .map_err(|error| anyhow::Error::from_boxed(error.into()))?;
         let child_pid = mc_proc.id();
+        if let (Some(pid), Some(file)) = (child_pid, &log_file) {
+            let _ = (&**file)
+                .write_all(format!("# Process PID: {pid}\n").as_bytes());
+        }
 
         let stdout = mc_proc
             .stdout

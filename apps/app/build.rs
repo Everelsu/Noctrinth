@@ -660,6 +660,12 @@ fn main() {
                         "crash_analyze_instance",
                         "crash_analyze_text",
                         "crash_analyze_file",
+                        "crash_delete_config",
+                        "crash_add_jvm_arg",
+                        "crash_fix_ferritecore",
+                        "crash_keep_latest_duplicate",
+                        "crash_find_class_dependents",
+                        "crash_collect_logs",
                     ])
                     .default_permission(
                         DefaultPermissionRule::AllowAllCommands,

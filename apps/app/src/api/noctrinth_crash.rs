@@ -5,7 +5,10 @@
 //! why the words a player reads are not in it.
 
 use crate::api::Result;
-use theseus::crash_analysis::{self, CrashDiagnosis, CrashSourceKind};
+use theseus::crash_analysis::{
+    self, CrashBundleFile, CrashDiagnosis, CrashSourceKind,
+};
+use theseus::crash_culprits::ModClassReference;
 
 pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("noctrinth-crash")
@@ -13,6 +16,12 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             crash_analyze_instance,
             crash_analyze_text,
             crash_analyze_file,
+            crash_delete_config,
+            crash_add_jvm_arg,
+            crash_fix_ferritecore,
+            crash_keep_latest_duplicate,
+            crash_find_class_dependents,
+            crash_collect_logs,
         ])
         .build()
 }
@@ -53,4 +62,48 @@ pub async fn crash_analyze_file(
         &source_name,
     )
     .await?)
+}
+
+#[tauri::command]
+pub async fn crash_delete_config(
+    instance_id: &str,
+    relative_path: String,
+) -> Result<()> {
+    Ok(
+        crash_analysis::delete_broken_config(instance_id, &relative_path)
+            .await?,
+    )
+}
+
+#[tauri::command]
+pub async fn crash_add_jvm_arg(instance_id: &str, arg: String) -> Result<()> {
+    Ok(crash_analysis::add_jvm_arg(instance_id, &arg).await?)
+}
+
+#[tauri::command]
+pub async fn crash_fix_ferritecore(instance_id: &str) -> Result<()> {
+    Ok(crash_analysis::fix_ferritecore_config(instance_id).await?)
+}
+
+#[tauri::command]
+pub async fn crash_keep_latest_duplicate(
+    instance_id: &str,
+    files: Vec<String>,
+) -> Result<String> {
+    Ok(crash_analysis::keep_latest_duplicate(instance_id, files).await?)
+}
+
+#[tauri::command]
+pub async fn crash_find_class_dependents(
+    instance_id: &str,
+    symbol: String,
+) -> Result<Vec<ModClassReference>> {
+    Ok(crash_analysis::find_class_dependents(instance_id, &symbol).await?)
+}
+
+#[tauri::command]
+pub async fn crash_collect_logs(
+    instance_id: &str,
+) -> Result<Vec<CrashBundleFile>> {
+    Ok(crash_analysis::collect_crash_logs(instance_id).await?)
 }

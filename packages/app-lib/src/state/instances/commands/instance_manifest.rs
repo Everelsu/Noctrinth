@@ -47,7 +47,9 @@ pub(crate) async fn write_instance_manifest(
         sqlite::instance_rows::get_instance_link(&instance.id, &state.pool),
     );
     let content_set = content_set_res.ok().flatten();
-    let link = link_res.ok().filter(|l| !matches!(l, InstanceLink::Unmanaged));
+    let link = link_res
+        .ok()
+        .filter(|l| !matches!(l, InstanceLink::Unmanaged));
 
     let manifest = InstanceManifest {
         schema_version: MANIFEST_SCHEMA_VERSION,
@@ -55,7 +57,9 @@ pub(crate) async fn write_instance_manifest(
         name: instance.name.clone(),
         path: instance.path.clone(),
         game_version: content_set.as_ref().map(|cs| cs.game_version.clone()),
-        loader: content_set.as_ref().map(|cs| cs.loader.as_str().to_string()),
+        loader: content_set
+            .as_ref()
+            .map(|cs| cs.loader.as_str().to_string()),
         loader_version: content_set.and_then(|cs| cs.loader_version),
         update_channel: instance.update_channel,
         icon_path: instance.icon_path.clone(),

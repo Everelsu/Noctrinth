@@ -84,7 +84,10 @@ pub async fn handle_url(sublink: &str) -> crate::Result<CommandPayload> {
             let (id, _) = id.split_once('?').unwrap_or((id, ""));
             let id = id.trim_matches('/');
             if id.is_empty() {
-                return Err(ErrorKind::InputError("missing plugin ID".to_string()).into());
+                return Err(ErrorKind::InputError(
+                    "missing plugin ID".to_string(),
+                )
+                .into());
             }
             CommandPayload::InstallPlugin { id: id.to_string() }
         }

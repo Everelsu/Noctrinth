@@ -20,7 +20,8 @@ pub(crate) async fn sync_content_files(
     instance_id: &str,
     state: &State,
 ) -> crate::Result<Vec<InstanceFile>> {
-    let (files, _) = sync_content_files_with_changed(instance_id, state).await?;
+    let (files, _) =
+        sync_content_files_with_changed(instance_id, state).await?;
     Ok(files)
 }
 
@@ -61,7 +62,8 @@ pub(crate) async fn sync_changed_content_files(
         &existing,
         &bound_ids,
     )?;
-    let (files, _) = sync_instance_content_scope(instance, scope.as_ref(), state).await?;
+    let (files, _) =
+        sync_instance_content_scope(instance, scope.as_ref(), state).await?;
     Ok(files)
 }
 
@@ -236,11 +238,9 @@ async fn sync_instance_content_scope(
         InstanceInstallStage::MinecraftInstalling
             | InstanceInstallStage::PackInstalling
     ) {
-        let files = sqlite::content_rows::get_instance_files(
-            &instance.id,
-            &state.pool,
-        )
-        .await?;
+        let files =
+            sqlite::content_rows::get_instance_files(&instance.id, &state.pool)
+                .await?;
         return Ok((files, false));
     }
     let running =
@@ -462,13 +462,13 @@ async fn sync_instance_content_scope(
         let mut stored = Vec::with_capacity(files.len());
         for file in files {
             if saved_files.contains(&file.id)
-                || existing_by_id
-                    .get(file.id.as_str())
-                    .is_some_and(|previous| {
+                || existing_by_id.get(file.id.as_str()).is_some_and(
+                    |previous| {
                         is_content_unchanged(&file, previous)
                             && file.modified_at.timestamp()
                                 == previous.modified_at.timestamp()
-                    })
+                    },
+                )
             {
                 stored.push(file);
             } else {

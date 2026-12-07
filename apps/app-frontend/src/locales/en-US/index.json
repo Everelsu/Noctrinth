@@ -1373,6 +1373,21 @@
   "app.debug-export.preparing": {
     "message": "Preparing files…"
   },
+  "app.discord-invite.body": {
+    "message": "Update news, help with crashes, and chat with other players. If you change your mind later, the link is in Settings under Plugins."
+  },
+  "app.discord-invite.close": {
+    "message": "Close"
+  },
+  "app.discord-invite.decline": {
+    "message": "No thanks"
+  },
+  "app.discord-invite.join": {
+    "message": "Join Discord"
+  },
+  "app.discord-invite.title": {
+    "message": "Join our Discord server"
+  },
   "app.download-manager.active": {
     "message": "Active"
   },
@@ -1661,6 +1676,228 @@
   "app.file-download.waiting": {
     "message": "Waiting for the server…"
   },
+  "app.guides.account.ely.body": {
+    "message": "A free alternative account system. It keeps your skin and works on servers that support Ely.by."
+  },
+  "app.guides.account.ely.title": {
+    "message": "Ely.by (free account with skins)"
+  },
+  "app.guides.account.microsoft.body": {
+    "message": "Use this if you bought Minecraft. Signing in opens your browser on Microsoft.com, then your profile shows up in the launcher with access to all licensed servers and skins."
+  },
+  "app.guides.account.microsoft.title": {
+    "message": "Microsoft (official license)"
+  },
+  "app.guides.account.offline.body": {
+    "message": "No registration or password needed. Use it for singleplayer, LAN, or non-licensed (offline-mode) servers. Official licensed servers will not let offline accounts join."
+  },
+  "app.guides.account.offline.title": {
+    "message": "Offline mode (nickname only)"
+  },
+  "app.guides.cheatsheet.datapack.desc": {
+    "message": "Changes world generation or rules for a specific world. Stored inside saves/<world>/datapacks."
+  },
+  "app.guides.cheatsheet.datapack.name": {
+    "message": "Data pack"
+  },
+  "app.guides.cheatsheet.mod.desc": {
+    "message": "Adds gameplay or boosts FPS. Needs a loader (Fabric, NeoForge, or Forge) and goes into the instance Content tab."
+  },
+  "app.guides.cheatsheet.mod.name": {
+    "message": "Mod"
+  },
+  "app.guides.cheatsheet.modpack.desc": {
+    "message": "A ready-to-play instance with a game version, loader, and mods. Appears as its own card in the library."
+  },
+  "app.guides.cheatsheet.modpack.name": {
+    "message": "Modpack"
+  },
+  "app.guides.cheatsheet.resourcepack.desc": {
+    "message": "Changes textures and sounds, no loader required. Enable it inside Minecraft Options."
+  },
+  "app.guides.cheatsheet.resourcepack.name": {
+    "message": "Resource pack"
+  },
+  "app.guides.cheatsheet.shader.desc": {
+    "message": "Changes lighting, shadows, and water. Needs a shader mod like Iris or Oculus, enabled in Video Settings."
+  },
+  "app.guides.cheatsheet.shader.name": {
+    "message": "Shader"
+  },
+  "app.guides.cheatsheet.subtitle": {
+    "message": "Modpacks, mods, resource packs, shaders, and data packs explained."
+  },
+  "app.guides.cheatsheet.title": {
+    "message": "What am I installing?"
+  },
+  "app.guides.checklist.open-guides": {
+    "message": "Open guides"
+  },
+  "app.guides.create.loader.body": {
+    "message": "Leave this unselected for plain Vanilla Minecraft. Pick Fabric for modern versions and FPS mods, or NeoForge / Forge for large tech and magic mods."
+  },
+  "app.guides.create.loader.title": {
+    "message": "Mod loader"
+  },
+  "app.guides.create.name.body": {
+    "message": "Give your instance a clear name so you can tell it apart in the library, like \"Vanilla 1.21\" or \"Mods with friends\". If left empty, Noctrinth picks one automatically."
+  },
+  "app.guides.create.name.title": {
+    "message": "Instance name"
+  },
+  "app.guides.create.version.body": {
+    "message": "Pick the Minecraft release you want to play. If you plan to join a server or use specific mods, choose the exact version they support."
+  },
+  "app.guides.create.version.title": {
+    "message": "Minecraft version"
+  },
+  "app.guides.hub.header": {
+    "message": "Guides"
+  },
+  "app.guides.hub.instance-explainer.body": {
+    "message": "An instance in your library works like a separate Minecraft install with its own version, mods, and worlds. Even plain Minecraft without mods runs as an instance."
+  },
+  "app.guides.hub.routes-heading": {
+    "message": "Specific topics"
+  },
+  "app.guides.nav.tooltip": {
+    "message": "Guides"
+  },
+  "app.guides.overlay.all-guides": {
+    "message": "All guides"
+  },
+  "app.guides.overlay.back": {
+    "message": "Back"
+  },
+  "app.guides.overlay.close": {
+    "message": "Close guide"
+  },
+  "app.guides.overlay.finish": {
+    "message": "Done"
+  },
+  "app.guides.overlay.next": {
+    "message": "Next"
+  },
+  "app.guides.overlay.step-counter": {
+    "message": "{current} / {total}"
+  },
+  "app.guides.prompt.accept": {
+    "message": "Yes, show me"
+  },
+  "app.guides.prompt.body": {
+    "message": "We can show where to sign in to Minecraft, create an instance, and find modpacks."
+  },
+  "app.guides.prompt.dismiss": {
+    "message": "No thanks"
+  },
+  "app.guides.prompt.title": {
+    "message": "Want a quick tour?"
+  },
+  "app.guides.tour.after-launch.desc": {
+    "message": "Shaders, RAM allocation, world backups, and crash logs."
+  },
+  "app.guides.tour.after-launch.s1.body": {
+    "message": "In Discover you can switch to Resource Packs, Shaders, Data Packs, and Servers. Shaders need a mod like Iris (on Fabric) or Oculus (on Forge) and are turned on in Minecraft Video Settings."
+  },
+  "app.guides.tour.after-launch.s1.title": {
+    "message": "Resource packs, shaders, and servers"
+  },
+  "app.guides.tour.after-launch.s2.body": {
+    "message": "Default RAM lives in Settings under Java and memory, and you can override it per instance. Usually 2 to 4 GB is enough for Vanilla, 4 to 6 GB for medium packs, and 6 to 8 GB for heavy ones. Leave memory for Windows too."
+  },
+  "app.guides.tour.after-launch.s2.title": {
+    "message": "Memory (RAM)"
+  },
+  "app.guides.tour.after-launch.s3.body": {
+    "message": "Open the three-dots menu here and click \"Open folder\" (or switch to the Files tab). Worlds live in \"saves\", screenshots in \"screenshots\". Copy the \"saves\" folder before updating a modpack."
+  },
+  "app.guides.tour.after-launch.s3.title": {
+    "message": "Worlds folder and backups"
+  },
+  "app.guides.tour.after-launch.s4.body": {
+    "message": "Every instance has a Logs tab. If the game crashes, Noctrinth reads the log, points out the likely cause, and lets you copy or share it."
+  },
+  "app.guides.tour.after-launch.s4.title": {
+    "message": "Logs and crash diagnosis"
+  },
+  "app.guides.tour.after-launch.title": {
+    "message": "What comes up after the first launch?"
+  },
+  "app.guides.tour.first-mod.desc": {
+    "message": "Find compatible mods, manage them in Content, or add .jar files."
+  },
+  "app.guides.tour.first-mod.s2.body": {
+    "message": "You can browse Mods here, or open your instance and click \"Add content\" inside the Content tab so only matching versions appear."
+  },
+  "app.guides.tour.first-mod.s2.title": {
+    "message": "Find compatible mods"
+  },
+  "app.guides.tour.first-mod.s3.body": {
+    "message": "A Fabric mod will not run on Forge, and a 1.20.1 mod will not run on 1.21.4. Noctrinth checks compatibility and pulls required library mods automatically."
+  },
+  "app.guides.tour.first-mod.s3.title": {
+    "message": "Match version and loader"
+  },
+  "app.guides.tour.first-mod.s4.body": {
+    "message": "Inside your instance Content tab you can toggle mods off, update them, delete them, or drop your own .jar files straight into the mods folder."
+  },
+  "app.guides.tour.first-mod.s4.title": {
+    "message": "Manage mods or add .jar files"
+  },
+  "app.guides.tour.first-mod.title": {
+    "message": "Install your own mods"
+  },
+  "app.guides.tour.first-screen.desc": {
+    "message": "Account login (Microsoft, Ely.by, offline) and creating an instance field by field."
+  },
+  "app.guides.tour.first-screen.s1.body": {
+    "message": "Click here whenever you want to add or switch your Minecraft account. On the next steps we will open the account menu and look at each option."
+  },
+  "app.guides.tour.first-screen.s1.title": {
+    "message": "Start by adding a Minecraft account"
+  },
+  "app.guides.tour.first-screen.s2.body": {
+    "message": "This is for the Modrinth service, not for launching Minecraft. You can skip it unless you want friends, collections, settings sync, or shared instances."
+  },
+  "app.guides.tour.first-screen.s2.title": {
+    "message": "Modrinth account (optional)"
+  },
+  "app.guides.tour.first-screen.title": {
+    "message": "I opened the launcher. What next?"
+  },
+  "app.guides.tour.modpack.desc": {
+    "message": "Find a modpack on Modrinth, CurseForge, or FTB and install it."
+  },
+  "app.guides.tour.modpack.s1.body": {
+    "message": "A modpack already includes a matching Minecraft version, loader, mods, and configs. You do not have to configure anything by hand."
+  },
+  "app.guides.tour.modpack.s1.title": {
+    "message": "Modpack catalog"
+  },
+  "app.guides.tour.modpack.s2.body": {
+    "message": "Use this dropdown to switch between Modrinth, CurseForge, and FTB catalogs."
+  },
+  "app.guides.tour.modpack.s2.title": {
+    "message": "Pick Modrinth, CurseForge, or FTB"
+  },
+  "app.guides.tour.modpack.s3.body": {
+    "message": "Use the sidebar filters to narrow down by Minecraft version or genre. Note that the Minecraft version (like 1.21.1) and the modpack version (like 2.4) are separate numbers."
+  },
+  "app.guides.tour.modpack.s3.title": {
+    "message": "Filter by Minecraft version"
+  },
+  "app.guides.tour.modpack.s4.body": {
+    "message": "Click Install on any pack. Once the download finishes, switch back to Home and press Play."
+  },
+  "app.guides.tour.modpack.s4.title": {
+    "message": "Install and play from Home"
+  },
+  "app.guides.tour.modpack.title": {
+    "message": "Play a ready-made modpack"
+  },
+  "app.guides.welcome.open-guides": {
+    "message": "How does this work?"
+  },
   "app.home.jump-back-in.actions.label": {
     "message": "Instance actions"
   },
@@ -1933,6 +2170,9 @@
   },
   "app.instance.content.managed-content.shared-header": {
     "message": "Shared content"
+  },
+  "app.instance.content.type.project": {
+    "message": "project"
   },
   "app.instance.logs.live": {
     "message": "Live Log"

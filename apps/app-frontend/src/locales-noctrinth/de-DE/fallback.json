@@ -1,9 +1,486 @@
 {
+	"app.crash-modal.no-logs": {
+		"message": "Es sind keine Protokolldateien zum Hochladen verfügbar."
+	},
+	"app.crash-modal.upload-all": {
+		"message": "Alle Protokolle hochladen"
+	},
+	"app.crash-modal.upload-result": {
+		"message": "{count} von {total} Protokolldateien hochgeladen."
+	},
+	"app.crash-modal.uploaded-copied": {
+		"message": "{count} Protokoll-Links in die Zwischenablage kopiert"
+	},
+	"app.crash-modal.uploading-all": {
+		"message": "Wird hochgeladen…"
+	},
+	"app.crash.add-ipv4-arg": {
+		"message": "-Djava.net.preferIPv4Stack=true hinzufügen"
+	},
+	"app.crash.config-deleted": {
+		"message": "Konfiguration gesichert (.broken.bak) – sie wird beim Start neu erstellt"
+	},
+	"app.crash.delete-config": {
+		"message": "Beschädigte Konfiguration zurücksetzen (Backup behalten)"
+	},
+	"app.crash.discrete-gpu-set": {
+		"message": "Hochleistungs-GPU für Java aktiviert"
+	},
+	"app.crash.duplicates-cleaned": {
+		"message": "{file} behalten und ältere Kopien deaktiviert"
+	},
+	"app.crash.ferritecore-fixed": {
+		"message": "FerriteCore-Konfiguration aktualisiert"
+	},
+	"app.crash.fix-ferritecore": {
+		"message": "populateNeighborTable aktivieren"
+	},
+	"app.crash.ipv4-arg-added": {
+		"message": "IPv4-JVM-Argument hinzugefügt"
+	},
+	"app.crash.keep-latest-duplicate": {
+		"message": "Neueste behalten & ältere Kopien deaktivieren"
+	},
+	"app.crash.rule.al-lib-alc-cleanup.fix": {
+		"message": "Wird meist durch zu viel oder zu wenig zugewiesenen Arbeitsspeicher verursacht. Überprüfe die Speichereinstellungen deiner Instanz."
+	},
+	"app.crash.rule.al-lib-alc-cleanup.title": {
+		"message": "Die JVM wurde unerwartet beendet, bevor die Audioausgabe geschlossen werden konnte"
+	},
+	"app.crash.rule.azurelib-addon-incompatible-found.fix": {
+		"message": "Die Bytecode-Analyse hat festgestellt, dass {referencing_mods} auf {symbol} verweist, was in deiner installierten AzureLib-Version nicht existiert. Aktualisiere oder deaktiviere den betroffenen Mod."
+	},
+	"app.crash.rule.azurelib-addon-incompatible-found.title": {
+		"message": "Inkompatibler AzureLib-Mod erkannt: {referencing_mods}"
+	},
+	"app.crash.rule.azurelib-addon-incompatible.fix": {
+		"message": "Fehlende Klasse {symbol}. Aktualisiere den Mod, der von AzureLib abhängt, oder installiere die erwartete AzureLib-Version."
+	},
+	"app.crash.rule.azurelib-addon-incompatible.title": {
+		"message": "Ein AzureLib-Addon passt nicht zu deiner AzureLib-Version"
+	},
+	"app.crash.rule.config-corrupted.fix": {
+		"message": "Setze diese beschädigte Konfiguration zurück (ein Backup als .broken.bak bleibt erhalten), damit der Mod eine saubere Standarddatei erzeugt."
+	},
+	"app.crash.rule.config-corrupted.title": {
+		"message": "{file} hat eine ungültige Syntax und kann nicht gelesen werden"
+	},
+	"app.crash.rule.connector-incompatible-fabric-mod.fix": {
+		"message": "Entferne {mod_name} und installiere stattdessen die native Forge-Alternative ({alternative})."
+	},
+	"app.crash.rule.connector-incompatible-fabric-mod.title": {
+		"message": "{mod_name} (Fabric) kann auf Forge nicht über Sinytra Connector ausgeführt werden"
+	},
+	"app.crash.rule.create6-addon-incompatible-found.fix": {
+		"message": "Die Bytecode-Analyse hat festgestellt, dass {referencing_mods} auf {symbol} verweist, was in deiner installierten Create-Version nicht existiert. Aktualisiere oder deaktiviere den betroffenen Mod."
+	},
+	"app.crash.rule.create6-addon-incompatible-found.title": {
+		"message": "Inkompatibles Create-Addon erkannt: {referencing_mods}"
+	},
+	"app.crash.rule.create6-addon-incompatible.fix": {
+		"message": "Fehlende Klasse {symbol}. Create 6 ist mit älteren Create-0.5-Addons nicht mehr kompatibel – aktualisiere deine Create-Addons oder stufe Create herunter."
+	},
+	"app.crash.rule.create6-addon-incompatible.title": {
+		"message": "Ein Create-Addon passt nicht zu deiner Create-Version"
+	},
+	"app.crash.rule.epicfight-addon-incompatible-found.fix": {
+		"message": "Die Bytecode-Analyse hat festgestellt, dass {referencing_mods} auf {symbol} verweist, was in deiner installierten Epic-Fight-Version nicht existiert. Aktualisiere oder deaktiviere den betroffenen Mod."
+	},
+	"app.crash.rule.epicfight-addon-incompatible-found.title": {
+		"message": "Inkompatibles Epic-Fight-Addon erkannt: {referencing_mods}"
+	},
+	"app.crash.rule.epicfight-addon-incompatible.fix": {
+		"message": "Fehlende Klasse {symbol}. Aktualisiere deine Epic-Fight-Addons passend zur installierten Epic-Fight-Version."
+	},
+	"app.crash.rule.epicfight-addon-incompatible.title": {
+		"message": "Ein Epic-Fight-Addon passt nicht zu deiner Epic-Fight-Version"
+	},
+	"app.crash.rule.erroring-block-entity.fix": {
+		"message": "Position: {location}. Aktualisiere oder deaktiviere den Mod, der diesen Block hinzufügt, oder entferne ihn aus der Welt."
+	},
+	"app.crash.rule.erroring-block-entity.title": {
+		"message": "Eine Block-Entität in der Welt hat den Absturz verursacht ({block})"
+	},
+	"app.crash.rule.erroring-entity.fix": {
+		"message": "Position: {location}. Aktualisiere oder deaktiviere den Mod, der diese Entität hinzufügt, oder entferne die Entität aus der Welt."
+	},
+	"app.crash.rule.erroring-entity.title": {
+		"message": "Eine Entität in der Welt hat den Absturz verursacht ({entity})"
+	},
+	"app.crash.rule.geckolib-oculus-compat.fix": {
+		"message": "GeckoLib und Oculus funktionieren ab Minecraft 1.20.1 bereits zusammen. Deaktiviere {mod_name}."
+	},
+	"app.crash.rule.geckolib-oculus-compat.title": {
+		"message": "{mod_name} ist ab 1.20.1+ unnötig und kann Abstürze verursachen"
+	},
+	"app.crash.rule.groovy-mod-loader-ipv6.fix": {
+		"message": "Füge -Djava.net.preferIPv4Stack=true zu den Java-Argumenten dieser Instanz hinzu oder überprüfe deine Netzwerkverbindung."
+	},
+	"app.crash.rule.groovy-mod-loader-ipv6.title": {
+		"message": "Groovy Mod Loader konnte Mappings nicht über IPv6 herunterladen"
+	},
+	"app.crash.rule.integrated-gpu-in-use-discrete.fix": {
+		"message": "Windows hat Java die integrierte Grafikeinheit zugewiesen, obwohl {discrete_gpu} verfügbar ist. Stelle Java auf Hochleistungs-GPU um und starte erneut."
+	},
+	"app.crash.rule.integrated-gpu-in-use-discrete.title": {
+		"message": "Das Spiel hat {renderer} statt {discrete_gpu} verwendet"
+	},
+	"app.crash.rule.intel-cpu-instability-microcode.fix": {
+		"message": "Intel-CPUs der 13. und 14. Generation benötigen den BIOS-Microcode 0x129 oder neuer, um Abstürze durch Spannungsinstabilität zu verhindern. Aktualisiere das BIOS deines Mainboards; Änderungen an Mods beheben dies nicht."
+	},
+	"app.crash.rule.intel-cpu-instability-microcode.title": {
+		"message": "Dieser Prozessor ({model}) läuft mit fehlerhaftem Microcode ({microcode})"
+	},
+	"app.crash.rule.irlandacore-backdoor.fix": {
+		"message": "Deaktiviere und entferne {mod_name} umgehend."
+	},
+	"app.crash.rule.irlandacore-backdoor.title": {
+		"message": "IrlandaCore ({mod_name}) ist ein bekannter bösartiger Mod"
+	},
+	"app.crash.rule.java-module-error-mods.fix": {
+		"message": "Beide Mods stellen das Paket {package} bereit. Aktualisiere sie oder entferne einen der in Konflikt stehenden Mods."
+	},
+	"app.crash.rule.java-module-error-mods.title": {
+		"message": "Konflikt zwischen Mods wegen derselben Bibliothek ({mods})"
+	},
+	"app.crash.rule.java-too-old-mod.fix": {
+		"message": "Wähle für diese Instanz eine Java-{needs}-Installation aus oder verwende eine Version von {owner_name} für Java {has}."
+	},
+	"app.crash.rule.java-too-old-mod.title": {
+		"message": "{owner_name} benötigt Java {needs}, die Instanz lief jedoch mit Java {has}"
+	},
+	"app.crash.rule.jvm-itself-failed-java17.fix": {
+		"message": "Dieser spezielle Java-17-Build hat einen bekannten Hotspot-Absturzfehler. Aktualisiere in den Instanz-Einstellungen auf eine neuere Java-17-Version (17.0.10+)."
+	},
+	"app.crash.rule.jvm-itself-failed-java17.title": {
+		"message": "Java 17.0.7–17.0.9 ist aufgrund eines bekannten JVM-Fehlers abgestürzt"
+	},
+	"app.crash.rule.mcda-mcdw-vs-clumps.fix": {
+		"message": "Aktualisiere oder entferne Clumps oder den MC-Dungeons-Mod, der nicht geladen werden konnte."
+	},
+	"app.crash.rule.mcda-mcdw-vs-clumps.title": {
+		"message": "MC Dungeons Armors/Weapons steht im Konflikt mit Clumps"
+	},
+	"app.crash.rule.medieval-origins-vs-forge-origins.fix": {
+		"message": "Verwende passende Forge-Versionen von Origins und Medieval Origins oder entferne einen der beiden Mods."
+	},
+	"app.crash.rule.medieval-origins-vs-forge-origins.title": {
+		"message": "Medieval Origins (Fabric) steht im Konflikt mit Origins (Forge)"
+	},
+	"app.crash.rule.missing-class-referencing.fix": {
+		"message": "Die Bytecode-Analyse hat festgestellt, dass {referencing_mods} auf {symbol} verweist. Installiere die fehlende Abhängigkeit oder deaktiviere den Mod."
+	},
+	"app.crash.rule.missing-class-referencing.title": {
+		"message": "{referencing_mods} benötigt eine nicht installierte Abhängigkeit"
+	},
+	"app.crash.rule.mixin-config-corrupted.fix": {
+		"message": "Die Mod-JAR-Datei mit dieser Mixin-Konfiguration ist beschädigt oder nicht mit diesem Loader kompatibel. Lade sie erneut herunter oder deaktiviere sie."
+	},
+	"app.crash.rule.mixin-config-corrupted.title": {
+		"message": "Die Mixin-Konfiguration eines Mods fehlt oder ist nicht lesbar ({config})"
+	},
+	"app.crash.rule.mixin-failed-conflict.fix": {
+		"message": "Beide Mods haben denselben Teil des Spiels verändert ({config}). Aktualisiere beide oder deaktiviere einen davon."
+	},
+	"app.crash.rule.mixin-failed-conflict.title": {
+		"message": "{mod_name} ist beim Patchen des Spiels mit {conflict_name} in Konflikt geraten"
+	},
+	"app.crash.rule.mixin-java-version.fix": {
+		"message": "Stelle diese Instanz in ihren Einstellungen auf eine neuere Java-Version um."
+	},
+	"app.crash.rule.mixin-java-version.title": {
+		"message": "Das Mixin eines Mods erfordert {level}, was diese Java-Version nicht ausführen kann"
+	},
+	"app.crash.rule.out-of-memory-system-pagefile.fix": {
+		"message": "Aktiviere die automatische Verwaltung der Auslagerungsdatei in den Windows-Einstellungen für virtuellen Arbeitsspeicher wieder oder verringere die Speicherzuweisung dieser Instanz."
+	},
+	"app.crash.rule.out-of-memory-system-pagefile.title": {
+		"message": "Dem System ist der Arbeitsspeicher ausgegangen und die Windows-Auslagerungsdatei ist deaktiviert"
+	},
+	"app.crash.rule.outdated-forge-1-20-1.fix": {
+		"message": "Viele moderne Mods für 1.20.1 erfordern Forge 47.3.0 oder neuer. Aktualisiere die Loader-Version in den Instanz-Einstellungen."
+	},
+	"app.crash.rule.outdated-forge-1-20-1.title": {
+		"message": "Forge/NeoForge {loader_version} für 1.20.1 ist veraltet"
+	},
+	"app.crash.rule.simple-clouds-shaders.fix": {
+		"message": "Entferne Oculus/Iris, um mit Simple Clouds und Distant Horizons zu spielen, oder entferne Simple Clouds, um Shader zu behalten."
+	},
+	"app.crash.rule.simple-clouds-shaders.title": {
+		"message": "Simple Clouds funktioniert nicht zusammen mit Shadern und Distant Horizons"
+	},
+	"app.crash.rule.version-1-21-0.fix": {
+		"message": "Die meisten Mods für 1.21 sind für 1.21.1 entwickelt und stürzen unter 1.21.0 ab. Stelle die Instanz auf Minecraft 1.21.1 um."
+	},
+	"app.crash.rule.version-1-21-0.title": {
+		"message": "Diese Instanz verwendet Minecraft 1.21 statt 1.21.1"
+	},
+	"app.crash.rule.watermedia-vlc-missing.fix": {
+		"message": "Installiere den VLC Media Player passend zu deinem Betriebssystem und deiner Architektur und starte dann erneut."
+	},
+	"app.crash.rule.watermedia-vlc-missing.title": {
+		"message": "WATERMeDIA konnte VLC auf diesem System nicht finden"
+	},
+	"app.crash.rule.win-event-faulting-module.fix": {
+		"message": "Falls diese Bibliothek zu einem Overlay oder Aufnahmeprogramm (RivaTuner, MSI Afterburner, Discord, OBS, Nahimic) gehört, deaktiviere das Overlay; aktualisiere andernfalls den zugehörigen Treiber oder die Software."
+	},
+	"app.crash.rule.win-event-faulting-module.title": {
+		"message": "Windows hat einen nativen Absturz in {library} gemeldet"
+	},
+	"app.crash.rule.win-event-physx.fix": {
+		"message": "Aktualisiere Physics Mod, wechsle das Physik-Backend oder deaktiviere den Mod, falls der Absturz weiterhin auftritt."
+	},
+	"app.crash.rule.win-event-physx.title": {
+		"message": "Die native PhysX-Bibliothek von Physics Mod ist abgestürzt ({library})"
+	},
+	"app.crash.use-discrete-gpu": {
+		"message": "{gpu} verwenden"
+	},
+	"app.discord-invite.body": {
+		"message": "Neuigkeiten zu Updates, Hilfe bei Abstürzen und Austausch mit anderen Spielern. Falls du es dir später anders überlegst, findest du den Link in den Einstellungen unter Plugins."
+	},
+	"app.discord-invite.close": {
+		"message": "Schließen"
+	},
+	"app.discord-invite.decline": {
+		"message": "Nein, danke"
+	},
+	"app.discord-invite.join": {
+		"message": "Discord beitreten"
+	},
+	"app.discord-invite.title": {
+		"message": "Tritt unserem Discord-Server bei"
+	},
 	"app.error.copied-debug-info": {
 		"message": "Kopiert"
 	},
 	"app.error.inspect-debug-info": {
 		"message": "Debug-Informationen ansehen"
+	},
+	"app.guides.account.ely.body": {
+		"message": "Ein kostenloses alternatives Kontosystem. Dein Skin bleibt erhalten und es funktioniert auf Servern, die Ely.by unterstützen."
+	},
+	"app.guides.account.ely.title": {
+		"message": "Ely.by (kostenloses Konto mit Skins)"
+	},
+	"app.guides.account.microsoft.body": {
+		"message": "Nutze dies, wenn du Minecraft gekauft hast. Bei der Anmeldung öffnet sich dein Browser auf Microsoft.com; danach erscheint dein Profil im Launcher mit Zugriff auf alle lizenzierten Server und Skins."
+	},
+	"app.guides.account.microsoft.title": {
+		"message": "Microsoft (offizielle Lizenz)"
+	},
+	"app.guides.account.offline.body": {
+		"message": "Keine Registrierung und kein Passwort nötig. Nutze es für Einzelspieler, LAN oder nicht-lizenzierte Server (Offline-Modus). Offizielle lizenzierte Server lassen keine Offline-Konten beitreten."
+	},
+	"app.guides.account.offline.title": {
+		"message": "Offline-Modus (nur Benutzername)"
+	},
+	"app.guides.cheatsheet.datapack.desc": {
+		"message": "Ändert die Weltgenerierung oder Spielregeln für eine bestimmte Welt. Wird unter saves/<world>/datapacks gespeichert."
+	},
+	"app.guides.cheatsheet.datapack.name": {
+		"message": "Datenpaket"
+	},
+	"app.guides.cheatsheet.mod.desc": {
+		"message": "Erweitert das Gameplay oder verbessert die FPS. Benötigt einen Loader (Fabric, NeoForge oder Forge) und wird im Tab „Inhalte“ der Instanz verwaltet."
+	},
+	"app.guides.cheatsheet.mod.name": {
+		"message": "Mod"
+	},
+	"app.guides.cheatsheet.modpack.desc": {
+		"message": "Eine spielbereite Instanz mit Spielversion, Loader und Mods. Erscheint als eigene Karte in der Bibliothek."
+	},
+	"app.guides.cheatsheet.modpack.name": {
+		"message": "Modpack"
+	},
+	"app.guides.cheatsheet.resourcepack.desc": {
+		"message": "Ändert Texturen und Klänge, kein Loader erforderlich. Aktiviere es direkt in den Minecraft-Optionen."
+	},
+	"app.guides.cheatsheet.resourcepack.name": {
+		"message": "Ressourcenpaket"
+	},
+	"app.guides.cheatsheet.shader.desc": {
+		"message": "Verändert Beleuchtung, Schatten und Wasser. Benötigt einen Shader-Mod wie Iris oder Oculus und wird in den Grafikeinstellungen aktiviert."
+	},
+	"app.guides.cheatsheet.shader.name": {
+		"message": "Shader"
+	},
+	"app.guides.cheatsheet.subtitle": {
+		"message": "Modpacks, Mods, Ressourcenpakete, Shader und Datenpakete kurz erklärt."
+	},
+	"app.guides.cheatsheet.title": {
+		"message": "Was installiere ich da eigentlich?"
+	},
+	"app.guides.checklist.open-guides": {
+		"message": "Anleitungen öffnen"
+	},
+	"app.guides.create.loader.body": {
+		"message": "Für reines Vanilla-Minecraft unausgewählt lassen. Wähle Fabric für moderne Versionen und FPS-Mods oder NeoForge / Forge für große Technik- und Magie-Mods."
+	},
+	"app.guides.create.loader.title": {
+		"message": "Mod-Loader"
+	},
+	"app.guides.create.name.body": {
+		"message": "Gib deiner Instanz einen eindeutigen Namen, damit du sie in der Bibliothek leicht erkennst, z. B. „Vanilla 1.21“ oder „Mods mit Freunden“. Bleibt das Feld leer, wählt Noctrinth automatisch einen Namen."
+	},
+	"app.guides.create.name.title": {
+		"message": "Instanzname"
+	},
+	"app.guides.create.version.body": {
+		"message": "Wähle die Minecraft-Version, die du spielen möchtest. Wenn du einem Server beitreten oder bestimmte Mods nutzen willst, wähle genau die unterstützte Version."
+	},
+	"app.guides.create.version.title": {
+		"message": "Minecraft-Version"
+	},
+	"app.guides.hub.header": {
+		"message": "Anleitungen"
+	},
+	"app.guides.hub.instance-explainer.body": {
+		"message": "Eine Instanz in deiner Bibliothek funktioniert wie eine eigene Minecraft-Installation mit eigener Version, eigenen Mods und eigenen Welten. Auch reines Minecraft ohne Mods läuft als Instanz."
+	},
+	"app.guides.hub.routes-heading": {
+		"message": "Bestimmte Themen"
+	},
+	"app.guides.nav.tooltip": {
+		"message": "Anleitungen"
+	},
+	"app.guides.overlay.all-guides": {
+		"message": "Alle Anleitungen"
+	},
+	"app.guides.overlay.back": {
+		"message": "Zurück"
+	},
+	"app.guides.overlay.close": {
+		"message": "Anleitung schließen"
+	},
+	"app.guides.overlay.finish": {
+		"message": "Fertig"
+	},
+	"app.guides.overlay.next": {
+		"message": "Weiter"
+	},
+	"app.guides.overlay.step-counter": {
+		"message": "{current} / {total}"
+	},
+	"app.guides.prompt.accept": {
+		"message": "Ja, zeig es mir"
+	},
+	"app.guides.prompt.body": {
+		"message": "Wir zeigen dir, wo du dich bei Minecraft anmeldest, eine Instanz erstellst und Modpacks findest."
+	},
+	"app.guides.prompt.dismiss": {
+		"message": "Nein, danke"
+	},
+	"app.guides.prompt.title": {
+		"message": "Kurze Einführung gewünscht?"
+	},
+	"app.guides.tour.after-launch.desc": {
+		"message": "Shader, RAM-Zuweisung, Welt-Backups und Absturzprotokolle."
+	},
+	"app.guides.tour.after-launch.s1.body": {
+		"message": "Unter „Entdecken“ kannst du zu Ressourcenpaketen, Shadern, Datenpaketen und Servern wechseln. Shader benötigen einen Mod wie Iris (für Fabric) oder Oculus (für Forge) und werden in den Minecraft-Grafikeinstellungen aktiviert."
+	},
+	"app.guides.tour.after-launch.s1.title": {
+		"message": "Ressourcenpakete, Shader und Server"
+	},
+	"app.guides.tour.after-launch.s2.body": {
+		"message": "Der Standard-RAM befindet sich in den Einstellungen unter „Java und Arbeitsspeicher“ und lässt sich pro Instanz überschreiben. Meist reichen 2 bis 4 GB für Vanilla, 4 bis 6 GB für mittlere Modpacks und 6 bis 8 GB für große. Lass auch noch Speicher für Windows übrig."
+	},
+	"app.guides.tour.after-launch.s2.title": {
+		"message": "Arbeitsspeicher (RAM)"
+	},
+	"app.guides.tour.after-launch.s3.body": {
+		"message": "Öffne hier das Drei-Punkte-Menü und klicke auf „Ordner öffnen“ (oder wechsle in den Tab „Dateien“). Welten liegen in „saves“, Screenshots in „screenshots“. Sichere den Ordner „saves“, bevor du ein Modpack aktualisierst."
+	},
+	"app.guides.tour.after-launch.s3.title": {
+		"message": "Weltenordner und Backups"
+	},
+	"app.guides.tour.after-launch.s4.body": {
+		"message": "Jede Instanz hat einen Tab „Protokolle“. Wenn das Spiel abstürzt, liest Noctrinth das Protokoll aus, zeigt die wahrscheinliche Ursache an und lässt es dich kopieren oder teilen."
+	},
+	"app.guides.tour.after-launch.s4.title": {
+		"message": "Protokolle und Absturzanalyse"
+	},
+	"app.guides.tour.after-launch.title": {
+		"message": "Was ist nach dem ersten Start wichtig?"
+	},
+	"app.guides.tour.first-mod.desc": {
+		"message": "Kompatible Mods finden, unter „Inhalte“ verwalten oder .jar-Dateien hinzufügen."
+	},
+	"app.guides.tour.first-mod.s2.body": {
+		"message": "Du kannst hier nach Mods stöbern oder deine Instanz öffnen und im Tab „Inhalte“ auf „Inhalte hinzufügen“ klicken, damit nur passende Versionen angezeigt werden."
+	},
+	"app.guides.tour.first-mod.s2.title": {
+		"message": "Kompatible Mods finden"
+	},
+	"app.guides.tour.first-mod.s3.body": {
+		"message": "Ein Fabric-Mod läuft nicht auf Forge und ein 1.20.1-Mod nicht auf 1.21.4. Noctrinth prüft die Kompatibilität und lädt benötigte Bibliotheks-Mods automatisch mit herunter."
+	},
+	"app.guides.tour.first-mod.s3.title": {
+		"message": "Passende Version und Loader"
+	},
+	"app.guides.tour.first-mod.s4.body": {
+		"message": "Im Tab „Inhalte“ deiner Instanz kannst du Mods deaktivieren, aktualisieren, löschen oder eigene .jar-Dateien direkt in den Ordner „mods“ ziehen."
+	},
+	"app.guides.tour.first-mod.s4.title": {
+		"message": "Mods verwalten oder .jar-Dateien hinzufügen"
+	},
+	"app.guides.tour.first-mod.title": {
+		"message": "Eigene Mods installieren"
+	},
+	"app.guides.tour.first-screen.desc": {
+		"message": "Konto-Anmeldung (Microsoft, Ely.by, Offline) und das Erstellen einer Instanz Schritt für Schritt."
+	},
+	"app.guides.tour.first-screen.s1.body": {
+		"message": "Klicke hier, wann immer du ein Minecraft-Konto hinzufügen oder wechseln möchtest. In den nächsten Schritten öffnen wir das Kontomenü und schauen uns jede Option an."
+	},
+	"app.guides.tour.first-screen.s1.title": {
+		"message": "Zuerst ein Minecraft-Konto hinzufügen"
+	},
+	"app.guides.tour.first-screen.s2.body": {
+		"message": "Dieses Konto ist für den Modrinth-Dienst, nicht zum Starten von Minecraft. Du kannst es überspringen, solange du keine Freunde, Sammlungen, Synchronisierung der Einstellungen oder geteilte Instanzen brauchst."
+	},
+	"app.guides.tour.first-screen.s2.title": {
+		"message": "Modrinth-Konto (optional)"
+	},
+	"app.guides.tour.first-screen.title": {
+		"message": "Ich habe den Launcher geöffnet. Wie geht es weiter?"
+	},
+	"app.guides.tour.modpack.desc": {
+		"message": "Ein Modpack auf Modrinth, CurseForge oder FTB finden und installieren."
+	},
+	"app.guides.tour.modpack.s1.body": {
+		"message": "Ein Modpack enthält bereits eine passende Minecraft-Version, den Loader, Mods und Konfigurationen. Du musst nichts von Hand einrichten."
+	},
+	"app.guides.tour.modpack.s1.title": {
+		"message": "Modpack-Katalog"
+	},
+	"app.guides.tour.modpack.s2.body": {
+		"message": "Nutze dieses Auswahlmenü, um zwischen den Katalogen von Modrinth, CurseForge und FTB zu wechseln."
+	},
+	"app.guides.tour.modpack.s2.title": {
+		"message": "Modrinth, CurseForge oder FTB auswählen"
+	},
+	"app.guides.tour.modpack.s3.body": {
+		"message": "Nutze die Filter in der Seitenleiste, um nach Minecraft-Version oder Genre einzugrenzen. Beachte, dass die Minecraft-Version (z. B. 1.21.1) und die Modpack-Version (z. B. 2.4) zwei unterschiedliche Angaben sind."
+	},
+	"app.guides.tour.modpack.s3.title": {
+		"message": "Nach Minecraft-Version filtern"
+	},
+	"app.guides.tour.modpack.s4.body": {
+		"message": "Klicke bei einem beliebigen Modpack auf „Installieren“. Sobald der Download abgeschlossen ist, wechsle zurück zu „Start“ und klicke auf „Spielen“."
+	},
+	"app.guides.tour.modpack.s4.title": {
+		"message": "Installieren und von Start aus spielen"
+	},
+	"app.guides.tour.modpack.title": {
+		"message": "Ein fertiges Modpack spielen"
+	},
+	"app.guides.welcome.open-guides": {
+		"message": "Wie funktioniert das?"
+	},
+	"app.instance.content.type.project": {
+		"message": "Projekt"
 	},
 	"app.modal.install-to-play.sandbox-and-install": {
 		"message": "In Sandbox installieren"
@@ -154,6 +631,18 @@
 	},
 	"instance.settings.tabs.window.settings-heading": {
 		"message": "Fenstereinstellungen"
+	},
+	"noctrinth.instance.logs.analyse-with-mclogs": {
+		"message": "Protokoll mit mclo.gs analysieren"
+	},
+	"noctrinth.instance.logs.no-remote-findings": {
+		"message": "mclo.gs hat in diesem Protokoll keine bekannten Probleme gefunden."
+	},
+	"noctrinth.instance.logs.remote-analysis-failed": {
+		"message": "Das Protokoll konnte nicht mit mclo.gs analysiert werden."
+	},
+	"noctrinth.instance.logs.unexplained-exit": {
+		"message": "Minecraft wurde mit Status {status} beendet. Die Ursache konnte nicht ermittelt werden."
 	},
 	"project.versions.column.downloads": {
 		"message": "Downloads"

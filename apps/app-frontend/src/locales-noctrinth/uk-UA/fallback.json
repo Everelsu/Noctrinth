@@ -1,9 +1,483 @@
 {
+	"app.crash-modal.no-logs": {
+		"message": "Немає файлів журналу, доступних для завантаження."
+	},
+	"app.crash-modal.upload-all": {
+		"message": "Завантажити всі журнали"
+	},
+	"app.crash-modal.upload-result": {
+		"message": "Завантажено {count} із {total} файлів журналу."
+	},
+	"app.crash-modal.uploaded-copied": {
+		"message": "Посилання на журнали ({count}) скопійовано до буфера обміну"
+	},
+	"app.crash-modal.uploading-all": {
+		"message": "Завантаження…"
+	},
+	"app.crash.add-ipv4-arg": {
+		"message": "Додати -Djava.net.preferIPv4Stack=true"
+	},
+	"app.crash.config-deleted": {
+		"message": "Резервну копію конфігурації збережено (.broken.bak) — її буде створено заново під час запуску"
+	},
+	"app.crash.delete-config": {
+		"message": "Скинути пошкоджену конфігурацію (зберегти резервну копію)"
+	},
+	"app.crash.discrete-gpu-set": {
+		"message": "Для Java увімкнено високопродуктивний графічний процесор"
+	},
+	"app.crash.duplicates-cleaned": {
+		"message": "Залишено {file}, а старіші копії вимкнено"
+	},
+	"app.crash.ferritecore-fixed": {
+		"message": "Конфігурацію FerriteCore оновлено"
+	},
+	"app.crash.fix-ferritecore": {
+		"message": "Увімкнути populateNeighborTable"
+	},
+	"app.crash.ipv4-arg-added": {
+		"message": "Аргумент IPv4 для JVM додано"
+	},
+	"app.crash.keep-latest-duplicate": {
+		"message": "Залишити найновішу й вимкнути старіші копії"
+	},
+	"app.crash.rule.al-lib-alc-cleanup.fix": {
+		"message": "Зазвичай це стається через надто великий або надто малий обсяг виділеної грі пам’яті. Перевірте налаштування пам’яті примірника."
+	},
+	"app.crash.rule.al-lib-alc-cleanup.title": {
+		"message": "JVM завершила роботу аварійно до закриття аудіосистеми"
+	},
+	"app.crash.rule.azurelib-addon-incompatible-found.fix": {
+		"message": "Аналіз байткоду виявив, що {referencing_mods} посилається на {symbol}, якого немає у встановленій версії AzureLib. Оновіть або вимкніть цей мод."
+	},
+	"app.crash.rule.azurelib-addon-incompatible-found.title": {
+		"message": "Виявлено несумісний мод AzureLib: {referencing_mods}"
+	},
+	"app.crash.rule.azurelib-addon-incompatible.fix": {
+		"message": "Відсутній клас {symbol}. Оновіть мод, що залежить від AzureLib, або встановіть очікувану версію AzureLib."
+	},
+	"app.crash.rule.azurelib-addon-incompatible.title": {
+		"message": "Додаток до AzureLib не відповідає вашій версії AzureLib"
+	},
+	"app.crash.rule.config-corrupted.fix": {
+		"message": "Скиньте цю пошкоджену конфігурацію (резервна копія .broken.bak збережеться), щоб мод створив чистий типовий файл."
+	},
+	"app.crash.rule.config-corrupted.title": {
+		"message": "{file} має неприпустимий синтаксис і не може бути прочитаний"
+	},
+	"app.crash.rule.connector-incompatible-fabric-mod.fix": {
+		"message": "Видаліть {mod_name} і натомість установіть його нативний аналог для Forge ({alternative})."
+	},
+	"app.crash.rule.connector-incompatible-fabric-mod.title": {
+		"message": "{mod_name} (Fabric) не може працювати на Forge через Sinytra Connector"
+	},
+	"app.crash.rule.create6-addon-incompatible-found.fix": {
+		"message": "Аналіз байткоду виявив, що {referencing_mods} посилається на {symbol}, якого немає у встановленій версії Create. Оновіть або вимкніть його."
+	},
+	"app.crash.rule.create6-addon-incompatible-found.title": {
+		"message": "Виявлено несумісний додаток до Create: {referencing_mods}"
+	},
+	"app.crash.rule.create6-addon-incompatible.fix": {
+		"message": "Відсутній клас {symbol}. Create 6 порушив сумісність зі старішими додатками Create 0.5 — оновіть додатки до Create або знизьте версію Create."
+	},
+	"app.crash.rule.create6-addon-incompatible.title": {
+		"message": "Додаток до Create не відповідає вашій версії Create"
+	},
+	"app.crash.rule.epicfight-addon-incompatible-found.fix": {
+		"message": "Аналіз байткоду виявив, що {referencing_mods} посилається на {symbol}, якого немає у встановленій версії Epic Fight. Оновіть або вимкніть його."
+	},
+	"app.crash.rule.epicfight-addon-incompatible-found.title": {
+		"message": "Виявлено несумісний додаток до Epic Fight: {referencing_mods}"
+	},
+	"app.crash.rule.epicfight-addon-incompatible.fix": {
+		"message": "Відсутній клас {symbol}. Оновіть додатки до Epic Fight відповідно до встановленої версії Epic Fight."
+	},
+	"app.crash.rule.epicfight-addon-incompatible.title": {
+		"message": "Додаток до Epic Fight не відповідає вашій версії Epic Fight"
+	},
+	"app.crash.rule.erroring-block-entity.fix": {
+		"message": "Розташування: {location}. Оновіть або вимкніть мод, який додає цей блок, або видаліть блок зі світу."
+	},
+	"app.crash.rule.erroring-block-entity.title": {
+		"message": "Блок-сутність у світі спричинила збій ({block})"
+	},
+	"app.crash.rule.erroring-entity.fix": {
+		"message": "Розташування: {location}. Оновіть або вимкніть мод, який додає цю сутність, або видаліть сутність зі світу."
+	},
+	"app.crash.rule.erroring-entity.title": {
+		"message": "Сутність у світі спричинила збій ({entity})"
+	},
+	"app.crash.rule.geckolib-oculus-compat.fix": {
+		"message": "GeckoLib і Oculus уже сумісні в Minecraft 1.20.1 і новіших версіях. Вимкніть {mod_name}."
+	},
+	"app.crash.rule.geckolib-oculus-compat.title": {
+		"message": "{mod_name} не потрібен у 1.20.1+ і може спричиняти збої"
+	},
+	"app.crash.rule.groovy-mod-loader-ipv6.fix": {
+		"message": "Додайте -Djava.net.preferIPv4Stack=true до аргументів Java цього примірника або перевірте підключення до мережі."
+	},
+	"app.crash.rule.groovy-mod-loader-ipv6.title": {
+		"message": "Groovy Mod Loader не зміг завантажити мапінги через IPv6"
+	},
+	"app.crash.rule.integrated-gpu-in-use-discrete.fix": {
+		"message": "Windows призначила для Java вбудовану графіку, попри наявність {discrete_gpu}. Перемкніть Java на високопродуктивний графічний процесор і запустіть гру знову."
+	},
+	"app.crash.rule.integrated-gpu-in-use-discrete.title": {
+		"message": "Гра використала {renderer} замість {discrete_gpu}"
+	},
+	"app.crash.rule.intel-cpu-instability-microcode.fix": {
+		"message": "Процесори Intel 13-го та 14-го поколінь потребують мікрокоду BIOS версії 0x129 або новішої, щоб запобігти збоям через нестабільну напругу. Оновіть BIOS материнської плати; зміна модів не допоможе."
+	},
+	"app.crash.rule.intel-cpu-instability-microcode.title": {
+		"message": "Цей процесор ({model}) працює з уразливим мікрокодом ({microcode})"
+	},
+	"app.crash.rule.irlandacore-backdoor.fix": {
+		"message": "Негайно вимкніть і видаліть {mod_name}."
+	},
+	"app.crash.rule.irlandacore-backdoor.title": {
+		"message": "IrlandaCore ({mod_name}) є відомим шкідливим модом"
+	},
+	"app.crash.rule.java-module-error-mods.fix": {
+		"message": "Обидва ці моди надають пакет {package}. Оновіть їх або видаліть один із конфліктних модів."
+	},
+	"app.crash.rule.java-module-error-mods.title": {
+		"message": "Конфлікт модів через одну й ту саму бібліотеку ({mods})"
+	},
+	"app.crash.rule.java-too-old-mod.fix": {
+		"message": "Вкажіть для цього примірника інсталяцію Java {needs} або використайте збірку {owner_name}, створену для Java {has}."
+	},
+	"app.crash.rule.java-too-old-mod.title": {
+		"message": "{owner_name} потребує Java {needs}, а примірник запущено на Java {has}"
+	},
+	"app.crash.rule.jvm-itself-failed-java17.fix": {
+		"message": "Ця конкретна збірка Java 17 має відому помилку збою Hotspot. Оновіть Java 17 до новішого випуску (17.0.10+) у налаштуваннях примірника."
+	},
+	"app.crash.rule.jvm-itself-failed-java17.title": {
+		"message": "Java 17.0.7–17.0.9 зазнала збою через відому помилку JVM"
+	},
+	"app.crash.rule.mcda-mcdw-vs-clumps.fix": {
+		"message": "Оновіть або видаліть Clumps чи мод MC Dungeons, який не вдалося завантажити."
+	},
+	"app.crash.rule.mcda-mcdw-vs-clumps.title": {
+		"message": "Конфлікт MC Dungeons Armors/Weapons із Clumps"
+	},
+	"app.crash.rule.medieval-origins-vs-forge-origins.fix": {
+		"message": "Використовуйте сумісні Forge-збірки Origins і Medieval Origins або видаліть один із них."
+	},
+	"app.crash.rule.medieval-origins-vs-forge-origins.title": {
+		"message": "Конфлікт Medieval Origins (Fabric) з Origins (Forge)"
+	},
+	"app.crash.rule.missing-class-referencing.fix": {
+		"message": "Аналіз байткоду виявив, що {referencing_mods} посилається на {symbol}. Установіть відсутню залежність або вимкніть цей мод."
+	},
+	"app.crash.rule.missing-class-referencing.title": {
+		"message": "{referencing_mods} потребує відсутній компонент"
+	},
+	"app.crash.rule.mixin-config-corrupted.fix": {
+		"message": "Файл .jar мода з цією конфігурацією mixin пошкоджено або він несумісний із цим завантажувачем. Перезавантажте або вимкніть його."
+	},
+	"app.crash.rule.mixin-config-corrupted.title": {
+		"message": "Конфігурація mixin мода відсутня або нечитабельна ({config})"
+	},
+	"app.crash.rule.mixin-failed-conflict.fix": {
+		"message": "Обидва моди змінили одну й ту саму частину гри ({config}). Оновіть обидва або вимкніть один із них."
+	},
+	"app.crash.rule.mixin-failed-conflict.title": {
+		"message": "{mod_name} спричинив конфлікт із {conflict_name} під час модифікації гри"
+	},
+	"app.crash.rule.mixin-java-version.fix": {
+		"message": "Перемкніть цей примірник на новішу версію Java у його налаштуваннях."
+	},
+	"app.crash.rule.mixin-java-version.title": {
+		"message": "Mixin мода потребує {level}, яку ця версія Java не підтримує"
+	},
+	"app.crash.rule.out-of-memory-system-pagefile.fix": {
+		"message": "Знову ввімкніть автоматичне керування файлом підкачки в налаштуваннях віртуальної пам’яті Windows або зменште обсяг виділеної пам’яті для цього примірника."
+	},
+	"app.crash.rule.out-of-memory-system-pagefile.title": {
+		"message": "На пристрої закінчилася пам’ять, а файл підкачки Windows вимкнено"
+	},
+	"app.crash.rule.outdated-forge-1-20-1.fix": {
+		"message": "Багато сучасних модів для 1.20.1 потребують Forge 47.3.0 або новішої версії. Оновіть версію завантажувача в налаштуваннях примірника."
+	},
+	"app.crash.rule.outdated-forge-1-20-1.title": {
+		"message": "Forge/NeoForge {loader_version} для 1.20.1 застарілий"
+	},
+	"app.crash.rule.simple-clouds-shaders.fix": {
+		"message": "Видаліть Oculus/Iris, щоб грати із Simple Clouds і Distant Horizons, або видаліть Simple Clouds, щоб залишити шейдери."
+	},
+	"app.crash.rule.simple-clouds-shaders.title": {
+		"message": "Simple Clouds не може працювати разом із шейдерами та Distant Horizons"
+	},
+	"app.crash.rule.version-1-21-0.fix": {
+		"message": "Більшість модів для 1.21 створені для 1.21.1 і зазнають збою на 1.21.0. Перемкніть примірник на Minecraft 1.21.1."
+	},
+	"app.crash.rule.version-1-21-0.title": {
+		"message": "Цей примірник використовує Minecraft 1.21 замість 1.21.1"
+	},
+	"app.crash.rule.watermedia-vlc-missing.fix": {
+		"message": "Установіть медіаплеєр VLC для вашої ОС і архітектури, а потім запустіть гру знову."
+	},
+	"app.crash.rule.watermedia-vlc-missing.title": {
+		"message": "WATERMeDIA не вдалося знайти VLC для цієї системи"
+	},
+	"app.crash.rule.win-event-faulting-module.fix": {
+		"message": "Якщо ця бібліотека належить оверлею або програмі запису (RivaTuner, MSI Afterburner, Discord, OBS, Nahimic), вимкніть оверлей; інакше оновіть відповідний драйвер чи програму."
+	},
+	"app.crash.rule.win-event-faulting-module.title": {
+		"message": "Windows повідомила про системний збій у {library}"
+	},
+	"app.crash.rule.win-event-physx.fix": {
+		"message": "Оновіть Physics Mod, перемкніть його фізичний рушій або вимкніть мод, якщо збій повторюється."
+	},
+	"app.crash.rule.win-event-physx.title": {
+		"message": "Нативна бібліотека PhysX із Physics Mod зазнала збою ({library})"
+	},
+	"app.crash.use-discrete-gpu": {
+		"message": "Використовувати {gpu}"
+	},
+	"app.discord-invite.body": {
+		"message": "Новини оновлень, допомога зі збоями та спілкування з іншими гравцями. Якщо передумаєте пізніше, посилання є в Налаштуваннях у розділі «Плагіни»."
+	},
+	"app.discord-invite.close": {
+		"message": "Закрити"
+	},
+	"app.discord-invite.decline": {
+		"message": "Ні, дякую"
+	},
+	"app.discord-invite.join": {
+		"message": "Приєднатися до Discord"
+	},
+	"app.discord-invite.title": {
+		"message": "Приєднуйтеся до нашого Discord-сервера"
+	},
 	"app.error.copied-debug-info": {
 		"message": "Скопійовано"
 	},
 	"app.error.inspect-debug-info": {
 		"message": "Переглянути дані налагодження"
+	},
+	"app.guides.account.ely.body": {
+		"message": "Безкоштовна альтернативна система облікових записів. Зберігає ваш скін і працює на серверах із підтримкою Ely.by."
+	},
+	"app.guides.account.ely.title": {
+		"message": "Ely.by (безкоштовний обліковий запис зі скінами)"
+	},
+	"app.guides.account.microsoft.body": {
+		"message": "Виберіть цей варіант, якщо ви придбали Minecraft. Для входу відкриється браузер на сайті Microsoft.com, після чого ваш профіль з’явиться в лаунчері з доступом до всіх ліцензійних серверів і скінів."
+	},
+	"app.guides.account.microsoft.title": {
+		"message": "Microsoft (офіційна ліцензія)"
+	},
+	"app.guides.account.offline.body": {
+		"message": "Реєстрація та пароль не потрібні. Підходить для одиночної гри, локальної мережі (LAN) або неліцензійних серверів (offline-mode). На офіційні ліцензійні сервери вхід з офлайн-профілю неможливий."
+	},
+	"app.guides.account.offline.title": {
+		"message": "Офлайн-режим (лише нікнейм)"
+	},
+	"app.guides.cheatsheet.datapack.desc": {
+		"message": "Змінює генерацію або правила конкретного світу. Зберігається в saves/<world>/datapacks."
+	},
+	"app.guides.cheatsheet.datapack.name": {
+		"message": "Пакет даних"
+	},
+	"app.guides.cheatsheet.mod.desc": {
+		"message": "Додає нові можливості гри або підвищує FPS. Потребує завантажувача (Fabric, NeoForge чи Forge) і встановлюється на вкладці «Вміст» примірника."
+	},
+	"app.guides.cheatsheet.mod.name": {
+		"message": "Мод"
+	},
+	"app.guides.cheatsheet.modpack.desc": {
+		"message": "Готовий до гри примірник із версією гри, завантажувачем і модами. Відображається окремою карткою в бібліотеці."
+	},
+	"app.guides.cheatsheet.modpack.name": {
+		"message": "Збірка модів"
+	},
+	"app.guides.cheatsheet.resourcepack.desc": {
+		"message": "Змінює текстури та звуки, завантажувач не потрібен. Вмикається в налаштуваннях самого Minecraft."
+	},
+	"app.guides.cheatsheet.resourcepack.name": {
+		"message": "Пакет ресурсів"
+	},
+	"app.guides.cheatsheet.shader.desc": {
+		"message": "Змінює освітлення, тіні й воду. Потребує мода для шейдерів, наприклад Iris або Oculus, і вмикається в налаштуваннях графіки."
+	},
+	"app.guides.cheatsheet.shader.name": {
+		"message": "Шейдер"
+	},
+	"app.guides.cheatsheet.subtitle": {
+		"message": "Пояснення: збірки модів, моди, пакети ресурсів, шейдери та пакети даних."
+	},
+	"app.guides.cheatsheet.title": {
+		"message": "Що саме я встановлюю?"
+	},
+	"app.guides.checklist.open-guides": {
+		"message": "Відкрити посібники"
+	},
+	"app.guides.create.loader.body": {
+		"message": "Залиште необраним для звичайного Vanilla Minecraft. Оберіть Fabric для сучасних версій і модів на FPS або NeoForge / Forge для великих технічних та магічних модів."
+	},
+	"app.guides.create.loader.title": {
+		"message": "Завантажувач модів"
+	},
+	"app.guides.create.name.body": {
+		"message": "Дайте примірнику зрозумілу назву, щоб легко впізнавати його в бібліотеці, наприклад «Vanilla 1.21» або «Моди з друзями». Якщо залишити поле порожнім, Noctrinth вибере назву автоматично."
+	},
+	"app.guides.create.name.title": {
+		"message": "Назва примірника"
+	},
+	"app.guides.create.version.body": {
+		"message": "Оберіть версію Minecraft, у яку хочете грати. Якщо плануєте заходити на сервер або використовувати конкретні моди, виберіть точну підтримувану ними версію."
+	},
+	"app.guides.create.version.title": {
+		"message": "Версія Minecraft"
+	},
+	"app.guides.hub.header": {
+		"message": "Посібники"
+	},
+	"app.guides.hub.instance-explainer.body": {
+		"message": "Примірник у вашій бібліотеці працює як окрема інсталяція Minecraft зі своєю версією, модами та світами. Навіть звичайний Minecraft без модів запускається як примірник."
+	},
+	"app.guides.hub.routes-heading": {
+		"message": "Окремі теми"
+	},
+	"app.guides.nav.tooltip": {
+		"message": "Посібники"
+	},
+	"app.guides.overlay.all-guides": {
+		"message": "Усі посібники"
+	},
+	"app.guides.overlay.back": {
+		"message": "Назад"
+	},
+	"app.guides.overlay.close": {
+		"message": "Закрити посібник"
+	},
+	"app.guides.overlay.finish": {
+		"message": "Готово"
+	},
+	"app.guides.overlay.next": {
+		"message": "Далі"
+	},
+	"app.guides.overlay.step-counter": {
+		"message": "{current} / {total}"
+	},
+	"app.guides.prompt.accept": {
+		"message": "Так, показати"
+	},
+	"app.guides.prompt.body": {
+		"message": "Ми можемо показати, де ввійти в Minecraft, створити примірник і знайти збірки модів."
+	},
+	"app.guides.prompt.dismiss": {
+		"message": "Ні, дякую"
+	},
+	"app.guides.prompt.title": {
+		"message": "Хочете короткий огляд?"
+	},
+	"app.guides.tour.after-launch.desc": {
+		"message": "Шейдери, виділення оперативної пам’яті, резервні копії світів і журнали збоїв."
+	},
+	"app.guides.tour.after-launch.s1.body": {
+		"message": "У розділі «Огляд» можна перемкнутися на «Пакети ресурсів», «Шейдери», «Пакети даних» і «Сервери». Для шейдерів потрібен мод на кшталт Iris (на Fabric) або Oculus (на Forge), а вмикаються вони в налаштуваннях графіки Minecraft."
+	},
+	"app.guides.tour.after-launch.s1.title": {
+		"message": "Пакети ресурсів, шейдери та сервери"
+	},
+	"app.guides.tour.after-launch.s2.body": {
+		"message": "Типовий обсяг ОЗП задається в «Налаштуваннях» → «Java й пам’ять», і його можна змінити окремо для кожного примірника. Зазвичай для Vanilla вистачає 2–4 ГБ, для середніх збірок — 4–6 ГБ, для важких — 6–8 ГБ. Залишайте частину пам’яті й для Windows."
+	},
+	"app.guides.tour.after-launch.s2.title": {
+		"message": "Оперативна пам’ять (RAM)"
+	},
+	"app.guides.tour.after-launch.s3.body": {
+		"message": "Відкрийте тут меню з трьома крапками та натисніть «Відкрити теку» (або перейдіть на вкладку «Файли»). Світи зберігаються в «saves», знімки екрана — у «screenshots». Скопіюйте папку «saves» перед оновленням збірки."
+	},
+	"app.guides.tour.after-launch.s3.title": {
+		"message": "Папка світів і резервні копії"
+	},
+	"app.guides.tour.after-launch.s4.body": {
+		"message": "У кожного примірника є вкладка «Журнали». Якщо гра зазнає збою, Noctrinth проаналізує журнал, вкаже на ймовірну причину та дозволить скопіювати його або поділитися ним."
+	},
+	"app.guides.tour.after-launch.s4.title": {
+		"message": "Журнали та діагностика збоїв"
+	},
+	"app.guides.tour.after-launch.title": {
+		"message": "Що знадобиться після першого запуску?"
+	},
+	"app.guides.tour.first-mod.desc": {
+		"message": "Пошук сумісних модів, керування ними у «Вмісті» або додавання файлів .jar."
+	},
+	"app.guides.tour.first-mod.s2.body": {
+		"message": "Ви можете переглядати моди тут або відкрити примірник і натиснути «Додати вміст» на вкладці «Вміст», щоб показувалися лише сумісні версії."
+	},
+	"app.guides.tour.first-mod.s2.title": {
+		"message": "Знайдіть сумісні моди"
+	},
+	"app.guides.tour.first-mod.s3.body": {
+		"message": "Мод для Fabric не працюватиме на Forge, а мод для 1.20.1 не запуститься на 1.21.4. Noctrinth перевіряє сумісність і автоматично завантажує потрібні бібліотечні моди."
+	},
+	"app.guides.tour.first-mod.s3.title": {
+		"message": "Узгодження версії та завантажувача"
+	},
+	"app.guides.tour.first-mod.s4.body": {
+		"message": "На вкладці «Вміст» примірника можна вимикати, оновлювати чи видаляти моди, а також перетягувати власні файли .jar просто в папку mods."
+	},
+	"app.guides.tour.first-mod.s4.title": {
+		"message": "Керуйте модами або додавайте .jar-файли"
+	},
+	"app.guides.tour.first-mod.title": {
+		"message": "Установіть власні моди"
+	},
+	"app.guides.tour.first-screen.desc": {
+		"message": "Вхід в обліковий запис (Microsoft, Ely.by, офлайн) та покрокове створення примірника."
+	},
+	"app.guides.tour.first-screen.s1.body": {
+		"message": "Натисніть тут, коли захочете додати або змінити обліковий запис Minecraft. На наступних кроках ми відкриємо меню облікового запису й розглянемо кожен варіант."
+	},
+	"app.guides.tour.first-screen.s1.title": {
+		"message": "Почніть із додавання облікового запису Minecraft"
+	},
+	"app.guides.tour.first-screen.s2.body": {
+		"message": "Цей обліковий запис потрібен для сервісу Modrinth, а не для запуску Minecraft. Можете пропустити цей крок, якщо вам не потрібні друзі, колекції, синхронізація налаштувань чи спільні примірники."
+	},
+	"app.guides.tour.first-screen.s2.title": {
+		"message": "Обліковий запис Modrinth (необов’язково)"
+	},
+	"app.guides.tour.first-screen.title": {
+		"message": "Я відкрив лаунчер. Що далі?"
+	},
+	"app.guides.tour.modpack.desc": {
+		"message": "Знайдіть збірку модів на Modrinth, CurseForge або FTB та встановіть її."
+	},
+	"app.guides.tour.modpack.s1.body": {
+		"message": "Збірка вже містить узгоджену версію Minecraft, завантажувач, моди та конфігурації. Вам не потрібно нічого налаштовувати вручну."
+	},
+	"app.guides.tour.modpack.s1.title": {
+		"message": "Каталог збірок"
+	},
+	"app.guides.tour.modpack.s2.body": {
+		"message": "Використовуйте цей випадаючий список, щоб перемикатися між каталогами Modrinth, CurseForge та FTB."
+	},
+	"app.guides.tour.modpack.s2.title": {
+		"message": "Оберіть Modrinth, CurseForge або FTB"
+	},
+	"app.guides.tour.modpack.s3.body": {
+		"message": "Користуйтеся фільтрами на бічній панелі, щоб звузити пошук за версією Minecraft або жанром. Зверніть увагу, що версія Minecraft (наприклад, 1.21.1) і версія самої збірки (наприклад, 2.4) — це різні числа."
+	},
+	"app.guides.tour.modpack.s3.title": {
+		"message": "Фільтруйте за версією Minecraft"
+	},
+	"app.guides.tour.modpack.s4.body": {
+		"message": "Натисніть «Установити» на будь-якій збірці. Коли завантаження завершиться, поверніться на «Головну» та натисніть «Грати»."
+	},
+	"app.guides.tour.modpack.s4.title": {
+		"message": "Установіть і грайте з «Головної»"
+	},
+	"app.guides.tour.modpack.title": {
+		"message": "Зіграйте в готову збірку"
+	},
+	"app.guides.welcome.open-guides": {
+		"message": "Як це працює?"
 	},
 	"app.instance.confirm-delete.bulk-admonition-body": {
 		"message": "Усі дані цих {count} примірників буде остаточно видалено, включно з їхніми світами, конфігураціями та всім встановленим вмістом."
@@ -13,6 +487,9 @@
 	},
 	"app.instance.confirm-delete.bulk-header": {
 		"message": "Видалити {count} примірників"
+	},
+	"app.instance.content.type.project": {
+		"message": "проєкт"
 	},
 	"app.modal.install-to-play.sandbox-and-install": {
 		"message": "Установити й увімкнути пісочницю"
@@ -211,6 +688,18 @@
 	},
 	"instance.settings.tabs.window.settings-heading": {
 		"message": "Налаштування вікна"
+	},
+	"noctrinth.instance.logs.analyse-with-mclogs": {
+		"message": "Проаналізувати журнал через mclo.gs"
+	},
+	"noctrinth.instance.logs.no-remote-findings": {
+		"message": "mclo.gs не виявив відомих проблем у цьому журналі."
+	},
+	"noctrinth.instance.logs.remote-analysis-failed": {
+		"message": "Не вдалося проаналізувати журнал через mclo.gs."
+	},
+	"noctrinth.instance.logs.unexplained-exit": {
+		"message": "Minecraft завершив роботу зі статусом {status}. Причину визначити не вдалося."
 	},
 	"project.versions.column.downloads": {
 		"message": "Завантаження"

@@ -65,6 +65,258 @@
 	"app.content.sync-resource-packs-disabled": {
 		"message": "Сначала включите синхронизацию наборов ресурсов в настройках приложения."
 	},
+	"app.crash-modal.no-logs": {
+		"message": "Нет файлов журналов для загрузки."
+	},
+	"app.crash-modal.upload-all": {
+		"message": "Загрузить все логи"
+	},
+	"app.crash-modal.upload-result": {
+		"message": "Загружено {count} из {total} файлов журналов."
+	},
+	"app.crash-modal.uploaded-copied": {
+		"message": "Ссылки на {count} логов скопированы в буфер обмена"
+	},
+	"app.crash-modal.uploading-all": {
+		"message": "Загрузка…"
+	},
+	"app.crash.add-ipv4-arg": {
+		"message": "Добавить -Djava.net.preferIPv4Stack=true"
+	},
+	"app.crash.config-deleted": {
+		"message": "Резервная копия конфига сохранена (.broken.bak), при запуске создастся новый"
+	},
+	"app.crash.delete-config": {
+		"message": "Сбросить повреждённый конфиг (с резервной копией)"
+	},
+	"app.crash.discrete-gpu-set": {
+		"message": "Для Java включена высокопроизводительная видеокарта"
+	},
+	"app.crash.duplicates-cleaned": {
+		"message": "Оставлен файл {file}, старые копии отключены"
+	},
+	"app.crash.ferritecore-fixed": {
+		"message": "Конфиг FerriteCore обновлён"
+	},
+	"app.crash.fix-ferritecore": {
+		"message": "Включить populateNeighborTable"
+	},
+	"app.crash.ipv4-arg-added": {
+		"message": "Аргумент IPv4 для JVM добавлен"
+	},
+	"app.crash.keep-latest-duplicate": {
+		"message": "Оставить новую версию и отключить дубликаты"
+	},
+	"app.crash.rule.al-lib-alc-cleanup.fix": {
+		"message": "Обычно возникает из-за слишком большого или слишком маленького объёма памяти. Проверьте лимит RAM в настройках сборки."
+	},
+	"app.crash.rule.al-lib-alc-cleanup.title": {
+		"message": "JVM аварийно завершилась до закрытия аудиодвижка"
+	},
+	"app.crash.rule.azurelib-addon-incompatible-found.fix": {
+		"message": "Анализ байткода показал, что {referencing_mods} обращается к {symbol}, которого нет в установленной версии AzureLib. Обновите или отключите этот мод."
+	},
+	"app.crash.rule.azurelib-addon-incompatible-found.title": {
+		"message": "Найден несовместимый мод для AzureLib: {referencing_mods}"
+	},
+	"app.crash.rule.azurelib-addon-incompatible.fix": {
+		"message": "Не найден класс {symbol}. Обновите мод, зависящий от AzureLib, или подберите совместимую версию AzureLib."
+	},
+	"app.crash.rule.azurelib-addon-incompatible.title": {
+		"message": "Аддон AzureLib несовместим с установленной версией AzureLib"
+	},
+	"app.crash.rule.config-corrupted.fix": {
+		"message": "Сбросьте повреждённый конфиг (сохранится резервная копия .broken.bak), чтобы мод создал новый файл."
+	},
+	"app.crash.rule.config-corrupted.title": {
+		"message": "Файл {file} повреждён и не может быть прочитан"
+	},
+	"app.crash.rule.connector-incompatible-fabric-mod.fix": {
+		"message": "Удалите {mod_name} и установите его нативный аналог для Forge ({alternative})."
+	},
+	"app.crash.rule.connector-incompatible-fabric-mod.title": {
+		"message": "{mod_name} (Fabric) не может работать на Forge через Sinytra Connector"
+	},
+	"app.crash.rule.create6-addon-incompatible-found.fix": {
+		"message": "Анализ байткода показал, что {referencing_mods} обращается к {symbol}, которого нет в установленной версии Create. Обновите или отключите аддон."
+	},
+	"app.crash.rule.create6-addon-incompatible-found.title": {
+		"message": "Найден несовместимый аддон Create: {referencing_mods}"
+	},
+	"app.crash.rule.create6-addon-incompatible.fix": {
+		"message": "Не найден класс {symbol}. Create 6 сломал совместимость со старыми аддонами для Create 0.5: обновите аддоны или откатите Create."
+	},
+	"app.crash.rule.create6-addon-incompatible.title": {
+		"message": "Аддон Create несовместим с вашей версией Create"
+	},
+	"app.crash.rule.epicfight-addon-incompatible-found.fix": {
+		"message": "Анализ байткода показал, что {referencing_mods} обращается к {symbol}, которого нет в установленной версии Epic Fight. Обновите или отключите аддон."
+	},
+	"app.crash.rule.epicfight-addon-incompatible-found.title": {
+		"message": "Найден несовместимый аддон Epic Fight: {referencing_mods}"
+	},
+	"app.crash.rule.epicfight-addon-incompatible.fix": {
+		"message": "Не найден класс {symbol}. Обновите аддоны Epic Fight под установленную версию Epic Fight."
+	},
+	"app.crash.rule.epicfight-addon-incompatible.title": {
+		"message": "Аддон Epic Fight несовместим с вашей версией Epic Fight"
+	},
+	"app.crash.rule.erroring-block-entity.fix": {
+		"message": "Координаты: {location}. Обновите или отключите мод, добавляющий этот блок, либо удалите блок из мира."
+	},
+	"app.crash.rule.erroring-block-entity.title": {
+		"message": "Краш вызвал блок-сущность в мире ({block})"
+	},
+	"app.crash.rule.erroring-entity.fix": {
+		"message": "Координаты: {location}. Обновите или отключите мод, добавляющий эту сущность, либо удалите её из мира."
+	},
+	"app.crash.rule.erroring-entity.title": {
+		"message": "Краш вызвала сущность в мире ({entity})"
+	},
+	"app.crash.rule.geckolib-oculus-compat.fix": {
+		"message": "GeckoLib и Oculus уже совместимы на Minecraft 1.20.1 и новее. Отключите {mod_name}."
+	},
+	"app.crash.rule.geckolib-oculus-compat.title": {
+		"message": "{mod_name} не нужен на 1.20.1+ и может вызывать краши"
+	},
+	"app.crash.rule.groovy-mod-loader-ipv6.fix": {
+		"message": "Добавьте -Djava.net.preferIPv4Stack=true в аргументы Java для этой сборки или проверьте подключение к сети."
+	},
+	"app.crash.rule.groovy-mod-loader-ipv6.title": {
+		"message": "Groovy Mod Loader не смог скачать маппинги по IPv6"
+	},
+	"app.crash.rule.integrated-gpu-in-use-discrete.fix": {
+		"message": "Windows запустила Java на встроенной графике, хотя доступна {discrete_gpu}. Переключите Java на высокопроизводительную видеокарту и перезапустите игру."
+	},
+	"app.crash.rule.integrated-gpu-in-use-discrete.title": {
+		"message": "Игра запустилась на {renderer} вместо {discrete_gpu}"
+	},
+	"app.crash.rule.intel-cpu-instability-microcode.fix": {
+		"message": "Процессорам Intel 13-го и 14-го поколений нужен микрокод BIOS 0x129 или новее для устранения нестабильности напряжения. Обновите BIOS материнской платы; изменение модов здесь не поможет."
+	},
+	"app.crash.rule.intel-cpu-instability-microcode.title": {
+		"message": "Процессор ({model}) работает на уязвимом микрокоде ({microcode})"
+	},
+	"app.crash.rule.irlandacore-backdoor.fix": {
+		"message": "Немедленно отключите и удалите {mod_name}."
+	},
+	"app.crash.rule.irlandacore-backdoor.title": {
+		"message": "IrlandaCore ({mod_name}) является известным вредоносным модом"
+	},
+	"app.crash.rule.java-module-error-mods.fix": {
+		"message": "Оба мода содержат пакет {package}. Обновите их или удалите один из конфликтующих модов."
+	},
+	"app.crash.rule.java-module-error-mods.title": {
+		"message": "Конфликт модов из-за общей библиотеки ({mods})"
+	},
+	"app.crash.rule.java-too-old-mod.fix": {
+		"message": "Укажите для этой сборки Java {needs} или используйте версию {owner_name}, собранную под Java {has}."
+	},
+	"app.crash.rule.java-too-old-mod.title": {
+		"message": "{owner_name} требует Java {needs}, а сборка запустилась на Java {has}"
+	},
+	"app.crash.rule.jvm-itself-failed-java17.fix": {
+		"message": "В этой сборке Java 17 есть известный баг Hotspot. Обновите Java 17 до версии 17.0.10 или новее в настройках сборки."
+	},
+	"app.crash.rule.jvm-itself-failed-java17.title": {
+		"message": "Java 17.0.7–17.0.9 упала из-за известной ошибки JVM"
+	},
+	"app.crash.rule.mcda-mcdw-vs-clumps.fix": {
+		"message": "Обновите или удалите Clumps либо мод MC Dungeons, который не смог загрузиться."
+	},
+	"app.crash.rule.mcda-mcdw-vs-clumps.title": {
+		"message": "Конфликт MC Dungeons Armors/Weapons с Clumps"
+	},
+	"app.crash.rule.medieval-origins-vs-forge-origins.fix": {
+		"message": "Используйте совместимые Forge-версии Origins и Medieval Origins или удалите один из модов."
+	},
+	"app.crash.rule.medieval-origins-vs-forge-origins.title": {
+		"message": "Конфликт Medieval Origins (Fabric) с Origins (Forge)"
+	},
+	"app.crash.rule.missing-class-referencing.fix": {
+		"message": "Анализ байткода показал, что {referencing_mods} обращается к {symbol}. Установите недостающую зависимость или отключите мод."
+	},
+	"app.crash.rule.missing-class-referencing.title": {
+		"message": "Моду {referencing_mods} не хватает библиотеки"
+	},
+	"app.crash.rule.mixin-config-corrupted.fix": {
+		"message": "JAR-файл мода с этим mixin-конфигом повреждён или не подходит к загрузчику. Перекачайте или отключите его."
+	},
+	"app.crash.rule.mixin-config-corrupted.title": {
+		"message": "Mixin-конфиг мода отсутствует или не читается ({config})"
+	},
+	"app.crash.rule.mixin-failed-conflict.fix": {
+		"message": "Оба мода меняют одну и ту же часть игры ({config}). Обновите оба мода или отключите один из них."
+	},
+	"app.crash.rule.mixin-failed-conflict.title": {
+		"message": "Конфликт {mod_name} с {conflict_name} при применении патчей"
+	},
+	"app.crash.rule.mixin-java-version.fix": {
+		"message": "Переключите эту сборку на более новую версию Java в её настройках."
+	},
+	"app.crash.rule.mixin-java-version.title": {
+		"message": "Mixin мода требует {level}, которую текущая Java не поддерживает"
+	},
+	"app.crash.rule.out-of-memory-system-pagefile.fix": {
+		"message": "Включите автоматический файл подкачки в настройках виртуальной памяти Windows или снизьте лимит памяти для сборки."
+	},
+	"app.crash.rule.out-of-memory-system-pagefile.title": {
+		"message": "В системе закончилась память, а файл подкачки Windows отключён"
+	},
+	"app.crash.rule.outdated-forge-1-20-1.fix": {
+		"message": "Многие современные моды для 1.20.1 требуют Forge 47.3.0 или новее. Обновите версию загрузчика в настройках сборки."
+	},
+	"app.crash.rule.outdated-forge-1-20-1.title": {
+		"message": "Forge/NeoForge {loader_version} для 1.20.1 устарел"
+	},
+	"app.crash.rule.simple-clouds-shaders.fix": {
+		"message": "Удалите Oculus/Iris, чтобы играть с Simple Clouds и Distant Horizons, либо удалите Simple Clouds ради шейдеров."
+	},
+	"app.crash.rule.simple-clouds-shaders.title": {
+		"message": "Simple Clouds не работает одновременно с шейдерами и Distant Horizons"
+	},
+	"app.crash.rule.version-1-21-0.fix": {
+		"message": "Большинство модов для 1.21 собраны под 1.21.1 и падают на 1.21.0. Переключите сборку на Minecraft 1.21.1."
+	},
+	"app.crash.rule.version-1-21-0.title": {
+		"message": "Сборка использует Minecraft 1.21 вместо 1.21.1"
+	},
+	"app.crash.rule.watermedia-vlc-missing.fix": {
+		"message": "Установите VLC media player под вашу ОС и архитектуру, затем перезапустите игру."
+	},
+	"app.crash.rule.watermedia-vlc-missing.title": {
+		"message": "WATERMeDIA не нашёл установленный VLC"
+	},
+	"app.crash.rule.win-event-faulting-module.fix": {
+		"message": "Если эта библиотека относится к оверлею или записи экрана (RivaTuner, MSI Afterburner, Discord, OBS, Nahimic), отключите оверлей; иначе обновите драйвер или программу."
+	},
+	"app.crash.rule.win-event-faulting-module.title": {
+		"message": "Windows зафиксировала нативный сбой в {library}"
+	},
+	"app.crash.rule.win-event-physx.fix": {
+		"message": "Обновите Physics Mod, переключите движок физики в его настройках или отключите мод."
+	},
+	"app.crash.rule.win-event-physx.title": {
+		"message": "Упала нативная библиотека PhysX из Physics Mod ({library})"
+	},
+	"app.crash.use-discrete-gpu": {
+		"message": "Использовать {gpu}"
+	},
+	"app.discord-invite.body": {
+		"message": "Там новости обновлений, помощь с ошибками и обсуждения. Если передумаете, ссылка всегда есть в Настройках в разделе «Плагины»."
+	},
+	"app.discord-invite.close": {
+		"message": "Закрыть"
+	},
+	"app.discord-invite.decline": {
+		"message": "Не надо"
+	},
+	"app.discord-invite.join": {
+		"message": "Зайти в Discord"
+	},
+	"app.discord-invite.title": {
+		"message": "У Noctrinth есть Discord"
+	},
 	"app.download-manager.active": {
 		"message": "Активные"
 	},
@@ -152,6 +404,9 @@
 	"app.error.copied-debug-info": {
 		"message": "Скопировано"
 	},
+	"app.error.generic-title": {
+		"message": "Произошла ошибка"
+	},
 	"app.error.inspect-debug-info": {
 		"message": "Просмотреть отладочные данные"
 	},
@@ -224,6 +479,228 @@
 	"app.file-download.waiting": {
 		"message": "Ожидание ответа сервера…"
 	},
+	"app.guides.account.ely.body": {
+		"message": "Бесплатный аккаунт со скинами. Подходит для пиратских и смешанных серверов, которые поддерживают Ely.by."
+	},
+	"app.guides.account.ely.title": {
+		"message": "Ely.by (бесплатный аккаунт со скинами)"
+	},
+	"app.guides.account.microsoft.body": {
+		"message": "Выберите этот вариант, если у вас куплен Minecraft. Откроется браузер для входа на Microsoft.com, после чего профиль появится в лаунчере с доступом ко всем лицензионным серверам и скинам."
+	},
+	"app.guides.account.microsoft.title": {
+		"message": "Microsoft (официальная лицензия)"
+	},
+	"app.guides.account.offline.body": {
+		"message": "Регистрация и пароль не нужны, достаточно придумать ник. Режим нужен для одиночной игры, локальной сети и пиратских серверов без проверки лицензии (offline-mode). На лицензионные серверы с ним не пустит."
+	},
+	"app.guides.account.offline.title": {
+		"message": "Офлайн-режим (пиратка, просто ник)"
+	},
+	"app.guides.cheatsheet.datapack.desc": {
+		"message": "Меняет генерацию или правила конкретного мира. Лежит в папке saves/<мир>/datapacks."
+	},
+	"app.guides.cheatsheet.datapack.name": {
+		"message": "Датапак"
+	},
+	"app.guides.cheatsheet.mod.desc": {
+		"message": "Добавляет механики или поднимает FPS. Нужен загрузчик (Fabric, NeoForge или Forge), ставится во вкладку «Контент»."
+	},
+	"app.guides.cheatsheet.mod.name": {
+		"message": "Мод"
+	},
+	"app.guides.cheatsheet.modpack.desc": {
+		"message": "Готовая сборка с версией игры, загрузчиком и модами. Появляется в библиотеке как отдельная карточка."
+	},
+	"app.guides.cheatsheet.modpack.name": {
+		"message": "Модпак"
+	},
+	"app.guides.cheatsheet.resourcepack.desc": {
+		"message": "Меняет текстуры и звуки, загрузчик не нужен. Включается в настройках самой игры."
+	},
+	"app.guides.cheatsheet.resourcepack.name": {
+		"message": "Ресурспак"
+	},
+	"app.guides.cheatsheet.shader.desc": {
+		"message": "Меняет свет, тени и воду. Нужен мод вроде Iris или Oculus, включается в настройках графики."
+	},
+	"app.guides.cheatsheet.shader.name": {
+		"message": "Шейдер"
+	},
+	"app.guides.cheatsheet.subtitle": {
+		"message": "В чём разница между модпаком, модом, ресурспаком, шейдером и датапаком."
+	},
+	"app.guides.cheatsheet.title": {
+		"message": "Что именно я устанавливаю?"
+	},
+	"app.guides.checklist.open-guides": {
+		"message": "Открыть гайды"
+	},
+	"app.guides.create.loader.body": {
+		"message": "Для обычного Minecraft без модов оставьте поле пустым (Vanilla). Для современных версий и FPS-модов выбирайте Fabric, для крупных технических и магических модов обычно нужен NeoForge или Forge."
+	},
+	"app.guides.create.loader.title": {
+		"message": "Загрузчик модов"
+	},
+	"app.guides.create.name.body": {
+		"message": "Придумайте понятное название, чтобы не путать сборки в библиотеке, например «Ванилла 1.21» или «С модами для друзей». Если оставить пустым, лаунчер подставит название сам."
+	},
+	"app.guides.create.name.title": {
+		"message": "Название сборки"
+	},
+	"app.guides.create.version.body": {
+		"message": "Выберите версию Minecraft, на которой хотите играть. Если собираетесь на сервер или под конкретные моды, берите ту же версию, которую они поддерживают."
+	},
+	"app.guides.create.version.title": {
+		"message": "Версия Minecraft"
+	},
+	"app.guides.hub.header": {
+		"message": "Гайды"
+	},
+	"app.guides.hub.instance-explainer.body": {
+		"message": "Сборка в библиотеке работает как отдельная установка Minecraft со своей версией, модами и мирами. Даже обычный Minecraft без модов запускается через сборку."
+	},
+	"app.guides.hub.routes-heading": {
+		"message": "Отдельные темы"
+	},
+	"app.guides.nav.tooltip": {
+		"message": "Гайды"
+	},
+	"app.guides.overlay.all-guides": {
+		"message": "Все гайды"
+	},
+	"app.guides.overlay.back": {
+		"message": "Назад"
+	},
+	"app.guides.overlay.close": {
+		"message": "Закрыть гайд"
+	},
+	"app.guides.overlay.finish": {
+		"message": "Готово"
+	},
+	"app.guides.overlay.next": {
+		"message": "Далее"
+	},
+	"app.guides.overlay.step-counter": {
+		"message": "{current} / {total}"
+	},
+	"app.guides.prompt.accept": {
+		"message": "Да, показать"
+	},
+	"app.guides.prompt.body": {
+		"message": "За минуту покажем, где войти в Minecraft, создать сборку и найти готовые модпаки."
+	},
+	"app.guides.prompt.dismiss": {
+		"message": "Нет, обойдусь"
+	},
+	"app.guides.prompt.title": {
+		"message": "Показать, что где находится?"
+	},
+	"app.guides.tour.after-launch.desc": {
+		"message": "Шейдеры, память (RAM), резервная копия миров и журнал ошибок."
+	},
+	"app.guides.tour.after-launch.s1.body": {
+		"message": "В каталоге можно переключиться на ресурспаки, шейдеры, датапаки и серверы. Для шейдеров нужен мод вроде Iris (на Fabric) или Oculus (на Forge), а включаются они в настройках графики внутри игры."
+	},
+	"app.guides.tour.after-launch.s1.title": {
+		"message": "Ресурспаки, шейдеры и серверы"
+	},
+	"app.guides.tour.after-launch.s2.body": {
+		"message": "Общий лимит памяти задаётся в разделе «Java и память» в настройках, а для конкретной сборки его можно изменить отдельно. Обычно хватает 2–4 ГБ для обычной игры, 4–6 ГБ для средних сборок и 6–8 ГБ для крупных. Оставляйте часть памяти системе."
+	},
+	"app.guides.tour.after-launch.s2.title": {
+		"message": "Оперативная память (RAM)"
+	},
+	"app.guides.tour.after-launch.s3.body": {
+		"message": "Откройте меню «⋮» в шапке сборки и выберите «Открыть папку» (или перейдите во вкладку «Файлы»). Миры лежат в saves, скриншоты в screenshots. Перед обновлением модпака скопируйте папку saves."
+	},
+	"app.guides.tour.after-launch.s3.title": {
+		"message": "Папка с мирами и резервные копии"
+	},
+	"app.guides.tour.after-launch.s4.body": {
+		"message": "В каждой сборке есть вкладка «Журнал». Если игра закроется с ошибкой, Noctrinth разберёт лог, подскажет вероятную причину и даст скопировать или отправить его."
+	},
+	"app.guides.tour.after-launch.s4.title": {
+		"message": "Журнал и разбор ошибок"
+	},
+	"app.guides.tour.after-launch.title": {
+		"message": "Что пригодится после первого запуска?"
+	},
+	"app.guides.tour.first-mod.desc": {
+		"message": "Поиск совместимых модов, вкладка «Контент» и свои .jar-файлы."
+	},
+	"app.guides.tour.first-mod.s2.body": {
+		"message": "Моды можно искать здесь или открыть свою сборку и нажать «Добавить контент» во вкладке «Контент». Во втором случае каталог сразу покажет только подходящие версии."
+	},
+	"app.guides.tour.first-mod.s2.title": {
+		"message": "Найдите нужные моды"
+	},
+	"app.guides.tour.first-mod.s3.body": {
+		"message": "Мод для Fabric не заработает на Forge, а мод для 1.20.1 не подойдёт к 1.21.4. Noctrinth проверяет совместимость и сам докачивает нужные библиотеки."
+	},
+	"app.guides.tour.first-mod.s3.title": {
+		"message": "Версия игры и загрузчик должны совпадать"
+	},
+	"app.guides.tour.first-mod.s4.body": {
+		"message": "Во вкладке «Контент» внутри сборки любой мод можно отключить, обновить, удалить или просто закинуть свой .jar-файл в папку mods."
+	},
+	"app.guides.tour.first-mod.s4.title": {
+		"message": "Управление модами и свои .jar-файлы"
+	},
+	"app.guides.tour.first-mod.title": {
+		"message": "Поставить свои моды"
+	},
+	"app.guides.tour.first-screen.desc": {
+		"message": "Вход в аккаунт (Microsoft, Ely.by, офлайн) и поля создания сборки."
+	},
+	"app.guides.tour.first-screen.s1.body": {
+		"message": "Через эту кнопку добавляется и переключается аккаунт Minecraft. На следующих шагах откроем меню входа и разберём каждый вариант."
+	},
+	"app.guides.tour.first-screen.s1.title": {
+		"message": "Начните с аккаунта Minecraft"
+	},
+	"app.guides.tour.first-screen.s2.body": {
+		"message": "Это аккаунт сервиса Modrinth, а не Minecraft. Для запуска игры он не нужен: его можно пропустить, если вам не требуются друзья, коллекции, синхронизация настроек и совместные сборки."
+	},
+	"app.guides.tour.first-screen.s2.title": {
+		"message": "Аккаунт Modrinth (по желанию)"
+	},
+	"app.guides.tour.first-screen.title": {
+		"message": "Я открыл лаунчер. Что дальше?"
+	},
+	"app.guides.tour.modpack.desc": {
+		"message": "Найти модпак на Modrinth, CurseForge или FTB и установить его."
+	},
+	"app.guides.tour.modpack.s1.body": {
+		"message": "В готовом модпаке уже подобраны версия игры, загрузчик, моды и настройки. Ничего не придётся собирать вручную."
+	},
+	"app.guides.tour.modpack.s1.title": {
+		"message": "Каталог сборок"
+	},
+	"app.guides.tour.modpack.s2.body": {
+		"message": "Здесь переключается источник каталога: Modrinth, CurseForge или FTB."
+	},
+	"app.guides.tour.modpack.s2.title": {
+		"message": "Выбор площадки"
+	},
+	"app.guides.tour.modpack.s3.body": {
+		"message": "Фильтры справа помогают отобрать сборки по версии Minecraft и жанру. Версия Minecraft (например, 1.21.1) и версия самого модпака (например, 2.4) указываются отдельно."
+	},
+	"app.guides.tour.modpack.s3.title": {
+		"message": "Фильтры по версии игры"
+	},
+	"app.guides.tour.modpack.s4.body": {
+		"message": "Нажмите «Установить» на выбранной сборке. Когда загрузка закончится, вернитесь на Главную и нажмите «Играть»."
+	},
+	"app.guides.tour.modpack.s4.title": {
+		"message": "Установка и запуск"
+	},
+	"app.guides.tour.modpack.title": {
+		"message": "Поиграть в готовую сборку"
+	},
+	"app.guides.welcome.open-guides": {
+		"message": "Как здесь всё устроено?"
+	},
 	"app.home.jump-back-in.actions.label": {
 		"message": "Действия со сборкой"
 	},
@@ -277,6 +754,9 @@
 	},
 	"app.instance.actions.label": {
 		"message": "Действия со сборкой"
+	},
+	"app.instance.content.type.project": {
+		"message": "проект"
 	},
 	"app.instance.add-server.add": {
 		"message": "Добавить"
@@ -2678,6 +3158,9 @@
 	"changelog.product.hosting": {
 		"message": "Хостинг"
 	},
+	"console.actions.open-file": {
+		"message": "Открыть файл"
+	},
 	"content.card.frozen": {
 		"message": "Этот проект закреплён на текущей версии, пока его не открепят."
 	},
@@ -2845,6 +3328,9 @@
 	},
 	"content.page-layout.search-placeholder": {
 		"message": "Поиск: {count, number} {contentType}..."
+	},
+	"content.page-layout.share.label": {
+		"message": "Поделиться"
 	},
 	"content.page-layout.sort.alphabetical-ascending": {
 		"message": "Названию (А-Я)"
@@ -3685,6 +4171,18 @@
 	},
 	"markdown-editor.max-length.value": {
 		"message": "{currentLength}/{maxLength}"
+	},
+	"noctrinth.instance.logs.analyse-with-mclogs": {
+		"message": "Разобрать лог через mclo.gs"
+	},
+	"noctrinth.instance.logs.no-remote-findings": {
+		"message": "mclo.gs не нашёл известных проблем в этом логе."
+	},
+	"noctrinth.instance.logs.remote-analysis-failed": {
+		"message": "Не удалось разобрать лог через mclo.gs."
+	},
+	"noctrinth.instance.logs.unexplained-exit": {
+		"message": "Minecraft завершился с кодом {status}. Причину определить не удалось."
 	},
 	"notifications.actor.unknown": {
 		"message": "Кто-то"
@@ -4528,8 +5026,5 @@
 	},
 	"version.uploaded-by": {
 		"message": "Загрузил"
-	},
-	"console.actions.open-file": {
-		"message": "Открыть файл"
 	}
 }

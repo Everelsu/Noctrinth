@@ -1,9 +1,486 @@
 {
+	"app.crash-modal.no-logs": {
+		"message": "没有可上传的日志文件。"
+	},
+	"app.crash-modal.upload-all": {
+		"message": "上传全部日志"
+	},
+	"app.crash-modal.upload-result": {
+		"message": "已上传 {count} / {total} 个日志文件。"
+	},
+	"app.crash-modal.uploaded-copied": {
+		"message": "已将 {count} 个日志链接复制到剪贴板"
+	},
+	"app.crash-modal.uploading-all": {
+		"message": "正在上传…"
+	},
+	"app.crash.add-ipv4-arg": {
+		"message": "添加 -Djava.net.preferIPv4Stack=true"
+	},
+	"app.crash.config-deleted": {
+		"message": "配置文件已备份（.broken.bak）— 将在下次启动时重新生成"
+	},
+	"app.crash.delete-config": {
+		"message": "重置损坏的配置文件（保留备份）"
+	},
+	"app.crash.discrete-gpu-set": {
+		"message": "已为 Java 启用高性能显卡"
+	},
+	"app.crash.duplicates-cleaned": {
+		"message": "已保留 {file} 并禁用旧副本"
+	},
+	"app.crash.ferritecore-fixed": {
+		"message": "FerriteCore 配置已更新"
+	},
+	"app.crash.fix-ferritecore": {
+		"message": "启用 populateNeighborTable"
+	},
+	"app.crash.ipv4-arg-added": {
+		"message": "已添加 IPv4 JVM 参数"
+	},
+	"app.crash.keep-latest-duplicate": {
+		"message": "保留最新版本并禁用旧副本"
+	},
+	"app.crash.rule.al-lib-alc-cleanup.fix": {
+		"message": "通常是因为分配给游戏的内存过多或过少所致。请检查此实例的内存设置。"
+	},
+	"app.crash.rule.al-lib-alc-cleanup.title": {
+		"message": "JVM 在音频系统关闭前异常退出"
+	},
+	"app.crash.rule.azurelib-addon-incompatible-found.fix": {
+		"message": "字节码扫描发现 {referencing_mods} 引用了 {symbol}，但你当前安装的 AzureLib 版本中不存在该符号。请更新或禁用它。"
+	},
+	"app.crash.rule.azurelib-addon-incompatible-found.title": {
+		"message": "检测到不兼容的 AzureLib 模组：{referencing_mods}"
+	},
+	"app.crash.rule.azurelib-addon-incompatible.fix": {
+		"message": "缺少类 {symbol}。请更新依赖 AzureLib 的模组，或安装其所需的 AzureLib 版本。"
+	},
+	"app.crash.rule.azurelib-addon-incompatible.title": {
+		"message": "某个 AzureLib 附属模组与你的 AzureLib 版本不匹配"
+	},
+	"app.crash.rule.config-corrupted.fix": {
+		"message": "重置此损坏的配置文件（会保留 .broken.bak 备份），让模组重新生成干净的默认配置文件。"
+	},
+	"app.crash.rule.config-corrupted.title": {
+		"message": "{file} 语法无效，无法解析"
+	},
+	"app.crash.rule.connector-incompatible-fabric-mod.fix": {
+		"message": "请移除 {mod_name}，改用其原生 Forge 对应模组（{alternative}）。"
+	},
+	"app.crash.rule.connector-incompatible-fabric-mod.title": {
+		"message": "{mod_name}（Fabric 版）无法通过 Sinytra Connector 在 Forge 上运行"
+	},
+	"app.crash.rule.create6-addon-incompatible-found.fix": {
+		"message": "字节码扫描发现 {referencing_mods} 引用了 {symbol}，但你当前安装的机械动力（Create）版本中不存在该符号。请更新或禁用它。"
+	},
+	"app.crash.rule.create6-addon-incompatible-found.title": {
+		"message": "检测到不兼容的机械动力（Create）附属模组：{referencing_mods}"
+	},
+	"app.crash.rule.create6-addon-incompatible.fix": {
+		"message": "缺少类 {symbol}。Create 6 破坏了与旧版 Create 0.5 附属模组的兼容性 — 请更新你的机械动力附属模组，或降级机械动力（Create）。"
+	},
+	"app.crash.rule.create6-addon-incompatible.title": {
+		"message": "某个机械动力（Create）附属模组与你的 Create 版本不匹配"
+	},
+	"app.crash.rule.epicfight-addon-incompatible-found.fix": {
+		"message": "字节码扫描发现 {referencing_mods} 引用了 {symbol}，但你当前安装的史诗战斗（Epic Fight）版本中不存在该符号。请更新或禁用它。"
+	},
+	"app.crash.rule.epicfight-addon-incompatible-found.title": {
+		"message": "检测到不兼容的史诗战斗（Epic Fight）附属模组：{referencing_mods}"
+	},
+	"app.crash.rule.epicfight-addon-incompatible.fix": {
+		"message": "缺少类 {symbol}。请更新你的史诗战斗附属模组，使其与已安装的史诗战斗（Epic Fight）版本相匹配。"
+	},
+	"app.crash.rule.epicfight-addon-incompatible.title": {
+		"message": "某个史诗战斗（Epic Fight）附属模组与你的 Epic Fight 版本不匹配"
+	},
+	"app.crash.rule.erroring-block-entity.fix": {
+		"message": "位置：{location}。请更新或禁用添加此方块的模组，或将该方块从世界中移除。"
+	},
+	"app.crash.rule.erroring-block-entity.title": {
+		"message": "世界中的某个方块实体导致了崩溃（{block}）"
+	},
+	"app.crash.rule.erroring-entity.fix": {
+		"message": "位置：{location}。请更新或禁用添加此实体的模组，或将该实体从世界中移除。"
+	},
+	"app.crash.rule.erroring-entity.title": {
+		"message": "世界中的某个实体导致了崩溃（{entity}）"
+	},
+	"app.crash.rule.geckolib-oculus-compat.fix": {
+		"message": "在 Minecraft 1.20.1 及更高版本中，GeckoLib 与 Oculus 已经可以兼容运行。请禁用 {mod_name}。"
+	},
+	"app.crash.rule.geckolib-oculus-compat.title": {
+		"message": "{mod_name} 在 1.20.1+ 中已不再需要，并可能导致崩溃"
+	},
+	"app.crash.rule.groovy-mod-loader-ipv6.fix": {
+		"message": "请向此实例的 Java 参数添加 -Djava.net.preferIPv4Stack=true，或检查你的网络连接。"
+	},
+	"app.crash.rule.groovy-mod-loader-ipv6.title": {
+		"message": "Groovy Mod Loader 无法通过 IPv6 下载映射表"
+	},
+	"app.crash.rule.integrated-gpu-in-use-discrete.fix": {
+		"message": "尽管 {discrete_gpu} 可用，Windows 仍为 Java 分配了集成显卡。请将 Java 切换至高性能显卡后重新启动。"
+	},
+	"app.crash.rule.integrated-gpu-in-use-discrete.title": {
+		"message": "游戏使用了 {renderer} 而非 {discrete_gpu}"
+	},
+	"app.crash.rule.intel-cpu-instability-microcode.fix": {
+		"message": "Intel 第 13 代和第 14 代 CPU 需要 0x129 或更高版本的 BIOS 微码以防止电压不稳导致的崩溃。请更新主板 BIOS；修改模组无法解决此问题。"
+	},
+	"app.crash.rule.intel-cpu-instability-microcode.title": {
+		"message": "此处理器（{model}）正在运行存在缺陷的微码（{microcode}）"
+	},
+	"app.crash.rule.irlandacore-backdoor.fix": {
+		"message": "请立即禁用并删除 {mod_name}。"
+	},
+	"app.crash.rule.irlandacore-backdoor.title": {
+		"message": "IrlandaCore（{mod_name}）是已知的恶意模组"
+	},
+	"app.crash.rule.java-module-error-mods.fix": {
+		"message": "这些模组均导出了包 {package}。请更新它们，或移除其中一个冲突的模组。"
+	},
+	"app.crash.rule.java-module-error-mods.title": {
+		"message": "模组因同一依赖库发生冲突（{mods}）"
+	},
+	"app.crash.rule.java-too-old-mod.fix": {
+		"message": "请将此实例的 Java 切换为 Java {needs}，或改用专为 Java {has} 构建的 {owner_name} 版本。"
+	},
+	"app.crash.rule.java-too-old-mod.title": {
+		"message": "{owner_name} 需要 Java {needs}，而当前实例运行在 Java {has} 上"
+	},
+	"app.crash.rule.jvm-itself-failed-java17.fix": {
+		"message": "此特定版本的 Java 17 存在已知的 Hotspot 崩溃缺陷。请在实例设置中更新至较新的 Java 17 版本（17.0.10+）。"
+	},
+	"app.crash.rule.jvm-itself-failed-java17.title": {
+		"message": "Java 17.0.7–17.0.9 因已知的 JVM 缺陷而崩溃"
+	},
+	"app.crash.rule.mcda-mcdw-vs-clumps.fix": {
+		"message": "请更新或移除 Clumps，或者移除加载失败的 MC Dungeons 模组。"
+	},
+	"app.crash.rule.mcda-mcdw-vs-clumps.title": {
+		"message": "MC Dungeons Armors/Weapons 与 Clumps 发生冲突"
+	},
+	"app.crash.rule.medieval-origins-vs-forge-origins.fix": {
+		"message": "请使用相匹配的 Forge 版 Origins 与 Medieval Origins，或移除其中一个。"
+	},
+	"app.crash.rule.medieval-origins-vs-forge-origins.title": {
+		"message": "Medieval Origins（Fabric）与 Origins（Forge）发生冲突"
+	},
+	"app.crash.rule.missing-class-referencing.fix": {
+		"message": "字节码分析发现 {referencing_mods} 引用了 {symbol}。请安装缺失的前置依赖模组，或将其禁用。"
+	},
+	"app.crash.rule.missing-class-referencing.title": {
+		"message": "{referencing_mods} 缺少必要的前置模组"
+	},
+	"app.crash.rule.mixin-config-corrupted.fix": {
+		"message": "包含此 Mixin 配置的模组 JAR 文件已损坏或与当前加载器不兼容。请重新下载或将其禁用。"
+	},
+	"app.crash.rule.mixin-config-corrupted.title": {
+		"message": "某个模组的 Mixin 配置缺失或无法读取（{config}）"
+	},
+	"app.crash.rule.mixin-failed-conflict.fix": {
+		"message": "这两个模组修改了游戏的同一部分（{config}）。请将两者均更新至最新版本，或禁用其中一个。"
+	},
+	"app.crash.rule.mixin-failed-conflict.title": {
+		"message": "{mod_name} 与 {conflict_name} 在修改游戏代码时发生冲突"
+	},
+	"app.crash.rule.mixin-java-version.fix": {
+		"message": "请在实例设置中将此实例切换到较新的 Java 版本。"
+	},
+	"app.crash.rule.mixin-java-version.title": {
+		"message": "某个模组的 Mixin 需要 {level}，但当前 Java 版本无法运行"
+	},
+	"app.crash.rule.out-of-memory-system-pagefile.fix": {
+		"message": "请在 Windows 虚拟内存设置中重新启用自动管理分页文件大小，或降低此实例的内存分配。"
+	},
+	"app.crash.rule.out-of-memory-system-pagefile.title": {
+		"message": "系统内存已耗尽，且 Windows 分页文件已禁用"
+	},
+	"app.crash.rule.outdated-forge-1-20-1.fix": {
+		"message": "许多较新的 1.20.1 模组需要 Forge 47.3.0 或更高版本。请在实例设置中更新加载器版本。"
+	},
+	"app.crash.rule.outdated-forge-1-20-1.title": {
+		"message": "1.20.1 上的 Forge/NeoForge {loader_version} 版本过旧"
+	},
+	"app.crash.rule.simple-clouds-shaders.fix": {
+		"message": "请移除 Oculus/Iris 以搭配 Distant Horizons 使用 Simple Clouds，或移除 Simple Clouds 以保留光影。"
+	},
+	"app.crash.rule.simple-clouds-shaders.title": {
+		"message": "Simple Clouds 无法与光影和 Distant Horizons 同时运行"
+	},
+	"app.crash.rule.version-1-21-0.fix": {
+		"message": "大多数面向 1.21 的模组都是为 1.21.1 构建的，在 1.21.0 上会崩溃。请将此实例切换为 Minecraft 1.21.1。"
+	},
+	"app.crash.rule.version-1-21-0.title": {
+		"message": "此实例使用的是 Minecraft 1.21 而非 1.21.1"
+	},
+	"app.crash.rule.watermedia-vlc-missing.fix": {
+		"message": "请安装适用于你当前操作系统和架构的 VLC 媒体播放器，然后重新启动。"
+	},
+	"app.crash.rule.watermedia-vlc-missing.title": {
+		"message": "WATERMeDIA 未能在当前系统中找到 VLC"
+	},
+	"app.crash.rule.win-event-faulting-module.fix": {
+		"message": "如果此库属于屏幕叠加层或录屏软件（RivaTuner、MSI Afterburner、Discord、OBS、Nahimic），请关闭叠加层；否则请更新对应的驱动程序或软件。"
+	},
+	"app.crash.rule.win-event-faulting-module.title": {
+		"message": "Windows 报告 {library} 中发生了原生代码崩溃"
+	},
+	"app.crash.rule.win-event-physx.fix": {
+		"message": "请更新 Physics Mod，或在崩溃持续发生时切换其物理后端或将其禁用。"
+	},
+	"app.crash.rule.win-event-physx.title": {
+		"message": "Physics Mod 的原生 PhysX 库发生崩溃（{library}）"
+	},
+	"app.crash.use-discrete-gpu": {
+		"message": "使用 {gpu}"
+	},
+	"app.discord-invite.body": {
+		"message": "获取更新资讯、排查崩溃问题，并与其他玩家交流。如果你以后改变主意，可以在“设置 > 插件”中找到邀请链接。"
+	},
+	"app.discord-invite.close": {
+		"message": "关闭"
+	},
+	"app.discord-invite.decline": {
+		"message": "不用了"
+	},
+	"app.discord-invite.join": {
+		"message": "加入 Discord"
+	},
+	"app.discord-invite.title": {
+		"message": "加入我们的 Discord 服务器"
+	},
 	"app.error.copied-debug-info": {
 		"message": "已复制"
 	},
 	"app.error.inspect-debug-info": {
 		"message": "查看调试信息"
+	},
+	"app.guides.account.ely.body": {
+		"message": "一个免费的第三方账户系统。它可以保留你的皮肤，并可用于支持 Ely.by 验证的服务器。"
+	},
+	"app.guides.account.ely.title": {
+		"message": "Ely.by（支持皮肤的免费账户）"
+	},
+	"app.guides.account.microsoft.body": {
+		"message": "如果你购买了正版 Minecraft，请选择此项。登录时会在浏览器中打开 Microsoft.com，完成后你的账户将显示在启动器中，可游玩所有正版服务器并使用正版皮肤。"
+	},
+	"app.guides.account.microsoft.title": {
+		"message": "Microsoft（官方正版）"
+	},
+	"app.guides.account.offline.body": {
+		"message": "无需注册或密码。适用于单人游戏、局域网联机或未开启正版验证（离线模式）的服务器。正版验证服务器不允许离线账户加入。"
+	},
+	"app.guides.account.offline.title": {
+		"message": "离线模式（仅昵称）"
+	},
+	"app.guides.cheatsheet.datapack.desc": {
+		"message": "用于修改特定世界的地形生成或游戏规则。存放在 saves/<world>/datapacks 目录中。"
+	},
+	"app.guides.cheatsheet.datapack.name": {
+		"message": "数据包"
+	},
+	"app.guides.cheatsheet.mod.desc": {
+		"message": "用于添加游戏玩法或提升帧率（FPS）。需要配合加载器（Fabric、NeoForge 或 Forge），安装在实例的“内容”标签页中。"
+	},
+	"app.guides.cheatsheet.mod.name": {
+		"message": "模组"
+	},
+	"app.guides.cheatsheet.modpack.desc": {
+		"message": "开箱即用的完整实例，已预先配置好游戏版本、加载器和模组。会在实例库中显示为独立卡片。"
+	},
+	"app.guides.cheatsheet.modpack.name": {
+		"message": "整合包"
+	},
+	"app.guides.cheatsheet.resourcepack.desc": {
+		"message": "用于更改材质和音效，无需加载器。在 Minecraft“选项”中启用即可。"
+	},
+	"app.guides.cheatsheet.resourcepack.name": {
+		"message": "资源包"
+	},
+	"app.guides.cheatsheet.shader.desc": {
+		"message": "用于改善光照、阴影和水面效果。需要 Iris 或 Oculus 等光影模组支持，在“视频设置”中启用。"
+	},
+	"app.guides.cheatsheet.shader.name": {
+		"message": "光影包"
+	},
+	"app.guides.cheatsheet.subtitle": {
+		"message": "整合包、模组、资源包、光影包和数据包的区别说明。"
+	},
+	"app.guides.cheatsheet.title": {
+		"message": "我要安装的是什么？"
+	},
+	"app.guides.checklist.open-guides": {
+		"message": "打开指南"
+	},
+	"app.guides.create.loader.body": {
+		"message": "如果想游玩纯净原版 Minecraft，请保持不选。较新版本或帧率优化模组建议选 Fabric；大型科技、魔法模组建议选 NeoForge 或 Forge。"
+	},
+	"app.guides.create.loader.title": {
+		"message": "模组加载器"
+	},
+	"app.guides.create.name.body": {
+		"message": "为实例取一个清晰的名称以便在实例库中区分，例如“原版 1.21”或“和朋友玩的模组”。如果留空，Noctrinth 会自动生成一个名称。"
+	},
+	"app.guides.create.name.title": {
+		"message": "实例名称"
+	},
+	"app.guides.create.version.body": {
+		"message": "选择你想游玩的 Minecraft 版本。如果准备加入服务器或使用特定模组，请选择它们所支持的确切版本。"
+	},
+	"app.guides.create.version.title": {
+		"message": "Minecraft 版本"
+	},
+	"app.guides.hub.header": {
+		"message": "使用指南"
+	},
+	"app.guides.hub.instance-explainer.body": {
+		"message": "实例库中的每个实例都相当于一个独立的 Minecraft 客户端，拥有各自的游戏版本、模组和世界存档。即使是不装模组的纯净原版 Minecraft，也会作为一个实例运行。"
+	},
+	"app.guides.hub.routes-heading": {
+		"message": "专题指南"
+	},
+	"app.guides.nav.tooltip": {
+		"message": "使用指南"
+	},
+	"app.guides.overlay.all-guides": {
+		"message": "全部指南"
+	},
+	"app.guides.overlay.back": {
+		"message": "上一步"
+	},
+	"app.guides.overlay.close": {
+		"message": "关闭指南"
+	},
+	"app.guides.overlay.finish": {
+		"message": "完成"
+	},
+	"app.guides.overlay.next": {
+		"message": "下一步"
+	},
+	"app.guides.overlay.step-counter": {
+		"message": "{current} / {total}"
+	},
+	"app.guides.prompt.accept": {
+		"message": "好的，带我看看"
+	},
+	"app.guides.prompt.body": {
+		"message": "我们可以为你介绍在哪里登录 Minecraft 账户、创建实例以及查找整合包。"
+	},
+	"app.guides.prompt.dismiss": {
+		"message": "不用了"
+	},
+	"app.guides.prompt.title": {
+		"message": "要来一次快速引导吗？"
+	},
+	"app.guides.tour.after-launch.desc": {
+		"message": "光影包、内存分配、世界备份与崩溃日志。"
+	},
+	"app.guides.tour.after-launch.s1.body": {
+		"message": "在“发现”页面，你可以切换到资源包、光影包、数据包和服务器。光影包需要 Iris（Fabric）或 Oculus（Forge）等模组支持，并在 Minecraft 的“视频设置”中开启。"
+	},
+	"app.guides.tour.after-launch.s1.title": {
+		"message": "资源包、光影包与服务器"
+	},
+	"app.guides.tour.after-launch.s2.body": {
+		"message": "默认内存可在“设置 > Java 和内存”中配置，也可以在单个实例的设置中单独覆盖。通常原版分配 2–4 GB 即可，中型整合包建议 4–6 GB，大型整合包建议 6–8 GB。同时别忘了为 Windows 预留足够内存。"
+	},
+	"app.guides.tour.after-launch.s2.title": {
+		"message": "内存（RAM）"
+	},
+	"app.guides.tour.after-launch.s3.body": {
+		"message": "点击此处的三点菜单并选择“打开文件夹”（或切换到“文件”标签页）。世界存档存放在“saves”文件夹中，截图存放在“screenshots”文件夹中。更新整合包前请先备份“saves”文件夹。"
+	},
+	"app.guides.tour.after-launch.s3.title": {
+		"message": "世界存档文件夹与备份"
+	},
+	"app.guides.tour.after-launch.s4.body": {
+		"message": "每个实例都有一个“日志”标签页。如果游戏崩溃，Noctrinth 会自动读取日志、指出可能的原因，并方便你复制或分享日志。"
+	},
+	"app.guides.tour.after-launch.s4.title": {
+		"message": "日志与崩溃诊断"
+	},
+	"app.guides.tour.after-launch.title": {
+		"message": "首次启动后还会用到什么？"
+	},
+	"app.guides.tour.first-mod.desc": {
+		"message": "查找兼容的模组、在“内容”中管理它们，或直接添加 .jar 文件。"
+	},
+	"app.guides.tour.first-mod.s2.body": {
+		"message": "你可以在这里浏览模组，也可以打开实例并在“内容”标签页中点击“添加内容”，这样只会显示与该实例匹配的版本。"
+	},
+	"app.guides.tour.first-mod.s2.title": {
+		"message": "查找兼容的模组"
+	},
+	"app.guides.tour.first-mod.s3.body": {
+		"message": "Fabric 模组无法在 Forge 上运行，1.20.1 的模组也无法在 1.21.4 上运行。Noctrinth 会自动检查兼容性并为你下载所需的前置依赖模组。"
+	},
+	"app.guides.tour.first-mod.s3.title": {
+		"message": "匹配游戏版本与加载器"
+	},
+	"app.guides.tour.first-mod.s4.body": {
+		"message": "在实例的“内容”标签页中，你可以启用/禁用模组、更新或删除它们，也可以直接将本地的 .jar 文件放入 mods 文件夹。"
+	},
+	"app.guides.tour.first-mod.s4.title": {
+		"message": "管理模组或添加 .jar 文件"
+	},
+	"app.guides.tour.first-mod.title": {
+		"message": "安装你自己的模组"
+	},
+	"app.guides.tour.first-screen.desc": {
+		"message": "账户登录（Microsoft、Ely.by、离线模式）以及逐项创建实例说明。"
+	},
+	"app.guides.tour.first-screen.s1.body": {
+		"message": "需要添加或切换 Minecraft 账户时，可随时点击此处。接下来的步骤会打开账户菜单并逐一介绍各个选项。"
+	},
+	"app.guides.tour.first-screen.s1.title": {
+		"message": "先添加一个 Minecraft 账户"
+	},
+	"app.guides.tour.first-screen.s2.body": {
+		"message": "这是用于连接 Modrinth 在线服务的账户，并非启动 Minecraft 所需。除非你要使用好友、收藏夹、设置同步或共享实例功能，否则可以跳过。"
+	},
+	"app.guides.tour.first-screen.s2.title": {
+		"message": "Modrinth 账户（可选）"
+	},
+	"app.guides.tour.first-screen.title": {
+		"message": "打开启动器后，接下来做什么？"
+	},
+	"app.guides.tour.modpack.desc": {
+		"message": "在 Modrinth、CurseForge 或 FTB 中查找并安装整合包。"
+	},
+	"app.guides.tour.modpack.s1.body": {
+		"message": "整合包已经预先配好了相互兼容的 Minecraft 版本、加载器、模组与配置文件，无需你手动配置。"
+	},
+	"app.guides.tour.modpack.s1.title": {
+		"message": "整合包目录"
+	},
+	"app.guides.tour.modpack.s2.body": {
+		"message": "使用此下拉菜单可在 Modrinth、CurseForge 和 FTB 整合包目录之间切换。"
+	},
+	"app.guides.tour.modpack.s2.title": {
+		"message": "选择 Modrinth、CurseForge 或 FTB"
+	},
+	"app.guides.tour.modpack.s3.body": {
+		"message": "使用侧边栏筛选条件按 Minecraft 版本或分类缩小搜索范围。请注意：Minecraft 版本（例如 1.21.1）和整合包自身版本（例如 2.4）是两个不同的版本号。"
+	},
+	"app.guides.tour.modpack.s3.title": {
+		"message": "按 Minecraft 版本筛选"
+	},
+	"app.guides.tour.modpack.s4.body": {
+		"message": "在任意整合包上点击“安装”。下载完成后返回“首页”，点击“开始游戏”即可。"
+	},
+	"app.guides.tour.modpack.s4.title": {
+		"message": "安装并从首页启动"
+	},
+	"app.guides.tour.modpack.title": {
+		"message": "游玩现成的整合包"
+	},
+	"app.guides.welcome.open-guides": {
+		"message": "如何使用？"
+	},
+	"app.instance.content.type.project": {
+		"message": "项目"
 	},
 	"app.library.leave-shared-instance.modal.header": {
 		"message": "{count, plural, other {退出 # 个共享实例}}"
@@ -376,6 +853,18 @@
 	},
 	"modal.tabbed.expand-sidebar": {
 		"message": "展开侧边栏"
+	},
+	"noctrinth.instance.logs.analyse-with-mclogs": {
+		"message": "使用 mclo.gs 分析日志"
+	},
+	"noctrinth.instance.logs.no-remote-findings": {
+		"message": "mclo.gs 未在此日志中发现已知问题。"
+	},
+	"noctrinth.instance.logs.remote-analysis-failed": {
+		"message": "无法使用 mclo.gs 分析此日志。"
+	},
+	"noctrinth.instance.logs.unexplained-exit": {
+		"message": "Minecraft 已退出（状态码：{status}），未能确定具体原因。"
 	},
 	"notifications.instance-quarantined-member.body": {
 		"message": "共享实例“<entity>{entity}</entity>”已被 Modrinth 审核团队锁定。"

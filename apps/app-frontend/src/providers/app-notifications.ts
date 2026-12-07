@@ -3,7 +3,10 @@ import {
 	type NotificationPanelLocation,
 	type WebNotification,
 } from '@modrinth/ui'
+import { isCancelledError } from '@tanstack/vue-query'
 import { type Ref, ref } from 'vue'
+
+import i18n from '@/i18n.config'
 
 export class AppNotificationManager extends AbstractWebNotificationManager {
 	private readonly state: Ref<WebNotification[]>
@@ -13,6 +16,21 @@ export class AppNotificationManager extends AbstractWebNotificationManager {
 		super()
 		this.state = ref<WebNotification[]>([])
 		this.locationState = ref<NotificationPanelLocation>('right')
+	}
+
+	public override handleError = (error: Error): void => {
+		if (isCancelledError(error)) return
+
+		console.error(error)
+		const translated = i18n.global.t('app.error.generic-title')
+		this.addNotification({
+			title:
+				typeof translated === 'string' && translated !== 'app.error.generic-title'
+					? translated
+					: 'An error occurred',
+			text: error.message ?? String(error),
+			type: 'error',
+		})
 	}
 
 	public getNotificationLocation(): NotificationPanelLocation {

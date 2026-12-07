@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { CircleSlashIcon, ImportIcon, PlusIcon } from '@modrinth/assets'
+import { BookOpenIcon, CircleSlashIcon, ImportIcon, PlusIcon } from '@modrinth/assets'
 import { Button, defineMessages, IntlFormatted, SplitButton, useVIntl } from '@modrinth/ui'
 import { computed, inject, onMounted, onUnmounted, ref } from 'vue'
 
 import NoctrinthMark from '@/assets/noctrinth-icon.svg?component'
+import { guideMessages } from '@/features/guides/guide-messages'
+import { useInteractiveGuide } from '@/features/guides/use-interactive-guide'
 
 const showCreationModal = inject<() => void>('showCreationModal')
 const showImportModal = inject<() => void>('showImportModal')
@@ -13,6 +15,7 @@ const emit = defineEmits<{
 }>()
 
 const { formatMessage } = useVIntl()
+const { openHub: openGuideHub } = useInteractiveGuide()
 
 const messages = defineMessages({
 	welcomeTitle: {
@@ -102,7 +105,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-	<div class="flex flex-col min-h-full px-6 pb-6 pt-16">
+	<div data-guide="welcome-area" class="flex flex-col min-h-full px-6 pb-6 pt-16">
 		<div class="relative flex grow items-center justify-center">
 			<div class="relative isolate flex flex-col items-center gap-6">
 				<div
@@ -123,19 +126,21 @@ onUnmounted(() => {
 					</p>
 				</div>
 				<div class="flex w-72 flex-col items-center gap-4">
-					<SplitButton
-						type="colored"
-						color="brand"
-						size="lg"
-						class="!shadow-none"
-						:options="createOptions"
-						:menu-label="formatMessage(messages.moreOptions)"
-						:primary-disabled="offline"
-						@click="showCreationModal?.()"
-					>
-						<PlusIcon />
-						{{ formatMessage(messages.createInstance) }}
-					</SplitButton>
+					<div data-guide="welcome-create-instance" class="flex justify-center">
+						<SplitButton
+							type="colored"
+							color="brand"
+							size="lg"
+							class="!shadow-none"
+							:options="createOptions"
+							:menu-label="formatMessage(messages.moreOptions)"
+							:primary-disabled="offline"
+							@click="showCreationModal?.()"
+						>
+							<PlusIcon />
+							{{ formatMessage(messages.createInstance) }}
+						</SplitButton>
+					</div>
 					<span class="flex items-center gap-1 text-sm leading-5 text-secondary">
 						<IntlFormatted :message-id="messages.quickCreateHint">
 							<template #shortcut="{ children }">
@@ -147,6 +152,10 @@ onUnmounted(() => {
 							</template>
 						</IntlFormatted>
 					</span>
+					<Button type="quiet" size="sm" @click="openGuideHub">
+						<BookOpenIcon />
+						{{ formatMessage(guideMessages.welcomeOpenGuides) }}
+					</Button>
 				</div>
 			</div>
 		</div>
@@ -154,7 +163,13 @@ onUnmounted(() => {
 			class="flex flex-col h-max items-center justify-end gap-4 text-sm leading-5 text-secondary"
 		>
 			<span class="whitespace-nowrap">{{ formatMessage(messages.importPrompt) }}</span>
-			<Button size="lg" class="!font-medium" :disabled="offline" @click="showImportModal?.()">
+			<Button
+				data-guide="welcome-import"
+				size="lg"
+				class="!font-medium"
+				:disabled="offline"
+				@click="showImportModal?.()"
+			>
 				<ImportIcon />
 				{{ formatMessage(messages.importFromLauncher) }}
 			</Button>

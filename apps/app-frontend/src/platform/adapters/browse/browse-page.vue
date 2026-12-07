@@ -2037,27 +2037,30 @@ provideBrowseManager({
 </script>
 
 <template>
-	<div class="flex flex-col gap-2 p-6">
+	<div data-guide="browse-page" class="flex flex-col gap-2 p-6">
 		<BrowsePageLayout>
 			<template
 				v-if="curseforgeOffered || ftbOffered || availablePluginSources.length > 0"
 				#tabs-end
 			>
-				<Combobox
-					v-model="browseSource"
-					:options="browseSourceOptions"
-					:aria-label="formatMessage(messages.browseSourceLabel)"
-					show-icon-in-selected
-					trigger-size="sm"
-					trigger-type="base"
-					dropdown-align="right"
-					:dropdown-min-width="190"
-					class="!w-auto shrink-0"
-					trigger-class="!rounded-full !px-3.5"
-				/>
+				<div data-guide="browse-source" class="shrink-0">
+					<Combobox
+						v-model="browseSource"
+						:options="browseSourceOptions"
+						:aria-label="formatMessage(messages.browseSourceLabel)"
+						show-icon-in-selected
+						trigger-size="sm"
+						trigger-type="base"
+						dropdown-align="right"
+						:dropdown-min-width="190"
+						class="!w-auto shrink-0"
+						trigger-class="!rounded-full !px-3.5"
+					/>
+				</div>
 			</template>
 			<template v-if="!isFtb" #toolbar-actions>
 				<Button
+					data-guide="browse-filter-toggle"
 					:type="browseFiltersHidden ? 'outlined' : 'base'"
 					size="md"
 					:aria-pressed="!browseFiltersHidden"
@@ -2099,7 +2102,9 @@ provideBrowseManager({
 			@create="handleServerModpackFlowCreate"
 		/>
 		<Teleport v-if="browseRouteActive" to="#sidebar-teleport-target">
-			<BrowseSidebar v-if="!isFtb" />
+			<div v-if="!isFtb" data-guide="browse-filters">
+				<BrowseSidebar />
+			</div>
 		</Teleport>
 	</div>
 </template>

@@ -77,6 +77,7 @@ defineExpose({
 			</p>
 			<div class="flex flex-col gap-2">
 				<Button
+					data-guide="account-provider-microsoft"
 					type="colored"
 					color="brand"
 					size="lg"
@@ -93,6 +94,7 @@ defineExpose({
 					</span>
 				</Button>
 				<Button
+					data-guide="account-provider-ely"
 					size="lg"
 					class="!h-auto !justify-start !py-3"
 					native-type="button"
@@ -107,6 +109,7 @@ defineExpose({
 					</span>
 				</Button>
 				<Button
+					data-guide="account-provider-offline"
 					size="lg"
 					class="!h-auto !justify-start !py-3"
 					native-type="button"

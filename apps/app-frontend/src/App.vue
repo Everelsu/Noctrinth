@@ -3,6 +3,7 @@ import { ModrinthApiError } from '@modrinth/api-client'
 import {
 	ArrowLeftRightIcon,
 	BellIcon,
+	BookOpenIcon,
 	CompassIcon,
 	ImageIcon,
 	LibraryIcon,
@@ -111,6 +112,10 @@ import { useInstanceMetadataRefresh } from '@/composables/use-instance-metadata-
 import { useQuickInstanceLimit } from '@/composables/use-quick-instance-limit.ts'
 import { isDarkTheme, useTheme } from '@/composables/use-theme.ts'
 import { config } from '@/config'
+import { guideMessages } from '@/features/guides/guide-messages'
+import GuideHubModal from '@/features/guides/GuideHubModal.vue'
+import GuideSpotlightOverlay from '@/features/guides/GuideSpotlightOverlay.vue'
+import { useInteractiveGuide } from '@/features/guides/use-interactive-guide'
 import ServerPlayHandler from '@/features/hosting/play-handler.vue'
 import { prefetchHostingData } from '@/features/hosting/prefetch'
 import InstanceActionModals from '@/features/instances/instance-actions/instance-action-modals.vue'
@@ -163,6 +168,7 @@ import {
 	removeUser,
 	setActive,
 } from '@/helpers/mr_auth.ts'
+import { detectInitialSystemLocale } from '@/helpers/noctrinth-auto-locale'
 import { loadBackground } from '@/helpers/noctrinth-background'
 import { browseFiltersHidden } from '@/helpers/noctrinth-browse-ui'
 import {
@@ -886,9 +892,19 @@ async function setupApp() {
 		console.warn('Failed to load the background picture:', error),
 	)
 
-	// Initialize locale from saved settings
-	if (locale) {
-		await traceStartupStep('Apply startup locale', () => setLocale(locale))
+	// Initialize locale from saved settings (or auto-detect on first launch)
+	const detectedLocale = detectInitialSystemLocale(locale)
+	const effectiveLocale = detectedLocale ?? locale
+	if (detectedLocale) {
+		getSettings()
+			.then((settings) => {
+				settings.locale = detectedLocale
+				return setSettings(settings)
+			})
+			.catch((error) => console.warn('Failed to persist detected locale:', error))
+	}
+	if (effectiveLocale) {
+		await traceStartupStep('Apply startup locale', () => setLocale(effectiveLocale))
 	}
 
 	Object.assign(appSettings.featureFlags, feature_flags)
@@ -2306,7 +2322,9 @@ function handleClick(e) {
 				target.href &&
 				['http://', 'https://', 'mailto:', 'tel:'].some((v) => target.href.startsWith(v)) &&
 				!target.classList.contains('router-link-active') &&
+				!target.href.startsWith(window.location.origin) &&
 				!target.href.startsWith('http://localhost') &&
+				!target.href.startsWith('http://127.0.0.1') &&
 				!target.href.startsWith('https://tauri.localhost') &&
 				!target.href.startsWith('http://tauri.localhost')
 			) {
@@ -2368,6 +2386,24 @@ function handleContextMenu(event) {
 }
 
 provideAppUpdateDownloadProgress(appUpdateDownload)
+
+const { openHub: openGuideHub, registerGuideActions } = useInteractiveGuide()
+registerGuideActions({
+	'open-create-modal': () => installationModal.value?.show(),
+	'open-create-custom': () =>
+		installationModal.value?.show((ctx) => {
+			ctx.setSetupType('custom')
+		}),
+	'close-create-modal': () => installationModal.value?.hide(),
+	'open-account-modal': () => accountProviderModal.value?.show(),
+	'close-account-modal': () => accountProviderModal.value?.hide(),
+	'open-settings': () => settingsActions.openSettings(),
+	'open-settings-memory': () =>
+		appSettingsModal.value?.showTab('app.settings.tabs.java-and-memory', 'memory'),
+	'close-settings': () => {
+		appSettingsModal.value?.close()
+	},
+})
 </script>
 
 <template>
@@ -2445,6 +2481,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			class="app-grid-navbar bg-bg-raised flex flex-col p-[0.5rem] pt-[0.25rem] gap-[0.25rem] w-[--left-bar-width]"
 		>
 			<NavButton
+				data-guide="nav-home"
 				v-tooltip.right="formatMessage(messages.home)"
 				to="/"
 				:is-primary="(route) => route.path === '/'"
@@ -2459,6 +2496,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 				<PlayIcon class="ml-0.5" />
 			</NavButton>
 			<NavButton
+				data-guide="nav-discover"
 				v-tooltip.right="formatMessage(commonMessages.discoverContentLabel)"
 				to="/browse/modpack"
 				:is-primary="() => route.path.startsWith('/browse') && !route.query.i && !route.query.sid"
@@ -2501,6 +2539,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			<suspense>
 				<QuickInstanceSwitcher>
 					<NavButton
+						data-guide="nav-create"
 						v-tooltip.right="formatMessage(messages.createNewInstance)"
 						:to="() => installationModal?.show()"
 						:disabled="offline"
@@ -2526,75 +2565,85 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 				<PlugIcon />
 			</NavButton>
 			<NavButton
+				data-guide="nav-guides"
+				v-tooltip.right="formatMessage(guideMessages.navTooltip)"
+				:to="() => openGuideHub()"
+			>
+				<BookOpenIcon />
+			</NavButton>
+			<NavButton
+				data-guide="nav-settings"
 				v-tooltip.right="formatMessage(commonMessages.settingsLabel)"
 				:to="settingsActions.openSettings"
 			>
 				<SettingsIcon />
 			</NavButton>
-			<IconButton
-				v-if="credentials === undefined"
-				v-tooltip.right="profileButtonTooltip"
-				type="quiet"
-				size="xl"
-				disabled
-				class="pointer-events-none"
-				:label="formatMessage(messages.loadingProfile)"
-			>
-				<SpinnerIcon class="animate-spin" />
-			</IconButton>
-			<TeleportOverflowMenu
-				v-else-if="credentials?.user"
-				v-tooltip.right="profileButtonTooltip"
-				type="quiet"
-				size="xl"
-				:label="formatMessage(messages.modrinthAccount)"
-				:options="modrinthAccountMenuOptions"
-				placement="right-end"
-				:distance="4"
-				class="brightness-100 hover:!brightness-100 focus-visible:!brightness-100"
-			>
-				<Avatar
-					:src="credentials?.user?.avatar_url"
-					alt=""
-					size="32px"
-					circle
-					no-shadow
-					class="pointer-events-none !size-8"
-				/>
-				<template
-					v-for="account in accountSwitcherAccounts"
-					:key="account.user_id"
-					#[account.optionId]
+			<div data-guide="nav-modrinth-account" class="flex flex-col">
+				<IconButton
+					v-if="credentials === undefined"
+					v-tooltip.right="profileButtonTooltip"
+					type="quiet"
+					size="xl"
+					disabled
+					class="pointer-events-none"
+					:label="formatMessage(messages.loadingProfile)"
 				>
-					<Avatar :src="account.user.avatar_url" size="1.25rem" aria-hidden="true" circle />
-					{{ account.user.username }}
-					<UserRoleIcon :role="account.user.role" />
-				</template>
-			</TeleportOverflowMenu>
-			<TeleportOverflowMenu
-				v-else-if="accountSwitcherAccounts.length > 0"
-				v-tooltip.right="profileButtonTooltip"
-				type="quiet"
-				size="xl"
-				:label="formatMessage(messages.signInToModrinthAccount)"
-				:options="accountSwitcherOptions"
-				placement="right-end"
-				:distance="4"
-			>
-				<LogInIcon class="!text-brand" />
-				<template
-					v-for="account in accountSwitcherAccounts"
-					:key="account.user_id"
-					#[account.optionId]
+					<SpinnerIcon class="animate-spin" />
+				</IconButton>
+				<TeleportOverflowMenu
+					v-else-if="credentials?.user"
+					v-tooltip.right="profileButtonTooltip"
+					type="quiet"
+					size="xl"
+					:label="formatMessage(messages.modrinthAccount)"
+					:options="modrinthAccountMenuOptions"
+					placement="right-end"
+					:distance="4"
+					class="brightness-100 hover:!brightness-100 focus-visible:!brightness-100"
 				>
-					<Avatar :src="account.user.avatar_url" size="1.25rem" aria-hidden="true" circle />
-					{{ account.user.username }}
-					<UserRoleIcon :role="account.user.role" />
-				</template>
-			</TeleportOverflowMenu>
-			<NavButton v-else v-tooltip.right="profileButtonTooltip" :to="() => requestSignIn()">
-				<LogInIcon class="text-brand" />
-			</NavButton>
+					<Avatar
+						:src="credentials?.user?.avatar_url"
+						alt=""
+						size="32px"
+						circle
+						no-shadow
+						class="pointer-events-none !size-8"
+					/>
+					<template
+						v-for="account in accountSwitcherAccounts"
+						:key="account.user_id"
+						#[account.optionId]
+					>
+						<Avatar :src="account.user.avatar_url" size="1.25rem" aria-hidden="true" circle />
+						{{ account.user.username }}
+						<UserRoleIcon :role="account.user.role" />
+					</template>
+				</TeleportOverflowMenu>
+				<TeleportOverflowMenu
+					v-else-if="accountSwitcherAccounts.length > 0"
+					v-tooltip.right="profileButtonTooltip"
+					type="quiet"
+					size="xl"
+					:label="formatMessage(messages.signInToModrinthAccount)"
+					:options="accountSwitcherOptions"
+					placement="right-end"
+					:distance="4"
+				>
+					<LogInIcon class="!text-brand" />
+					<template
+						v-for="account in accountSwitcherAccounts"
+						:key="account.user_id"
+						#[account.optionId]
+					>
+						<Avatar :src="account.user.avatar_url" size="1.25rem" aria-hidden="true" circle />
+						{{ account.user.username }}
+						<UserRoleIcon :role="account.user.role" />
+					</template>
+				</TeleportOverflowMenu>
+				<NavButton v-else v-tooltip.right="profileButtonTooltip" :to="() => requestSignIn()">
+					<LogInIcon class="text-brand" />
+				</NavButton>
+			</div>
 		</div>
 		<AppTitleBar
 			:can-navigate-back="canNavigateBack"
@@ -2758,6 +2807,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 	<SharedInstanceLockNotice ref="sharedInstanceLockNotice" />
 	<InstallToPlayModal ref="installToPlayModal" :show-external-warnings="false" />
 	<UpdateToPlayModal ref="updateToPlayModal" :show-external-warnings="false" />
+	<GuideHubModal />
+	<GuideSpotlightOverlay />
 </template>
 
 <style lang="scss" scoped>

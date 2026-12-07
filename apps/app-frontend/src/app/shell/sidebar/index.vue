@@ -135,6 +135,7 @@ const messages = defineMessages({
 				<div class="sidebar-default-content hidden" :class="{ 'sidebar-enabled': contentVisible }">
 					<div
 						v-show="hasLoggedIntoMinecraft"
+						data-guide="minecraft-account"
 						class="p-4 border-0 border-b-[1px] border-[--brand-gradient-border] border-solid"
 					>
 						<h3 class="text-base text-primary font-medium m-0">

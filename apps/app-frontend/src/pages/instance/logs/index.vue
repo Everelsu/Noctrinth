@@ -1,5 +1,5 @@
 <template>
-	<div class="flex h-full min-h-0 min-w-0 flex-col gap-3">
+	<div data-guide="instance-logs" class="flex h-full min-h-0 min-w-0 flex-col gap-3">
 		<div
 			v-if="isLive && (unexplainedExit || canAnalyseWithMclogs)"
 			class="flex flex-wrap items-center justify-between gap-2"

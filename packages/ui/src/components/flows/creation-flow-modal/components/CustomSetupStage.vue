@@ -41,7 +41,7 @@
 		</div>
 
 		<!-- Instance-specific: Icon upload -->
-		<div v-if="ctx.flowType === 'instance'" class="flex items-center gap-2.5">
+		<div v-if="ctx.flowType === 'instance'" data-guide="create-icon" class="flex items-center gap-2.5">
 			<div class="group relative size-[7.75rem] shrink-0">
 				<Avatar
 					:src="ctx.instanceIconUrl.value ?? undefined"
@@ -86,7 +86,7 @@
 		</div>
 
 		<!-- Instance-specific: Name field -->
-		<div v-if="ctx.flowType === 'instance'" class="flex flex-col gap-2">
+		<div v-if="ctx.flowType === 'instance'" data-guide="create-name" class="flex flex-col gap-2">
 			<span class="font-semibold text-contrast">{{ formatMessage(messages.nameLabel) }}</span>
 			<Input
 				v-model="ctx.instanceName.value"
@@ -95,7 +95,7 @@
 		</div>
 
 		<!-- Loader chips -->
-		<div v-if="!hideLoaderChips" class="flex flex-col gap-2">
+		<div v-if="!hideLoaderChips" data-guide="create-loader" class="flex flex-col gap-2">
 			<span class="font-semibold text-contrast">{{
 				ctx.flowType === 'instance'
 					? formatMessage(messages.loaderLabel)
@@ -110,7 +110,7 @@
 		</div>
 
 		<!-- Game version -->
-		<div class="flex flex-col gap-2">
+		<div data-guide="create-game-version" class="flex flex-col gap-2">
 			<span class="font-semibold text-contrast">{{
 				formatMessage(commonMessages.gameVersionLabel)
 			}}</span>

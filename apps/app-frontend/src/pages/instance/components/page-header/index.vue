@@ -151,6 +151,7 @@
 					{{ action.label }}
 				</Button>
 				<IconButton
+					data-guide="instance-settings-btn"
 					v-tooltip="formatMessage(messages.instanceSettings)"
 					size="xl"
 					:label="formatMessage(messages.instanceSettings)"
@@ -160,6 +161,7 @@
 					<SettingsIcon />
 				</IconButton>
 				<TeleportOverflowMenu
+					data-guide="instance-more-menu"
 					type="quiet"
 					size="xl"
 					:label="formatMessage(messages.moreActions)"

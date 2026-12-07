@@ -39,38 +39,40 @@
 				ref="sharedInstanceReportModal"
 				@reported="handleSharedInstanceReported"
 			/>
-			<InstancePageHeader
-				:instance="instance"
-				:icon-src="icon"
-				:is-server-instance="isServerInstance"
-				:show-instance-play-time="showInstancePlayTime"
-				:time-played="timePlayed"
-				:playing="playing"
-				:loading="loading || checkingSharedInstanceLaunch || instanceLaunch.isStarting(instance.id)"
-				:stopping="stopping"
-				:loading-server-ping="loadingServerPing"
-				:players-online="playersOnline"
-				:status-online="statusOnline"
-				:hosting-status="hosting.isHostingInstance.value ? hosting.onlineStatus.value : undefined"
-				:ping="ping"
-				:minecraft-server="minecraftServer"
-				:can-hide-from-library="canHideInstance"
-				:hidden-from-library="hiddenFromLibrary"
-				@repair="() => repairInstance()"
-				@stop="(event) => requestStop(event)"
-				@play="() => startInstance()"
-				@play-again="() => launchAnotherCopy()"
-				@play-server="() => handlePlayServer()"
-				@settings="() => settingsModal?.show()"
-				@open-folder="() => instance && showInstanceInFolder(instance.id)"
-				@export="() => !instance?.quarantined && exportModal?.show()"
-				@create-shortcut="() => createShortcut()"
-				@toggle-hidden="() => toggleHiddenFromLibrary()"
-				@report="reportSharedInstance"
-			/>
+			<div data-guide="instance-header">
+				<InstancePageHeader
+					:instance="instance"
+					:icon-src="icon"
+					:is-server-instance="isServerInstance"
+					:show-instance-play-time="showInstancePlayTime"
+					:time-played="timePlayed"
+					:playing="playing"
+					:loading="loading || checkingSharedInstanceLaunch || instanceLaunch.isStarting(instance.id)"
+					:stopping="stopping"
+					:loading-server-ping="loadingServerPing"
+					:players-online="playersOnline"
+					:status-online="statusOnline"
+					:hosting-status="hosting.isHostingInstance.value ? hosting.onlineStatus.value : undefined"
+					:ping="ping"
+					:minecraft-server="minecraftServer"
+					:can-hide-from-library="canHideInstance"
+					:hidden-from-library="hiddenFromLibrary"
+					@repair="() => repairInstance()"
+					@stop="(event) => requestStop(event)"
+					@play="() => startInstance()"
+					@play-again="() => launchAnotherCopy()"
+					@play-server="() => handlePlayServer()"
+					@settings="() => settingsModal?.show()"
+					@open-folder="() => instance && showInstanceInFolder(instance.id)"
+					@export="() => !instance?.quarantined && exportModal?.show()"
+					@create-shortcut="() => createShortcut()"
+					@toggle-hidden="() => toggleHiddenFromLibrary()"
+					@report="reportSharedInstance"
+				/>
+			</div>
 		</div>
 		<div :class="['px-6', { 'shrink-0': isFixedRender }]">
-			<NavTabs :links="tabs" />
+			<NavTabs data-guide="instance-tabs" :links="tabs" />
 			<InstanceAdmonitions
 				class="mt-4"
 				:instance="instance"
@@ -87,7 +89,10 @@
 				@review-update="reviewSharedInstanceUpdate"
 			/>
 		</div>
-		<div :class="['p-6 pt-4', { 'flex min-h-0 flex-1 flex-col overflow-y-auto': isFixedRender }]">
+		<div
+			data-guide="instance-content"
+			:class="['p-6 pt-4', { 'flex min-h-0 flex-1 flex-col overflow-y-auto': isFixedRender }]"
+		>
 			<RouterView v-slot="{ Component, route: tabRoute }">
 				<template v-if="Component">
 					<Suspense

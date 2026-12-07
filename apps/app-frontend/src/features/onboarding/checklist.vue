@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { CheckIcon, RadioButtonIcon } from '@modrinth/assets'
+import { BookOpenIcon, CheckIcon, RadioButtonIcon } from '@modrinth/assets'
 import { Accordion, defineMessages, useVIntl } from '@modrinth/ui'
 import { computed, onUnmounted, ref } from 'vue'
 
+import { guideMessages } from '@/features/guides/guide-messages'
+import { useInteractiveGuide } from '@/features/guides/use-interactive-guide'
 import { injectOnboardingChecklist } from '@/providers/onboarding-checklist'
 
 const emit = defineEmits<{
@@ -12,6 +14,7 @@ const emit = defineEmits<{
 }>()
 
 const { formatMessage } = useVIntl()
+const { openHub: openGuideHub } = useInteractiveGuide()
 const {
 	hasCreatedInstance,
 	hasLoggedIntoMinecraft,
@@ -85,6 +88,7 @@ onUnmounted(() => clearTimeout(collapseTimer))
 <template>
 	<div
 		v-if="isReady && showChecklist"
+		data-guide="onboarding-checklist"
 		class="border-0 border-b-[1px] border-solid border-[--brand-gradient-border] px-3 p-4"
 	>
 		<Accordion
@@ -101,6 +105,7 @@ onUnmounted(() => clearTimeout(collapseTimer))
 			<button
 				v-for="step in steps"
 				:key="step.id"
+				:data-guide="`onboarding-${step.id}`"
 				type="button"
 				class="flex h-10 w-full items-center gap-2 rounded-xl border border-solid border-button-border bg-button-bg px-4 py-2.5 text-left text-primary shadow-[0_1px_0.5px_rgb(0_0_0_/_12%)] transition-[filter]"
 				:class="
@@ -123,6 +128,16 @@ onUnmounted(() => clearTimeout(collapseTimer))
 					:class="{ 'text-secondary line-through': step.complete }"
 				>
 					{{ step.label }}
+				</span>
+			</button>
+			<button
+				type="button"
+				class="flex h-10 w-full items-center gap-2 rounded-xl border border-solid border-button-border bg-button-bg px-4 py-2.5 text-left text-primary shadow-[0_1px_0.5px_rgb(0_0_0_/_12%)] cursor-pointer transition-[filter] hover:brightness-110 active:brightness-90"
+				@click="openGuideHub"
+			>
+				<BookOpenIcon class="size-5 shrink-0 text-secondary" />
+				<span class="min-w-0 truncate font-medium leading-5">
+					{{ formatMessage(guideMessages.checklistOpenGuides) }}
 				</span>
 			</button>
 		</Accordion>

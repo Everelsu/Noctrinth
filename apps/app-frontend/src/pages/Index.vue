@@ -131,6 +131,7 @@ function openPageContextMenu(event: MouseEvent) {
 	<div
 		v-else-if="isReady"
 		data-library-page-background
+		data-guide="library-area"
 		class="flex flex-col gap-3 p-6"
 		@contextmenu="openPageContextMenu"
 	>

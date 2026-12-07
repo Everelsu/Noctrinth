@@ -182,6 +182,7 @@ function getProjectCardTags(result: Labrinth.Search.v3.ResultSearchProject, disp
 	>
 		<NavTabs
 			v-if="ctx.showProjectTypeTabs.value"
+			data-guide="browse-tabs"
 			:links="ctx.selectableProjectTypes.value"
 			:replace="ctx.variant === 'app'"
 			:animate-collapse="!$slots['tabs-end']"

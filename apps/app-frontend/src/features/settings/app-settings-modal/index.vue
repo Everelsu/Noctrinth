@@ -389,6 +389,7 @@ const searchTabs = computed<SettingsTabEntry[]>(() =>
 
 defineExpose({
 	show,
+	close,
 	showProfile,
 	showFeatureFlags,
 	showSyncedOptions,

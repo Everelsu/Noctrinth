@@ -42,6 +42,40 @@ export interface NoctrinthVersionEntry {
 
 export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 	{
+		version: '0.24.0+1',
+		date: '2026-12-08T00:00:00+00:00',
+		body: `### Added
+- Added custom Yggdrasil accounts with a Drasl preset and automatic server detection from a website or an authlib-injector URL ([#14](https://github.com/Everelsu/Noctrinth/issues/14)).
+- Added skin upload, selection, and reset for compatible Yggdrasil servers, with saved skins per profile and skin and cape previews.
+- Added interactive guides and a demo instance for exploring the launcher.
+- A pop-up notification inviting you to the Noctrinth Discord server appears directly in the launcher, with an option to hide it permanently. It will be shown a maximum of 2 times.
+
+### Changed
+- Automatically selected the system language on first launch when the launcher has a complete translation catalog for it.
+- Expanded crash diagnosis for mod conflicts and Windows failures, and moved recovery actions ahead of log sharing in the crash dialog.
+- Aligned the Skins page controls for Ely.by and custom Yggdrasil accounts.
+- Smoothed the Noctrinth wordmark animation in the title bar?
+
+### Fixed
+- Fixed the create-instance shortcut and screenshot shortcuts in non-English keyboard layouts.
+- Enabled Ely.by and custom Yggdrasil accounts when launching instances in the Minecraft sandbox, with multiplayer subject to the instance's network setting.`,
+		body_ru: `### Добавлено
+- Поддержка собственных серверов Yggdrasil с быстрым выбором Drasl и автоматическим определением сервера по адресу сайта или ссылке authlib-injector ([#14](https://github.com/Everelsu/Noctrinth/issues/14)).
+- Загрузка, выбор и сброс скинов для совместимых серверов Yggdrasil, сохранённые скины для каждого профиля и предпросмотр скина и плаща.
+- Интерактивные гайды и демонстрационная сборка, с которой можно изучить лаунчер.
+- Всплывающее уведомление приглашение в Discord Noctrinth прямо в лаунчере с возможностью больше его не показывать. Появляется всего 2 раза.
+
+### Изменено
+- При первом запуске лаунчер выбирает системный язык, если для него доступен полный каталог переводов.
+- Диагностика распознаёт больше конфликтов модов и сбоев Windows, а действия по исправлению вынесены выше отправки логов в окне сбоя.
+- Кнопки на странице скинов расположены одинаково для Ely.by и собственных серверов Yggdrasil.
+- Анимация надписи Noctrinth в заголовке окна стала плавнее?
+
+### Исправлено
+- Шорткаты создания сборки и работы со скриншотами работают в неанглийских раскладках.
+- Аккаунты Ely.by и Yggdrasil теперь работают в песочнице Minecraft, а доступ к мультиплееру зависит от сетевой настройки сборки.`,
+	},
+	{
 		version: '0.24.0',
 		date: '2026-12-03T00:00:00+00:00',
 		body: `### Added

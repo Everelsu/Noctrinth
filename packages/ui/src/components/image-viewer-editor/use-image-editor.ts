@@ -1441,6 +1441,7 @@ export function useImageEditor() {
 	}
 
 	function handleKeyboardShortcut(event: KeyboardEvent) {
+		if (event.isComposing) return false
 		const activeObject = canvas.value?.getActiveObject() as
 			| (EditorFabricObject & { isEditing?: boolean; exitEditing?: () => void })
 			| undefined
@@ -1484,14 +1485,13 @@ export function useImageEditor() {
 		if (activeObject?.isEditing) return false
 		if (isTypingTarget(event.target)) return false
 
-		const modifier = event.metaKey || event.ctrlKey
-		const key = event.key.toLowerCase()
-		if (modifier && key === 'z') {
+		const modifier = (event.metaKey || event.ctrlKey) && !event.altKey
+		if (modifier && event.code === 'KeyZ') {
 			event.preventDefault()
 			void (event.shiftKey ? redo() : undo())
 			return true
 		}
-		if (event.ctrlKey && key === 'y') {
+		if (event.ctrlKey && !event.altKey && event.code === 'KeyY') {
 			event.preventDefault()
 			void redo()
 			return true

@@ -21,7 +21,7 @@ export function useGalleryShortcuts(handlers: {
 	}
 
 	function onKeydown(event: KeyboardEvent) {
-		if (event.defaultPrevented || event.repeat) return
+		if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey) return
 		if (document.querySelector('[aria-modal="true"], [data-modal-root]')) return
 		const target = event.target as HTMLElement | null
 		if (
@@ -30,11 +30,10 @@ export function useGalleryShortcuts(handlers: {
 			return
 
 		const modifier = event.ctrlKey || event.metaKey
-		const key = event.key.toLowerCase()
 		let handled = false
 
-		if (modifier && key === 'c' && !hasTextSelection()) handled = handlers.copy()
-		else if (modifier && key === 'a') handled = handlers.selectAll()
+		if (modifier && event.code === 'KeyC' && !hasTextSelection()) handled = handlers.copy()
+		else if (modifier && event.code === 'KeyA') handled = handlers.selectAll()
 		else if (!modifier && event.key === 'Delete') handled = handlers.remove()
 		else if (!modifier && event.key === 'Escape') handled = handlers.clear()
 

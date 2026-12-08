@@ -74,11 +74,14 @@ function handleOnline() {
 function handleQuickCreate(event: KeyboardEvent) {
 	const target = event.target as HTMLElement | null
 	if (
-		event.key.toLowerCase() !== 'n' ||
+		event.code !== 'KeyN' ||
+		event.defaultPrevented ||
+		event.isComposing ||
 		event.repeat ||
 		event.metaKey ||
 		event.ctrlKey ||
 		event.altKey ||
+		document.querySelector('dialog:modal, [data-modal-root]') ||
 		target?.isContentEditable ||
 		['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '')
 	) {

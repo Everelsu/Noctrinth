@@ -227,7 +227,10 @@ function handleKeydown(event: KeyboardEvent) {
 	} else if (event.key === 'ArrowRight') {
 		event.preventDefault()
 		next()
-	} else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c') {
+	} else if ((event.ctrlKey || event.metaKey) &&
+		!event.altKey &&
+		!event.isComposing &&
+		event.code === 'KeyC') {
 		// The image is what the viewer is showing, so that is what a copy means
 		// here — unless the caption is selected, which is a copy of its own.
 		if (hasTextSelection()) return

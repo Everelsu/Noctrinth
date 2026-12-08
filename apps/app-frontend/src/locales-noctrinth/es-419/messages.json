@@ -23,6 +23,12 @@
 	"app.account-provider.offline-hint": {
 		"message": "Solo un nombre. Un jugador y servidores en modo sin conexión."
 	},
+	"app.account-provider.yggdrasil": {
+		"message": "Servidor Yggdrasil personalizado"
+	},
+	"app.account-provider.yggdrasil-hint": {
+		"message": "Usa una cuenta de Drasl o de otro servidor compatible."
+	},
 	"app.account.collections": {
 		"message": "Colecciones"
 	},
@@ -920,6 +926,12 @@
 	"app.export-modal.include-icon-hint": {
 		"message": "Se guarda como el icono del modpack, que Modrinth App y otros lanzadores muestran al instalarlo."
 	},
+	"app.guides.account.yggdrasil.body": {
+		"message": "Selecciona Drasl o ingresa la dirección de otro servidor compatible. Después, inicia sesión con una cuenta de ese servidor."
+	},
+	"app.guides.account.yggdrasil.title": {
+		"message": "Drasl y otros servidores Yggdrasil"
+	},
 	"app.hosting.title": {
 		"message": "Alojamiento"
 	},
@@ -1654,6 +1666,42 @@
 	},
 	"app.window-controls.toggle-maximize": {
 		"message": "Maximizar o restaurar ventana"
+	},
+	"app.yggdrasil.address": {
+		"message": "Dirección del servidor"
+	},
+	"app.yggdrasil.address-hint": {
+		"message": "Ingresa la dirección web del servidor o su URL de authlib-injector."
+	},
+	"app.yggdrasil.back": {
+		"message": "Atrás"
+	},
+	"app.yggdrasil.choose-profile": {
+		"message": "Elige un perfil de Minecraft"
+	},
+	"app.yggdrasil.continue": {
+		"message": "Buscar servidor"
+	},
+	"app.yggdrasil.inspect-error": {
+		"message": "No se pudo detectar el servidor Yggdrasil."
+	},
+	"app.yggdrasil.password": {
+		"message": "Contraseña o token de inicio de sesión"
+	},
+	"app.yggdrasil.sign-in": {
+		"message": "Iniciar sesión"
+	},
+	"app.yggdrasil.sign-in-error": {
+		"message": "No se pudo iniciar sesión en este servidor."
+	},
+	"app.yggdrasil.skins": {
+		"message": "Administra el aspecto que tienes equipado en tu servidor Yggdrasil."
+	},
+	"app.yggdrasil.title": {
+		"message": "Iniciar sesión en un servidor Yggdrasil"
+	},
+	"app.yggdrasil.username": {
+		"message": "Nombre de usuario o correo electrónico"
 	},
 	"collection.delete": {
 		"message": "Eliminar"

@@ -432,7 +432,7 @@
 		"message": "安装你自己的模组"
 	},
 	"app.guides.tour.first-screen.desc": {
-		"message": "账户登录（Microsoft、Ely.by、离线模式）以及逐项创建实例说明。"
+		"message": "账户登录（Microsoft、Ely.by、Yggdrasil、离线模式）以及逐项创建实例说明。"
 	},
 	"app.guides.tour.first-screen.s1.body": {
 		"message": "需要添加或切换 Minecraft 账户时，可随时点击此处。接下来的步骤会打开账户菜单并逐一介绍各个选项。"

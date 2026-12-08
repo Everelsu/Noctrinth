@@ -23,6 +23,12 @@
 	"app.account-provider.offline-hint": {
 		"message": "仅需用户名。适用于单人游戏和离线模式服务器。"
 	},
+	"app.account-provider.yggdrasil": {
+		"message": "自定义 Yggdrasil 服务器"
+	},
+	"app.account-provider.yggdrasil-hint": {
+		"message": "使用 Drasl 或其他兼容服务器的账号。"
+	},
 	"app.account.collections": {
 		"message": "合集"
 	},
@@ -920,6 +926,12 @@
 	"app.export-modal.include-icon-hint": {
 		"message": "将其保存为整合包图标，在 Modrinth App 和其他启动器中安装时会显示该图标。"
 	},
+	"app.guides.account.yggdrasil.body": {
+		"message": "选择 Drasl，或输入其他兼容服务器的地址，然后使用该服务器的账号登录。"
+	},
+	"app.guides.account.yggdrasil.title": {
+		"message": "Drasl 和其他 Yggdrasil 服务器"
+	},
 	"app.hosting.title": {
 		"message": "服务器托管"
 	},
@@ -1651,6 +1663,42 @@
 	},
 	"app.window-controls.toggle-maximize": {
 		"message": "切换最大化窗口"
+	},
+	"app.yggdrasil.address": {
+		"message": "服务器地址"
+	},
+	"app.yggdrasil.address-hint": {
+		"message": "请输入服务器的网站地址或其 authlib-injector URL。"
+	},
+	"app.yggdrasil.back": {
+		"message": "返回"
+	},
+	"app.yggdrasil.choose-profile": {
+		"message": "选择 Minecraft 角色"
+	},
+	"app.yggdrasil.continue": {
+		"message": "查找服务器"
+	},
+	"app.yggdrasil.inspect-error": {
+		"message": "无法检测到 Yggdrasil 服务器。"
+	},
+	"app.yggdrasil.password": {
+		"message": "密码或登录令牌"
+	},
+	"app.yggdrasil.sign-in": {
+		"message": "登录"
+	},
+	"app.yggdrasil.sign-in-error": {
+		"message": "无法登录此服务器。"
+	},
+	"app.yggdrasil.skins": {
+		"message": "在你的 Yggdrasil 服务器上管理当前使用的皮肤。"
+	},
+	"app.yggdrasil.title": {
+		"message": "登录 Yggdrasil 服务器"
+	},
+	"app.yggdrasil.username": {
+		"message": "用户名或电子邮箱"
 	},
 	"collection.delete": {
 		"message": "删除"

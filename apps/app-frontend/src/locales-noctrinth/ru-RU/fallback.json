@@ -654,7 +654,7 @@
 		"message": "Поставить свои моды"
 	},
 	"app.guides.tour.first-screen.desc": {
-		"message": "Вход в аккаунт (Microsoft, Ely.by, офлайн) и поля создания сборки."
+		"message": "Вход в аккаунт (Microsoft, Ely.by, Yggdrasil, офлайн) и поля создания сборки."
 	},
 	"app.guides.tour.first-screen.s1.body": {
 		"message": "Через эту кнопку добавляется и переключается аккаунт Minecraft. На следующих шагах откроем меню входа и разберём каждый вариант."

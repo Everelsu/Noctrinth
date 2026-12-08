@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { GlobeIcon, MicrosoftColorIcon, UserIcon } from '@modrinth/assets'
+import { MicrosoftColorIcon, ServerIcon, UserIcon } from '@modrinth/assets'
 import { Button, defineMessages, NewModal, useVIntl } from '@modrinth/ui'
 import { ref } from 'vue'
 
@@ -121,12 +121,13 @@ defineExpose({
 					</span>
 				</Button>
 				<Button
+					data-guide="account-provider-yggdrasil"
 					size="lg"
 					class="!h-auto min-w-0 !justify-start !whitespace-normal !px-4 !py-3 !text-left"
 					native-type="button"
 					@click="choose('yggdrasil')"
 				>
-					<span class="provider-mark bg-surface-4"><GlobeIcon aria-hidden="true" /></span>
+					<span class="provider-mark bg-surface-4"><ServerIcon aria-hidden="true" /></span>
 					<span class="min-w-0 flex-1 break-words">
 						<span class="block font-semibold leading-5">{{ formatMessage(messages.yggdrasil) }}</span>
 						<span class="block text-sm font-normal leading-5 text-secondary">

@@ -1700,6 +1700,12 @@
   "app.guides.account.offline.title": {
     "message": "Offline mode (nickname only)"
   },
+  "app.guides.account.yggdrasil.body": {
+    "message": "Use an account from Drasl or another compatible server. Pick Drasl or enter the server address, then sign in with that server’s account."
+  },
+  "app.guides.account.yggdrasil.title": {
+    "message": "Drasl and other Yggdrasil servers"
+  },
   "app.guides.cheatsheet.datapack.desc": {
     "message": "Changes world generation or rules for a specific world. Stored inside saves/<world>/datapacks."
   },
@@ -1854,7 +1860,7 @@
     "message": "Install your own mods"
   },
   "app.guides.tour.first-screen.desc": {
-    "message": "Account login (Microsoft, Ely.by, offline) and creating an instance field by field."
+    "message": "Account login (Microsoft, Ely.by, Yggdrasil, offline) and creating an instance field by field."
   },
   "app.guides.tour.first-screen.s1.body": {
     "message": "Click here whenever you want to add or switch your Minecraft account. On the next steps we will open the account menu and look at each option."

@@ -3,6 +3,7 @@ import { ArrowLeftIcon, ChevronRightIcon, LogInIcon, SpinnerIcon, UserIcon } fro
 import { Admonition, Button, defineMessages, Input, NewModal, useVIntl } from '@modrinth/ui'
 import { computed, nextTick, ref } from 'vue'
 
+import draslLogo from '@/assets/drasl.png'
 import {
 	cancelYggdrasilLogin,
 	inspectYggdrasilServer,
@@ -11,6 +12,8 @@ import {
 	type YggdrasilProfile,
 	type YggdrasilServer,
 } from '@/platform/app-lib/yggdrasil/commands'
+
+const DRASL_ORIGIN = 'https://drasl.unmojang.org'
 
 const messages = defineMessages({
 	title: { id: 'app.yggdrasil.title', defaultMessage: 'Sign in to a Yggdrasil server' },
@@ -52,6 +55,9 @@ const profileSelection = ref<{ requestId: string; profiles: YggdrasilProfile[] }
 const busy = ref(false)
 const error = ref('')
 const errorDetails = ref('')
+const isOfficialDrasl = computed(
+	() => server.value && new URL(server.value.api_root).origin === DRASL_ORIGIN,
+)
 const canSubmit = computed(
 	() =>
 		!busy.value &&
@@ -117,6 +123,12 @@ async function submit() {
 	}
 }
 
+function chooseDrasl() {
+	if (busy.value) return
+	address.value = DRASL_ORIGIN
+	void submit()
+}
+
 async function chooseProfile(profile: YggdrasilProfile) {
 	if (busy.value || !profileSelection.value) return
 	busy.value = true
@@ -162,6 +174,10 @@ defineExpose({ show })
 	>
 		<form id="yggdrasil-login" class="flex min-w-0 flex-col gap-4" @submit.prevent="submit">
 			<div v-if="!server" class="flex flex-col gap-2">
+				<Button native-type="button" class="justify-start self-start" :disabled="busy" @click="chooseDrasl">
+					<img :src="draslLogo" alt="" class="size-5 rounded" />
+					Drasl
+				</Button>
 				<label for="yggdrasil-address" class="font-semibold text-contrast">{{
 					formatMessage(messages.address)
 				}}</label>
@@ -178,9 +194,12 @@ defineExpose({ show })
 				</p>
 			</div>
 			<template v-else>
-				<div class="flex min-w-0 flex-col gap-1 rounded-xl bg-surface-3 px-3 py-2">
-					<span class="break-words font-semibold text-contrast">{{ server.name }}</span>
-					<span class="break-all text-sm text-secondary">{{ server.api_root }}</span>
+				<div class="flex min-w-0 items-center gap-3 rounded-xl bg-surface-3 px-3 py-2">
+					<img v-if="isOfficialDrasl" :src="draslLogo" alt="" class="size-8 shrink-0 rounded-md" />
+					<div class="flex min-w-0 flex-col gap-1">
+						<span class="break-words font-semibold text-contrast">{{ server.name }}</span>
+						<span class="break-all text-sm text-secondary">{{ server.api_root }}</span>
+					</div>
 				</div>
 				<div v-if="profileSelection" ref="profiles" class="flex flex-col gap-2">
 					<h3 class="m-0 text-base font-semibold text-contrast">

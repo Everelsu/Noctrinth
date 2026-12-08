@@ -143,6 +143,15 @@ export const guideMessages = defineMessages({
 		defaultMessage:
 			'A free alternative account system. It keeps your skin and works on servers that support Ely.by.',
 	},
+	tourAccountYggdrasilTitle: {
+		id: 'app.guides.account.yggdrasil.title',
+		defaultMessage: 'Drasl and other Yggdrasil servers',
+	},
+	tourAccountYggdrasilBody: {
+		id: 'app.guides.account.yggdrasil.body',
+		defaultMessage:
+			'Use an account from Drasl or another compatible server. Pick Drasl or enter the server address, then sign in with that server’s account.',
+	},
 	tourAccountOfflineTitle: {
 		id: 'app.guides.account.offline.title',
 		defaultMessage: 'Offline mode (nickname only)',
@@ -190,7 +199,7 @@ export const guideMessages = defineMessages({
 	tourFirstScreenDesc: {
 		id: 'app.guides.tour.first-screen.desc',
 		defaultMessage:
-			'Account login (Microsoft, Ely.by, offline) and creating an instance field by field.',
+			'Account login (Microsoft, Ely.by, Yggdrasil, offline) and creating an instance field by field.',
 	},
 	tourFirstScreenS1Title: {
 		id: 'app.guides.tour.first-screen.s1.title',

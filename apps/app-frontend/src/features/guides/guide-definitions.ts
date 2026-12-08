@@ -73,6 +73,14 @@ export const GUIDE_DEFINITIONS: GuideDefinition[] = [
 				body: guideMessages.tourAccountElyBody,
 			},
 			{
+				id: 'provider-yggdrasil',
+				route: '/',
+				modal: 'account-provider',
+				targetSelector: '[data-guide="account-provider-yggdrasil"]',
+				title: guideMessages.tourAccountYggdrasilTitle,
+				body: guideMessages.tourAccountYggdrasilBody,
+			},
+			{
 				id: 'provider-offline',
 				route: '/',
 				modal: 'account-provider',

@@ -23,6 +23,12 @@
 	"app.account-provider.offline-hint": {
 		"message": "Nur ein Name. Einzelspieler und Server im Offline-Modus."
 	},
+	"app.account-provider.yggdrasil": {
+		"message": "Eigener Yggdrasil-Server"
+	},
+	"app.account-provider.yggdrasil-hint": {
+		"message": "Ein Konto von Drasl oder einem anderen kompatiblen Server."
+	},
 	"app.account.collections": {
 		"message": "Sammlungen"
 	},
@@ -920,6 +926,12 @@
 	"app.export-modal.include-icon-hint": {
 		"message": "Wird als Pack-Symbol gespeichert, das die Modrinth App und andere Launcher nach der Installation anzeigen."
 	},
+	"app.guides.account.yggdrasil.body": {
+		"message": "Wähle Drasl oder gib die Adresse eines anderen kompatiblen Servers ein. Melde dich dann mit einem Konto dieses Servers an."
+	},
+	"app.guides.account.yggdrasil.title": {
+		"message": "Drasl und andere Yggdrasil-Server"
+	},
 	"app.hosting.title": {
 		"message": "Hosting"
 	},
@@ -1651,6 +1663,42 @@
 	},
 	"app.window-controls.toggle-maximize": {
 		"message": "Fenster maximieren/wiederherstellen"
+	},
+	"app.yggdrasil.address": {
+		"message": "Serveradresse"
+	},
+	"app.yggdrasil.address-hint": {
+		"message": "Gib die Website des Servers oder seine authlib-injector-URL ein."
+	},
+	"app.yggdrasil.back": {
+		"message": "Zurück"
+	},
+	"app.yggdrasil.choose-profile": {
+		"message": "Wähle ein Minecraft-Profil"
+	},
+	"app.yggdrasil.continue": {
+		"message": "Server suchen"
+	},
+	"app.yggdrasil.inspect-error": {
+		"message": "Der Yggdrasil-Server wurde nicht gefunden."
+	},
+	"app.yggdrasil.password": {
+		"message": "Passwort oder Anmeldetoken"
+	},
+	"app.yggdrasil.sign-in": {
+		"message": "Anmelden"
+	},
+	"app.yggdrasil.sign-in-error": {
+		"message": "Die Anmeldung bei diesem Server ist fehlgeschlagen."
+	},
+	"app.yggdrasil.skins": {
+		"message": "Verwalte deinen aktiven Skin auf deinem Yggdrasil-Server."
+	},
+	"app.yggdrasil.title": {
+		"message": "Bei einem Yggdrasil-Server anmelden"
+	},
+	"app.yggdrasil.username": {
+		"message": "Benutzername oder E-Mail-Adresse"
 	},
 	"collection.delete": {
 		"message": "Löschen"

@@ -932,6 +932,12 @@
 	"app.export-modal.include-icon-hint": {
 		"message": "Сохраняется как иконка пака — её показывают Modrinth App и другие лаунчеры при установке."
 	},
+	"app.guides.account.yggdrasil.body": {
+		"message": "Выберите Drasl или введите адрес другого совместимого сервера. Затем войдите с аккаунтом этого сервера."
+	},
+	"app.guides.account.yggdrasil.title": {
+		"message": "Drasl и другие серверы Yggdrasil"
+	},
 	"app.hosting.title": {
 		"message": "Хостинг"
 	},

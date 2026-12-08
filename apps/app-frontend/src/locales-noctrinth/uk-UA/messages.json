@@ -23,6 +23,12 @@
 	"app.account-provider.offline-hint": {
 		"message": "Просто нікнейм. Одиночна гра та сервери в офлайн-режимі."
 	},
+	"app.account-provider.yggdrasil": {
+		"message": "Власний сервер Yggdrasil"
+	},
+	"app.account-provider.yggdrasil-hint": {
+		"message": "Обліковий запис Drasl або іншого сумісного сервера."
+	},
 	"app.account.collections": {
 		"message": "Колекції"
 	},
@@ -920,6 +926,12 @@
 	"app.export-modal.include-icon-hint": {
 		"message": "Зберігається як іконка збірки, яку Modrinth App та інші лаунчери показують під час її встановлення."
 	},
+	"app.guides.account.yggdrasil.body": {
+		"message": "Виберіть Drasl або введіть адресу іншого сумісного сервера. Потім увійдіть за допомогою облікового запису цього сервера."
+	},
+	"app.guides.account.yggdrasil.title": {
+		"message": "Drasl та інші сервери Yggdrasil"
+	},
 	"app.hosting.title": {
 		"message": "Хостинг"
 	},
@@ -1651,6 +1663,42 @@
 	},
 	"app.window-controls.toggle-maximize": {
 		"message": "Розгорнути / відновити вікно"
+	},
+	"app.yggdrasil.address": {
+		"message": "Адреса сервера"
+	},
+	"app.yggdrasil.address-hint": {
+		"message": "Введіть адресу сайту сервера або його URL для authlib-injector."
+	},
+	"app.yggdrasil.back": {
+		"message": "Назад"
+	},
+	"app.yggdrasil.choose-profile": {
+		"message": "Виберіть профіль Minecraft"
+	},
+	"app.yggdrasil.continue": {
+		"message": "Знайти сервер"
+	},
+	"app.yggdrasil.inspect-error": {
+		"message": "Не вдалося визначити сервер Yggdrasil."
+	},
+	"app.yggdrasil.password": {
+		"message": "Пароль або токен входу"
+	},
+	"app.yggdrasil.sign-in": {
+		"message": "Увійти"
+	},
+	"app.yggdrasil.sign-in-error": {
+		"message": "Не вдалося ввійти на цей сервер."
+	},
+	"app.yggdrasil.skins": {
+		"message": "Керуйте своїм скіном на сервері Yggdrasil."
+	},
+	"app.yggdrasil.title": {
+		"message": "Вхід на сервер Yggdrasil"
+	},
+	"app.yggdrasil.username": {
+		"message": "Імʼя користувача або електронна пошта"
 	},
 	"collection.delete": {
 		"message": "Видалити"

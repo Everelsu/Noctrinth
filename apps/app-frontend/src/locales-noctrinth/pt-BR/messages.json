@@ -23,6 +23,12 @@
 	"app.account-provider.offline-hint": {
 		"message": "Apenas um nome. Um jogador e servidores em modo offline."
 	},
+	"app.account-provider.yggdrasil": {
+		"message": "Servidor Yggdrasil personalizado"
+	},
+	"app.account-provider.yggdrasil-hint": {
+		"message": "Use uma conta do Drasl ou de outro servidor compatível."
+	},
 	"app.account.collections": {
 		"message": "Coleções"
 	},
@@ -920,6 +926,12 @@
 	"app.export-modal.include-icon-hint": {
 		"message": "Salvo como o ícone do pacote, exibido pelo Modrinth App e outros launchers ao instalar o pacote."
 	},
+	"app.guides.account.yggdrasil.body": {
+		"message": "Selecione o Drasl ou digite o endereço de outro servidor compatível. Depois, entre com uma conta desse servidor."
+	},
+	"app.guides.account.yggdrasil.title": {
+		"message": "Drasl e outros servidores Yggdrasil"
+	},
 	"app.hosting.title": {
 		"message": "Hospedagem"
 	},
@@ -1651,6 +1663,42 @@
 	},
 	"app.window-controls.toggle-maximize": {
 		"message": "Alternar maximização da janela"
+	},
+	"app.yggdrasil.address": {
+		"message": "Endereço do servidor"
+	},
+	"app.yggdrasil.address-hint": {
+		"message": "Digite o endereço do site do servidor ou a URL dele para o authlib-injector."
+	},
+	"app.yggdrasil.back": {
+		"message": "Voltar"
+	},
+	"app.yggdrasil.choose-profile": {
+		"message": "Escolha um perfil do Minecraft"
+	},
+	"app.yggdrasil.continue": {
+		"message": "Encontrar servidor"
+	},
+	"app.yggdrasil.inspect-error": {
+		"message": "Não foi possível detectar o servidor Yggdrasil."
+	},
+	"app.yggdrasil.password": {
+		"message": "Senha ou token de login"
+	},
+	"app.yggdrasil.sign-in": {
+		"message": "Entrar"
+	},
+	"app.yggdrasil.sign-in-error": {
+		"message": "Não foi possível entrar neste servidor."
+	},
+	"app.yggdrasil.skins": {
+		"message": "Gerencie a skin que você está usando no seu servidor Yggdrasil."
+	},
+	"app.yggdrasil.title": {
+		"message": "Entrar em um servidor Yggdrasil"
+	},
+	"app.yggdrasil.username": {
+		"message": "Nome de usuário ou e-mail"
 	},
 	"collection.delete": {
 		"message": "Excluir"

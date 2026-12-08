@@ -1,19 +1,11 @@
 <script setup lang="ts">
-import {
-	BoxIcon,
-	FolderOpenIcon,
-	GlobeIcon,
-	ImageIcon,
-	TerminalSquareIcon,
-	UserPlusIcon,
-} from '@modrinth/assets'
+import { BoxIcon, TerminalSquareIcon } from '@modrinth/assets'
 import {
 	ConsolePageLayout,
-	type ContentItem,
-	ContentPageLayout,
+	ContentCardTable,
+	type ContentCardTableItem,
 	NavTabs,
 	provideConsoleManager,
-	provideContentManager,
 	useVIntl,
 } from '@modrinth/ui'
 import { computed, ref } from 'vue'
@@ -23,6 +15,8 @@ import NoctrinthCrashDiagnosis from '@/components/ui/NoctrinthCrashDiagnosis.vue
 import type { CrashFinding } from '@/helpers/noctrinth-crash'
 import type { GameInstance } from '@/helpers/types'
 import InstancePageHeader from '@/pages/instance/components/page-header/index.vue'
+
+import { guideMessages } from './guide-messages'
 
 const route = useRoute()
 const { formatMessage } = useVIntl()
@@ -63,144 +57,78 @@ const tabs = computed(() => [
 		shown: true,
 	},
 	{
-		label: formatMessage({ id: 'app.instance.tab.files', defaultMessage: 'Files' }),
-		href: '/guide-demo/files',
-		icon: FolderOpenIcon,
-		shown: true,
-	},
-	{
-		label: formatMessage({ id: 'app.instance.tab.screenshots', defaultMessage: 'Screenshots' }),
-		href: '/guide-demo/screenshots',
-		icon: ImageIcon,
-		shown: true,
-	},
-	{
-		label: formatMessage({ id: 'app.instance.tab.worlds', defaultMessage: 'Worlds' }),
-		href: '/guide-demo/worlds',
-		icon: GlobeIcon,
-		shown: true,
-	},
-	{
 		label: formatMessage({ id: 'app.instance.tab.logs', defaultMessage: 'Logs' }),
 		href: '/guide-demo/logs',
 		icon: TerminalSquareIcon,
 		shown: true,
 	},
-	{
-		label: formatMessage({ id: 'app.instance.tab.share', defaultMessage: 'Share' }),
-		href: '/guide-demo/share',
-		icon: UserPlusIcon,
-		shown: true,
-	},
 ])
 
-const demoItems = ref<ContentItem[]>([
+const demoItems: ContentCardTableItem[] = [
 	{
-		id: 'mods/sodium-fabric-0.6.5+mc1.21.1.jar',
-		file_name: 'sodium-fabric-0.6.5+mc1.21.1.jar',
-		project_type: 'mod',
-		enabled: true,
-		has_update: false,
-		update_version_id: null,
+		id: 'P7dR8mSH',
+		projectType: 'mod',
 		project: {
-			id: 'AANobbMI',
-			slug: 'sodium',
-			title: 'Sodium',
-			icon_url: null,
+			id: 'P7dR8mSH',
+			slug: 'fabric-api',
+			title: 'Fabric API',
+			icon_url: 'https://cdn.modrinth.com/data/P7dR8mSH/icon.png',
 		},
 		version: {
-			id: 'demo-v1',
-			version_number: 'mc1.21.1-0.6.5-fabric',
-			file_name: 'sodium-fabric-0.6.5+mc1.21.1.jar',
-		},
-		owner: {
-			id: 'jellysquid3',
-			name: 'jellysquid3',
-			type: 'user',
+			id: '4AkOEqGy',
+			version_number: '0.115.6+1.21.1',
+			file_name: 'fabric-api-0.115.6+1.21.1.jar',
 		},
 	},
 	{
-		id: 'mods/iris-fabric-1.8.1+mc1.21.1.jar',
-		file_name: 'iris-fabric-1.8.1+mc1.21.1.jar',
-		project_type: 'mod',
-		enabled: true,
-		has_update: true,
-		update_version_id: 'demo-v2-new',
+		id: 'YL57xq9U',
+		projectType: 'mod',
 		project: {
 			id: 'YL57xq9U',
 			slug: 'iris',
 			title: 'Iris Shaders',
-			icon_url: null,
+			icon_url:
+				'https://cdn.modrinth.com/data/YL57xq9U/18d0e7f076d3d6ed5bedd472b853909aac5da202_96.webp',
 		},
 		version: {
-			id: 'demo-v2',
+			id: 'IzngD3Cy',
 			version_number: '1.8.1+1.21.1-fabric',
 			file_name: 'iris-fabric-1.8.1+mc1.21.1.jar',
 		},
-		owner: {
-			id: 'coderbot',
-			name: 'coderbot',
-			type: 'user',
+	},
+	{
+		id: 'mOgUt4GM',
+		projectType: 'mod',
+		project: {
+			id: 'mOgUt4GM',
+			slug: 'modmenu',
+			title: 'Mod Menu',
+			icon_url:
+				'https://cdn.modrinth.com/data/mOgUt4GM/5a20ed1450a0e1e79a1fe04e61bb4e5878bf1d20.png',
+		},
+		version: {
+			id: 'YIfqIJ8q',
+			version_number: '11.0.3',
+			file_name: 'modmenu-11.0.3.jar',
 		},
 	},
 	{
-		id: 'mods/jei-1.21.1-fabric-19.21.0.jar',
-		file_name: 'jei-1.21.1-fabric-19.21.0.jar',
-		project_type: 'mod',
-		enabled: true,
-		has_update: false,
-		update_version_id: null,
+		id: 'AANobbMI',
+		projectType: 'mod',
 		project: {
-			id: 'u6dRKJwZ',
-			slug: 'jei',
-			title: 'Just Enough Items (JEI)',
-			icon_url: null,
+			id: 'AANobbMI',
+			slug: 'sodium',
+			title: 'Sodium',
+			icon_url:
+				'https://cdn.modrinth.com/data/AANobbMI/295862f4724dc3f78df3447ad6072b2dcd3ef0c9_96.webp',
 		},
 		version: {
-			id: 'demo-v3',
-			version_number: '19.21.0',
-			file_name: 'jei-1.21.1-fabric-19.21.0.jar',
-		},
-		owner: {
-			id: 'mezz',
-			name: 'mezz',
-			type: 'user',
+			id: 'r9o9ggVu',
+			version_number: 'mc1.21.1-0.6.1-fabric',
+			file_name: 'sodium-fabric-0.6.1+mc1.21.1.jar',
 		},
 	},
-])
-
-provideContentManager({
-	items: demoItems,
-	loading: ref(false),
-	error: ref(null),
-	managedContent: ref(null),
-	isPackLocked: ref(false),
-	isBusy: ref(false),
-	contentTypeLabel: ref(
-		formatMessage({ id: 'app.instance.content.type.project', defaultMessage: 'project' }),
-	),
-	currentGameVersion: ref('1.21.1'),
-	currentLoader: ref('fabric'),
-	toggleEnabled: async (item) => {
-		item.enabled = !item.enabled
-	},
-	deleteItem: async () => {},
-	refresh: async () => {},
-	browse: () => {},
-	uploadFiles: () => {},
-	hasUpdateSupport: true,
-	updateItem: () => {},
-	mapToTableItem: (item) => ({
-		id: item.id,
-		project: item.project,
-		projectType: item.project_type,
-		version: item.version,
-		owner: item.owner,
-		enabled: item.enabled,
-		hasUpdate: item.has_update,
-		hideSwitchVersion: false,
-	}),
-})
+]
 
 const demoLogLines = ref([
 	{
@@ -208,7 +136,7 @@ const demoLogLines = ref([
 		level: 'info' as const,
 	},
 	{
-		text: '[20:14:02] [main/INFO]: Loading 3 mods: sodium 0.6.5, iris 1.8.1, jei 19.21.0',
+		text: `[20:14:02] [main/INFO]: Loading ${demoItems.length} mods: ${demoItems.map(({ project }) => project.slug).join(', ')}`,
 		level: 'info' as const,
 	},
 	{
@@ -225,18 +153,7 @@ const demoLogLines = ref([
 	},
 ])
 
-const demoLogSources = computed(() => [
-	{
-		id: 'live',
-		name: formatMessage({ id: 'app.instance.logs.live', defaultMessage: 'Live Log' }),
-		live: true,
-	},
-	{
-		id: 'latest.log',
-		name: 'latest.log',
-		live: false,
-	},
-])
+const demoLogSources = ref([{ id: 'latest.log', name: 'latest.log', live: false }])
 
 provideConsoleManager({
 	logLines: demoLogLines,
@@ -244,8 +161,6 @@ provideConsoleManager({
 	activeLogSourceIndex: ref(0),
 	showCommandInput: false,
 	loading: ref(false),
-	onClear: () => {},
-	shareDisabled: ref(true),
 	emptyStateType: 'instance',
 })
 
@@ -264,22 +179,11 @@ const demoFindings: CrashFinding[] = [
 <template>
 	<div class="flex h-full flex-col">
 		<div class="p-6 pr-2 pb-4 shrink-0">
+			<p class="m-0 mb-3 text-sm font-medium text-secondary">
+				{{ formatMessage(guideMessages.demoLabel) }}
+			</p>
 			<div data-guide="instance-header">
-				<InstancePageHeader
-					:instance="demoInstance"
-					:icon-src="undefined"
-					:is-server-instance="false"
-					:show-instance-play-time="false"
-					:time-played="0"
-					:playing="false"
-					:loading="false"
-					:stopping="false"
-					:loading-server-ping="false"
-					:players-online="0"
-					:status-online="false"
-					:can-hide-from-library="false"
-					:hidden-from-library="false"
-				/>
+				<InstancePageHeader :instance="demoInstance" hide-actions />
 			</div>
 		</div>
 
@@ -298,13 +202,14 @@ const demoFindings: CrashFinding[] = [
 						instance-id="__guide_demo__"
 						:findings="demoFindings"
 						collapsible
+						permanent
 					/>
 				</div>
-				<ConsolePageLayout />
+				<ConsolePageLayout hide-share />
 			</div>
 
 			<div v-else data-guide="instance-content">
-				<ContentPageLayout />
+				<ContentCardTable :items="demoItems" />
 			</div>
 		</div>
 	</div>

@@ -82,6 +82,7 @@
 					:has-logs="hasLogs"
 					:show-open-file="ctx.onOpenFile != null"
 					:open-file-label="resolvedOpenFileLabel"
+					:hide-share="hideShare"
 					:share-disabled="resolvedShareDisabled"
 					:sharing="isSharing"
 					:fullscreen="isFullscreen"
@@ -224,6 +225,7 @@ const messages = defineMessages({
 })
 defineProps<{
 	minLogHeight?: string
+	hideShare?: boolean
 }>()
 
 const ctx = injectConsoleManager()

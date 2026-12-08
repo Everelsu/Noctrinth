@@ -76,7 +76,7 @@
 			</PageHeaderMetadata>
 		</template>
 
-		<template #actions>
+		<template v-if="!hideActions" #actions>
 			<PageHeaderActions>
 				<!--
 					Play, Starting, Installing and Stop are one shape that flows between
@@ -338,6 +338,7 @@ const props = withDefaults(
 		statusOnline?: boolean
 		ping?: number
 		minecraftServer?: Labrinth.Projects.v3.Project['minecraft_server']
+		hideActions?: boolean
 		canHideFromLibrary?: boolean
 		hiddenFromLibrary?: boolean
 	}>(),

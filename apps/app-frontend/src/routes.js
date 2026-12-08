@@ -182,7 +182,7 @@ export default new createRouter({
 			],
 		},
 		{
-			path: '/guide-demo/:tab(content|files|screenshots|worlds|logs|share)?',
+			path: '/guide-demo/:tab(content|logs)?',
 			name: 'GuideDemoInstance',
 			component: () => import('@/features/guides/GuideDemoInstancePage.vue'),
 		},

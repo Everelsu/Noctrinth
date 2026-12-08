@@ -1,10 +1,10 @@
 import { injectNotificationManager, injectPopupNotificationManager } from '@modrinth/ui'
-import { openUrl } from '@tauri-apps/plugin-opener'
 import { markRaw, onMounted, onUnmounted } from 'vue'
+
+import { NOCTRINTH_DISCORD_URL, openExternalUrl } from '@/platform/external-links'
 
 import DiscordInviteToast from './DiscordInviteToast.vue'
 
-const DISCORD_INVITE_URL = 'https://discord.gg/jfsRQ2Qu9G'
 const STORAGE_KEY = 'noctrinth.discord-invite.v1'
 const MAX_SHOWS = 2
 const SECOND_SHOW_MIN_LAUNCHES = 5
@@ -94,7 +94,7 @@ export function useDiscordInviteToast() {
 				componentProps: {
 					onJoin: () => {
 						closeToast(true)
-						openUrl(DISCORD_INVITE_URL).catch(handleError)
+						openExternalUrl(NOCTRINTH_DISCORD_URL).catch(handleError)
 					},
 					onDecline: () => {
 						closeToast(true)

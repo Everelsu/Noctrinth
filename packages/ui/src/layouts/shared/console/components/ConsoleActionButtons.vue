@@ -34,7 +34,7 @@
 			{{ openFileLabel || formatMessage(messages.openFile) }}
 		</Button>
 		<Button
-			v-if="hasLogs"
+			v-if="hasLogs && !hideShare"
 			v-tooltip="shareDisabled ? shareDisabledTooltip : undefined"
 			type="quiet"
 			class="!text-sm !font-medium"
@@ -94,6 +94,7 @@ defineProps<{
 	hasLogs?: boolean
 	showOpenFile?: boolean
 	openFileLabel?: string
+	hideShare?: boolean
 	shareDisabled?: boolean
 	shareDisabledTooltip?: string
 	sharing?: boolean

@@ -11,7 +11,6 @@ import {
 } from './guide-definitions'
 
 const COMPLETED_STORAGE_KEY = 'noctrinth.guides.completed.v1'
-const FIRST_LAUNCH_SEEN_KEY = 'noctrinth.guides.first-launch-seen.v1'
 
 type GuideActionHandlerMap = Partial<Record<GuideActionId, () => void | Promise<void>>>
 
@@ -31,22 +30,6 @@ function loadCompletedGuides(): GuideId[] {
 function saveCompletedGuides(ids: GuideId[]) {
 	try {
 		window.localStorage.setItem(COMPLETED_STORAGE_KEY, JSON.stringify(ids))
-	} catch {
-		// Ignore storage quota or private mode errors.
-	}
-}
-
-function hasSeenFirstLaunchGuide(): boolean {
-	try {
-		return window.localStorage.getItem(FIRST_LAUNCH_SEEN_KEY) === '1'
-	} catch {
-		return false
-	}
-}
-
-function markFirstLaunchGuideSeen() {
-	try {
-		window.localStorage.setItem(FIRST_LAUNCH_SEEN_KEY, '1')
 	} catch {
 		// Ignore storage quota or private mode errors.
 	}
@@ -184,7 +167,5 @@ export function useInteractiveGuide() {
 		syncGuideModal,
 		registerGuideActions,
 		runGuideAction,
-		hasSeenFirstLaunchGuide,
-		markFirstLaunchGuideSeen,
 	}
 }

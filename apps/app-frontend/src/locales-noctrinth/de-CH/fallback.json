@@ -335,6 +335,18 @@
 	"app.guides.create.version.title": {
 		"message": "Minecraft-Version"
 	},
+	"app.guides.demo.content": {
+		"message": "Dieses Beispiel zeigt, wo installierte Mods erscheinen. In deiner eigenen Instanz kannst du Mods im Tab „Inhalte“ hinzufügen, aktualisieren, deaktivieren oder entfernen."
+	},
+	"app.guides.demo.folder": {
+		"message": "Öffne in deiner eigenen Instanz das Drei-Punkte-Menü und wähle „Ordner öffnen“. Sichere den Ordner „saves“, bevor du ein Modpack aktualisierst."
+	},
+	"app.guides.demo.label": {
+		"message": "Beispielinstanz"
+	},
+	"app.guides.hub.discord": {
+		"message": "Noctrinth auf Discord"
+	},
 	"app.guides.hub.header": {
 		"message": "Anleitungen"
 	},
@@ -363,19 +375,7 @@
 		"message": "Weiter"
 	},
 	"app.guides.overlay.step-counter": {
-		"message": "{current} / {total}"
-	},
-	"app.guides.prompt.accept": {
-		"message": "Ja, zeig es mir"
-	},
-	"app.guides.prompt.body": {
-		"message": "Wir zeigen dir, wo du dich bei Minecraft anmeldest, eine Instanz erstellst und Modpacks findest."
-	},
-	"app.guides.prompt.dismiss": {
-		"message": "Nein, danke"
-	},
-	"app.guides.prompt.title": {
-		"message": "Kurze Einführung gewünscht?"
+		"message": "{current, number} / {total, number}"
 	},
 	"app.guides.tour.after-launch.desc": {
 		"message": "Shader, RAM-Zuweisung, Welt-Backups und Absturzprotokolle."

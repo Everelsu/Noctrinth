@@ -335,6 +335,18 @@
 	"app.guides.create.version.title": {
 		"message": "Versão do Minecraft"
 	},
+	"app.guides.demo.content": {
+		"message": "Este exemplo mostra onde aparecem os mods instalados. Na sua própria instância, você pode adicionar, atualizar, desativar ou remover mods na aba Conteúdo."
+	},
+	"app.guides.demo.folder": {
+		"message": "Na sua própria instância, abra o menu de três pontos e selecione “Abrir pasta”. Faça uma cópia da pasta saves antes de atualizar um pacote de mods."
+	},
+	"app.guides.demo.label": {
+		"message": "Instância de exemplo"
+	},
+	"app.guides.hub.discord": {
+		"message": "Noctrinth no Discord"
+	},
 	"app.guides.hub.header": {
 		"message": "Guias"
 	},
@@ -363,19 +375,7 @@
 		"message": "Avançar"
 	},
 	"app.guides.overlay.step-counter": {
-		"message": "{current} / {total}"
-	},
-	"app.guides.prompt.accept": {
-		"message": "Sim, mostrar"
-	},
-	"app.guides.prompt.body": {
-		"message": "Podemos mostrar onde entrar no Minecraft, criar uma instância e encontrar modpacks."
-	},
-	"app.guides.prompt.dismiss": {
-		"message": "Não, obrigado"
-	},
-	"app.guides.prompt.title": {
-		"message": "Quer fazer um tour rápido?"
+		"message": "{current, number} / {total, number}"
 	},
 	"app.guides.tour.after-launch.desc": {
 		"message": "Shaders, alocação de RAM, backups de mundos e logs de falhas."

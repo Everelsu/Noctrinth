@@ -1751,6 +1751,18 @@
   "app.guides.create.version.title": {
     "message": "Minecraft version"
   },
+  "app.guides.demo.content": {
+    "message": "This example shows where installed mods appear. In your own instance, you can add, update, disable, or remove mods in the Content tab."
+  },
+  "app.guides.demo.folder": {
+    "message": "In your own instance, use the three-dot menu and choose Open folder. Back up the saves folder before updating a modpack."
+  },
+  "app.guides.demo.label": {
+    "message": "Example instance"
+  },
+  "app.guides.hub.discord": {
+    "message": "Noctrinth on Discord"
+  },
   "app.guides.hub.header": {
     "message": "Guides"
   },
@@ -1779,19 +1791,7 @@
     "message": "Next"
   },
   "app.guides.overlay.step-counter": {
-    "message": "{current} / {total}"
-  },
-  "app.guides.prompt.accept": {
-    "message": "Yes, show me"
-  },
-  "app.guides.prompt.body": {
-    "message": "We can show where to sign in to Minecraft, create an instance, and find modpacks."
-  },
-  "app.guides.prompt.dismiss": {
-    "message": "No thanks"
-  },
-  "app.guides.prompt.title": {
-    "message": "Want a quick tour?"
+    "message": "{current, number} / {total, number}"
   },
   "app.guides.tour.after-launch.desc": {
     "message": "Shaders, RAM allocation, world backups, and crash logs."
@@ -2170,9 +2170,6 @@
   },
   "app.instance.content.managed-content.shared-header": {
     "message": "Shared content"
-  },
-  "app.instance.content.type.project": {
-    "message": "project"
   },
   "app.instance.logs.live": {
     "message": "Live Log"

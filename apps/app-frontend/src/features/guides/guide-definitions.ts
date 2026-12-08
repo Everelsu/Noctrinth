@@ -27,8 +27,8 @@ export interface GuideStep {
 	route?: string
 	instanceRoute?: GuideInstanceSubroute
 	modal?: GuideModalId
-	openTriggerSelector?: string
-	openTriggerFallbackSelector?: string
+	skipIfMissing?: boolean
+	demoBody?: MessageDescriptor
 	title: MessageDescriptor
 	body: MessageDescriptor
 }
@@ -60,8 +60,6 @@ export const GUIDE_DEFINITIONS: GuideDefinition[] = [
 				id: 'provider-microsoft',
 				route: '/',
 				modal: 'account-provider',
-				openTriggerSelector: '[data-guide="onboarding-login-minecraft"]',
-				openTriggerFallbackSelector: '[data-guide="minecraft-account"]',
 				targetSelector: '[data-guide="account-provider-microsoft"]',
 				title: guideMessages.tourAccountMicrosoftTitle,
 				body: guideMessages.tourAccountMicrosoftBody,
@@ -94,8 +92,6 @@ export const GUIDE_DEFINITIONS: GuideDefinition[] = [
 				id: 'create-name',
 				route: '/',
 				modal: 'create-custom',
-				openTriggerSelector: '[data-guide="welcome-create-instance"]',
-				openTriggerFallbackSelector: '[data-guide="nav-create"]',
 				targetSelector: '[data-guide="create-name"]',
 				title: guideMessages.tourCreateNameTitle,
 				body: guideMessages.tourCreateNameBody,
@@ -136,7 +132,7 @@ export const GUIDE_DEFINITIONS: GuideDefinition[] = [
 				id: 'source-switcher',
 				route: '/browse/modpack',
 				targetSelector: '[data-guide="browse-source"]',
-				fallbackSelector: '[data-guide="browse-page"]',
+				skipIfMissing: true,
 				title: guideMessages.tourModpackS2Title,
 				body: guideMessages.tourModpackS2Body,
 			},
@@ -187,6 +183,7 @@ export const GUIDE_DEFINITIONS: GuideDefinition[] = [
 				fallbackSelector: '[data-guide="instance-content"]',
 				title: guideMessages.tourFirstModS4Title,
 				body: guideMessages.tourFirstModS4Body,
+				demoBody: guideMessages.demoContentBody,
 			},
 		],
 	},
@@ -208,7 +205,6 @@ export const GUIDE_DEFINITIONS: GuideDefinition[] = [
 				id: 'ram-settings',
 				route: '/',
 				modal: 'settings-memory',
-				openTriggerSelector: '[data-guide="nav-settings"]',
 				targetSelector: '[data-settings-search="memory"]',
 				fallbackSelector: '[data-guide="nav-settings"]',
 				title: guideMessages.tourAfterLaunchS2Title,
@@ -222,6 +218,7 @@ export const GUIDE_DEFINITIONS: GuideDefinition[] = [
 				fallbackSelector: '[data-guide="instance-header"]',
 				title: guideMessages.tourAfterLaunchS3Title,
 				body: guideMessages.tourAfterLaunchS3Body,
+				demoBody: guideMessages.demoFolderBody,
 			},
 			{
 				id: 'logs-and-crashes',

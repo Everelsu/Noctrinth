@@ -335,6 +335,18 @@
 	"app.guides.create.version.title": {
 		"message": "Minecraft 版本"
 	},
+	"app.guides.demo.content": {
+		"message": "此示例展示了已安装的模组的位置。在自己的实例中，你可以在「内容」选项卡中添加、更新、禁用或移除模组。"
+	},
+	"app.guides.demo.folder": {
+		"message": "在自己的实例中，打开三点菜单并选择「打开文件夹」。更新整合包前，请先备份 saves 文件夹。"
+	},
+	"app.guides.demo.label": {
+		"message": "示例实例"
+	},
+	"app.guides.hub.discord": {
+		"message": "Noctrinth 的 Discord 社区"
+	},
 	"app.guides.hub.header": {
 		"message": "使用指南"
 	},
@@ -363,19 +375,7 @@
 		"message": "下一步"
 	},
 	"app.guides.overlay.step-counter": {
-		"message": "{current} / {total}"
-	},
-	"app.guides.prompt.accept": {
-		"message": "好的，带我看看"
-	},
-	"app.guides.prompt.body": {
-		"message": "我们可以为你介绍在哪里登录 Minecraft 账户、创建实例以及查找整合包。"
-	},
-	"app.guides.prompt.dismiss": {
-		"message": "不用了"
-	},
-	"app.guides.prompt.title": {
-		"message": "要来一次快速引导吗？"
+		"message": "{current, number} / {total, number}"
 	},
 	"app.guides.tour.after-launch.desc": {
 		"message": "光影包、内存分配、世界备份与崩溃日志。"

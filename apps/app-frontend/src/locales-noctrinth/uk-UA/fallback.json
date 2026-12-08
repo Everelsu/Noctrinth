@@ -335,6 +335,18 @@
 	"app.guides.create.version.title": {
 		"message": "Версія Minecraft"
 	},
+	"app.guides.demo.content": {
+		"message": "Тут показано, де відображаються встановлені моди. У своїй збірці ви можете додавати, оновлювати, вимикати й видаляти моди на вкладці «Вміст»."
+	},
+	"app.guides.demo.folder": {
+		"message": "У своїй збірці відкрийте меню з трьома крапками й виберіть «Відкрити папку». Перед оновленням модпака зробіть копію папки saves."
+	},
+	"app.guides.demo.label": {
+		"message": "Приклад збірки"
+	},
+	"app.guides.hub.discord": {
+		"message": "Noctrinth у Discord"
+	},
 	"app.guides.hub.header": {
 		"message": "Посібники"
 	},
@@ -363,19 +375,7 @@
 		"message": "Далі"
 	},
 	"app.guides.overlay.step-counter": {
-		"message": "{current} / {total}"
-	},
-	"app.guides.prompt.accept": {
-		"message": "Так, показати"
-	},
-	"app.guides.prompt.body": {
-		"message": "Ми можемо показати, де ввійти в Minecraft, створити примірник і знайти збірки модів."
-	},
-	"app.guides.prompt.dismiss": {
-		"message": "Ні, дякую"
-	},
-	"app.guides.prompt.title": {
-		"message": "Хочете короткий огляд?"
+		"message": "{current, number} / {total, number}"
 	},
 	"app.guides.tour.after-launch.desc": {
 		"message": "Шейдери, виділення оперативної пам’яті, резервні копії світів і журнали збоїв."

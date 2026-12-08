@@ -1,16 +1,28 @@
 <script setup lang="ts">
-import { BoxesIcon, BoxIcon, CompassIcon, LayersIcon, WrenchIcon } from '@modrinth/assets'
-import { NewModal, useVIntl } from '@modrinth/ui'
+import {
+	BoxesIcon,
+	BoxIcon,
+	CompassIcon,
+	DiscordIcon,
+	LayersIcon,
+	WrenchIcon,
+} from '@modrinth/assets'
+import { Button, injectNotificationManager, NewModal, useVIntl } from '@modrinth/ui'
 import BigOptionButton from '@modrinth/ui/src/components/base/BigOptionButton.vue'
 import { computed, ref, watch } from 'vue'
 
+import { NOCTRINTH_DISCORD_URL, openExternalUrl } from '@/platform/external-links'
+
 import { GUIDE_DEFINITIONS, type GuideId } from './guide-definitions'
 import { guideMessages } from './guide-messages'
+import { useDiscordInviteToast } from './use-discord-invite-toast'
 import { useInteractiveGuide } from './use-interactive-guide'
 import WhatAmIInstallingCard from './WhatAmIInstallingCard.vue'
 
 const { formatMessage } = useVIntl()
+const { handleError } = injectNotificationManager()
 const { hubOpen, closeHub, startGuide } = useInteractiveGuide()
+useDiscordInviteToast()
 
 const modal = ref<InstanceType<typeof NewModal>>()
 const showCheatsheet = ref(false)
@@ -19,9 +31,7 @@ const orientationGuide = computed(() =>
 	GUIDE_DEFINITIONS.find((guide) => guide.category === 'orientation'),
 )
 
-const topicGuides = computed(() =>
-	GUIDE_DEFINITIONS.filter((guide) => guide.category === 'topic'),
-)
+const topicGuides = computed(() => GUIDE_DEFINITIONS.filter((guide) => guide.category === 'topic'))
 
 const modalHeader = computed(() =>
 	formatMessage(showCheatsheet.value ? guideMessages.cheatsheetTitle : guideMessages.hubHeader),
@@ -63,6 +73,7 @@ function handleHide() {
 		:header="modalHeader"
 		max-width="540px"
 		width="100%"
+		scrollable
 		@hide="handleHide"
 	>
 		<WhatAmIInstallingCard v-if="showCheatsheet" @back="showCheatsheet = false" />
@@ -101,6 +112,16 @@ function handleHide() {
 						@click="showCheatsheet = true"
 					/>
 				</div>
+			</div>
+			<div class="flex border-0 border-t border-solid border-surface-4 pt-3">
+				<Button
+					type="quiet"
+					size="sm"
+					@click="openExternalUrl(NOCTRINTH_DISCORD_URL).catch(handleError)"
+				>
+					<DiscordIcon aria-hidden="true" />
+					{{ formatMessage(guideMessages.discordCommunity) }}
+				</Button>
 			</div>
 		</div>
 	</NewModal>

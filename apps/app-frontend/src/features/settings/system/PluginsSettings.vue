@@ -65,6 +65,7 @@ import {
 	updateAllPlugins,
 } from '@/helpers/noctrinth-plugins'
 import { openPath } from '@/helpers/utils.js'
+import { NOCTRINTH_DISCORD_URL } from '@/platform/external-links'
 
 const { formatMessage } = useVIntl()
 const { handleError, addNotification } = injectNotificationManager()
@@ -199,7 +200,6 @@ const messages = defineMessages({
 })
 
 const PLUGIN_DOCS_URL = 'https://everelsu.github.io/Noctrinth/docs/'
-const DISCORD_INVITE_URL = 'https://discord.gg/jfsRQ2Qu9G'
 const DISCLAIMER_DISMISSED_KEY = 'noctrinth.plugins.disclaimerDismissed'
 const disclaimerDismissed = ref(
 	typeof localStorage !== 'undefined' && localStorage.getItem(DISCLAIMER_DISMISSED_KEY) === '1',
@@ -539,7 +539,7 @@ onMounted(() => {
 							<ExternalIcon aria-hidden="true" />
 							{{ formatMessage(messages.openDocs) }}
 						</Button>
-						<Button @click="openUrl(DISCORD_INVITE_URL).catch(handleError)">
+						<Button @click="openUrl(NOCTRINTH_DISCORD_URL).catch(handleError)">
 							<DiscordIcon aria-hidden="true" />
 							Discord
 						</Button>

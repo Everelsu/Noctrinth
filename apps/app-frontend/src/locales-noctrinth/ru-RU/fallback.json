@@ -557,6 +557,18 @@
 	"app.guides.create.version.title": {
 		"message": "Версия Minecraft"
 	},
+	"app.guides.demo.content": {
+		"message": "Здесь показано, где находятся установленные моды. В своей сборке вы можете добавлять, обновлять, отключать и удалять моды на вкладке «Содержимое»."
+	},
+	"app.guides.demo.folder": {
+		"message": "В своей сборке откройте меню с тремя точками и выберите «Открыть папку». Перед обновлением модпака сделайте копию папки saves."
+	},
+	"app.guides.demo.label": {
+		"message": "Пример сборки"
+	},
+	"app.guides.hub.discord": {
+		"message": "Noctrinth в Discord"
+	},
 	"app.guides.hub.header": {
 		"message": "Гайды"
 	},
@@ -585,19 +597,7 @@
 		"message": "Далее"
 	},
 	"app.guides.overlay.step-counter": {
-		"message": "{current} / {total}"
-	},
-	"app.guides.prompt.accept": {
-		"message": "Да, показать"
-	},
-	"app.guides.prompt.body": {
-		"message": "За минуту покажем, где войти в Minecraft, создать сборку и найти готовые модпаки."
-	},
-	"app.guides.prompt.dismiss": {
-		"message": "Нет, обойдусь"
-	},
-	"app.guides.prompt.title": {
-		"message": "Показать, что где находится?"
+		"message": "{current, number} / {total, number}"
 	},
 	"app.guides.tour.after-launch.desc": {
 		"message": "Шейдеры, память (RAM), резервная копия миров и журнал ошибок."
@@ -826,9 +826,6 @@
 	},
 	"app.instance.content.managed-content.shared-header": {
 		"message": "Совместный контент"
-	},
-	"app.instance.content.type.project": {
-		"message": "проект"
 	},
 	"app.instance.mods.freeze-content": {
 		"message": "Закрепить версию"

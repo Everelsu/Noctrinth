@@ -26,27 +26,28 @@ export const guideMessages = defineMessages({
 		id: 'app.guides.welcome.open-guides',
 		defaultMessage: 'How does this work?',
 	},
-	promptTitle: {
-		id: 'app.guides.prompt.title',
-		defaultMessage: 'Want a quick tour?',
+	discordCommunity: {
+		id: 'app.guides.hub.discord',
+		defaultMessage: 'Noctrinth on Discord',
 	},
-	promptBody: {
-		id: 'app.guides.prompt.body',
+	demoLabel: {
+		id: 'app.guides.demo.label',
+		defaultMessage: 'Example instance',
+	},
+	demoContentBody: {
+		id: 'app.guides.demo.content',
 		defaultMessage:
-			'We can show where to sign in to Minecraft, create an instance, and find modpacks.',
+			'This example shows where installed mods appear. In your own instance, you can add, update, disable, or remove mods in the Content tab.',
 	},
-	promptAccept: {
-		id: 'app.guides.prompt.accept',
-		defaultMessage: 'Yes, show me',
-	},
-	promptDismiss: {
-		id: 'app.guides.prompt.dismiss',
-		defaultMessage: 'No thanks',
+	demoFolderBody: {
+		id: 'app.guides.demo.folder',
+		defaultMessage:
+			'In your own instance, use the three-dot menu and choose Open folder. Back up the saves folder before updating a modpack.',
 	},
 
 	overlayStepCounter: {
 		id: 'app.guides.overlay.step-counter',
-		defaultMessage: '{current} / {total}',
+		defaultMessage: '{current, number} / {total, number}',
 	},
 	overlayBack: {
 		id: 'app.guides.overlay.back',
@@ -188,7 +189,8 @@ export const guideMessages = defineMessages({
 	},
 	tourFirstScreenDesc: {
 		id: 'app.guides.tour.first-screen.desc',
-		defaultMessage: 'Account login (Microsoft, Ely.by, offline) and creating an instance field by field.',
+		defaultMessage:
+			'Account login (Microsoft, Ely.by, offline) and creating an instance field by field.',
 	},
 	tourFirstScreenS1Title: {
 		id: 'app.guides.tour.first-screen.s1.title',
@@ -233,8 +235,7 @@ export const guideMessages = defineMessages({
 	},
 	tourModpackS2Body: {
 		id: 'app.guides.tour.modpack.s2.body',
-		defaultMessage:
-			'Use this dropdown to switch between Modrinth, CurseForge, and FTB catalogs.',
+		defaultMessage: 'Use this dropdown to switch between Modrinth, CurseForge, and FTB catalogs.',
 	},
 	tourModpackS3Title: {
 		id: 'app.guides.tour.modpack.s3.title',

@@ -29,7 +29,8 @@ export async function generatePlayerHeadBlob(skinUrl: string, size: number = 64)
 
 				outputCtx.imageSmoothingEnabled = false
 
-				const headImageData = sourceCtx.getImageData(8, 8, 8, 8)
+				const tile = img.width / 8
+				const headImageData = sourceCtx.getImageData(tile, tile, tile, tile)
 
 				const headCanvas = document.createElement('canvas')
 				const headCtx = headCanvas.getContext('2d')
@@ -38,13 +39,13 @@ export async function generatePlayerHeadBlob(skinUrl: string, size: number = 64)
 					throw new Error('Could not get 2D context from head canvas')
 				}
 
-				headCanvas.width = 8
-				headCanvas.height = 8
+				headCanvas.width = tile
+				headCanvas.height = tile
 				headCtx.putImageData(headImageData, 0, 0)
 
-				outputCtx.drawImage(headCanvas, 0, 0, 8, 8, 0, 0, size, size)
+				outputCtx.drawImage(headCanvas, 0, 0, size, size)
 
-				const hatImageData = sourceCtx.getImageData(40, 8, 8, 8)
+				const hatImageData = sourceCtx.getImageData(tile * 5, tile, tile, tile)
 
 				const hatCanvas = document.createElement('canvas')
 				const hatCtx = hatCanvas.getContext('2d')
@@ -53,8 +54,8 @@ export async function generatePlayerHeadBlob(skinUrl: string, size: number = 64)
 					throw new Error('Could not get 2D context from hat canvas')
 				}
 
-				hatCanvas.width = 8
-				hatCanvas.height = 8
+				hatCanvas.width = tile
+				hatCanvas.height = tile
 				hatCtx.putImageData(hatImageData, 0, 0)
 
 				const hatPixels = hatImageData.data
@@ -68,7 +69,7 @@ export async function generatePlayerHeadBlob(skinUrl: string, size: number = 64)
 				}
 
 				if (hasHat) {
-					outputCtx.drawImage(hatCanvas, 0, 0, 8, 8, 0, 0, size, size)
+					outputCtx.drawImage(hatCanvas, 0, 0, size, size)
 				}
 
 				outputCanvas.toBlob(

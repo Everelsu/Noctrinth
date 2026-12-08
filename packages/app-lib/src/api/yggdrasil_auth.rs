@@ -1,3 +1,4 @@
+use std::io::Cursor;
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 
@@ -17,6 +18,7 @@ use crate::util::authlib_injector::InjectorProfile;
 const API_LOCATION: &str = "x-authlib-injector-api-location";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(8);
 const MAX_RESPONSE_BYTES: usize = 256 * 1024;
+const MAX_TEXTURE_BYTES: usize = 2 * 1024 * 1024;
 
 static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
     crate::install_crypto_provider();
@@ -56,6 +58,44 @@ pub struct Account {
     server: Server,
     active: bool,
     auth_provider: &'static str,
+}
+
+#[derive(Serialize)]
+pub struct ProfileTextures {
+    pub(crate) skin: Option<String>,
+    pub(crate) cape: Option<String>,
+    pub(crate) slim: bool,
+}
+
+#[derive(Deserialize)]
+struct ProfileProperty {
+    name: String,
+    value: String,
+}
+
+#[derive(Deserialize)]
+struct SessionProfile {
+    id: Uuid,
+    #[serde(default)]
+    properties: Vec<ProfileProperty>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+struct TextureEntries {
+    skin: Option<TextureEntry>,
+    cape: Option<TextureEntry>,
+}
+
+#[derive(Deserialize)]
+struct TextureEntry {
+    url: Url,
+    metadata: Option<TextureModel>,
+}
+
+#[derive(Deserialize)]
+struct TextureModel {
+    model: Option<String>,
 }
 
 #[derive(sqlx::FromRow)]
@@ -136,6 +176,7 @@ fn endpoint(root: &Url, path: &[&str]) -> Url {
 
 async fn response_body(
     mut response: reqwest::Response,
+    limit: usize,
 ) -> anyhow::Result<Vec<u8>> {
     let mut body = Vec::new();
     while let Some(chunk) = response
@@ -144,7 +185,7 @@ async fn response_body(
         .context("Could not read the Yggdrasil response")?
     {
         ensure!(
-            body.len() + chunk.len() <= MAX_RESPONSE_BYTES,
+            body.len() + chunk.len() <= limit,
             "The Yggdrasil response is too large"
         );
         body.extend_from_slice(&chunk);
@@ -181,8 +222,9 @@ async fn metadata_from(
         "Yggdrasil metadata request returned HTTP {}",
         response.status()
     );
-    let metadata = String::from_utf8(response_body(response).await?)
-        .context("Yggdrasil metadata must be UTF-8")?;
+    let metadata =
+        String::from_utf8(response_body(response, MAX_RESPONSE_BYTES).await?)
+            .context("Yggdrasil metadata must be UTF-8")?;
     let json: serde_json::Value = serde_json::from_str(&metadata)
         .context("The server did not return Yggdrasil metadata")?;
     ensure!(
@@ -283,7 +325,7 @@ async fn auth_response(
         "Yggdrasil authentication returned HTTP {status}"
     );
     let result: AuthResponse = serde_json::from_slice(
-        &response_body(response).await?,
+        &response_body(response, MAX_RESPONSE_BYTES).await?,
     )
     .map_err(|_| anyhow!("Invalid Yggdrasil authentication response"))?;
     ensure!(
@@ -540,6 +582,410 @@ pub async fn users() -> crate::Result<Vec<Account>> {
         .collect()
 }
 
+fn decode_profile_textures(
+    profile: SessionProfile,
+    expected_id: Uuid,
+) -> anyhow::Result<TextureEntries> {
+    ensure!(profile.id == expected_id, "Unexpected Yggdrasil profile ID");
+    let Some(property) = profile
+        .properties
+        .iter()
+        .find(|property| property.name == "textures")
+    else {
+        return Ok(TextureEntries::default());
+    };
+    #[derive(Deserialize)]
+    struct Payload {
+        #[serde(default)]
+        textures: TextureEntries,
+    }
+    Ok(
+        serde_json::from_slice::<Payload>(&BASE64.decode(&property.value)?)?
+            .textures,
+    )
+}
+
+async fn read_texture(
+    mut url: Url,
+    root: &Url,
+    skin_domains: &[String],
+) -> anyhow::Result<String> {
+    if url.scheme() == "http"
+        && url.host_str() == Some("textures.minecraft.net")
+        && url.port().is_none()
+    {
+        url.set_scheme("https").expect("HTTP texture URL");
+    }
+    let mut address = url.clone();
+    address.set_query(None);
+    checked_url(address)?;
+    let host = url.host_str().context("Missing texture host")?;
+    ensure!(
+        url.origin() == root.origin()
+            || skin_domains.iter().any(|domain| {
+                let domain = domain.to_ascii_lowercase();
+                host == domain
+                    || (domain.starts_with('.') && host.ends_with(&domain))
+            }),
+        "The Yggdrasil server did not declare this texture host"
+    );
+    let response = CLIENT.get(url).send().await?;
+    ensure!(
+        response.status().is_success(),
+        "Could not load Yggdrasil texture"
+    );
+    let bytes = response_body(response, MAX_TEXTURE_BYTES).await?;
+    let (width, height) = image::ImageReader::with_format(
+        Cursor::new(&bytes),
+        image::ImageFormat::Png,
+    )
+    .into_dimensions()?;
+    ensure!(
+        width <= 4096 && height <= 4096,
+        "Yggdrasil texture dimensions are too large"
+    );
+    Ok(format!("data:image/png;base64,{}", BASE64.encode(bytes)))
+}
+
+async fn fetch_profile_textures(
+    root: &Url,
+    profile_id: Uuid,
+    metadata: &str,
+) -> anyhow::Result<ProfileTextures> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Metadata {
+        #[serde(default)]
+        skin_domains: Vec<String>,
+    }
+    let Metadata { skin_domains } = serde_json::from_str(metadata)?;
+    let profile_url = endpoint(
+        root,
+        &[
+            "sessionserver",
+            "session",
+            "minecraft",
+            "profile",
+            &profile_id.simple().to_string(),
+        ],
+    );
+    let response = CLIENT.get(profile_url).send().await?;
+    ensure!(
+        response.status().is_success(),
+        "Could not load Yggdrasil profile"
+    );
+    let profile = serde_json::from_slice::<SessionProfile>(
+        &response_body(response, MAX_RESPONSE_BYTES).await?,
+    )?;
+    let TextureEntries { skin, cape } =
+        decode_profile_textures(profile, profile_id)?;
+    let slim = skin
+        .as_ref()
+        .and_then(|entry| entry.metadata.as_ref())
+        .and_then(|metadata| metadata.model.as_deref())
+        == Some("slim");
+    let domains = skin_domains.as_slice();
+    let fetch = |entry: Option<TextureEntry>| async move {
+        match entry {
+            Some(entry) => {
+                read_texture(entry.url, root, domains).await.map(Some)
+            }
+            None => Ok(None),
+        }
+    };
+    let (skin, cape) = tokio::join!(fetch(skin), fetch(cape));
+    let skin = skin?;
+    let cape = cape.unwrap_or_default();
+    Ok(ProfileTextures { skin, cape, slim })
+}
+
+pub async fn profile_textures(
+    account_id: Uuid,
+) -> crate::Result<ProfileTextures> {
+    let state = State::get().await?;
+    let (api_root, profile_id, metadata) = sqlx::query_as::<_, (String, String, String)>(
+        "SELECT api_root, profile_id, metadata FROM yggdrasil_users WHERE account_id = ?",
+    )
+    .bind(account_id.to_string())
+    .fetch_one(&state.pool)
+    .await?;
+    let root = checked_url(
+        Url::parse(&api_root).context("Invalid stored server URL")?,
+    )?;
+    let profile_id =
+        Uuid::parse_str(&profile_id).context("Invalid stored profile ID")?;
+    Ok(fetch_profile_textures(&root, profile_id, &metadata).await?)
+}
+
+pub(crate) async fn active_account_id(
+    pool: &SqlitePool,
+) -> crate::Result<Option<Uuid>> {
+    let account_id: Option<String> = sqlx::query_scalar(
+        "SELECT account_id FROM yggdrasil_users WHERE active = TRUE",
+    )
+    .fetch_optional(pool)
+    .await?;
+    account_id
+        .map(|id| {
+            Uuid::parse_str(&id)
+                .context("Invalid stored account ID")
+                .map_err(Into::into)
+        })
+        .transpose()
+}
+
+async fn yggdrasil_error_message(response: reqwest::Response) -> Option<String> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct ErrorBody {
+        error_message: Option<String>,
+        error: Option<String>,
+    }
+
+    let body = response_body(response, MAX_RESPONSE_BYTES).await.ok()?;
+    let parsed: ErrorBody = serde_json::from_slice(&body).ok()?;
+    parsed
+        .error_message
+        .or(parsed.error)
+        .map(|message| message.trim().to_string())
+        .filter(|message| !message.is_empty())
+}
+
+async fn refresh_stored_access_token(
+    pool: &SqlitePool,
+    account: &StoredAccount,
+    root: &Url,
+) -> crate::Result<String> {
+    let _refresh_guard = REFRESH_LOCK.lock().await;
+    let latest: StoredAccount = sqlx::query_as(
+        "SELECT * FROM yggdrasil_users WHERE account_id = ?",
+    )
+    .bind(&account.account_id)
+    .fetch_one(pool)
+    .await?;
+
+    if latest.access_token != account.access_token {
+        return Ok(latest.access_token);
+    }
+
+    let Some(refreshed) = refresh(
+        root,
+        &latest.access_token,
+        &latest.client_token,
+        None,
+    )
+    .await?
+    else {
+        bail!("Yggdrasil session expired. Please sign in again");
+    };
+
+    let profile_name = refreshed
+        .selected_profile
+        .as_ref()
+        .map(|profile| profile.name.as_str())
+        .unwrap_or(&latest.profile_name);
+    sqlx::query(
+        "UPDATE yggdrasil_users SET access_token = ?, profile_name = ? WHERE account_id = ?",
+    )
+    .bind(&refreshed.access_token)
+    .bind(profile_name)
+    .bind(&latest.account_id)
+    .execute(pool)
+    .await?;
+
+    Ok(refreshed.access_token)
+}
+
+async fn send_skin_upload(
+    url: &Url,
+    access_token: &str,
+    texture_png: &[u8],
+    slim: bool,
+) -> anyhow::Result<reqwest::Response> {
+    let file_part = reqwest::multipart::Part::bytes(texture_png.to_vec())
+        .file_name("skin.png")
+        .mime_str("image/png")?;
+    let form = reqwest::multipart::Form::new()
+        .text("model", if slim { "slim" } else { "" })
+        .part("file", file_part);
+
+    CLIENT
+        .put(url.clone())
+        .bearer_auth(access_token)
+        .multipart(form)
+        .send()
+        .await
+        .map_err(|_| anyhow!("Could not reach the Yggdrasil server"))
+}
+
+pub async fn upload_skin(
+    account_id: Uuid,
+    texture_png: Vec<u8>,
+    slim: bool,
+) -> crate::Result<ProfileTextures> {
+    ensure!(
+        !texture_png.is_empty() && texture_png.len() <= MAX_TEXTURE_BYTES,
+        "Invalid skin PNG size"
+    );
+    let (width, height) = image::ImageReader::with_format(
+        Cursor::new(&texture_png),
+        image::ImageFormat::Png,
+    )
+    .into_dimensions()
+    .context("Invalid skin PNG image")?;
+    ensure!(
+        width > 0 && height > 0 && width <= 4096 && height <= 4096,
+        "Invalid skin PNG dimensions"
+    );
+
+    let state = State::get().await?;
+    let account: StoredAccount = sqlx::query_as(
+        "SELECT * FROM yggdrasil_users WHERE account_id = ?",
+    )
+    .bind(account_id.to_string())
+    .fetch_optional(&state.pool)
+    .await?
+    .context("Yggdrasil account not found")?;
+
+    let root = checked_url(
+        Url::parse(&account.api_root).context("Invalid stored server URL")?,
+    )?;
+    let profile_id = Uuid::parse_str(&account.profile_id)
+        .context("Invalid stored profile ID")?;
+    let upload_url = endpoint(
+        &root,
+        &[
+            "api",
+            "user",
+            "profile",
+            &profile_id.simple().to_string(),
+            "skin",
+        ],
+    );
+
+    let mut response = send_skin_upload(
+        &upload_url,
+        &account.access_token,
+        &texture_png,
+        slim,
+    )
+    .await?;
+
+    if matches!(
+        response.status(),
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN
+    ) {
+        let fresh_token =
+            refresh_stored_access_token(&state.pool, &account, &root).await?;
+        response =
+            send_skin_upload(&upload_url, &fresh_token, &texture_png, slim)
+                .await?;
+    }
+
+    let status = response.status();
+    if matches!(status, StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED)
+    {
+        bail!(
+            "This Yggdrasil server does not support uploading skins via the Yggdrasil API"
+        );
+    }
+    if !status.is_success() {
+        let detail = yggdrasil_error_message(response).await;
+        match detail {
+            Some(message) => bail!("{message}"),
+            None => bail!("Yggdrasil skin upload returned HTTP {status}"),
+        }
+    }
+
+    match fetch_profile_textures(&root, profile_id, &account.metadata).await {
+        Ok(textures) => Ok(textures),
+        Err(error) => {
+            tracing::warn!(
+                "Yggdrasil skin uploaded but refreshing profile textures failed: {error}"
+            );
+            Ok(ProfileTextures {
+                skin: Some(format!(
+                    "data:image/png;base64,{}",
+                    BASE64.encode(&texture_png)
+                )),
+                cape: None,
+                slim,
+            })
+        }
+    }
+}
+
+pub async fn reset_skin(account_id: Uuid) -> crate::Result<ProfileTextures> {
+    let state = State::get().await?;
+    let account: StoredAccount = sqlx::query_as(
+        "SELECT * FROM yggdrasil_users WHERE account_id = ?",
+    )
+    .bind(account_id.to_string())
+    .fetch_optional(&state.pool)
+    .await?
+    .context("Yggdrasil account not found")?;
+
+    let root = checked_url(
+        Url::parse(&account.api_root).context("Invalid stored server URL")?,
+    )?;
+    let profile_id = Uuid::parse_str(&account.profile_id)
+        .context("Invalid stored profile ID")?;
+    let skin_url = endpoint(
+        &root,
+        &[
+            "api",
+            "user",
+            "profile",
+            &profile_id.simple().to_string(),
+            "skin",
+        ],
+    );
+
+    let mut response = CLIENT
+        .delete(skin_url.clone())
+        .bearer_auth(&account.access_token)
+        .send()
+        .await
+        .map_err(|_| anyhow!("Could not reach the Yggdrasil server"))?;
+
+    if matches!(
+        response.status(),
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN
+    ) {
+        let fresh_token =
+            refresh_stored_access_token(&state.pool, &account, &root).await?;
+        response = CLIENT
+            .delete(skin_url)
+            .bearer_auth(fresh_token)
+            .send()
+            .await
+            .map_err(|_| anyhow!("Could not reach the Yggdrasil server"))?;
+    }
+
+    let status = response.status();
+    if matches!(status, StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED)
+    {
+        bail!(
+            "This Yggdrasil server does not support resetting skins via the Yggdrasil API"
+        );
+    }
+    if !status.is_success() {
+        let detail = yggdrasil_error_message(response).await;
+        match detail {
+            Some(message) => bail!("{message}"),
+            None => bail!("Yggdrasil skin reset returned HTTP {status}"),
+        }
+    }
+
+    Ok(fetch_profile_textures(&root, profile_id, &account.metadata)
+        .await
+        .unwrap_or(ProfileTextures {
+            skin: None,
+            cape: None,
+            slim: false,
+        }))
+}
+
 pub(crate) async fn redaction_tokens(
     pool: &SqlitePool,
 ) -> crate::Result<Vec<String>> {
@@ -653,7 +1099,11 @@ mod tests {
     use tokio::net::TcpListener;
 
     async fn serve(
-        replies: Vec<(&'static str, &'static str, &'static str)>,
+        replies: Vec<(
+            &'static str,
+            &'static str,
+            impl AsRef<[u8]> + Send + 'static,
+        )>,
     ) -> (Url, tokio::task::JoinHandle<()>) {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let root =
@@ -665,6 +1115,7 @@ mod tests {
                 let mut connection = BufReader::new(stream);
                 let mut request = String::new();
                 let mut length = 0;
+                let body = body.as_ref();
                 connection.read_line(&mut request).await.unwrap();
                 assert!(request.starts_with(expected_request), "{request}");
                 loop {
@@ -692,7 +1143,7 @@ mod tests {
                     );
                 }
                 let response = format!(
-                    "HTTP/1.1 {status_and_headers}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    "HTTP/1.1 {status_and_headers}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
                     body.len()
                 );
                 connection
@@ -700,9 +1151,64 @@ mod tests {
                     .write_all(response.as_bytes())
                     .await
                     .unwrap();
+                connection.get_mut().write_all(body).await.unwrap();
             }
         });
         (root, server)
+    }
+
+    #[tokio::test]
+    async fn reads_a_slim_skin_and_cape_from_the_saved_yggdrasil_server() {
+        use image::ImageEncoder;
+        let mut png = Vec::new();
+        image::codecs::png::PngEncoder::new(&mut png)
+            .write_image(
+                &[0; 64 * 64 * 4],
+                64,
+                64,
+                image::ExtendedColorType::Rgba8,
+            )
+            .unwrap();
+        let (textures, texture_server) = serve(vec![
+            (
+                "GET /texture/",
+                "200 OK\r\nContent-Type: image/png",
+                png.clone(),
+            ),
+            (
+                "GET /texture/",
+                "200 OK\r\nContent-Type: image/png",
+                png.clone(),
+            ),
+        ])
+        .await;
+        let payload = serde_json::json!({
+            "textures": {
+                "SKIN": {"url": textures.join("texture/skin").unwrap(), "metadata": {"model": "slim"}},
+                "CAPE": {"url": textures.join("texture/cape").unwrap()}
+            }
+        });
+        let id = Uuid::from_u128(1);
+        let profile = serde_json::json!({
+            "id": id.simple().to_string(),
+            "properties": [{"name": "textures", "value": BASE64.encode(payload.to_string())}]
+        });
+        let (root, profile_server) = serve(vec![(
+            "GET /authlib-injector/sessionserver/session/minecraft/profile/00000000000000000000000000000001 ",
+            "200 OK",
+            profile.to_string(),
+        )])
+        .await;
+        let root = root.join("authlib-injector").unwrap();
+        let metadata = r#"{"skinDomains":["127.0.0.1"]}"#;
+        let actual = fetch_profile_textures(&root, id, metadata).await.unwrap();
+        let expected = format!("data:image/png;base64,{}", BASE64.encode(png));
+        assert_eq!(actual.skin.as_deref(), Some(expected.as_str()));
+        assert_eq!(actual.cape.as_deref(), Some(expected.as_str()));
+        assert!(actual.slim);
+        assert!(read_texture(textures, &root, &[]).await.is_err());
+        profile_server.await.unwrap();
+        texture_server.await.unwrap();
     }
 
     #[tokio::test]

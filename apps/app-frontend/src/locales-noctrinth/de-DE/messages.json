@@ -1638,7 +1638,7 @@
 		"message": "Deine Ely.by-Skins"
 	},
 	"app.skins.ely.sign-in-needed.text": {
-		"message": "Dafür musst du auf der Website von Ely.by angemeldet sein. Nutze „Skin auf Ely.by ändern“ zum Anmelden und versuche es dann erneut."
+		"message": "Dafür musst du auf der Website von Ely.by angemeldet sein. Nutze „Web-Editor“ zum Anmelden und versuche es dann erneut."
 	},
 	"app.skins.ely.sign-in-needed.title": {
 		"message": "Ely.by hat die Änderung nicht akzeptiert"
@@ -2016,7 +2016,7 @@
 		"message": "Ely.by-Benutzername oder E-Mail eingeben..."
 	},
 	"ely-skins.change-button": {
-		"message": "Skin auf Ely.by ändern"
+		"message": "Web-Editor"
 	},
 	"ely-skins.default-notice": {
 		"message": "Für dieses Konto wurde kein eigener Skin hochgeladen (oder er konnte nicht geladen werden), daher wird der Standard-Skin angezeigt."
@@ -2029,9 +2029,6 @@
 	},
 	"ely-skins.refresh-button": {
 		"message": "Vorschau aktualisieren"
-	},
-	"ely-skins.section-title": {
-		"message": "Ely.by-Skin"
 	},
 	"friends.friend.more-options": {
 		"message": "Weitere Optionen"

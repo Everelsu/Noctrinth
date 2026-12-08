@@ -11,7 +11,7 @@ import {
 	useScrollViewport,
 	useVIntl,
 } from '@modrinth/ui'
-import { useElementSize, useWindowSize } from '@vueuse/core'
+import { useElementSize, useResizeObserver, useWindowSize } from '@vueuse/core'
 import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import Draggable from 'vuedraggable'
 
@@ -101,6 +101,14 @@ const emit = defineEmits<{
 }>()
 
 const addSkinButton = useTemplateRef<AddSkinButtonRef>('addSkinButton')
+const savedHeader = useTemplateRef<HTMLElement[]>('savedHeader')
+const savedHeaderHeight = ref(SKIN_SECTION_HEADER_HEIGHT)
+useResizeObserver(
+	() => savedHeader.value?.[0],
+	([entry]) => {
+		savedHeaderHeight.value = entry.contentRect.height
+	},
+)
 const { formatMessage } = useVIntl()
 const { listContainer, relativeScrollTop, scrollContainer, viewportHeight } = useScrollViewport()
 const openSectionKeys = ref<Set<string>>(new Set())
@@ -331,16 +339,17 @@ function setSectionOpen(key: string, open: boolean) {
 
 function getSectionHeightEstimate(section: SkinSection, index: number) {
 	const spacing = index === 0 ? SKIN_SECTION_FIRST_SPACING : SKIN_SECTION_SPACING
+	const headerHeight = section.kind === 'saved' ? savedHeaderHeight.value : SKIN_SECTION_HEADER_HEIGHT
 
 	if (!isSectionOpen(section.key)) {
-		return spacing + SKIN_SECTION_HEADER_HEIGHT
+		return spacing + headerHeight
 	}
 
 	const cardCount = section.kind === 'saved' ? section.skins.length + 1 : section.skins.length
 	const rowCount = Math.ceil(cardCount / columnCount.value)
 	const gridHeight = rowCount * cardHeight.value + Math.max(0, rowCount - 1) * SKIN_GRID_GAP
 
-	return spacing + SKIN_SECTION_HEADER_HEIGHT + SKIN_SECTION_CONTENT_SPACING + gridHeight
+	return spacing + headerHeight + SKIN_SECTION_CONTENT_SPACING + gridHeight
 }
 
 function getAddSkinButtonElement() {
@@ -372,6 +381,28 @@ defineExpose({ getAddSkinButtonElement })
 			]"
 			:style="{ transform: `translateY(${top}px)` }"
 		>
+			<div
+				v-if="section.kind === 'saved' && $slots['saved-actions']"
+				ref="savedHeader"
+				class="flex flex-col gap-2"
+			>
+				<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+					<button
+						type="button"
+						class="flex min-w-0 items-center gap-[6px] border-0 bg-transparent p-0 text-left cursor-pointer"
+						:aria-expanded="isSectionOpen(section.key)"
+						@click="setSectionOpen(section.key, !isSectionOpen(section.key))"
+					>
+						<DropdownIcon
+							class="size-6 shrink-0 text-primary transition-transform duration-300"
+							:class="{ 'rotate-180': isSectionOpen(section.key) }"
+						/>
+						<span class="text-xl font-semibold leading-7 text-primary">{{ section.title }}</span>
+					</button>
+					<slot name="saved-actions" />
+				</div>
+				<slot name="saved-summary" />
+			</div>
 			<Accordion
 				button-class="group flex w-full items-center gap-[6px] bg-transparent m-0 p-0 border-none cursor-pointer text-left"
 				content-class="pt-2"
@@ -379,10 +410,10 @@ defineExpose({ getAddSkinButtonElement })
 				@on-open="setSectionOpen(section.key, true)"
 				@on-close="setSectionOpen(section.key, false)"
 			>
-				<template #title>
+				<template v-if="section.kind !== 'saved' || !$slots['saved-actions']" #title>
 					{{ section.title }}
 				</template>
-				<template #button="{ open }">
+				<template v-if="section.kind !== 'saved' || !$slots['saved-actions']" #button="{ open }">
 					<DropdownIcon
 						class="size-6 shrink-0 text-primary transition-transform duration-300"
 						:class="{ 'rotate-180': open }"

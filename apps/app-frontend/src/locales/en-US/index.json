@@ -5655,7 +5655,7 @@
     "message": "Your Ely.by skins"
   },
   "app.skins.ely.sign-in-needed.text": {
-    "message": "Ely.by needs you signed in on its website for this. Use \"Change skin on Ely.by\" to sign in, then try again."
+    "message": "Ely.by needs you signed in on its website for this. Use \"Web editor\" to sign in, then try again."
   },
   "app.skins.ely.sign-in-needed.title": {
     "message": "Ely.by did not accept the change"
@@ -6327,7 +6327,7 @@
     "message": "Enter your Ely.by username or email..."
   },
   "ely-skins.change-button": {
-    "message": "Change skin on Ely.by"
+    "message": "Web editor"
   },
   "ely-skins.default-notice": {
     "message": "This account has no custom skin uploaded (or it couldn't be loaded), so the default skin is shown."
@@ -6340,9 +6340,6 @@
   },
   "ely-skins.refresh-button": {
     "message": "Refresh preview"
-  },
-  "ely-skins.section-title": {
-    "message": "Ely.by skin"
   },
   "friends.action.add-friend": {
     "message": "Add a friend"

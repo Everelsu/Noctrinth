@@ -1638,7 +1638,7 @@
 		"message": "Ваші скіни Ely.by"
 	},
 	"app.skins.ely.sign-in-needed.text": {
-		"message": "Для цього Ely.by вимагає входу на своєму вебсайті. Натисніть «Змінити скін на Ely.by», щоб увійти, а потім спробуйте ще раз."
+		"message": "Для цього Ely.by вимагає входу на своєму вебсайті. Натисніть «Редактор на сайті», щоб увійти, а потім спробуйте ще раз."
 	},
 	"app.skins.ely.sign-in-needed.title": {
 		"message": "Ely.by не прийняв зміну"
@@ -2016,7 +2016,7 @@
 		"message": "Введіть ім’я користувача або ел. пошту Ely.by..."
 	},
 	"ely-skins.change-button": {
-		"message": "Змінити скін на Ely.by"
+		"message": "Редактор на сайті"
 	},
 	"ely-skins.default-notice": {
 		"message": "Для цього акаунта не завантажено власний скін (або його не вдалося завантажити), тому показано типовий скін."
@@ -2029,9 +2029,6 @@
 	},
 	"ely-skins.refresh-button": {
 		"message": "Оновити перегляд"
-	},
-	"ely-skins.section-title": {
-		"message": "Скін Ely.by"
 	},
 	"friends.friend.more-options": {
 		"message": "Більше параметрів"

@@ -38,6 +38,10 @@ import VirtualSkinSectionList from '@/components/ui/skin/VirtualSkinSectionList.
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { handleSevereError } from '@/composables/use-error.js'
 import { injectMinecraftAccounts } from '@/features/minecraft-accounts/context'
+import {
+	isYggdrasilAccount,
+	useYggdrasilTextures,
+} from '@/features/minecraft-accounts/use-yggdrasil-textures'
 import { deleteLegacySkinPreviewStorage } from '@/features/skins/legacy-preview-storage'
 import { check_reachable, get_default_user, login as login_flow, users } from '@/helpers/auth'
 import { ely_open_skin_window } from '@/helpers/ely_auth'
@@ -247,10 +251,6 @@ const messages = defineMessages({
 		id: 'ely-skins.page-title',
 		defaultMessage: 'Skins',
 	},
-	elySkinsSectionTitle: {
-		id: 'ely-skins.section-title',
-		defaultMessage: 'Ely.by skin',
-	},
 	elySkinsDescription: {
 		id: 'ely-skins.description',
 		defaultMessage:
@@ -263,7 +263,7 @@ const messages = defineMessages({
 	elySignInNeededText: {
 		id: 'app.skins.ely.sign-in-needed.text',
 		defaultMessage:
-			'Ely.by needs you signed in on its website for this. Use "Change skin on Ely.by" to sign in, then try again.',
+			'Ely.by needs you signed in on its website for this. Use "Web editor" to sign in, then try again.',
 	},
 	elyMySkinsTitle: {
 		id: 'app.skins.ely.my-skins.title',
@@ -275,9 +275,9 @@ const messages = defineMessages({
 	},
 	elySkinsChangeButton: {
 		id: 'ely-skins.change-button',
-		defaultMessage: 'Change skin on Ely.by',
+		defaultMessage: 'Web editor',
 	},
-	elySkinsRefreshButton: {
+	refreshPreviewButton: {
 		id: 'ely-skins.refresh-button',
 		defaultMessage: 'Refresh preview',
 	},
@@ -329,16 +329,27 @@ const elyAccount = computed<ElySelectedAccount | undefined>(() => {
 	return undefined
 })
 
-/** The selected account when it is only a name. */
 const yggdrasilAccount = computed(() => {
 	const selected = minecraftAccounts.value?.selectedAccount
-	return (
-		selected &&
-		typeof selected === 'object' &&
-		'auth_provider' in selected &&
-		selected.auth_provider === 'yggdrasil'
-	)
+	return isYggdrasilAccount(selected) ? selected : undefined
 })
+const {
+	data: yggdrasilTextures,
+	isFetching: isFetchingYggdrasilTextures,
+	refetch: refreshYggdrasilTextures,
+} = useYggdrasilTextures(() => yggdrasilAccount.value)
+const canManageBuiltInSkins = computed(() => !!currentUser.value || !!yggdrasilAccount.value)
+const canEditSelectedSkin = computed(
+	() =>
+		!!selectedSkin.value &&
+		(!yggdrasilAccount.value || selectedSkin.value.source !== 'default'),
+)
+
+async function refreshYggdrasilSkins() {
+	if (!yggdrasilAccount.value) return
+	await Promise.all([refreshYggdrasilTextures(), loadSkins()])
+	await minecraftAccounts.value?.refreshValues()
+}
 const offlineAccount = computed<ElySelectedAccount | undefined>(() => {
 	const selected = minecraftAccounts.value?.selectedAccount as ElySelectedAccount | undefined
 	return selected?.auth_provider === 'offline' ? selected : undefined
@@ -1011,25 +1022,32 @@ const skinTexture = computedAsync(async () => {
 			return ''
 		}
 	}
+	if (yggdrasilAccount.value) {
+		return yggdrasilTextures.value?.skin ?? ELY_FALLBACK_SKIN
+	}
 	// With no account there is no skin to load, and an empty source is what the
 	// renderer takes for "still loading" — so the preview stood empty for good.
 	return currentUser.value || offlineAccount.value ? '' : ELY_FALLBACK_SKIN
 })
-const capeTexture = computed(
-	() =>
-		currentCape.value?.texture ?? (offlineAccount.value ? offlineCape.value?.texture : undefined),
-)
-const skinVariant = computed(() => selectedSkin.value?.variant)
+const capeTexture = computed(() => {
+	if (yggdrasilAccount.value) return yggdrasilTextures.value?.cape ?? undefined
+	return currentCape.value?.texture ?? (offlineAccount.value ? offlineCape.value?.texture : undefined)
+})
+const skinVariant = computed(() => {
+	if (selectedSkin.value?.variant) return selectedSkin.value.variant
+	if (yggdrasilAccount.value) return yggdrasilTextures.value?.slim ? 'SLIM' : 'CLASSIC'
+	return undefined
+})
 const skinNametag = computed(() =>
 	appSettings.hideNametagSkinsPage
 		? undefined
-		: (username.value ?? offlineAccount.value?.profile.name),
+		: (yggdrasilAccount.value?.profile.name ?? username.value ?? offlineAccount.value?.profile.name),
 )
 const isSkinManagementReadOnly = computed(
 	() =>
-		yggdrasilAccount.value ||
 		(!!currentUser.value &&
-			(offline.value || (authServerQuery.isError.value && !authServerQuery.isLoading.value))),
+			(offline.value || (authServerQuery.isError.value && !authServerQuery.isLoading.value))) ||
+		(!!yggdrasilAccount.value && offline.value),
 )
 const hasPendingSkinChange = computed(
 	() => !skinsMatch(selectedSkin.value, originalSelectedSkin.value),
@@ -1086,10 +1104,10 @@ async function loadCapes() {
 }
 
 async function loadSkins() {
-	// The Mojang skin/cape API only works for an active Microsoft account.
-	if (!currentUser.value) {
+	if (!canManageBuiltInSkins.value) {
 		skins.value = []
 		selectedSkin.value = null
+		originalSelectedSkin.value = null
 		return
 	}
 	try {
@@ -1113,7 +1131,7 @@ async function loadSkins() {
 		selectedSkin.value = skins.value.find((s) => s.is_equipped) ?? null
 		originalSelectedSkin.value = selectedSkin.value
 	} catch (error) {
-		if (currentUser.value && error instanceof Error) {
+		if (canManageBuiltInSkins.value && error instanceof Error) {
 			handleError(error)
 		}
 	}
@@ -1452,7 +1470,7 @@ function schedulePendingSkinRefresh() {
 async function applySelectedSkin() {
 	const skinToApply = selectedSkin.value
 	if (
-		!currentUser.value ||
+		!canManageBuiltInSkins.value ||
 		!skinToApply ||
 		!hasPendingSkinChange.value ||
 		isApplyingSkin.value ||
@@ -1462,9 +1480,17 @@ async function applySelectedSkin() {
 
 	isApplyingSkin.value = true
 	try {
+		if (yggdrasilAccount.value && originalSelectedSkin.value?.source === 'custom_external') {
+			await preserveExternalSkins([originalSelectedSkin.value]).catch(() => undefined)
+		}
 		await equip_skin(skinToApply)
 		setLocallyEquippedSkin(skinToApply)
-		schedulePendingSkinRefresh()
+		if (yggdrasilAccount.value) {
+			await refreshYggdrasilTextures()
+			await minecraftAccounts.value?.refreshValues()
+		} else {
+			schedulePendingSkinRefresh()
+		}
 	} catch (error) {
 		if (isMinecraftSkinRateLimitError(error)) {
 			notifications.addNotification({
@@ -1491,7 +1517,12 @@ async function onSkinSaved(options: { applied: boolean; skin?: Skin; previousSki
 	}
 
 	if (options.applied) {
-		schedulePendingSkinRefresh()
+		if (yggdrasilAccount.value) {
+			await refreshYggdrasilTextures()
+			await minecraftAccounts.value?.refreshValues()
+		} else {
+			schedulePendingSkinRefresh()
+		}
 	}
 }
 
@@ -1724,6 +1755,14 @@ watch(selectedSkin, () => {
 	earsFeaturesEnabled.value = true
 })
 
+watch(
+	() => yggdrasilAccount.value?.account_id,
+	() => {
+		void loadCapes()
+		void loadSkins()
+	},
+)
+
 watch(isSkinManagementReadOnly, (readOnly) => {
 	if (readOnly) {
 		isDraggingSkinFile.value = false
@@ -1803,7 +1842,8 @@ async function checkUserChanges() {
 	<EditSkinModal
 		ref="editSkinModal"
 		:capes="capes"
-		:demo="!currentUser"
+		:demo="!canManageBuiltInSkins"
+		:hide-capes="!!yggdrasilAccount"
 		@saved="onSkinSaved"
 		@deleted="() => loadSkins()"
 	/>
@@ -1839,15 +1879,12 @@ async function checkUserChanges() {
 	<div
 		v-if="!elyAccount"
 		class="skin-layout box-border grow p-4"
-		:class="{ 'pb-40': !currentUser }"
+		:class="{ 'pb-40': !canManageBuiltInSkins }"
 	>
 		<div class="sticky top-6 self-start p-2 pt-0">
 			<h1 class="m-0 text-2xl font-bold flex items-center gap-2">
 				{{ formatMessage(appMessages.skinSelectorLabel) }}
 			</h1>
-			<p v-if="yggdrasilAccount" class="m-0 mt-2 text-sm text-secondary">
-				{{ formatMessage(messages.yggdrasilSkins) }}
-			</p>
 			<div
 				class="ml-5 mt-4 flex h-[calc(80vh-1rem)] items-center justify-center max-[700px]:h-[calc(50vh-1rem)]"
 			>
@@ -1862,7 +1899,7 @@ async function checkUserChanges() {
 					:ears-enabled="earsFeaturesEnabled"
 					@ears-features-detected="selectedSkinHasEarsFeatures = $event"
 				>
-					<template v-if="!hasPendingSkinChange && offlineAccount && offlineCape" #nametag-badge>
+					<template v-if="!yggdrasilAccount && !hasPendingSkinChange && offlineAccount && offlineCape" #nametag-badge>
 						<Transition name="nm-pop" appear>
 							<span
 								class="rounded-full border border-solid border-surface-5 bg-surface-3 px-3 py-1 text-sm font-medium text-secondary"
@@ -1913,7 +1950,7 @@ async function checkUserChanges() {
 								</Button>
 								<Button
 									v-tooltip="
-										!currentUser
+										!canManageBuiltInSkins
 											? formatMessage(messages.demoApplyTooltip)
 											: selectedSkinHasEarsFeatures
 												? formatMessage(messages.applyButton)
@@ -1923,7 +1960,7 @@ async function checkUserChanges() {
 									color="brand"
 									size="lg"
 									class="skin-preview-action-button"
-									:disabled="!currentUser || isApplyingSkin || isSkinManagementReadOnly"
+									:disabled="!canManageBuiltInSkins || isApplyingSkin || isSkinManagementReadOnly"
 									:aria-label="formatMessage(messages.applyButton)"
 									@click="applySelectedSkin"
 								>
@@ -1938,7 +1975,7 @@ async function checkUserChanges() {
 								v-else
 								type="base"
 								size="lg"
-								:disabled="!selectedSkin || isSkinManagementReadOnly"
+								:disabled="!canEditSelectedSkin || isSkinManagementReadOnly"
 								@click="(e: MouseEvent) => selectedSkin && editSkinModal?.show(e, selectedSkin)"
 							>
 								<EditIcon />
@@ -2039,7 +2076,16 @@ async function checkUserChanges() {
 				@add-skin-dragover="onAddSkinDragOver"
 				@add-skin-dragleave="onAddSkinDragLeave"
 				@add-skin-drop="onAddSkinDrop"
-			/>
+			>
+				<template v-if="yggdrasilAccount" #saved-actions>
+					<div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+						<Button :loading="isFetchingYggdrasilTextures" @click="refreshYggdrasilSkins">
+							<UpdatedIcon :class="{ 'animate-spin': isFetchingYggdrasilTextures }" />
+							{{ formatMessage(messages.refreshPreviewButton) }}
+						</Button>
+					</div>
+				</template>
+			</VirtualSkinSectionList>
 		</div>
 	</div>
 
@@ -2048,6 +2094,9 @@ async function checkUserChanges() {
 			<h1 class="m-0 text-2xl font-bold flex items-center gap-2">
 				{{ formatMessage(messages.elySkinsPageTitle) }}
 			</h1>
+			<p v-if="elySkinIsFallback" class="m-0 mt-2 text-sm text-secondary">
+				{{ formatMessage(messages.elySkinsDefaultNotice) }}
+			</p>
 			<!--
 				The explicit height matters: the renderer's auto-fit needs a
 				non-zero container, otherwise it never resolves and the preview
@@ -2098,28 +2147,7 @@ async function checkUserChanges() {
 		</div>
 
 		<div class="pt-3 px-3 pb-3">
-			<section class="flex flex-col gap-4 mt-1">
-				<div class="flex flex-wrap items-center justify-between gap-2">
-					<h2 class="text-lg font-bold m-0 text-primary">
-						{{ formatMessage(messages.elySkinsSectionTitle) }}
-					</h2>
-					<div class="flex flex-wrap gap-2">
-						<Button @click="refreshElySkin">
-							<UpdatedIcon />
-							{{ formatMessage(messages.elySkinsRefreshButton) }}
-						</Button>
-						<Button type="colored" color="brand" @click="openElySkinPage">
-							<ExternalIcon />
-							{{ formatMessage(messages.elySkinsChangeButton) }}
-						</Button>
-					</div>
-				</div>
-				<p v-if="elySkinIsFallback" class="text-secondary m-0">
-					{{ formatMessage(messages.elySkinsDefaultNotice) }}
-				</p>
-				<p v-if="!elySkinsLoading && !elySkins.length" class="text-secondary m-0">
-					{{ formatMessage(messages.elyMySkinsEmpty) }}
-				</p>
+			<section class="flex flex-col gap-4">
 				<VirtualSkinSectionList
 					ref="elySkinSectionList"
 					:saved-skins="elySkinsAsSkins"
@@ -2137,7 +2165,23 @@ async function checkUserChanges() {
 					@add-skin-dragover="onElyDragOver"
 					@add-skin-dragleave="onElyDragLeave"
 					@add-skin-drop="onElyDrop"
-				/>
+				>
+					<template #saved-actions>
+						<div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+							<Button :loading="elySkinsLoading" @click="refreshElySkin">
+								<UpdatedIcon :class="{ 'animate-spin': elySkinsLoading }" />
+								{{ formatMessage(messages.refreshPreviewButton) }}
+							</Button>
+							<Button type="colored" color="brand" @click="openElySkinPage">
+								<ExternalIcon />
+								{{ formatMessage(messages.elySkinsChangeButton) }}
+							</Button>
+						</div>
+					</template>
+					<template v-if="!elySkinsLoading && !elySkins.length" #saved-summary>
+						<p class="m-0 text-sm text-secondary">{{ formatMessage(messages.elyMySkinsEmpty) }}</p>
+					</template>
+				</VirtualSkinSectionList>
 			</section>
 		</div>
 	</div>

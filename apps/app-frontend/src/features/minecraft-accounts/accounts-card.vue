@@ -18,7 +18,14 @@
 	>
 		<template #title>
 			<div class="flex gap-2 w-full min-w-0">
+				<YggdrasilAvatar
+					v-if="isYggdrasilAccount(selectedAccount)"
+					:account="selectedAccount"
+					:fallback="STEVE_HEAD_URL"
+					size="36px"
+				/>
 				<Avatar
+					v-else
 					size="36px"
 					:src="
 						selectedAccount
@@ -50,7 +57,13 @@
 							class="w-5 h-5 text-brand shrink-0"
 						/>
 						<RadioButtonIcon v-else class="w-5 h-5 text-secondary shrink-0" />
-						<Avatar :src="getAccountAvatarUrl(account)" size="24px" />
+						<YggdrasilAvatar
+							v-if="isYggdrasilAccount(account)"
+							:account="account"
+							:fallback="STEVE_HEAD_URL"
+							size="24px"
+						/>
+						<Avatar v-else :src="getAccountAvatarUrl(account)" size="24px" />
 						<p
 							class="m-0 truncate min-w-0"
 							:class="isAccountSelected(account) ? 'text-contrast font-semibold' : 'text-primary'"
@@ -163,6 +176,9 @@ import {
 	type YggdrasilAccount,
 } from '@/platform/app-lib/yggdrasil/commands'
 
+import { isYggdrasilAccount } from './use-yggdrasil-textures'
+import YggdrasilAvatar from './yggdrasil-avatar.vue'
+
 const { formatMessage } = useVIntl()
 const { handleError } = injectNotificationManager()
 
@@ -188,10 +204,6 @@ function isElyAccount(a: AnyCredential): a is ElyCredentials {
 
 function isOfflineAccount(a: AnyCredential): a is OfflineCredentials {
 	return 'auth_provider' in a && a.auth_provider === 'offline'
-}
-
-function isYggdrasilAccount(account: AnyCredential): account is YggdrasilAccount {
-	return 'auth_provider' in account && account.auth_provider === 'yggdrasil'
 }
 
 function accountKey(account: AnyCredential): string {
@@ -422,10 +434,7 @@ function microsoftHeadUrl(id: string): string {
 
 const avatarUrl = computed(() => {
 	// An offline account has no skin to fetch and no id anybody could look up.
-	if (
-		selectedAccount.value &&
-		(isOfflineAccount(selectedAccount.value) || isYggdrasilAccount(selectedAccount.value))
-	) {
+	if (selectedAccount.value && isOfflineAccount(selectedAccount.value)) {
 		return STEVE_HEAD_URL
 	}
 	if (selectedAccount.value && isElyAccount(selectedAccount.value)) {
@@ -447,7 +456,7 @@ const avatarUrl = computed(() => {
 })
 
 function getAccountAvatarUrl(account: AnyCredential) {
-	if (isOfflineAccount(account) || isYggdrasilAccount(account)) {
+	if (isOfflineAccount(account)) {
 		return STEVE_HEAD_URL
 	}
 	if (isElyAccount(account)) {

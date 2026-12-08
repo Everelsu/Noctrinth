@@ -1638,7 +1638,7 @@
 		"message": "你的 Ely.by 皮肤"
 	},
 	"app.skins.ely.sign-in-needed.text": {
-		"message": "Ely.by 要求你先在其网站上登录才能执行此操作。请点击“在 Ely.by 上更换皮肤”登录，然后再试。"
+		"message": "Ely.by 要求你先在其网站上登录才能执行此操作。请点击“网页编辑器”登录，然后再试。"
 	},
 	"app.skins.ely.sign-in-needed.title": {
 		"message": "Ely.by 未接受此更改"
@@ -2016,7 +2016,7 @@
 		"message": "输入你的 Ely.by 用户名或邮箱..."
 	},
 	"ely-skins.change-button": {
-		"message": "在 Ely.by 上更换皮肤"
+		"message": "网页编辑器"
 	},
 	"ely-skins.default-notice": {
 		"message": "此账号尚未上传自定义皮肤（或无法加载），因此当前显示默认皮肤。"
@@ -2029,9 +2029,6 @@
 	},
 	"ely-skins.refresh-button": {
 		"message": "刷新预览"
-	},
-	"ely-skins.section-title": {
-		"message": "Ely.by 皮肤"
 	},
 	"friends.friend.more-options": {
 		"message": "更多选项"

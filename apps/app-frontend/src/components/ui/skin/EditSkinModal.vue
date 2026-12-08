@@ -48,7 +48,7 @@
 					</RadioButtons>
 				</section>
 
-				<section>
+				<section v-if="!hideCapes">
 					<h2 class="text-base font-semibold mb-2">{{ formatMessage(messages.capeSection) }}</h2>
 					<div class="relative w-fit max-w-full">
 						<Transition
@@ -250,7 +250,7 @@ const previewSkin = ref<string>('')
 
 const variant = ref<SkinModel>('CLASSIC')
 const selectedCape = ref<Cape | undefined>(undefined)
-const props = defineProps<{ capes?: Cape[]; demo?: boolean }>()
+const props = defineProps<{ capes?: Cape[]; demo?: boolean; hideCapes?: boolean }>()
 
 const selectedCapeTexture = computed(() => selectedCape.value?.texture)
 const canEditTextureAndModel = computed(() => currentSkin.value?.source !== 'default')

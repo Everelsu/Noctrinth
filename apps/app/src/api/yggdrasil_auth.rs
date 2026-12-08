@@ -1,5 +1,7 @@
 use crate::api::Result;
-use theseus::yggdrasil_auth::{self, Account, LoginResult, Server};
+use theseus::yggdrasil_auth::{
+    self, Account, LoginResult, ProfileTextures, Server,
+};
 use uuid::Uuid;
 
 pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
@@ -10,6 +12,9 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             select_profile,
             cancel_login,
             users,
+            profile_textures,
+            upload_skin,
+            reset_skin,
             set_default_user,
             remove,
         ])
@@ -43,6 +48,25 @@ async fn cancel_login(request_id: Uuid) {
 #[tauri::command]
 async fn users() -> Result<Vec<Account>> {
     Ok(yggdrasil_auth::users().await?)
+}
+
+#[tauri::command]
+async fn profile_textures(account_id: Uuid) -> Result<ProfileTextures> {
+    Ok(yggdrasil_auth::profile_textures(account_id).await?)
+}
+
+#[tauri::command]
+async fn upload_skin(
+    account_id: Uuid,
+    texture_png: Vec<u8>,
+    slim: bool,
+) -> Result<ProfileTextures> {
+    Ok(yggdrasil_auth::upload_skin(account_id, texture_png, slim).await?)
+}
+
+#[tauri::command]
+async fn reset_skin(account_id: Uuid) -> Result<ProfileTextures> {
+    Ok(yggdrasil_auth::reset_skin(account_id).await?)
 }
 
 #[tauri::command]

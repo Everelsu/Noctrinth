@@ -610,6 +610,9 @@ fn main() {
                         "select_profile",
                         "cancel_login",
                         "users",
+                        "profile_textures",
+                        "upload_skin",
+                        "reset_skin",
                         "set_default_user",
                         "remove",
                     ])

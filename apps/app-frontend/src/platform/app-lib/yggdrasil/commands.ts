@@ -18,6 +18,12 @@ export interface YggdrasilAccount {
 	auth_provider: 'yggdrasil'
 }
 
+export interface YggdrasilProfileTextures {
+	skin: string | null
+	cape: string | null
+	slim: boolean
+}
+
 type LoginResult =
 	| { status: 'signed_in'; account: YggdrasilAccount }
 	| { status: 'select_profile'; request_id: string; profiles: YggdrasilProfile[] }
@@ -47,6 +53,26 @@ export function cancelYggdrasilLogin(requestId: string): Promise<void> {
 
 export function listYggdrasilAccounts(): Promise<YggdrasilAccount[]> {
 	return invoke('plugin:noctrinth-yggdrasil-auth|users')
+}
+
+export function getYggdrasilProfileTextures(accountId: string): Promise<YggdrasilProfileTextures> {
+	return invoke('plugin:noctrinth-yggdrasil-auth|profile_textures', { accountId })
+}
+
+export function uploadYggdrasilSkin(
+	accountId: string,
+	texturePng: Uint8Array,
+	slim: boolean,
+): Promise<YggdrasilProfileTextures> {
+	return invoke('plugin:noctrinth-yggdrasil-auth|upload_skin', {
+		accountId,
+		texturePng: Array.from(texturePng),
+		slim,
+	})
+}
+
+export function resetYggdrasilSkin(accountId: string): Promise<YggdrasilProfileTextures> {
+	return invoke('plugin:noctrinth-yggdrasil-auth|reset_skin', { accountId })
 }
 
 export function setDefaultYggdrasilAccount(accountId: string): Promise<void> {

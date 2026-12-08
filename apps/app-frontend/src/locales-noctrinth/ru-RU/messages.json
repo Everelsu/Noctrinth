@@ -1731,7 +1731,7 @@
 		"message": "Ваши скины Ely.by"
 	},
 	"app.skins.ely.sign-in-needed.text": {
-		"message": "Для этого Ely.by нужен вход на самом сайте. Нажмите «Изменить скин на Ely.by», войдите и повторите."
+		"message": "Для этого Ely.by нужен вход на самом сайте. Нажмите «Редактор на сайте», войдите и повторите."
 	},
 	"app.skins.ely.sign-in-needed.title": {
 		"message": "Ely.by не принял изменение"
@@ -2094,7 +2094,7 @@
 		"message": "Введите имя пользователя или email Ely.by…"
 	},
 	"ely-skins.change-button": {
-		"message": "Изменить скин на Ely.by"
+		"message": "Редактор на сайте"
 	},
 	"ely-skins.default-notice": {
 		"message": "У этого аккаунта нет загруженного скина (или его не удалось загрузить) — показан стандартный скин."
@@ -2107,9 +2107,6 @@
 	},
 	"ely-skins.refresh-button": {
 		"message": "Обновить превью"
-	},
-	"ely-skins.section-title": {
-		"message": "Скин Ely.by"
 	},
 	"format.bytes.1": {
 		"defaultMessage": "{count, number} KiB"

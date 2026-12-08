@@ -317,6 +317,201 @@ pub async fn get_available_capes() -> crate::Result<Vec<Cape>> {
         .collect())
 }
 
+enum ActiveSkinAccount {
+    Microsoft(Credentials),
+    Yggdrasil(Uuid),
+}
+
+impl ActiveSkinAccount {
+    fn owner_id(&self) -> Uuid {
+        match self {
+            Self::Microsoft(credentials) => credentials.offline_profile.id,
+            Self::Yggdrasil(account_id) => *account_id,
+        }
+    }
+}
+
+async fn active_skin_account(
+    pool: &sqlx::SqlitePool,
+) -> crate::Result<Option<ActiveSkinAccount>> {
+    if let Some(credentials) = Credentials::get_default_credential(pool).await?
+    {
+        return Ok(Some(ActiveSkinAccount::Microsoft(credentials)));
+    }
+    if let Some(account_id) =
+        crate::api::yggdrasil_auth::active_account_id(pool).await?
+    {
+        return Ok(Some(ActiveSkinAccount::Yggdrasil(account_id)));
+    }
+    Ok(None)
+}
+
+fn decode_rgba_pixels(png_bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
+    let img =
+        image::load_from_memory_with_format(png_bytes, image::ImageFormat::Png)
+            .ok()?
+            .to_rgba8();
+    let (w, h) = img.dimensions();
+    Some((w, h, img.into_raw()))
+}
+
+async fn read_texture_bytes(url: &Url) -> crate::Result<Vec<u8>> {
+    Ok(png_util::url_to_data_stream(url)
+        .await?
+        .try_fold(Vec::new(), |mut texture, chunk| async move {
+            texture.extend_from_slice(&chunk);
+            Ok(texture)
+        })
+        .await?)
+}
+
+async fn get_available_skins_for_yggdrasil(
+    state: &State,
+    account_id: Uuid,
+) -> crate::Result<Vec<Skin>> {
+    let textures =
+        crate::api::yggdrasil_auth::profile_textures(account_id)
+            .await
+            .ok();
+
+    let active_skin = match textures.as_ref().and_then(|t| t.skin.as_deref()) {
+        Some(data_url) => Url::parse(data_url).ok().map(|url| {
+            let variant = if textures.as_ref().is_some_and(|t| t.slim) {
+                MinecraftSkinVariant::Slim
+            } else {
+                MinecraftSkinVariant::Classic
+            };
+            (url, variant)
+        }),
+        None => None,
+    };
+
+    let active_bytes = match &active_skin {
+        Some((url, _)) => read_texture_bytes(url).await.ok(),
+        None => None,
+    };
+    let active_texture_key = active_bytes
+        .as_deref()
+        .map(local_skin_texture_key);
+    let active_rgba = active_bytes.as_deref().and_then(decode_rgba_pixels);
+    let active_variant = active_skin.as_ref().map(|(_, variant)| *variant);
+
+    let mut found_equipped_skin = false;
+    let mut available_skins = Vec::new();
+    let mut custom_entries: Vec<(Skin, Vec<u8>)> = Vec::new();
+
+    for custom_skin in CustomMinecraftSkin::get_all(account_id, &state.pool)
+        .await?
+        .collect::<Vec<_>>()
+        .await
+    {
+        if is_bundled_skin(&custom_skin.texture_key, custom_skin.variant) {
+            continue;
+        }
+
+        let texture_blob = custom_skin.texture_blob(&state.pool).await?;
+        let is_equipped = !found_equipped_skin
+            && active_texture_key
+                .as_deref()
+                .is_some_and(|key| key == custom_skin.texture_key.as_str())
+            && active_variant == Some(custom_skin.variant);
+        found_equipped_skin |= is_equipped;
+
+        let skin = Skin {
+            name: None,
+            section: None,
+            variant: custom_skin.variant,
+            cape_id: None,
+            texture: png_util::blob_to_data_url(&texture_blob)
+                .or_else(|| {
+                    png_util::blob_to_data_url(include_bytes!(
+                        "minecraft_skins/assets/default/MissingNo.png"
+                    ))
+                })
+                .unwrap(),
+            source: SkinSource::Custom,
+            is_equipped,
+            texture_key: custom_skin.texture_key.into(),
+        };
+        custom_entries.push((skin, texture_blob));
+    }
+
+    if !found_equipped_skin
+        && let (Some(target_rgba), Some(target_variant)) =
+            (active_rgba.as_ref(), active_variant)
+    {
+        for (skin, blob) in &mut custom_entries {
+            if skin.variant == target_variant
+                && decode_rgba_pixels(blob).as_ref() == Some(target_rgba)
+            {
+                skin.is_equipped = true;
+                found_equipped_skin = true;
+                break;
+            }
+        }
+    }
+
+    available_skins.extend(custom_entries.into_iter().map(|(skin, _)| skin));
+
+    let fallback_default_skin = get_fallback_default_skin()?;
+    for default_skin in assets::DEFAULT_SKINS.iter() {
+        let mut is_equipped = false;
+        if !found_equipped_skin {
+            if active_skin.is_none() {
+                is_equipped = default_skin.texture_key
+                    == fallback_default_skin.texture_key
+                    && default_skin.variant == fallback_default_skin.variant;
+            } else if active_variant == Some(default_skin.variant) {
+                if active_texture_key.as_deref()
+                    == Some(default_skin.texture_key.as_ref())
+                {
+                    is_equipped = true;
+                } else if let Some(target_rgba) = active_rgba.as_ref()
+                    && let Ok(default_bytes) =
+                        read_texture_bytes(&default_skin.texture).await
+                    && decode_rgba_pixels(&default_bytes).as_ref()
+                        == Some(target_rgba)
+                {
+                    is_equipped = true;
+                }
+            }
+        }
+        found_equipped_skin |= is_equipped;
+
+        available_skins.push(Skin {
+            texture_key: Arc::clone(&default_skin.texture_key),
+            name: default_skin.name.as_ref().cloned(),
+            section: default_skin.section.as_ref().cloned(),
+            variant: default_skin.variant,
+            cape_id: None,
+            texture: Arc::clone(&default_skin.texture),
+            source: SkinSource::Default,
+            is_equipped,
+        });
+    }
+
+    if !found_equipped_skin
+        && let (Some((url, variant)), Some(key)) =
+            (active_skin, active_texture_key)
+    {
+        available_skins.insert(
+            0,
+            Skin {
+                texture_key: key,
+                name: None,
+                section: None,
+                variant,
+                cape_id: None,
+                texture: Arc::new(url),
+                source: SkinSource::CustomExternal,
+                is_equipped: true,
+            },
+        );
+    }
+
+    Ok(available_skins)
+}
+
 /// Gets the skins for the selected Minecraft profile.
 /// Returns saved custom skins, bundled default skins, and the active Mojang skin if its texture
 /// is not represented by a saved skin or matching bundled default.
@@ -328,20 +523,24 @@ pub async fn get_available_capes() -> crate::Result<Vec<Cape>> {
 pub async fn get_available_skins() -> crate::Result<Vec<Skin>> {
     let state = State::get().await?;
 
-    let Some(selected_credentials) =
-        Credentials::get_default_credential(&state.pool).await?
-    else {
-        let fallback_default_skin = get_fallback_default_skin()?;
+    let selected_credentials = match active_skin_account(&state.pool).await? {
+        Some(ActiveSkinAccount::Microsoft(credentials)) => credentials,
+        Some(ActiveSkinAccount::Yggdrasil(account_id)) => {
+            return get_available_skins_for_yggdrasil(&state, account_id).await;
+        }
+        None => {
+            let fallback_default_skin = get_fallback_default_skin()?;
 
-        return Ok(assets::DEFAULT_SKINS
-            .iter()
-            .map(|skin| Skin {
-                is_equipped: skin.texture_key
-                    == fallback_default_skin.texture_key
-                    && skin.variant == fallback_default_skin.variant,
-                ..skin.clone()
-            })
-            .collect());
+            return Ok(assets::DEFAULT_SKINS
+                .iter()
+                .map(|skin| Skin {
+                    is_equipped: skin.texture_key
+                        == fallback_default_skin.texture_key
+                        && skin.variant == fallback_default_skin.variant,
+                    ..skin.clone()
+                })
+                .collect());
+        }
     };
 
     let online_profile = selected_credentials.online_profile_fresh().await;
@@ -558,48 +757,88 @@ pub async fn add_and_equip_custom_skin(
     }
 
     let state = State::get().await?;
-    let selected_credentials = Credentials::get_default_credential(&state.pool)
+    let active_account = active_skin_account(&state.pool)
         .await?
         .ok_or(ErrorKind::NotLoggedIn)?;
-    let cape_id = cape.map(|cape| cape.id);
     let local_texture_key = local_skin_texture_key(&texture_blob);
 
-    CustomMinecraftSkin::add(
-        selected_credentials.offline_profile.id,
-        &local_texture_key,
-        &texture_blob,
-        variant,
-        cape_id,
-        CustomMinecraftSkinInsertPosition::Top,
-        &state.pool,
-    )
-    .await?;
+    match active_account {
+        ActiveSkinAccount::Microsoft(selected_credentials) => {
+            let cape_id = cape.map(|cape| cape.id);
+            CustomMinecraftSkin::add(
+                selected_credentials.offline_profile.id,
+                &local_texture_key,
+                &texture_blob,
+                variant,
+                cape_id,
+                CustomMinecraftSkinInsertPosition::Top,
+                &state.pool,
+            )
+            .await?;
 
-    set_pending_skin_change(PendingSkinChange::AddAndEquipCustom {
-        selected_credentials,
-        texture_blob: Bytes::clone(&texture_blob),
-        variant,
-        cape_id,
-        local_texture_key: Arc::clone(&local_texture_key),
-    })
-    .await;
-
-    Ok(Skin {
-        texture_key: local_texture_key,
-        name: None,
-        section: None,
-        variant,
-        cape_id,
-        texture: png_util::blob_to_data_url(texture_blob)
-            .or_else(|| {
-                png_util::blob_to_data_url(include_bytes!(
-                    "minecraft_skins/assets/default/MissingNo.png"
-                ))
+            set_pending_skin_change(PendingSkinChange::AddAndEquipCustom {
+                selected_credentials,
+                texture_blob: Bytes::clone(&texture_blob),
+                variant,
+                cape_id,
+                local_texture_key: Arc::clone(&local_texture_key),
             })
-            .unwrap(),
-        source: SkinSource::Custom,
-        is_equipped: true,
-    })
+            .await;
+
+            Ok(Skin {
+                texture_key: local_texture_key,
+                name: None,
+                section: None,
+                variant,
+                cape_id,
+                texture: png_util::blob_to_data_url(texture_blob)
+                    .or_else(|| {
+                        png_util::blob_to_data_url(include_bytes!(
+                            "minecraft_skins/assets/default/MissingNo.png"
+                        ))
+                    })
+                    .unwrap(),
+                source: SkinSource::Custom,
+                is_equipped: true,
+            })
+        }
+        ActiveSkinAccount::Yggdrasil(account_id) => {
+            CustomMinecraftSkin::add(
+                account_id,
+                &local_texture_key,
+                &texture_blob,
+                variant,
+                None,
+                CustomMinecraftSkinInsertPosition::Top,
+                &state.pool,
+            )
+            .await?;
+
+            crate::api::yggdrasil_auth::upload_skin(
+                account_id,
+                texture_blob.to_vec(),
+                variant == MinecraftSkinVariant::Slim,
+            )
+            .await?;
+
+            Ok(Skin {
+                texture_key: local_texture_key,
+                name: None,
+                section: None,
+                variant,
+                cape_id: None,
+                texture: png_util::blob_to_data_url(texture_blob)
+                    .or_else(|| {
+                        png_util::blob_to_data_url(include_bytes!(
+                            "minecraft_skins/assets/default/MissingNo.png"
+                        ))
+                    })
+                    .unwrap(),
+                source: SkinSource::Custom,
+                is_equipped: true,
+            })
+        }
+    }
 }
 
 async fn add_and_equip_custom_skin_now(
@@ -714,17 +953,29 @@ async fn add_and_equip_custom_skin_now(
 #[tracing::instrument]
 pub async fn equip_skin(skin: Skin) -> crate::Result<()> {
     let state = State::get().await?;
-    let selected_credentials = Credentials::get_default_credential(&state.pool)
+    match active_skin_account(&state.pool)
         .await?
-        .ok_or(ErrorKind::NotLoggedIn)?;
-
-    set_pending_skin_change(PendingSkinChange::Equip {
-        selected_credentials,
-        skin,
-    })
-    .await;
-
-    Ok(())
+        .ok_or(ErrorKind::NotLoggedIn)?
+    {
+        ActiveSkinAccount::Microsoft(selected_credentials) => {
+            set_pending_skin_change(PendingSkinChange::Equip {
+                selected_credentials,
+                skin,
+            })
+            .await;
+            Ok(())
+        }
+        ActiveSkinAccount::Yggdrasil(account_id) => {
+            let texture_blob = read_texture_bytes(&skin.texture).await?;
+            crate::api::yggdrasil_auth::upload_skin(
+                account_id,
+                texture_blob,
+                skin.variant == MinecraftSkinVariant::Slim,
+            )
+            .await?;
+            Ok(())
+        }
+    }
 }
 
 async fn equip_skin_now(
@@ -859,9 +1110,10 @@ async fn persist_equipped_skin(
 pub async fn remove_custom_skin(skin: Skin) -> crate::Result<()> {
     let state = State::get().await?;
 
-    let selected_credentials = Credentials::get_default_credential(&state.pool)
+    let active_account = active_skin_account(&state.pool)
         .await?
         .ok_or(ErrorKind::NotLoggedIn)?;
+    let owner_id = active_account.owner_id();
 
     CustomMinecraftSkin {
         texture_key: skin.texture_key.to_string(),
@@ -869,14 +1121,12 @@ pub async fn remove_custom_skin(skin: Skin) -> crate::Result<()> {
         cape_id: skin.cape_id,
         display_order: 0,
     }
-    .remove(selected_credentials.offline_profile.id, &state.pool)
+    .remove(owner_id, &state.pool)
     .await?;
 
-    cancel_pending_skin_change_for_skin(
-        selected_credentials.offline_profile.id,
-        &skin,
-    )
-    .await;
+    if matches!(active_account, ActiveSkinAccount::Microsoft(_)) {
+        cancel_pending_skin_change_for_skin(owner_id, &skin).await;
+    }
 
     Ok(())
 }
@@ -888,16 +1138,12 @@ pub async fn set_custom_skin_order(
 ) -> crate::Result<()> {
     let state = State::get().await?;
 
-    let selected_credentials = Credentials::get_default_credential(&state.pool)
+    let owner_id = active_skin_account(&state.pool)
         .await?
-        .ok_or(ErrorKind::NotLoggedIn)?;
+        .ok_or(ErrorKind::NotLoggedIn)?
+        .owner_id();
 
-    CustomMinecraftSkin::set_order(
-        selected_credentials.offline_profile.id,
-        &texture_keys,
-        &state.pool,
-    )
-    .await
+    CustomMinecraftSkin::set_order(owner_id, &texture_keys, &state.pool).await
 }
 
 /// Adds or updates a saved skin locally without applying it to Mojang.
@@ -919,9 +1165,10 @@ pub async fn save_custom_skin(
 
     let state = State::get().await?;
 
-    let selected_credentials = Credentials::get_default_credential(&state.pool)
+    let active_account = active_skin_account(&state.pool)
         .await?
         .ok_or(ErrorKind::NotLoggedIn)?;
+    let owner_id = active_account.owner_id();
 
     let old_texture_key = Arc::clone(&skin.texture_key);
     let texture_key = if replace_texture {
@@ -929,10 +1176,14 @@ pub async fn save_custom_skin(
     } else {
         Arc::clone(&skin.texture_key)
     };
-    let cape_id = cape.map(|cape| cape.id);
+    let cape_id = if matches!(active_account, ActiveSkinAccount::Microsoft(_)) {
+        cape.map(|cape| cape.id)
+    } else {
+        None
+    };
     let insert_position = if replace_texture && old_texture_key != texture_key {
         CustomMinecraftSkin::get_by_texture(
-            selected_credentials.offline_profile.id,
+            owner_id,
             &old_texture_key,
             &state.pool,
         )
@@ -951,11 +1202,11 @@ pub async fn save_custom_skin(
             cape_id: None,
             display_order: 0,
         }
-        .remove(selected_credentials.offline_profile.id, &state.pool)
+        .remove(owner_id, &state.pool)
         .await?;
     } else {
         CustomMinecraftSkin::add(
-            selected_credentials.offline_profile.id,
+            owner_id,
             &texture_key,
             &texture_blob,
             variant,
@@ -973,7 +1224,7 @@ pub async fn save_custom_skin(
             cape_id: skin.cape_id,
             display_order: 0,
         }
-        .remove(selected_credentials.offline_profile.id, &state.pool)
+        .remove(owner_id, &state.pool)
         .await?;
     }
 
@@ -996,16 +1247,22 @@ pub async fn save_custom_skin(
 #[tracing::instrument]
 pub async fn unequip_skin() -> crate::Result<()> {
     let state = State::get().await?;
-    let selected_credentials = Credentials::get_default_credential(&state.pool)
+    match active_skin_account(&state.pool)
         .await?
-        .ok_or(ErrorKind::NotLoggedIn)?;
-
-    set_pending_skin_change(PendingSkinChange::Unequip {
-        selected_credentials,
-    })
-    .await;
-
-    Ok(())
+        .ok_or(ErrorKind::NotLoggedIn)?
+    {
+        ActiveSkinAccount::Microsoft(selected_credentials) => {
+            set_pending_skin_change(PendingSkinChange::Unequip {
+                selected_credentials,
+            })
+            .await;
+            Ok(())
+        }
+        ActiveSkinAccount::Yggdrasil(account_id) => {
+            crate::api::yggdrasil_auth::reset_skin(account_id).await?;
+            Ok(())
+        }
+    }
 }
 
 async fn unequip_skin_now(

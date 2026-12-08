@@ -1641,7 +1641,7 @@
 		"message": "Tus skins de Ely.by"
 	},
 	"app.skins.ely.sign-in-needed.text": {
-		"message": "Ely.by necesita que hayas iniciado sesión en su sitio web para esto. Usa \"Cambiar skin en Ely.by\" para iniciar sesión y vuelve a intentarlo."
+		"message": "Ely.by necesita que hayas iniciado sesión en su sitio web para esto. Usa \"Editor web\" para iniciar sesión y vuelve a intentarlo."
 	},
 	"app.skins.ely.sign-in-needed.title": {
 		"message": "Ely.by no aceptó el cambio"
@@ -2031,7 +2031,7 @@
 		"message": "Introduce tu usuario o correo de Ely.by..."
 	},
 	"ely-skins.change-button": {
-		"message": "Cambiar skin en Ely.by"
+		"message": "Editor web"
 	},
 	"ely-skins.default-notice": {
 		"message": "Esta cuenta no tiene ninguna skin personalizada subida (o no se pudo cargar), por lo que se muestra la skin predeterminada."
@@ -2044,9 +2044,6 @@
 	},
 	"ely-skins.refresh-button": {
 		"message": "Actualizar vista previa"
-	},
-	"ely-skins.section-title": {
-		"message": "Skin de Ely.by"
 	},
 	"friends.friend.more-options": {
 		"message": "Más opciones"

@@ -87,7 +87,6 @@ const minecraftAccounts = computed<MinecraftAccountsActions | null>(() => {
 		login: card.login,
 		selectedAccount: card.selectedAccount,
 		showElyLogin: card.showElyLogin,
-		showOfflineLogin: card.showOfflineLogin,
 	}
 })
 

@@ -102,14 +102,26 @@ impl CensoredString {
     /// this: an Ely.by session token stood in the log in full, and went out with
     /// it whenever a log was shared.
     pub fn censor_all(
+        s: String,
+        credentials_list: &[Credentials],
+        ely_credentials: &[ElyCredentials],
+    ) -> Self {
+        Self::censor_with_yggdrasil(s, credentials_list, ely_credentials, &[])
+    }
+
+    pub(crate) fn censor_with_yggdrasil(
         mut s: String,
         credentials_list: &[Credentials],
         ely_credentials: &[ElyCredentials],
+        yggdrasil_tokens: &[String],
     ) -> Self {
         // Whoever it belongs to and whichever account system issued it: the
         // game writes this line itself on every launch, and a token nobody here
         // has on file is still a token.
         s = censor_session_ids(s);
+        for token in yggdrasil_tokens {
+            s = redact(s, token, "{YGGDRASIL_TOKEN}");
+        }
 
         for credentials in ely_credentials {
             s = redact(
@@ -521,10 +533,11 @@ async fn get_output_by_filename_from_path(
         })
         .await??;
     maybe_emit_log_compaction_warning(&file_name_owned, compacted.stats).await;
-    Ok(CensoredString::censor_all(
+    Ok(CensoredString::censor_with_yggdrasil(
         compacted.output,
         &credentials,
         &ely_credentials,
+        &crate::yggdrasil_auth::redaction_tokens(&state.pool).await?,
     ))
 }
 
@@ -614,10 +627,11 @@ async fn censor_lines(lines: Vec<String>) -> crate::Result<CensoredString> {
         .await
         .unwrap_or_default();
     maybe_emit_log_compaction_warning("live log", compacted.stats).await;
-    Ok(CensoredString::censor_all(
+    Ok(CensoredString::censor_with_yggdrasil(
         compacted.output,
         &credentials,
         &ely_credentials,
+        &crate::yggdrasil_auth::redaction_tokens(&state.pool).await?,
     ))
 }
 
@@ -694,10 +708,11 @@ pub async fn get_generic_live_log_cursor(
         .await
         .unwrap_or_default();
     maybe_emit_log_compaction_warning(log_file_name, compacted.stats).await;
-    let output = CensoredString::censor_all(
+    let output = CensoredString::censor_with_yggdrasil(
         compacted.output,
         &credentials,
         &ely_credentials,
+        &crate::yggdrasil_auth::redaction_tokens(&state.pool).await?,
     );
     Ok(LatestLogCursor {
         cursor,

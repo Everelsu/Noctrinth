@@ -602,6 +602,22 @@ fn main() {
                     ),
             )
             .plugin(
+                "noctrinth-yggdrasil-auth",
+                InlinedPlugin::new()
+                    .commands(&[
+                        "inspect_server",
+                        "login",
+                        "select_profile",
+                        "cancel_login",
+                        "users",
+                        "set_default_user",
+                        "remove",
+                    ])
+                    .default_permission(
+                        DefaultPermissionRule::AllowAllCommands,
+                    ),
+            )
+            .plugin(
                 "noctrinth-background",
                 InlinedPlugin::new()
                     .commands(&[

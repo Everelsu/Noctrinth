@@ -2445,7 +2445,7 @@ registerGuideActions({
 			ref="accountProviderModal"
 			@microsoft="minecraftAccounts?.login()"
 			@ely="minecraftAccounts?.showElyLogin()"
-			@offline="minecraftAccounts?.showOfflineLogin()"
+			@account-added="minecraftAccounts?.refreshValues()"
 		/>
 		<CreationFlowModal
 			ref="installationModal"

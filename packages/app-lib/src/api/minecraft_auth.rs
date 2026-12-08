@@ -39,6 +39,7 @@ pub async fn finish_login(
 
     let credentials =
         crate::state::login_finish(code, flow, &state.pool).await?;
+    crate::yggdrasil_auth::clear_default_user(&state.pool).await?;
 
     if let Err(error) =
         crate::onboarding_checklist::mark_logged_into_minecraft().await
@@ -75,6 +76,7 @@ pub async fn set_default_user(user: uuid::Uuid) -> crate::Result<()> {
 
     user.active = true;
     user.upsert(&state.pool).await?;
+    crate::yggdrasil_auth::clear_default_user(&state.pool).await?;
 
     Ok(())
 }

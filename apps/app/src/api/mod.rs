@@ -30,6 +30,7 @@ mod thumbnails;
 pub mod users;
 pub mod utils;
 pub mod window_icon;
+pub mod yggdrasil_auth;
 
 pub mod ads;
 #[cfg(target_os = "macos")]

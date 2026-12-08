@@ -3446,7 +3446,7 @@ pub struct CrashBundleFile {
 
 /// Collects all logs related to the latest crash of an instance (crash report,
 /// `hs_err`, `latest.log`, `launcher_log.txt`, and an enabled-mods summary),
-/// scrubbed through `CensoredString::censor_all` so session tokens, usernames,
+/// scrubbed through `CensoredString::censor_with_yggdrasil` so session tokens, usernames,
 /// and Ely.by credentials are never leaked when uploading to mclo.gs.
 pub async fn collect_crash_logs(
     instance_id: &str,
@@ -3471,8 +3471,15 @@ pub async fn collect_crash_logs(
         .map(|(_, c)| c)
         .collect();
     let ely_credentials = ElyCredentials::get_all(&state.pool).await?;
+    let yggdrasil_tokens =
+        crate::yggdrasil_auth::redaction_tokens(&state.pool).await?;
     let censor = |text: String| {
-        CensoredString::censor_all(text, &credentials, &ely_credentials)
+        CensoredString::censor_with_yggdrasil(
+            text,
+            &credentials,
+            &ely_credentials,
+            &yggdrasil_tokens,
+        )
     };
 
     let instance_path = context.instance.path.clone();

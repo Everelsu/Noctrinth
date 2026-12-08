@@ -38,7 +38,7 @@
 			<template v-if="allAccounts.length > 0">
 				<div
 					v-for="account in allAccounts"
-					:key="account.profile.id"
+					:key="accountKey(account)"
 					class="flex gap-1 items-center"
 				>
 					<button
@@ -58,13 +58,17 @@
 							{{ account.profile.name }}
 						</p>
 						<span
-							class="ml-1 shrink-0 rounded px-1.5 py-0.5 text-xs font-medium"
+							class="ml-1 max-w-[40%] shrink-0 truncate rounded px-1.5 py-0.5 text-xs font-medium"
 							:class="
 								isElyAccount(account)
 									? 'bg-brand-highlight text-brand'
 									: 'bg-surface-3 text-secondary'
 							"
-							:title="accountProviderLabel(account)"
+							:title="
+								isYggdrasilAccount(account)
+									? account.server.api_root
+									: accountProviderLabel(account)
+							"
 						>
 							{{ accountProviderLabel(account) }}
 						</span>
@@ -96,7 +100,6 @@
 		</div>
 	</Accordion>
 	<ElyLoginModal ref="elyLoginModal" @logged-in="refreshValues" />
-	<OfflineAccountModal ref="offlineModal" @added="refreshValues" />
 </template>
 
 <script setup lang="ts">
@@ -119,10 +122,10 @@ import {
 } from '@modrinth/ui'
 import { listen } from '@tauri-apps/api/event'
 import type { Ref } from 'vue'
+import { useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, onUnmounted, ref } from 'vue'
 
 import ElyLoginModal from '@/components/ui/modal/ElyLoginModal.vue'
-import OfflineAccountModal from '@/components/ui/modal/OfflineAccountModal.vue'
 import { useAppEvent } from '@/composables/use-app-event'
 import { handleSevereError } from '@/composables/use-error.js'
 import {
@@ -153,6 +156,12 @@ import { generatePlayerHeadBlob } from '@/helpers/rendering/player-head'
 import type { Skin } from '@/helpers/skins'
 import { get_available_skins } from '@/helpers/skins'
 import { renderSkinHead } from '@/platform/app-lib/skins/commands'
+import {
+	listYggdrasilAccounts,
+	removeYggdrasilAccount,
+	setDefaultYggdrasilAccount,
+	type YggdrasilAccount,
+} from '@/platform/app-lib/yggdrasil/commands'
 
 const { formatMessage } = useVIntl()
 const { handleError } = injectNotificationManager()
@@ -170,7 +179,7 @@ type MinecraftCredential = {
 	}
 }
 
-type AnyCredential = MinecraftCredential | ElyCredentials | OfflineCredentials
+type AnyCredential = MinecraftCredential | ElyCredentials | OfflineCredentials | YggdrasilAccount
 type AccountProvider = 'microsoft' | 'ely_by' | 'offline'
 
 function isElyAccount(a: AnyCredential): a is ElyCredentials {
@@ -181,12 +190,33 @@ function isOfflineAccount(a: AnyCredential): a is OfflineCredentials {
 	return 'auth_provider' in a && a.auth_provider === 'offline'
 }
 
-/** Which of the three an account came from, for comparing like with like. */
-function providerOf(a: AnyCredential): AccountProvider {
-	if (isElyAccount(a)) return 'ely_by'
-	if (isOfflineAccount(a)) return 'offline'
-	return 'microsoft'
+function isYggdrasilAccount(account: AnyCredential): account is YggdrasilAccount {
+	return 'auth_provider' in account && account.auth_provider === 'yggdrasil'
 }
+
+function accountKey(account: AnyCredential): string {
+	if (isYggdrasilAccount(account)) return `yggdrasil:${account.account_id}`
+	const provider = isElyAccount(account)
+		? 'ely_by'
+		: isOfflineAccount(account)
+			? 'offline'
+			: 'microsoft'
+	return `${provider}:${account.profile.id}`
+}
+
+const { data: yggdrasilAccounts, refetch: refreshYggdrasilAccounts } = useQuery({
+	queryKey: ['minecraft-accounts', 'yggdrasil'],
+	queryFn: listYggdrasilAccounts,
+	networkMode: 'always',
+})
+const { mutateAsync: makeYggdrasilDefault } = useMutation({
+	mutationFn: setDefaultYggdrasilAccount,
+	networkMode: 'always',
+})
+const { mutateAsync: deleteYggdrasilAccount } = useMutation({
+	mutationFn: removeYggdrasilAccount,
+	networkMode: 'always',
+})
 
 const accounts: Ref<MinecraftCredential[]> = ref([])
 const elyAccounts: Ref<ElyCredentials[]> = ref([])
@@ -219,13 +249,13 @@ function loadMicrosoftHeads() {
 	}
 }
 const elyLoginModal = ref<InstanceType<typeof ElyLoginModal>>()
-const offlineModal = ref<InstanceType<typeof OfflineAccountModal>>()
 
 const allAccounts = computed<AnyCredential[]>(() => {
 	const combined: AnyCredential[] = [
 		...accounts.value,
 		...elyAccounts.value,
 		...offlineAccounts.value,
+		...(yggdrasilAccounts.value ?? []),
 	]
 	combined.sort((a, b) => (a.profile?.name ?? '').localeCompare(b.profile?.name ?? ''))
 	return combined
@@ -288,6 +318,7 @@ onUnmounted(() => {
 })
 
 async function refreshValues() {
+	await refreshYggdrasilAccounts()
 	// Microsoft accounts — the primary provider. Behavior left unchanged.
 	defaultUser.value = (await get_default_user().catch(handleError)) ?? undefined
 	const userList = await users().catch(handleError)
@@ -351,6 +382,8 @@ function setLoginDisabled(value: boolean) {
 }
 
 const selectedAccount = computed<AnyCredential | undefined>(() => {
+	const yggdrasil = yggdrasilAccounts.value?.find((account) => account.active)
+	if (yggdrasil) return yggdrasil
 	if (selectedProvider.value === 'ely_by') {
 		return elyAccounts.value.find((account) => account.profile.id === elyDefaultUser.value)
 	}
@@ -368,7 +401,6 @@ defineExpose({
 	// So anything offering a choice of account — the getting started checklist,
 	// for one — can open the Ely.by dialog this card owns.
 	showElyLogin: loginEly,
-	showOfflineLogin: () => offlineModal.value?.show(),
 	loginDisabled,
 	selectedAccount,
 })
@@ -390,7 +422,10 @@ function microsoftHeadUrl(id: string): string {
 
 const avatarUrl = computed(() => {
 	// An offline account has no skin to fetch and no id anybody could look up.
-	if (selectedAccount.value && isOfflineAccount(selectedAccount.value)) {
+	if (
+		selectedAccount.value &&
+		(isOfflineAccount(selectedAccount.value) || isYggdrasilAccount(selectedAccount.value))
+	) {
 		return STEVE_HEAD_URL
 	}
 	if (selectedAccount.value && isElyAccount(selectedAccount.value)) {
@@ -412,7 +447,7 @@ const avatarUrl = computed(() => {
 })
 
 function getAccountAvatarUrl(account: AnyCredential) {
-	if (isOfflineAccount(account)) {
+	if (isOfflineAccount(account) || isYggdrasilAccount(account)) {
 		return STEVE_HEAD_URL
 	}
 	if (isElyAccount(account)) {
@@ -432,6 +467,7 @@ function getAccountAvatarUrl(account: AnyCredential) {
 
 /** Short provider label shown on the account badge. */
 function accountProviderLabel(account: AnyCredential): string {
+	if (isYggdrasilAccount(account)) return account.server.name
 	if (isElyAccount(account)) return 'Ely.by'
 	if (isOfflineAccount(account)) return formatMessage(messages.offlineAccountShort)
 	return 'Microsoft'
@@ -442,6 +478,7 @@ const selectedAccountTypeLabel = computed(() => {
 	if (!selectedAccount.value) {
 		return formatMessage(messages.minecraftAccount)
 	}
+	if (isYggdrasilAccount(selectedAccount.value)) return selectedAccount.value.server.name
 	if (isElyAccount(selectedAccount.value)) return formatMessage(messages.elyByAccount)
 	if (isOfflineAccount(selectedAccount.value)) return formatMessage(messages.offlineAccount)
 	return formatMessage(messages.microsoftAccount)
@@ -450,11 +487,18 @@ const selectedAccountTypeLabel = computed(() => {
 function isAccountSelected(account: AnyCredential): boolean {
 	const selected = selectedAccount.value
 	if (!selected) return false
-	return selected.profile.id === account.profile.id && providerOf(selected) === providerOf(account)
+	return accountKey(selected) === accountKey(account)
 }
 
 async function setAccount(account: AnyCredential) {
-	if (isOfflineAccount(account)) {
+	if (isYggdrasilAccount(account)) {
+		try {
+			await makeYggdrasilDefault(account.account_id)
+		} catch (error) {
+			handleError(error as Error)
+			return
+		}
+	} else if (isOfflineAccount(account)) {
 		await offline_set_default_user(account.profile.id).catch(handleError)
 		offlineDefaultUser.value = account.profile.id
 		selectedProvider.value = 'offline'
@@ -493,7 +537,6 @@ async function loginEly() {
 		if (credentials) {
 			await refreshValues()
 			await setAccount(credentials)
-
 		}
 	} catch (error) {
 		elyLoginModal.value?.showWithError(error)
@@ -503,12 +546,16 @@ async function loginEly() {
 }
 
 async function logoutAccount(account: AnyCredential) {
-	const wasSelected =
-		selectedAccount.value !== undefined &&
-		selectedAccount.value.profile.id === account.profile.id &&
-		providerOf(selectedAccount.value) === providerOf(account)
+	const wasSelected = isAccountSelected(account)
 
-	if (isOfflineAccount(account)) {
+	if (isYggdrasilAccount(account)) {
+		try {
+			await deleteYggdrasilAccount(account.account_id)
+		} catch (error) {
+			handleError(error as Error)
+			return
+		}
+	} else if (isOfflineAccount(account)) {
 		await offline_remove(account.profile.id).catch(handleError)
 	} else if (isElyAccount(account)) {
 		await ely_logout(account.profile.id).catch(handleError)

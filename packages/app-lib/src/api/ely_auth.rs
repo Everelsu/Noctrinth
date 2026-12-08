@@ -16,6 +16,7 @@ pub async fn login(
     let state = crate::State::get().await?;
     let creds = ElyCredentials::authenticate(username, password).await?;
     creds.upsert(&state.pool).await?;
+    crate::yggdrasil_auth::clear_default_user(&state.pool).await?;
 
     // The checklist's "sign in to Minecraft" step is about having an account to
     // play with, and an Ely.by account is one — only the Microsoft flow marked
@@ -82,6 +83,7 @@ async fn save_oauth_account(
         refresh_token: tokens.refresh_token,
     };
     creds.upsert(&state.pool).await?;
+    crate::yggdrasil_auth::clear_default_user(&state.pool).await?;
 
     if let Err(error) =
         crate::onboarding_checklist::mark_logged_into_minecraft().await
@@ -127,6 +129,7 @@ pub async fn set_default_user(uuid: Uuid) -> crate::Result<()> {
     if let Some(mut user) = all.into_iter().find(|u| u.uuid == uuid) {
         user.active = true;
         user.upsert(&state.pool).await?;
+        crate::yggdrasil_auth::clear_default_user(&state.pool).await?;
     }
 
     Ok(())

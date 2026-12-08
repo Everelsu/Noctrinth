@@ -100,6 +100,10 @@ const USER_CHECK_INTERVAL_MS = 1_000
 const DEFAULT_SKIN_SECTION_SORT_ORDER = ['Default skins', 'Modrinth Pride']
 const EARS_NOTICE_PLACEHOLDER = '__EARS_MOD_NAME__'
 const messages = defineMessages({
+	yggdrasilSkins: {
+		id: 'app.yggdrasil.skins',
+		defaultMessage: 'Manage your equipped skin on your Yggdrasil server.',
+	},
 	capeFrom: { id: 'app.skins.cape-from', defaultMessage: 'Cape from {source}' },
 	modrinthPrideSection: {
 		id: 'app.skins.section.modrinth-pride',
@@ -326,6 +330,15 @@ const elyAccount = computed<ElySelectedAccount | undefined>(() => {
 })
 
 /** The selected account when it is only a name. */
+const yggdrasilAccount = computed(() => {
+	const selected = minecraftAccounts.value?.selectedAccount
+	return (
+		selected &&
+		typeof selected === 'object' &&
+		'auth_provider' in selected &&
+		selected.auth_provider === 'yggdrasil'
+	)
+})
 const offlineAccount = computed<ElySelectedAccount | undefined>(() => {
 	const selected = minecraftAccounts.value?.selectedAccount as ElySelectedAccount | undefined
 	return selected?.auth_provider === 'offline' ? selected : undefined
@@ -1014,8 +1027,9 @@ const skinNametag = computed(() =>
 )
 const isSkinManagementReadOnly = computed(
 	() =>
-		!!currentUser.value &&
-		(offline.value || (authServerQuery.isError.value && !authServerQuery.isLoading.value)),
+		yggdrasilAccount.value ||
+		(!!currentUser.value &&
+			(offline.value || (authServerQuery.isError.value && !authServerQuery.isLoading.value))),
 )
 const hasPendingSkinChange = computed(
 	() => !skinsMatch(selectedSkin.value, originalSelectedSkin.value),
@@ -1831,6 +1845,9 @@ async function checkUserChanges() {
 			<h1 class="m-0 text-2xl font-bold flex items-center gap-2">
 				{{ formatMessage(appMessages.skinSelectorLabel) }}
 			</h1>
+			<p v-if="yggdrasilAccount" class="m-0 mt-2 text-sm text-secondary">
+				{{ formatMessage(messages.yggdrasilSkins) }}
+			</p>
 			<div
 				class="ml-5 mt-4 flex h-[calc(80vh-1rem)] items-center justify-center max-[700px]:h-[calc(50vh-1rem)]"
 			>
@@ -2127,7 +2144,7 @@ async function checkUserChanges() {
 
 	<Transition name="nm-rise">
 		<div
-			v-if="userLoaded && !currentUser && !elyAccount && !demoBannerDismissed"
+			v-if="userLoaded && !currentUser && !elyAccount && !yggdrasilAccount && !demoBannerDismissed"
 			class="sticky w-full bottom-0 z-20 p-4 pt-0"
 		>
 			<div

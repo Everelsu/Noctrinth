@@ -1,22 +1,16 @@
 <script setup lang="ts">
-/**
- * Asks which kind of Minecraft account is being added.
- *
- * Noctrinth signs in with two account systems, Microsoft and Ely.by, and plays
- * without one at all under a name of the player's choosing. The accounts card
- * offers all three, but everything else that says "sign in to Minecraft" — the
- * getting started checklist, most of all, which is the first thing a new
- * install shows — went straight to Microsoft, leaving no way in for anybody
- * else.
- */
-import { MicrosoftColorIcon, UserIcon } from '@modrinth/assets'
+import { GlobeIcon, MicrosoftColorIcon, UserIcon } from '@modrinth/assets'
 import { Button, defineMessages, NewModal, useVIntl } from '@modrinth/ui'
 import { ref } from 'vue'
+
+import YggdrasilLoginModal from '@/features/minecraft-accounts/yggdrasil-login-modal.vue'
+
+import OfflineAccountModal from './OfflineAccountModal.vue'
 
 const emit = defineEmits<{
 	microsoft: []
 	ely: []
-	offline: []
+	'account-added': []
 }>()
 
 const { formatMessage } = useVIntl()
@@ -42,6 +36,14 @@ const messages = defineMessages({
 		id: 'app.account-provider.ely',
 		defaultMessage: 'Ely.by account',
 	},
+	yggdrasil: {
+		id: 'app.account-provider.yggdrasil',
+		defaultMessage: 'Custom Yggdrasil server',
+	},
+	yggdrasilHint: {
+		id: 'app.account-provider.yggdrasil-hint',
+		defaultMessage: 'Use an account from Drasl or another compatible server.',
+	},
 	offline: {
 		id: 'app.account-provider.offline',
 		defaultMessage: 'Offline account',
@@ -57,10 +59,14 @@ const messages = defineMessages({
 })
 
 const modal = ref<InstanceType<typeof NewModal>>()
+const yggdrasilLoginModal = ref<InstanceType<typeof YggdrasilLoginModal>>()
+const offlineAccountModal = ref<InstanceType<typeof OfflineAccountModal>>()
 
-function choose(provider: 'microsoft' | 'ely' | 'offline'): void {
-	modal.value?.hide()
-	emit(provider)
+function choose(provider: 'microsoft' | 'ely' | 'yggdrasil' | 'offline'): void {
+	if (!modal.value?.hide()) return
+	if (provider === 'yggdrasil') yggdrasilLoginModal.value?.show()
+	else if (provider === 'offline') offlineAccountModal.value?.show()
+	else emit(provider)
 }
 
 defineExpose({
@@ -70,7 +76,13 @@ defineExpose({
 </script>
 
 <template>
-	<NewModal ref="modal" :header="formatMessage(messages.header)" max-width="480px" width="100%">
+	<NewModal
+		ref="modal"
+		:header="formatMessage(messages.header)"
+		max-width="480px"
+		width="100%"
+		scrollable
+	>
 		<div class="flex w-full flex-col gap-4">
 			<p class="m-0 text-base leading-6 text-primary">
 				{{ formatMessage(messages.description) }}
@@ -81,14 +93,14 @@ defineExpose({
 					type="colored"
 					color="brand"
 					size="lg"
-					class="!h-auto !justify-start !py-3"
+					class="!h-auto min-w-0 !justify-start !whitespace-normal !px-4 !py-3 !text-left"
 					native-type="button"
 					@click="choose('microsoft')"
 				>
 					<span class="provider-mark bg-white"><MicrosoftColorIcon aria-hidden="true" /></span>
-					<span class="flex min-w-0 flex-col items-start">
-						<span class="font-semibold leading-5">{{ formatMessage(messages.microsoft) }}</span>
-						<span class="text-sm font-normal leading-5 opacity-80">
+					<span class="min-w-0 flex-1 break-words">
+						<span class="block font-semibold leading-5">{{ formatMessage(messages.microsoft) }}</span>
+						<span class="block text-sm font-normal leading-5 opacity-80">
 							{{ formatMessage(messages.microsoftHint) }}
 						</span>
 					</span>
@@ -96,29 +108,43 @@ defineExpose({
 				<Button
 					data-guide="account-provider-ely"
 					size="lg"
-					class="!h-auto !justify-start !py-3"
+					class="!h-auto min-w-0 !justify-start !whitespace-normal !px-4 !py-3 !text-left"
 					native-type="button"
 					@click="choose('ely')"
 				>
 					<span class="provider-mark ely-mark" aria-hidden="true">E</span>
-					<span class="flex min-w-0 flex-col items-start">
-						<span class="font-semibold leading-5">{{ formatMessage(messages.ely) }}</span>
-						<span class="text-sm font-normal leading-5 text-secondary">
+					<span class="min-w-0 flex-1 break-words">
+						<span class="block font-semibold leading-5">{{ formatMessage(messages.ely) }}</span>
+						<span class="block text-sm font-normal leading-5 text-secondary">
 							{{ formatMessage(messages.elyHint) }}
+						</span>
+					</span>
+				</Button>
+				<Button
+					size="lg"
+					class="!h-auto min-w-0 !justify-start !whitespace-normal !px-4 !py-3 !text-left"
+					native-type="button"
+					@click="choose('yggdrasil')"
+				>
+					<span class="provider-mark bg-surface-4"><GlobeIcon aria-hidden="true" /></span>
+					<span class="min-w-0 flex-1 break-words">
+						<span class="block font-semibold leading-5">{{ formatMessage(messages.yggdrasil) }}</span>
+						<span class="block text-sm font-normal leading-5 text-secondary">
+							{{ formatMessage(messages.yggdrasilHint) }}
 						</span>
 					</span>
 				</Button>
 				<Button
 					data-guide="account-provider-offline"
 					size="lg"
-					class="!h-auto !justify-start !py-3"
+					class="!h-auto min-w-0 !justify-start !whitespace-normal !px-4 !py-3 !text-left"
 					native-type="button"
 					@click="choose('offline')"
 				>
 					<span class="provider-mark bg-surface-4"><UserIcon aria-hidden="true" /></span>
-					<span class="flex min-w-0 flex-col items-start">
-						<span class="font-semibold leading-5">{{ formatMessage(messages.offline) }}</span>
-						<span class="text-sm font-normal leading-5 text-secondary">
+					<span class="min-w-0 flex-1 break-words">
+						<span class="block font-semibold leading-5">{{ formatMessage(messages.offline) }}</span>
+						<span class="block text-sm font-normal leading-5 text-secondary">
 							{{ formatMessage(messages.offlineHint) }}
 						</span>
 					</span>
@@ -126,6 +152,8 @@ defineExpose({
 			</div>
 		</div>
 	</NewModal>
+	<YggdrasilLoginModal ref="yggdrasilLoginModal" @logged-in="emit('account-added')" />
+	<OfflineAccountModal ref="offlineAccountModal" @added="emit('account-added')" />
 </template>
 
 <style scoped>

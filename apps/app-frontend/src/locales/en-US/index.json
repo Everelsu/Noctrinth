@@ -23,6 +23,12 @@
   "app.account-provider.offline-hint": {
     "message": "Just a name. Singleplayer and servers in offline mode."
   },
+  "app.account-provider.yggdrasil": {
+    "message": "Custom Yggdrasil server"
+  },
+  "app.account-provider.yggdrasil-hint": {
+    "message": "Use an account from Drasl or another compatible server."
+  },
   "app.account.collections": {
     "message": "Collections"
   },
@@ -5980,6 +5986,42 @@
   },
   "app.world.world-item.players-online": {
     "message": "{count} online"
+  },
+  "app.yggdrasil.address": {
+    "message": "Server address"
+  },
+  "app.yggdrasil.address-hint": {
+    "message": "Enter the server website or its authlib-injector URL."
+  },
+  "app.yggdrasil.back": {
+    "message": "Back"
+  },
+  "app.yggdrasil.choose-profile": {
+    "message": "Choose a Minecraft profile"
+  },
+  "app.yggdrasil.continue": {
+    "message": "Find server"
+  },
+  "app.yggdrasil.inspect-error": {
+    "message": "Could not detect the Yggdrasil server."
+  },
+  "app.yggdrasil.password": {
+    "message": "Password or login token"
+  },
+  "app.yggdrasil.sign-in": {
+    "message": "Sign in"
+  },
+  "app.yggdrasil.sign-in-error": {
+    "message": "Could not sign in to this server."
+  },
+  "app.yggdrasil.skins": {
+    "message": "Manage your equipped skin on your Yggdrasil server."
+  },
+  "app.yggdrasil.title": {
+    "message": "Sign in to a Yggdrasil server"
+  },
+  "app.yggdrasil.username": {
+    "message": "Username or email"
   },
   "button.switch-version": {
     "message": "Switch version"

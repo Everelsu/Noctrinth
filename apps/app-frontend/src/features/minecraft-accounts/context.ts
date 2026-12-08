@@ -11,9 +11,8 @@ export interface MinecraftAccountsActions {
 	login: () => Promise<void>
 	/** Noctrinth: the account the card has selected, whichever kind it is. */
 	readonly selectedAccount: unknown
-	/** Noctrinth: the Ely.by and offline sign-ins the card owns. */
+	/** Noctrinth: the Ely.by sign-in the card owns. */
 	showElyLogin: () => void
-	showOfflineLogin: () => void
 }
 
 export const [injectMinecraftAccounts, provideMinecraftAccounts] = createContext<

@@ -504,6 +504,7 @@ fn main() {
         .plugin(api::noctrinth_curseforge::init())
         .plugin(api::noctrinth_fonts::init())
         .plugin(api::noctrinth_offline_auth::init())
+        .plugin(api::yggdrasil_auth::init())
         .plugin(api::noctrinth_recovery::init())
         .plugin(api::jre::init())
         .plugin(api::metadata::init())

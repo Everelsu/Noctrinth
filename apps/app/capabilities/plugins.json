@@ -138,6 +138,7 @@
 		"ely-auth:default",
 		"window-icon:default",
 		"noctrinth-offline-auth:default",
+		"noctrinth-yggdrasil-auth:default",
 		"noctrinth-background:default",
 		"noctrinth-plugins:default",
 		"noctrinth-clipboard:default",

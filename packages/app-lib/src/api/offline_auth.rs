@@ -14,6 +14,7 @@ pub async fn add(username: &str) -> crate::Result<OfflineCredentials> {
     let state = State::get().await?;
 
     let account = OfflineCredentials::create(username, &state.pool).await?;
+    crate::yggdrasil_auth::clear_default_user(&state.pool).await?;
 
     // The checklist's "sign in to Minecraft" step is about having an account to
     // play with, and an offline one is exactly that. Neither this nor the
@@ -59,7 +60,8 @@ pub async fn get_default_user() -> crate::Result<Option<Uuid>> {
 pub async fn set_default_user(uuid: Uuid) -> crate::Result<()> {
     let state = State::get().await?;
 
-    OfflineCredentials::set_active(uuid, &state.pool).await
+    OfflineCredentials::set_active(uuid, &state.pool).await?;
+    crate::yggdrasil_auth::clear_default_user(&state.pool).await
 }
 
 /// The UUID a name would play as, without adding anything.

@@ -994,9 +994,15 @@ fn link_project_and_version(
     }
 }
 
+pub(crate) enum LaunchAuth {
+    Default,
+    ElyBy,
+    Yggdrasil(crate::util::authlib_injector::InjectorProfile),
+}
+
 #[tracing::instrument(skip_all)]
 #[allow(clippy::too_many_arguments)]
-pub async fn launch_minecraft(
+pub(crate) async fn launch_minecraft(
     java_args: &[String],
     env_args: &[(String, String)],
     mc_set_options: &[(String, String)],
@@ -1005,7 +1011,7 @@ pub async fn launch_minecraft(
     memory: &MemorySettings,
     resolution: &WindowSize,
     credentials: &Credentials,
-    elyby: bool,
+    auth: LaunchAuth,
     post_exit_hook: Option<String>,
     context: &InstanceLaunchContext,
     mut quick_play_type: QuickPlayType,
@@ -1264,23 +1270,6 @@ pub async fn launch_minecraft(
         minecraft_updated,
     )?);
 
-    // Ely.by accounts authenticate against Ely.by's servers rather than
-    // Mojang's. The authlib-injector Java agent patches the game so its
-    // auth/session/skin calls are routed accordingly.
-    let ely_injector = if elyby {
-        let injector = crate::util::authlib_injector::get_authlib_injector(
-            &state.directories,
-        )
-        .await?;
-        let profile = crate::util::authlib_injector::get_injector_profile(
-            &state.directories,
-            "ely.by",
-        )
-        .await;
-        Some((injector, profile))
-    } else {
-        None
-    };
     let profile = credentials.maybe_online_profile().await;
 
     if let Err(error) =
@@ -1365,14 +1354,27 @@ pub async fn launch_minecraft(
     let sandbox_env = sandbox::select_env(state, sandboxed)?;
     tracing::info!(instance_id = %instance.id, sandboxed, "Resolved sandbox for launch");
 
-    if sandboxed && elyby {
+    if sandboxed && !matches!(&auth, LaunchAuth::Default) {
         bail!(ErrorKind::LauncherError(
-            "Ely.by sign-in is unavailable in the Minecraft sandbox. Use a Microsoft or offline account for this instance.".to_owned()
+            "Ely.by and custom Yggdrasil accounts are unavailable in the Minecraft sandbox. Use a Microsoft or offline account for this instance.".to_owned()
         ));
     }
+    let custom_yggdrasil = matches!(&auth, LaunchAuth::Yggdrasil(_));
+    let injector_profile = match auth {
+        LaunchAuth::Default => None,
+        LaunchAuth::ElyBy => Some(
+            crate::util::authlib_injector::get_injector_profile(
+                &state.directories,
+                "ely.by",
+            )
+            .await,
+        ),
+        LaunchAuth::Yggdrasil(profile) => Some(profile),
+    };
     // Off leaves the game exactly as vanilla has it: whatever textures the
     // server sent, and Steve for everyone it sent none for.
     let skins = if !sandboxed
+        && !custom_yggdrasil
         && crate::state::Settings::get(&state.pool)
             .await?
             .universal_skins
@@ -1413,7 +1415,12 @@ pub async fn launch_minecraft(
         skins.as_ref(),
     )?;
 
-    if let Some((injector, injector_profile)) = ely_injector {
+    if let Some(injector_profile) = injector_profile {
+        let injector = crate::util::authlib_injector::get_authlib_injector(
+            &state.directories,
+        )
+        .await?;
+
         jvm_args.push(format!(
             "-javaagent:{}={}",
             injector.to_string_lossy(),
@@ -1441,6 +1448,7 @@ pub async fn launch_minecraft(
             .map(|x| x.as_slice()),
         version_info.minecraft_arguments.as_deref(),
         &sandbox_session.access_token,
+        if custom_yggdrasil { "mojang" } else { "msa" },
         &profile.name,
         profile.id,
         &version.id,
@@ -1526,6 +1534,7 @@ pub async fn launch_minecraft(
             post_exit_hook,
             env_args,
             version_info.logging.is_some(),
+            custom_yggdrasil.then_some(credentials.access_token.as_str()),
             rpc_server,
             state,
             async |process: &ProcessMetadata, rpc_server| {

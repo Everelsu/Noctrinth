@@ -34,6 +34,7 @@ pub mod tags;
 pub mod upload;
 pub mod users;
 pub mod worlds;
+pub mod yggdrasil_auth;
 
 pub mod data {
     pub use crate::state::{

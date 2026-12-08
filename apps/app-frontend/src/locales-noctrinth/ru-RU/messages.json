@@ -23,6 +23,12 @@
 	"app.account-provider.offline-hint": {
 		"message": "Просто ник. Одиночная игра и серверы без лицензии."
 	},
+	"app.account-provider.yggdrasil": {
+		"message": "Свой сервер Yggdrasil"
+	},
+	"app.account-provider.yggdrasil-hint": {
+		"message": "Аккаунт Drasl или другого совместимого сервера."
+	},
 	"app.account.collections": {
 		"message": "Коллекции"
 	},
@@ -1465,6 +1471,42 @@
 	},
 	"app.settings.synced-options.game-settings.conflict-text": {
 		"message": "Загружены актуальные настройки. Проверьте изменение и попробуйте ещё раз."
+	},
+	"app.yggdrasil.address": {
+		"message": "Адрес сервера"
+	},
+	"app.yggdrasil.address-hint": {
+		"message": "Введите адрес сайта сервера или его URL для authlib-injector."
+	},
+	"app.yggdrasil.back": {
+		"message": "Назад"
+	},
+	"app.yggdrasil.choose-profile": {
+		"message": "Выберите профиль Minecraft"
+	},
+	"app.yggdrasil.continue": {
+		"message": "Найти сервер"
+	},
+	"app.yggdrasil.inspect-error": {
+		"message": "Не удалось определить сервер Yggdrasil."
+	},
+	"app.yggdrasil.password": {
+		"message": "Пароль или токен входа"
+	},
+	"app.yggdrasil.sign-in": {
+		"message": "Войти"
+	},
+	"app.yggdrasil.sign-in-error": {
+		"message": "Не удалось войти на этот сервер."
+	},
+	"app.yggdrasil.skins": {
+		"message": "Управляйте скином на своём сервере Yggdrasil."
+	},
+	"app.yggdrasil.title": {
+		"message": "Вход на сервер Yggdrasil"
+	},
+	"app.yggdrasil.username": {
+		"message": "Имя пользователя или электронная почта"
 	},
 	"instance.settings.tabs.synced-options.shared-settings.description": {
 		"message": "Переопределите параметр, чтобы отключить его синхронизацию для этой сборки."

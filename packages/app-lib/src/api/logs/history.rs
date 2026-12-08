@@ -200,7 +200,12 @@ pub async fn get_historical_log_page(
         .await
         .unwrap_or_default();
     Ok(HistoricalLogPage {
-        output: CensoredString::censor_all(output, &credentials, &ely),
+        output: CensoredString::censor_with_yggdrasil(
+            output,
+            &credentials,
+            &ely,
+            &crate::yggdrasil_auth::redaction_tokens(&state.pool).await?,
+        ),
         cursor,
         reset,
     })

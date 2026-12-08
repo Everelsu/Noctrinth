@@ -1,6 +1,7 @@
 use super::content::get_projects;
 use crate::ErrorKind;
 use crate::analytics::{self, AppEventType};
+use crate::launcher::LaunchAuth;
 use crate::server_address::ServerAddress;
 use crate::state::{
     Credentials, ElyCredentials, InstanceLink, OfflineCredentials,
@@ -72,6 +73,19 @@ async fn run_inner(
     .await?;
     ensure_launch_allowed(instance_id, &state).await?;
 
+    if let Some((credentials, profile)) =
+        crate::yggdrasil_auth::active_for_launch(&state.pool).await?
+    {
+        return run_credentials(
+            instance_id,
+            &credentials,
+            LaunchAuth::Yggdrasil(profile),
+            quick_play_type,
+            additional,
+        )
+        .await;
+    }
+
     // Prefer a signed-in Microsoft account.
     //
     // A sign-in that cannot be checked is not a reason to refuse to launch:
@@ -91,7 +105,7 @@ async fn run_inner(
         return run_credentials(
             instance_id,
             &default_account,
-            false,
+            LaunchAuth::Default,
             quick_play_type,
             additional,
         )
@@ -114,7 +128,7 @@ async fn run_inner(
         return run_credentials(
             instance_id,
             &credentials,
-            true,
+            LaunchAuth::ElyBy,
             quick_play_type,
             additional,
         )
@@ -130,7 +144,7 @@ async fn run_inner(
         return run_credentials(
             instance_id,
             &credentials,
-            false,
+            LaunchAuth::Default,
             quick_play_type,
             additional,
         )
@@ -140,13 +154,11 @@ async fn run_inner(
     Err(ErrorKind::NotLoggedIn.into())
 }
 
-/// `elyby` indicates the credentials belong to an Ely.by account, which
-/// requires launching the game with the authlib-injector Java agent.
-#[tracing::instrument(skip(credentials))]
+#[tracing::instrument(skip(credentials, auth))]
 async fn run_credentials(
     instance_id: &str,
     credentials: &Credentials,
-    elyby: bool,
+    auth: LaunchAuth,
     quick_play_type: QuickPlayType,
     additional: bool,
 ) -> crate::Result<ProcessMetadata> {
@@ -392,7 +404,7 @@ async fn run_credentials(
         &memory,
         &resolution,
         credentials,
-        elyby,
+        auth,
         post_exit_hook,
         &context,
         quick_play_type,

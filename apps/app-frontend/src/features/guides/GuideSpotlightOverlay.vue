@@ -111,16 +111,42 @@ function findStepTarget() {
 
 function measureSpotlight(target: HTMLElement | null) {
 	viewport.value = { width: window.innerWidth, height: window.innerHeight }
-	const rect = target?.getBoundingClientRect()
-	if (!rect) {
+	if (!target) {
 		spotlightRect.value = null
 		return
 	}
 
-	const x = Math.max(4, rect.left - SPOTLIGHT_PADDING)
-	const y = Math.max(4, rect.top - SPOTLIGHT_PADDING)
-	const right = Math.min(window.innerWidth - 4, rect.right + SPOTLIGHT_PADDING)
-	const bottom = Math.min(window.innerHeight - 4, rect.bottom + SPOTLIGHT_PADDING)
+	const rect = target.getBoundingClientRect()
+	let clipLeft = 4
+	let clipTop = 4
+	let clipRight = window.innerWidth - 4
+	let clipBottom = window.innerHeight - 4
+	for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+		const { overflowX, overflowY } = window.getComputedStyle(parent)
+		if (overflowX === 'visible' && overflowY === 'visible') continue
+		const bounds = parent.getBoundingClientRect()
+		if (overflowX !== 'visible') {
+			clipLeft = Math.max(clipLeft, bounds.left + parent.clientLeft)
+			clipRight = Math.min(clipRight, bounds.left + parent.clientLeft + parent.clientWidth)
+		}
+		if (overflowY !== 'visible') {
+			clipTop = Math.max(clipTop, bounds.top + parent.clientTop)
+			clipBottom = Math.min(clipBottom, bounds.top + parent.clientTop + parent.clientHeight)
+		}
+	}
+	if (
+		rect.right <= clipLeft ||
+		rect.left >= clipRight ||
+		rect.bottom <= clipTop ||
+		rect.top >= clipBottom
+	) {
+		spotlightRect.value = null
+		return
+	}
+	const x = Math.max(clipLeft, rect.left - SPOTLIGHT_PADDING)
+	const y = Math.max(clipTop, rect.top - SPOTLIGHT_PADDING)
+	const right = Math.min(clipRight, rect.right + SPOTLIGHT_PADDING)
+	const bottom = Math.min(clipBottom, rect.bottom + SPOTLIGHT_PADDING)
 	spotlightRect.value =
 		right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null
 }

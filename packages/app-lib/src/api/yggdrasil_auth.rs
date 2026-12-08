@@ -140,7 +140,7 @@ pub enum LoginResult {
     },
 }
 
-fn checked_url(url: Url) -> anyhow::Result<Url> {
+pub(crate) fn checked_url(url: Url) -> anyhow::Result<Url> {
     let loopback = match url.host() {
         Some(url::Host::Ipv4(address)) => address.is_loopback(),
         Some(url::Host::Ipv6(address)) => address.is_loopback(),

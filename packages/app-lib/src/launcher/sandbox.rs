@@ -10,10 +10,15 @@ use crate::state::instances::adapters::sqlite::content_rows;
 use crate::state::{
     DirectoryInfo, JavaVersion, SandboxMode, SandboxSettings, State,
 };
+use anyhow::Context;
+use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
 use minecraft_meta_manifest::minecraft::{LoggingConfiguration, LoggingSide};
 use modrinth_sandbox::{
     PathRule, SandboxStdio,
-    api::{SandboxApiChild, SandboxApiLauncher, SandboxApiService},
+    api::{
+        SandboxApiChild, SandboxApiLauncher, SandboxApiService,
+        SandboxYggdrasil,
+    },
     minecraft::{MinecraftCommand, MinecraftLoggingConfig},
 };
 use parking_lot::Mutex;
@@ -49,28 +54,66 @@ pub(super) struct Session {
     child: Option<SandboxApiChild>,
 }
 
+impl Session {
+    pub fn yggdrasil_api_root(&self) -> Option<String> {
+        self.child
+            .as_ref()
+            .and_then(SandboxApiChild::yggdrasil_api_root)
+    }
+}
+
 pub(super) fn prepare_session(
     uuid: Uuid,
     access_token: String,
     sandboxed: bool,
-) -> Session {
+    injector: Option<&crate::util::authlib_injector::InjectorProfile>,
+    allow_network: bool,
+) -> crate::Result<Session> {
     if !sandboxed {
-        return Session {
+        return Ok(Session {
             access_token,
             child: None,
-        };
+        });
     }
 
-    LOGIN_HANDLER
-        .sessions
-        .lock()
-        .insert(uuid, access_token.into());
-    let child = SERVICE.clone().start(uuid);
+    let child = if let Some(injector) = injector {
+        let upstream = reqwest::Url::parse(if injector.api_root == "ely.by" {
+            "https://account.ely.by/api/authlib-injector"
+        } else {
+            &injector.api_root
+        })
+        .context("Invalid sandbox Yggdrasil API root")?;
+        let upstream = crate::api::yggdrasil_auth::checked_url(upstream)?;
+        let metadata = match &injector.prefetched {
+            Some(encoded) => String::from_utf8(
+                BASE64
+                    .decode(encoded)
+                    .context("Invalid Yggdrasil metadata")?,
+            )
+            .context("Invalid Yggdrasil metadata")?,
+            None => "{}".to_owned(),
+        };
+        SERVICE.clone().start_yggdrasil(
+            uuid,
+            SandboxYggdrasil {
+                upstream,
+                access_token,
+                metadata,
+                allow_network,
+            },
+        )
+    } else {
+        LOGIN_HANDLER
+            .sessions
+            .lock()
+            .insert(uuid, access_token.into());
+        SERVICE.clone().start(uuid)
+    };
 
-    Session {
+    Ok(Session {
         access_token: child.get_dummy_access_token().to_string(),
         child: Some(child),
-    }
+    })
 }
 
 /// Whether a launch should run in the sandbox under `settings`.

@@ -1354,11 +1354,6 @@ pub(crate) async fn launch_minecraft(
     let sandbox_env = sandbox::select_env(state, sandboxed)?;
     tracing::info!(instance_id = %instance.id, sandboxed, "Resolved sandbox for launch");
 
-    if sandboxed && !matches!(&auth, LaunchAuth::Default) {
-        bail!(ErrorKind::LauncherError(
-            "Ely.by and custom Yggdrasil accounts are unavailable in the Minecraft sandbox. Use a Microsoft or offline account for this instance.".to_owned()
-        ));
-    }
     let custom_yggdrasil = matches!(&auth, LaunchAuth::Yggdrasil(_));
     let injector_profile = match auth {
         LaunchAuth::Default => None,
@@ -1415,33 +1410,58 @@ pub(crate) async fn launch_minecraft(
         skins.as_ref(),
     )?;
 
+    let sandbox_session = sandbox::prepare_session(
+        profile.id,
+        credentials.access_token.clone(),
+        sandboxed,
+        injector_profile.as_ref(),
+        sandbox_settings.allow_network,
+    )?;
+    let mut granted_paths = if sandboxed {
+        sandbox::granted_paths(sandbox_settings)
+    } else {
+        sandbox::GrantedPaths::default()
+    };
+
     if let Some(injector_profile) = injector_profile {
-        let injector = crate::util::authlib_injector::get_authlib_injector(
+        let mut injector = crate::util::authlib_injector::get_authlib_injector(
             &state.directories,
         )
         .await?;
 
+        let local_api = sandbox_session.yggdrasil_api_root();
+        if local_api.is_some() {
+            let bytes = io::read(&injector).await?;
+            let launcher_files_dir = state.directories.launcher_files_dir();
+            injector = tokio::task::spawn_blocking(move || {
+                modrinth_sandbox::minecraft::create_launcher_jar(
+                    &launcher_files_dir,
+                    "authlib-injector",
+                    &bytes,
+                )
+            })
+            .await??;
+            granted_paths.read_only.push(injector.clone());
+        }
         jvm_args.push(format!(
             "-javaagent:{}={}",
             injector.to_string_lossy(),
-            injector_profile.api_root
+            local_api.as_deref().unwrap_or(&injector_profile.api_root)
         ));
 
         // Handed what it would otherwise go and ask for: two requests the game
         // no longer waits on before it starts, and two it no longer needs a
         // network for at all.
-        if let Some(prefetched) = injector_profile.prefetched {
+        if let Some(prefetched) = injector_profile
+            .prefetched
+            .as_deref()
+            .or_else(|| local_api.as_ref().map(|_| "e30="))
+        {
             jvm_args.push(format!(
                 "-Dauthlibinjector.yggdrasil.prefetched={prefetched}"
             ));
         }
     }
-
-    let sandbox_session = sandbox::prepare_session(
-        profile.id,
-        credentials.access_token.clone(),
-        sandboxed,
-    );
 
     let game_args = args::get_minecraft_arguments(
         args.get(&d::minecraft::ArgumentType::Game)
@@ -1475,11 +1495,7 @@ pub(crate) async fn launch_minecraft(
             instance_path: instance_path.clone(),
             jvm_args,
             game_args,
-            granted_paths: if sandboxed {
-                sandbox::granted_paths(sandbox_settings)
-            } else {
-                sandbox::GrantedPaths::default()
-            },
+            granted_paths,
             allow_network: !sandboxed || sandbox_settings.allow_network,
         },
         &env_args,

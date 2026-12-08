@@ -29,6 +29,9 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -102,6 +105,74 @@ class SkinFallbackTest {
         assertTrue(
                 firstSourcePaths.contains("/textures/Offline_One"),
                 "the source listed first should have been asked first");
+    }
+
+    @Test
+    void fillsInTheSkinWhilePreservingTheServersCape() {
+        final String capeUrl = "http://textures.example/server-cape.png";
+        final MinecraftProfileTexture cape = new MinecraftProfileTexture(capeUrl, Collections.emptyMap());
+        final GameProfile profile = new GameProfile("Cape_Only", false);
+        final Map<?, ?> legacy = (Map<?, ?>)
+                SkinHooks.fillTextures(Collections.singletonMap(MinecraftProfileTexture.Type.CAPE, cape), profile);
+        assertEquals(LOOKED_UP_SKIN, LocalTextures.sourceOf(skinOf(legacy).getUrl()));
+        assertEquals(
+                capeUrl,
+                LocalTextures.sourceOf(
+                        ((MinecraftProfileTexture) legacy.get(MinecraftProfileTexture.Type.CAPE)).getUrl()));
+
+        final MinecraftProfileTextures modern = (MinecraftProfileTextures) SkinHooks.unpackTextures(
+                new MinecraftProfileTextures(null, cape, null, MinecraftProfileTextures.SignatureState.SIGNED),
+                SkinHooks.packTextures(null, profile));
+        assertEquals(LOOKED_UP_SKIN, LocalTextures.sourceOf(modern.skin().getUrl()));
+        assertEquals(capeUrl, LocalTextures.sourceOf(modern.cape().getUrl()));
+        assertEquals(MinecraftProfileTextures.SignatureState.SIGNED, modern.signatureState());
+    }
+
+    @Test
+    void identifiedProfileDoesNotInheritTheSameNamesOfflineSkin() throws Exception {
+        final String name = "Shared_Name";
+        final UUID offlineId = UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes("UTF-8"));
+        final GameProfile offline = new GameProfile(offlineId, name);
+        assertNotNull(unpackTextures(SkinHooks.packTextures(null, offline)).skin());
+
+        final GameProfile identified = new GameProfile(UUID.randomUUID(), name);
+        assertNull(unpackTextures(SkinHooks.packTextures(null, identified)).skin());
+    }
+
+    @Test
+    void startsTheNextSourceWhileTheFirstIsWaiting() throws Exception {
+        final String path = "/textures/Parallel";
+        final CountDownLatch nextSourceStarted = new CountDownLatch(1);
+        final String preferred = "http://textures.example/preferred.png";
+        final byte[] preferredBody = ("{\"SKIN\":{\"url\":\"" + preferred + "\"}}").getBytes("UTF-8");
+        emptySource.createContext(path, exchange -> {
+            try {
+                if (nextSourceStarted.await(2, TimeUnit.SECONDS)) {
+                    exchange.sendResponseHeaders(200, preferredBody.length);
+                    exchange.getResponseBody().write(preferredBody);
+                } else {
+                    exchange.sendResponseHeaders(204, -1);
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } finally {
+                exchange.close();
+            }
+        });
+        server.createContext(path, exchange -> {
+            nextSourceStarted.countDown();
+            exchange.sendResponseHeaders(204, -1);
+            exchange.close();
+        });
+        try {
+            final SkinSource.Texture skin =
+                    SkinSource.lookupPatiently("Parallel").get("SKIN");
+            assertNotNull(skin, "the preferred source can only answer after the next one starts");
+            assertEquals(preferred, skin.url);
+        } finally {
+            emptySource.removeContext(path);
+            server.removeContext(path);
+        }
     }
 
     @Test

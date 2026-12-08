@@ -1,8 +1,11 @@
 package com.mojang.authlib;
 
+import java.util.UUID;
+
 /** Stands in for authlib's own class, so the agent's reflection has something to reflect on. */
 public final class GameProfile {
     private final String name;
+    private final UUID id;
     private final boolean signedTextures;
     private final boolean unverifiableTextures;
 
@@ -11,6 +14,15 @@ public final class GameProfile {
     }
 
     private GameProfile(String name, boolean signedTextures, boolean unverifiableTextures) {
+        this(null, name, signedTextures, unverifiableTextures);
+    }
+
+    public GameProfile(UUID id, String name) {
+        this(id, name, false, false);
+    }
+
+    private GameProfile(UUID id, String name, boolean signedTextures, boolean unverifiableTextures) {
+        this.id = id;
         this.name = name;
         this.signedTextures = signedTextures;
         this.unverifiableTextures = unverifiableTextures;
@@ -26,6 +38,10 @@ public final class GameProfile {
 
     public String getName() {
         return name;
+    }
+
+    public UUID getId() {
+        return id;
     }
 
     /** Whether the "server" sent textures along with this profile. */

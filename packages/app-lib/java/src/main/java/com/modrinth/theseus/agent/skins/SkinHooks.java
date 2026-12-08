@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * The code {@link com.modrinth.theseus.agent.transformers.SessionServiceTransformer} calls from the
@@ -27,6 +28,8 @@ public final class SkinHooks {
 
     /** What a packed textures payload calls the player it is for. */
     private static final String PROFILE_NAME = "profileName";
+
+    private static final String PROFILE_ID = "profileId";
 
     /**
      * The signature state to claim for textures we resolved ourselves.
@@ -56,17 +59,17 @@ public final class SkinHooks {
             if (!SkinSource.isEnabled() || profile == null) {
                 return result;
             }
-            if (hasTextures(result)) {
+            if (hasSkin(result)) {
                 return relayed(result);
             }
 
             final String name = profileName(profile);
-            final Map<String, SkinSource.Texture> textures = SkinSource.lookup(name);
+            final Map<String, SkinSource.Texture> textures = SkinSource.lookup(name, profileId(profile));
             if (textures.isEmpty()) {
-                return result;
+                return relayed(result);
             }
 
-            final Object filled = build(result == null ? null : result.getClass(), loaderOf(profile), textures);
+            final Object filled = fillMissingSkin(result, loaderOf(profile), textures);
             if (filled != null) {
                 SkinSource.debug("Filled in textures for " + name);
                 return filled;
@@ -96,7 +99,7 @@ public final class SkinHooks {
         try {
             if (SkinSource.isEnabled() && profile != null) {
                 final String name = profileName(profile);
-                final Map<String, SkinSource.Texture> textures = SkinSource.lookup(name);
+                final Map<String, SkinSource.Texture> textures = SkinSource.lookup(name, profileId(profile));
 
                 final Object filled = textures.isEmpty() ? null : build(expected, loaderOf(profile), textures);
                 if (filled != null) {
@@ -131,7 +134,7 @@ public final class SkinHooks {
                 return result;
             }
 
-            final Object property = buildProperty(loaderOf(profile), name);
+            final Object property = buildProperty(loaderOf(profile), name, profileId(profile));
             if (property != null) {
                 return property;
             }
@@ -156,19 +159,21 @@ public final class SkinHooks {
             if (!SkinSource.isEnabled() || result == null) {
                 return result;
             }
-            if (hasTextures(result)) {
+            if (hasSkin(result)) {
                 return relayed(result);
             }
 
-            final String name = payloadName(propertyValue(property));
+            final JsonObject payload = profilePayload(propertyValue(property));
+            final String name = payloadString(payload, PROFILE_NAME);
             if (name == null) {
-                return result;
+                return relayed(result);
             }
 
             // Unpacking runs on the game's background threads, so this can wait for the
             // whole answer rather than settle for an empty early one.
-            final Map<String, SkinSource.Texture> textures = SkinSource.lookupPatiently(name);
-            final Object filled = textures.isEmpty() ? null : build(result.getClass(), loaderOf(result), textures);
+            final Map<String, SkinSource.Texture> textures =
+                    SkinSource.lookupPatiently(name, parseId(payloadString(payload, PROFILE_ID)));
+            final Object filled = fillMissingSkin(result, loaderOf(result), textures);
             if (filled != null) {
                 SkinSource.debug("Filled in textures for " + name);
                 return filled;
@@ -181,7 +186,7 @@ public final class SkinHooks {
     }
 
     /** An empty textures property naming the player it stands for. */
-    private static Object buildProperty(ClassLoader loader, String name) throws Exception {
+    private static Object buildProperty(ClassLoader loader, String name, UUID id) throws Exception {
         final Class<?> propertyClass = Class.forName(PROPERTY_CLASS, false, loader);
 
         Constructor<?> canonical = null;
@@ -209,16 +214,19 @@ public final class SkinHooks {
 
         final Object[] arguments = new Object[canonical.getParameterTypes().length];
         arguments[0] = "textures";
-        arguments[1] = emptyPayload(name);
+        arguments[1] = emptyPayload(name, id);
 
         canonical.setAccessible(true);
         return canonical.newInstance(arguments);
     }
 
     /** The payload a server would have sent, with the textures left out. */
-    private static String emptyPayload(String name) {
+    private static String emptyPayload(String name, UUID id) {
         final JsonObject payload = new JsonObject();
         payload.addProperty(PROFILE_NAME, name);
+        if (id != null) {
+            payload.addProperty(PROFILE_ID, MojangSource.compactId(id));
+        }
         payload.add("textures", new JsonObject());
 
         return Base64.getEncoder().encodeToString(payload.toString().getBytes(StandardCharsets.UTF_8));
@@ -244,8 +252,7 @@ public final class SkinHooks {
         return null;
     }
 
-    /** The name a packed textures payload was made for. */
-    private static String payloadName(String packed) {
+    private static JsonObject profilePayload(String packed) {
         if (packed == null) {
             return null;
         }
@@ -253,14 +260,36 @@ public final class SkinHooks {
         try {
             final String decoded = new String(Base64.getDecoder().decode(packed), StandardCharsets.UTF_8);
             final JsonElement payload = JsonParser.parseString(decoded);
-            if (payload == null || !payload.isJsonObject()) {
-                return null;
-            }
-
-            final JsonElement name = payload.getAsJsonObject().get(PROFILE_NAME);
-            return name != null && name.isJsonPrimitive() ? name.getAsString() : null;
+            return payload.isJsonObject() ? payload.getAsJsonObject() : null;
         } catch (Throwable t) {
             // Not a payload, then; there is no name to be had.
+            return null;
+        }
+    }
+
+    private static String payloadString(JsonObject payload, String key) {
+        final JsonElement value = payload == null ? null : payload.get(key);
+        return value != null && value.isJsonPrimitive() ? value.getAsString() : null;
+    }
+
+    private static UUID parseId(String id) {
+        if (id == null) {
+            return null;
+        }
+        if (id.length() == 32) {
+            id = id.substring(0, 8)
+                    + '-'
+                    + id.substring(8, 12)
+                    + '-'
+                    + id.substring(12, 16)
+                    + '-'
+                    + id.substring(16, 20)
+                    + '-'
+                    + id.substring(20);
+        }
+        try {
+            return UUID.fromString(id);
+        } catch (IllegalArgumentException malformed) {
             return null;
         }
     }
@@ -303,11 +332,37 @@ public final class SkinHooks {
      * cannot rebuild is handed back unchanged.
      */
     private static Object relayed(Object result) {
+        return relayed(result, null, null);
+    }
+
+    private static Object fillMissingSkin(Object result, ClassLoader loader, Map<String, SkinSource.Texture> textures)
+            throws Exception {
+        if (result == null) {
+            return null;
+        }
+        if (!hasTextures(result)) {
+            return textures.isEmpty() ? null : build(result.getClass(), loader, textures);
+        }
+        final SkinSource.Texture skin = textures.get("SKIN");
+        return relayed(result, skin == null ? null : buildTexture(loader, skin), loader);
+    }
+
+    private static Object relayed(Object result, Object fallbackSkin, ClassLoader loader) {
+        if (result == null) {
+            return null;
+        }
         try {
             if (result instanceof Map) {
                 final Map<Object, Object> copy = new java.util.LinkedHashMap<>();
                 for (final Map.Entry<?, ?> entry : ((Map<?, ?>) result).entrySet()) {
                     copy.put(entry.getKey(), relayedTexture(entry.getValue()));
+                }
+                if (fallbackSkin != null) {
+                    final Class<?> type = Class.forName(TEXTURE_TYPE_CLASS, false, loader);
+                    final Object skinKey = enumConstant(type, "SKIN");
+                    if (skinKey != null) {
+                        copy.putIfAbsent(skinKey, fallbackSkin);
+                    }
                 }
                 return copy;
             }
@@ -336,7 +391,9 @@ public final class SkinHooks {
                 }
                 field.setAccessible(true);
                 final Object value = field.get(result);
-                arguments[next++] = TEXTURE_CLASS.equals(field.getType().getName()) ? relayedTexture(value) : value;
+                arguments[next++] = "skin".equals(field.getName()) && value == null && fallbackSkin != null
+                        ? fallbackSkin
+                        : TEXTURE_CLASS.equals(field.getType().getName()) ? relayedTexture(value) : value;
             }
             if (next != arguments.length) {
                 return result;
@@ -406,6 +463,20 @@ public final class SkinHooks {
         return false;
     }
 
+    private static boolean hasSkin(Object result) throws Exception {
+        if (result instanceof Map) {
+            for (final Map.Entry<?, ?> entry : ((Map<?, ?>) result).entrySet()) {
+                if (entry.getKey() instanceof Enum<?>
+                        && "SKIN".equals(((Enum<?>) entry.getKey()).name())
+                        && entry.getValue() != null) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return result != null && result.getClass().getMethod("skin").invoke(result) != null;
+    }
+
     private static String profileName(Object profile) {
         // `getName` on every authlib a launcher meets; `name` covers the record
         // form, in case that is where GameProfile ends up too.
@@ -420,6 +491,20 @@ public final class SkinHooks {
             }
         }
 
+        return null;
+    }
+
+    private static UUID profileId(Object profile) {
+        for (final String accessor : new String[] {"getId", "id"}) {
+            try {
+                final Object value = profile.getClass().getMethod(accessor).invoke(profile);
+                if (value instanceof UUID) {
+                    return (UUID) value;
+                }
+            } catch (ReflectiveOperationException ignored) {
+                // Try the next one.
+            }
+        }
         return null;
     }
 

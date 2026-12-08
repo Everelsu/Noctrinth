@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -161,19 +162,7 @@ public final class SkinSource {
      * queue and a silent discard, because a refresh that cannot be run right now is one the next
      * sighting will ask for again anyway.
      */
-    private static final ExecutorService REFRESHERS = new ThreadPoolExecutor(
-            0,
-            8,
-            30L,
-            TimeUnit.SECONDS,
-            new LinkedBlockingQueue<>(64),
-            runnable -> {
-                final Thread thread = new Thread(runnable, "noctrinth-skins");
-                thread.setDaemon(true);
-                return thread;
-            },
-            // Refused rather than dropped, so whoever asked knows to do it itself.
-            new ThreadPoolExecutor.AbortPolicy());
+    private static final ExecutorService REFRESHERS = workers(8, "noctrinth-skins");
 
     /**
      * Where the sources are asked, kept apart from the looking-again above.
@@ -182,18 +171,18 @@ public final class SkinSource {
      * a queue full of lookups waiting for the sources behind them in it. Everything here is a
      * socket waiting for an answer, which is why there can be a good few of them.
      */
-    private static final ExecutorService LOOKUPS = new ThreadPoolExecutor(
-            0,
-            16,
-            30L,
-            TimeUnit.SECONDS,
-            new LinkedBlockingQueue<>(64),
-            runnable -> {
-                final Thread thread = new Thread(runnable, "noctrinth-skins-source");
-                thread.setDaemon(true);
-                return thread;
-            },
-            new ThreadPoolExecutor.AbortPolicy());
+    private static final ExecutorService LOOKUPS = workers(16, "noctrinth-skins-source");
+
+    private static ExecutorService workers(int count, String name) {
+        final ThreadPoolExecutor executor =
+                new ThreadPoolExecutor(count, count, 30L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(64), runnable -> {
+                    final Thread thread = new Thread(runnable, name);
+                    thread.setDaemon(true);
+                    return thread;
+                });
+        executor.allowCoreThreadTimeOut(true);
+        return executor;
+    }
 
     /** When the file on disk was last written, and whether it is behind what is in memory. */
     private static volatile long lastSaved;
@@ -217,6 +206,10 @@ public final class SkinSource {
     interface Source {
         /** What this source has for the name, or an empty map if it has never heard of them. */
         Map<String, Texture> textures(String username) throws Exception;
+
+        default Map<String, Texture> textures(String username, UUID id) throws Exception {
+            return id == null ? textures(username) : Collections.emptyMap();
+        }
     }
 
     /**
@@ -226,7 +219,11 @@ public final class SkinSource {
      * map and the caller leaves the profile as it was.
      */
     public static Map<String, Texture> lookup(String username) {
-        return lookup(username, false);
+        return lookup(username, null, false);
+    }
+
+    static Map<String, Texture> lookup(String username, UUID id) {
+        return lookup(username, id, false);
     }
 
     /**
@@ -240,31 +237,37 @@ public final class SkinSource {
      * gets the late answer instead of an empty early one.
      */
     public static Map<String, Texture> lookupPatiently(String username) {
-        return lookup(username, true);
+        return lookup(username, null, true);
     }
 
-    private static Map<String, Texture> lookup(String username, boolean patient) {
+    static Map<String, Texture> lookupPatiently(String username, UUID id) {
+        return lookup(username, id, true);
+    }
+
+    private static Map<String, Texture> lookup(String username, UUID id, boolean patient) {
         if (SOURCES.isEmpty() || !isPlausibleName(username)) {
             return Collections.emptyMap();
         }
 
+        final UUID offlineId = UUID.nameUUIDFromBytes(("OfflinePlayer:" + username).getBytes(StandardCharsets.UTF_8));
+        final String key = id == null || id.equals(offlineId) ? username : username + '/' + id;
         final long now = System.currentTimeMillis();
-        final CachedTextures cached = CACHE.get(username);
+        final CachedTextures cached = CACHE.get(key);
         if (cached != null && cached.usableUntil > now) {
             final boolean stale = cached.freshUntil <= now;
             // An empty answer that is due another look is not worth handing over
             // to someone who can wait for that look instead.
-            if (!(patient && stale && cached.textures.isEmpty())) {
+            if (!(patient && stale && !cached.textures.containsKey("SKIN"))) {
                 if (stale) {
                     // Old enough to be worth another look, not old enough to make
                     // anyone wait for it.
-                    refreshLater(username);
+                    refreshLater(key);
                 }
                 return cached.textures;
             }
         }
 
-        return fetchWithin(username, patient);
+        return fetchWithin(key, patient);
     }
 
     /**
@@ -286,14 +289,13 @@ public final class SkinSource {
         };
         try {
             REFRESHERS.execute(work);
-        } catch (Throwable rejected) {
-            // Every thread is busy; there is nowhere to run this but here.
-            work.run();
+        } catch (java.util.concurrent.RejectedExecutionException rejected) {
+            return Collections.emptyMap();
         }
 
         try {
             final Map<String, Texture> quick = first.get(FIRST_WAIT_MS, TimeUnit.MILLISECONDS);
-            if (!quick.isEmpty() || !patient) {
+            if (!patient || quick.containsKey("SKIN")) {
                 return quick;
             }
         } catch (TimeoutException slow) {
@@ -353,9 +355,8 @@ public final class SkinSource {
 
             try {
                 LOOKUPS.execute(answer);
-            } catch (Throwable rejected) {
-                // Every thread is busy; there is nowhere to run this but here.
-                answer.run();
+            } catch (java.util.concurrent.RejectedExecutionException rejected) {
+                answer.cancel(false);
             }
         }
 
@@ -363,7 +364,7 @@ public final class SkinSource {
             final boolean[] quickIncomplete = {false};
             final Map<String, Texture> quick =
                     collect(username, asked, answers, System.currentTimeMillis() + PER_SOURCE_WAIT_MS, quickIncomplete);
-            if (!quick.isEmpty()) {
+            if (quick.containsKey("SKIN") || (!quick.isEmpty() && !quickIncomplete[0])) {
                 store(username, quick, System.currentTimeMillis(), !quickIncomplete[0]);
             }
             first.complete(quick);
@@ -440,7 +441,11 @@ public final class SkinSource {
      */
     static Map<String, Texture> ask(Source source, String username) {
         try {
-            return source.textures(username);
+            final int separator = username.indexOf('/');
+            return separator < 0
+                    ? source.textures(username)
+                    : source.textures(
+                            username.substring(0, separator), UUID.fromString(username.substring(separator + 1)));
         } catch (Http.RateLimited busy) {
             // Asked too often rather than unwell. Left alone only for as long
             // as it asked to be, which is usually seconds — being benched for a

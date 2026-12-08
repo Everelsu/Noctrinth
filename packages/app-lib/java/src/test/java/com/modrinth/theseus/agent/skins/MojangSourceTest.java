@@ -15,6 +15,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -72,6 +73,13 @@ class MojangSourceTest {
         assertNotNull(skin, "the profile carried a skin");
         assertEquals(SKIN, skin.url);
         assertEquals("slim", skin.metadata.get("model"), "slim arms should survive the round trip");
+    }
+
+    @Test
+    void resolvesAnIdentifiedProfileWithoutLookingUpItsName() throws Exception {
+        final UUID id = UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        assertEquals(SKIN, source.textures("Nobody", id).get("SKIN").url);
+        assertTrue(source.textures("Notch", UUID.randomUUID()).isEmpty());
     }
 
     @Test

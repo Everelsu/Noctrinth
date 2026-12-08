@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Skins put on disk by hand, for players nothing online has heard of.
@@ -15,6 +16,11 @@ import java.util.Map;
  * also how somebody overrides a skin they do not like, and it costs nothing — no request, no wait.
  */
 final class LocalSource implements SkinSource.Source {
+    @Override
+    public Map<String, SkinSource.Texture> textures(String username, UUID id) throws Exception {
+        return textures(username);
+    }
+
     private static final String SKIN = "SKIN";
 
     private final Path directory;

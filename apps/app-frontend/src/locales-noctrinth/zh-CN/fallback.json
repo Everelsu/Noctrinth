@@ -1,12 +1,15 @@
 {
+	"app.crash-modal.more-actions": {
+		"message": "更多操作"
+	},
 	"app.crash-modal.no-logs": {
 		"message": "没有可上传的日志文件。"
 	},
-	"app.crash-modal.upload-all": {
-		"message": "上传全部日志"
-	},
 	"app.crash-modal.upload-result": {
 		"message": "已上传 {count} / {total} 个日志文件。"
+	},
+	"app.crash-modal.upload-to-mclogs": {
+		"message": "将日志发送到 mclo.gs"
 	},
 	"app.crash-modal.uploaded-copied": {
 		"message": "已将 {count} 个日志链接复制到剪贴板"

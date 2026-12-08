@@ -1,12 +1,15 @@
 {
+	"app.crash-modal.more-actions": {
+		"message": "Mais ações"
+	},
 	"app.crash-modal.no-logs": {
 		"message": "Nenhum arquivo de log disponível para envio."
 	},
-	"app.crash-modal.upload-all": {
-		"message": "Enviar todos os logs"
-	},
 	"app.crash-modal.upload-result": {
 		"message": "Enviados {count} de {total} arquivos de log."
+	},
+	"app.crash-modal.upload-to-mclogs": {
+		"message": "Enviar logs para mclo.gs"
 	},
 	"app.crash-modal.uploaded-copied": {
 		"message": "{count} links de log copiados para a área de transferência"

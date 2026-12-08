@@ -7,11 +7,15 @@
 			<p v-if="unexplainedExit" class="m-0 text-sm text-secondary">
 				{{ formatMessage(messages.unexplainedExit, { status: unexplainedExit }) }}
 			</p>
-			<ButtonStyled v-if="canAnalyseWithMclogs" class="ml-auto">
-				<button type="button" :disabled="analysingWithMclogs" @click="analyseForCrash">
-					{{ formatMessage(messages.analyseWithMclogs) }}
-				</button>
-			</ButtonStyled>
+			<Button
+				v-if="canAnalyseWithMclogs"
+				class="ml-auto"
+				native-type="button"
+				:disabled="analysingWithMclogs"
+				@click="analyseForCrash"
+			>
+				{{ formatMessage(messages.analyseWithMclogs) }}
+			</Button>
 		</div>
 		<p v-if="isLive && remoteAnalysisMessage" class="m-0 text-sm text-secondary" role="status">
 			{{ formatMessage(remoteAnalysisMessage) }}
@@ -36,7 +40,7 @@
 
 <script setup>
 import {
-	ButtonStyled,
+	Button,
 	ConsolePageLayout,
 	defineMessages,
 	injectModrinthClient,

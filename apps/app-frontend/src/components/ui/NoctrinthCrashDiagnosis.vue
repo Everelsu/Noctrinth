@@ -56,7 +56,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ dismiss: [] }>()
 
-const { formatMessage } = useVIntl()
+const { formatMessage, locale } = useVIntl()
 const { handleError } = injectNotificationManager()
 
 /**
@@ -1153,7 +1153,9 @@ const busy = ref(false)
 
 function gigabytes(mb: string | number | undefined): string {
 	const value = Number(mb) / 1024
-	return Number.isFinite(value) ? String(Math.round(value * 10) / 10) : '?'
+	return Number.isFinite(value)
+		? new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(value)
+		: '?'
 }
 
 function modToDisable(finding: CrashFinding): string | undefined {
@@ -1360,6 +1362,88 @@ const HEADLINE_RULES = new Set(['crash_description'])
 const headline = computed(() => props.findings.find((finding) => HEADLINE_RULES.has(finding.rule)))
 const listed = computed(() => props.findings.filter((finding) => !HEADLINE_RULES.has(finding.rule)))
 const primaryFinding = computed(() => listed.value[0] ?? null)
+const primaryRepair = computed(() => {
+	const finding = primaryFinding.value
+	if (!finding) return null
+	if (finding.values.recommended_mb && Number(finding.values.recommended_mb) > 0) {
+		return {
+			label: formatMessage(messages.setMemory, { gb: gigabytes(finding.values.recommended_mb) }),
+			done:
+				memorySetTo.value === null
+					? null
+					: formatMessage(messages.memorySet, { gb: gigabytes(memorySetTo.value) }),
+			icon: MemoryStickIcon,
+			apply: () => giveMemory(finding),
+		}
+	}
+	const mod = modToDisable(finding)
+	if (mod) {
+		return {
+			label: formatMessage(messages.disableMod, { mod: modLabel(finding) }),
+			done: disabled.value.has(mod)
+				? formatMessage(messages.modDisabled, { mod: modLabel(finding) })
+				: null,
+			icon: PowerOffIcon,
+			apply: () => disableMod(finding),
+		}
+	}
+	if (
+		finding.rule === 'integrated_gpu_in_use' &&
+		finding.values.java_path &&
+		finding.values.discrete_gpu
+	) {
+		return {
+			label: formatMessage(messages.useDiscreteGpu, { gpu: finding.values.discrete_gpu }),
+			done:
+				gpuSwitchedPath.value === finding.values.java_path
+					? formatMessage(messages.discreteGpuSet)
+					: null,
+			icon: SettingsIcon,
+			apply: () => useDiscreteGpu(finding),
+		}
+	}
+	const config = configToDelete(finding)
+	if (config) {
+		return {
+			label: formatMessage(messages.deleteConfig),
+			done: deletedConfigs.value.has(config) ? formatMessage(messages.configDeleted) : null,
+			icon: XIcon,
+			apply: () => deleteConfig(finding),
+		}
+	}
+	if (finding.rule === 'groovy_mod_loader_ipv6') {
+		return {
+			label: formatMessage(messages.addIpv4Arg),
+			done: ipv4ArgAdded.value ? formatMessage(messages.ipv4ArgAdded) : null,
+			icon: SettingsIcon,
+			apply: applyIpv4Fix,
+		}
+	}
+	if (finding.rule === 'ferritecore_neighbor_table') {
+		return {
+			label: formatMessage(messages.fixFerriteCore),
+			done: ferriteCoreFixed.value ? formatMessage(messages.ferriteCoreFixed) : null,
+			icon: SettingsIcon,
+			apply: applyFerriteCoreFix,
+		}
+	}
+	if (duplicateFilesOf(finding).length >= 2) {
+		const kept = duplicateKept.value[finding.values.files]
+		return {
+			label: formatMessage(messages.keepLatestDuplicate),
+			done: kept ? formatMessage(messages.duplicatesCleaned, { file: kept }) : null,
+			icon: PowerOffIcon,
+			apply: () => cleanDuplicates(finding),
+		}
+	}
+	return null
+})
+
+const hasPrimaryRepair = computed(
+	() => primaryRepair.value !== null && primaryRepair.value.done === null,
+)
+defineExpose({ hasPrimaryRepair })
+
 const secondaryFindings = computed(() => listed.value.slice(1))
 const isOpen = ref(true)
 const showSecondary = ref(false)
@@ -1608,34 +1692,14 @@ function runAction(finding: CrashFinding) {
 
 						<div class="flex flex-wrap items-center justify-between gap-2 pt-1">
 							<div class="flex flex-wrap items-center gap-2">
-								<template v-if="primaryFinding.values.recommended_mb">
-									<span v-if="memorySetTo" class="flex items-center gap-1 text-sm text-brand">
-										<CheckIcon aria-hidden="true" />
-										{{ formatMessage(messages.memorySet, { gb: gigabytes(memorySetTo) }) }}
-									</span>
-									<Button
-										v-else
-										type="colored"
-										color="brand"
-										size="sm"
-										:disabled="busy"
-										@click="giveMemory(primaryFinding)"
-									>
-										<MemoryStickIcon aria-hidden="true" />
-										{{
-											formatMessage(messages.setMemory, {
-												gb: gigabytes(primaryFinding.values.recommended_mb),
-											})
-										}}
-									</Button>
-								</template>
-								<template v-if="modToDisable(primaryFinding)">
+								<template v-if="primaryRepair">
 									<span
-										v-if="disabled.has(modToDisable(primaryFinding)!)"
+										v-if="primaryRepair.done"
+										role="status"
 										class="flex items-center gap-1 text-sm text-brand"
 									>
 										<CheckIcon aria-hidden="true" />
-										{{ formatMessage(messages.modDisabled, { mod: modLabel(primaryFinding) }) }}
+										{{ primaryRepair.done }}
 									</span>
 									<Button
 										v-else
@@ -1643,118 +1707,10 @@ function runAction(finding: CrashFinding) {
 										color="brand"
 										size="sm"
 										:disabled="busy"
-										@click="disableMod(primaryFinding)"
+										@click="primaryRepair.apply()"
 									>
-										<PowerOffIcon aria-hidden="true" />
-										{{ formatMessage(messages.disableMod, { mod: modLabel(primaryFinding) }) }}
-									</Button>
-								</template>
-								<template
-									v-if="
-										primaryFinding.rule === 'integrated_gpu_in_use' &&
-										primaryFinding.values.java_path &&
-										primaryFinding.values.discrete_gpu
-									"
-								>
-									<span
-										v-if="gpuSwitchedPath === primaryFinding.values.java_path"
-										class="flex items-center gap-1 text-sm text-brand"
-									>
-										<CheckIcon aria-hidden="true" />
-										{{ formatMessage(messages.discreteGpuSet) }}
-									</span>
-									<Button
-										v-else
-										type="colored"
-										color="brand"
-										size="sm"
-										:disabled="busy"
-										@click="useDiscreteGpu(primaryFinding)"
-									>
-										<SettingsIcon aria-hidden="true" />
-										{{
-											formatMessage(messages.useDiscreteGpu, {
-												gpu: primaryFinding.values.discrete_gpu,
-											})
-										}}
-									</Button>
-								</template>
-								<template v-if="configToDelete(primaryFinding)">
-									<span
-										v-if="deletedConfigs.has(configToDelete(primaryFinding)!)"
-										class="flex items-center gap-1 text-sm text-brand"
-									>
-										<CheckIcon aria-hidden="true" />
-										{{ formatMessage(messages.configDeleted) }}
-									</span>
-									<Button
-										v-else
-										type="colored"
-										color="brand"
-										size="sm"
-										:disabled="busy"
-										@click="deleteConfig(primaryFinding)"
-									>
-										<XIcon aria-hidden="true" />
-										{{ formatMessage(messages.deleteConfig) }}
-									</Button>
-								</template>
-								<template v-if="primaryFinding.rule === 'groovy_mod_loader_ipv6'">
-									<span v-if="ipv4ArgAdded" class="flex items-center gap-1 text-sm text-brand">
-										<CheckIcon aria-hidden="true" />
-										{{ formatMessage(messages.ipv4ArgAdded) }}
-									</span>
-									<Button
-										v-else
-										type="colored"
-										color="brand"
-										size="sm"
-										:disabled="busy"
-										@click="applyIpv4Fix()"
-									>
-										<SettingsIcon aria-hidden="true" />
-										{{ formatMessage(messages.addIpv4Arg) }}
-									</Button>
-								</template>
-								<template v-if="primaryFinding.rule === 'ferritecore_neighbor_table'">
-									<span v-if="ferriteCoreFixed" class="flex items-center gap-1 text-sm text-brand">
-										<CheckIcon aria-hidden="true" />
-										{{ formatMessage(messages.ferriteCoreFixed) }}
-									</span>
-									<Button
-										v-else
-										type="colored"
-										color="brand"
-										size="sm"
-										:disabled="busy"
-										@click="applyFerriteCoreFix()"
-									>
-										<SettingsIcon aria-hidden="true" />
-										{{ formatMessage(messages.fixFerriteCore) }}
-									</Button>
-								</template>
-								<template v-if="duplicateFilesOf(primaryFinding).length >= 2">
-									<span
-										v-if="duplicateKept[primaryFinding.values.files]"
-										class="flex items-center gap-1 text-sm text-brand"
-									>
-										<CheckIcon aria-hidden="true" />
-										{{
-											formatMessage(messages.duplicatesCleaned, {
-												file: duplicateKept[primaryFinding.values.files],
-											})
-										}}
-									</span>
-									<Button
-										v-else
-										type="colored"
-										color="brand"
-										size="sm"
-										:disabled="busy"
-										@click="cleanDuplicates(primaryFinding)"
-									>
-										<PowerOffIcon aria-hidden="true" />
-										{{ formatMessage(messages.keepLatestDuplicate) }}
+										<component :is="primaryRepair.icon" aria-hidden="true" />
+										{{ primaryRepair.label }}
 									</Button>
 								</template>
 								<Button

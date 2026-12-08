@@ -1,12 +1,15 @@
 {
+	"app.crash-modal.more-actions": {
+		"message": "Інші дії"
+	},
 	"app.crash-modal.no-logs": {
 		"message": "Немає файлів журналу, доступних для завантаження."
 	},
-	"app.crash-modal.upload-all": {
-		"message": "Завантажити всі журнали"
-	},
 	"app.crash-modal.upload-result": {
 		"message": "Завантажено {count} із {total} файлів журналу."
+	},
+	"app.crash-modal.upload-to-mclogs": {
+		"message": "Надіслати журнали до mclo.gs"
 	},
 	"app.crash-modal.uploaded-copied": {
 		"message": "Посилання на журнали ({count}) скопійовано до буфера обміну"

@@ -6,14 +6,7 @@
  * they are wondering what happened, instead of waiting for them to go looking.
  * A run the player stopped, or one that ended cleanly, raises nothing.
  */
-import {
-	CheckIcon,
-	FileTextIcon,
-	FolderOpenIcon,
-	IssuesIcon,
-	UploadIcon,
-	XIcon,
-} from '@modrinth/assets'
+import { CheckIcon, FileTextIcon, FolderOpenIcon, IssuesIcon, UploadIcon } from '@modrinth/assets'
 import {
 	Avatar,
 	Button,
@@ -52,7 +45,11 @@ const messages = defineMessages({
 			'The launcher did not recognise the cause. The log has the details, and can be shared from there.',
 	},
 	openLogs: { id: 'app.crash-modal.open-logs', defaultMessage: 'Open logs' },
-	uploadAll: { id: 'app.crash-modal.upload-all', defaultMessage: 'Upload all logs' },
+	uploadToMclogs: {
+		id: 'app.crash-modal.upload-to-mclogs',
+		defaultMessage: 'Send logs to mclo.gs',
+	},
+	moreActions: { id: 'app.crash-modal.more-actions', defaultMessage: 'More actions' },
 	uploadingAll: { id: 'app.crash-modal.uploading-all', defaultMessage: 'Uploading…' },
 	uploadedCopied: {
 		id: 'app.crash-modal.uploaded-copied',
@@ -67,10 +64,13 @@ const messages = defineMessages({
 		defaultMessage: 'No log files are available to upload.',
 	},
 	openFolder: { id: 'app.crash.open-folder', defaultMessage: 'Open instance folder' },
-	close: { id: 'app.crash-modal.close', defaultMessage: 'Close' },
 })
 
 const modal = useTemplateRef<InstanceType<typeof NewModal>>('modal')
+const diagnosisPanel =
+	useTemplateRef<InstanceType<typeof NoctrinthCrashDiagnosis>>('diagnosisPanel')
+const crashSequence = ref(0)
+const moreActionsOpen = ref(false)
 
 const instanceId = ref('')
 const instanceName = ref('')
@@ -99,6 +99,8 @@ useAppEvent('process', async (event) => {
 		: ''
 	status.value = diagnosis.exit?.status ?? ''
 	findings.value = sortFindings(diagnosis.findings)
+	crashSequence.value++
+	moreActionsOpen.value = false
 	uploadRequest++
 	uploadedLogs.value = []
 	uploadTotal.value = null
@@ -172,7 +174,8 @@ async function handleUploadAll() {
 
 			<NoctrinthCrashDiagnosis
 				v-if="findings.length"
-				:key="instanceId"
+				ref="diagnosisPanel"
+				:key="crashSequence"
 				:instance-id="instanceId"
 				:findings="findings"
 				permanent
@@ -222,27 +225,38 @@ async function handleUploadAll() {
 				</div>
 			</div>
 
-			<div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-				<div class="flex items-center gap-2">
-					<Button type="quiet" @click="showInstanceInFolder(instanceId)">
-						<FolderOpenIcon aria-hidden="true" />
-						{{ formatMessage(messages.openFolder) }}
-					</Button>
-					<Button type="outlined" :disabled="uploadingAll" @click="handleUploadAll">
-						<UploadIcon aria-hidden="true" />
-						{{ formatMessage(uploadingAll ? messages.uploadingAll : messages.uploadAll) }}
-					</Button>
-				</div>
-				<div class="flex items-center gap-2">
-					<Button type="outlined" @click="modal?.hide()">
-						<XIcon aria-hidden="true" />
-						{{ formatMessage(messages.close) }}
-					</Button>
-					<Button type="colored" color="brand" @click="openLogs">
-						<FileTextIcon aria-hidden="true" />
-						{{ formatMessage(messages.openLogs) }}
-					</Button>
-				</div>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<Button
+					type="quiet"
+					:aria-expanded="moreActionsOpen"
+					aria-controls="crash-more-actions"
+					@click="moreActionsOpen = !moreActionsOpen"
+				>
+					{{ formatMessage(messages.moreActions) }}
+				</Button>
+				<Button
+					:type="diagnosisPanel?.hasPrimaryRepair ? 'outlined' : 'colored'"
+					color="brand"
+					class="ml-auto"
+					@click="openLogs"
+				>
+					<FileTextIcon aria-hidden="true" />
+					{{ formatMessage(messages.openLogs) }}
+				</Button>
+			</div>
+			<div
+				v-show="moreActionsOpen"
+				id="crash-more-actions"
+				class="flex flex-wrap gap-2 border-0 border-t border-solid border-surface-4 pt-3"
+			>
+				<Button type="quiet" @click="showInstanceInFolder(instanceId)">
+					<FolderOpenIcon aria-hidden="true" />
+					{{ formatMessage(messages.openFolder) }}
+				</Button>
+				<Button type="outlined" :disabled="uploadingAll" @click="handleUploadAll">
+					<UploadIcon aria-hidden="true" />
+					{{ formatMessage(uploadingAll ? messages.uploadingAll : messages.uploadToMclogs) }}
+				</Button>
 			</div>
 		</div>
 	</NewModal>

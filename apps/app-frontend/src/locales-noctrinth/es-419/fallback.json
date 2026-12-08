@@ -1,12 +1,15 @@
 {
+	"app.crash-modal.more-actions": {
+		"message": "Más acciones"
+	},
 	"app.crash-modal.no-logs": {
 		"message": "No hay archivos de registro disponibles para subir."
 	},
-	"app.crash-modal.upload-all": {
-		"message": "Subir todos los registros"
-	},
 	"app.crash-modal.upload-result": {
 		"message": "Se subieron {count} de {total} archivos de registro."
+	},
+	"app.crash-modal.upload-to-mclogs": {
+		"message": "Enviar registros a mclo.gs"
 	},
 	"app.crash-modal.uploaded-copied": {
 		"message": "{count} enlaces de registros copiados al portapapeles"

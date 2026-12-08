@@ -1,12 +1,15 @@
 {
+	"app.crash-modal.more-actions": {
+		"message": "Weitere Aktionen"
+	},
 	"app.crash-modal.no-logs": {
 		"message": "Es sind keine Protokolldateien zum Hochladen verfügbar."
 	},
-	"app.crash-modal.upload-all": {
-		"message": "Alle Protokolle hochladen"
-	},
 	"app.crash-modal.upload-result": {
 		"message": "{count} von {total} Protokolldateien hochgeladen."
+	},
+	"app.crash-modal.upload-to-mclogs": {
+		"message": "Logs an mclo.gs senden"
 	},
 	"app.crash-modal.uploaded-copied": {
 		"message": "{count} Protokoll-Links in die Zwischenablage kopiert"

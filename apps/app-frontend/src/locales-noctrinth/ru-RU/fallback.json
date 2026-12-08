@@ -65,14 +65,17 @@
 	"app.content.sync-resource-packs-disabled": {
 		"message": "Сначала включите синхронизацию наборов ресурсов в настройках приложения."
 	},
+	"app.crash-modal.more-actions": {
+		"message": "Другие действия"
+	},
 	"app.crash-modal.no-logs": {
 		"message": "Нет файлов журналов для загрузки."
 	},
-	"app.crash-modal.upload-all": {
-		"message": "Загрузить все логи"
-	},
 	"app.crash-modal.upload-result": {
 		"message": "Загружено {count} из {total} файлов журналов."
+	},
+	"app.crash-modal.upload-to-mclogs": {
+		"message": "Отправить логи в mclo.gs"
 	},
 	"app.crash-modal.uploaded-copied": {
 		"message": "Ссылки на {count} логов скопированы в буфер обмена"
@@ -755,9 +758,6 @@
 	"app.instance.actions.label": {
 		"message": "Действия со сборкой"
 	},
-	"app.instance.content.type.project": {
-		"message": "проект"
-	},
 	"app.instance.add-server.add": {
 		"message": "Добавить"
 	},
@@ -826,6 +826,9 @@
 	},
 	"app.instance.content.managed-content.shared-header": {
 		"message": "Совместный контент"
+	},
+	"app.instance.content.type.project": {
+		"message": "проект"
 	},
 	"app.instance.mods.freeze-content": {
 		"message": "Закрепить версию"

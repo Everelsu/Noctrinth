@@ -560,11 +560,11 @@
   "app.content.sync-resource-packs-disabled": {
     "message": "Turn on resource pack syncing in app settings first."
   },
-  "app.crash-modal.close": {
-    "message": "Close"
-  },
   "app.crash-modal.header": {
     "message": "{instance} crashed"
+  },
+  "app.crash-modal.more-actions": {
+    "message": "More actions"
   },
   "app.crash-modal.no-logs": {
     "message": "No log files are available to upload."
@@ -578,11 +578,11 @@
   "app.crash-modal.status": {
     "message": "Exit status: {status}"
   },
-  "app.crash-modal.upload-all": {
-    "message": "Upload all logs"
-  },
   "app.crash-modal.upload-result": {
     "message": "Uploaded {count} of {total} log files."
+  },
+  "app.crash-modal.upload-to-mclogs": {
+    "message": "Send logs to mclo.gs"
   },
   "app.crash-modal.uploaded-copied": {
     "message": "{count} log links copied to clipboard"

@@ -14,6 +14,10 @@ on:
       tag:
         description: 'Exact GitHub release tag (required for release and micropatch)'
         type: string
+      source_run_id:
+        description: 'Optional: reuse staged micropatch artifacts from a previous run ID (micropatch mode only)'
+        type: string
+        default: ''
 
 run-name: Noctrinth ${{ inputs.mode }} · ${{ inputs.tag || github.ref_name }}
 
@@ -45,8 +49,20 @@ jobs:
           GH_REPO: ${{ github.repository }}
           MODE: ${{ inputs.mode }}
           TAG: ${{ inputs.tag }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
         run: |
           set -euo pipefail
+
+          if [[ -n "$SOURCE_RUN_ID" ]]; then
+            if [[ "$MODE" != micropatch ]]; then
+              echo "::error::source_run_id can only be used in micropatch mode."
+              exit 1
+            fi
+            if [[ ! "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]; then
+              echo "::error::source_run_id must be a numeric GitHub Actions run ID."
+              exit 1
+            fi
+          fi
 
           declared=$(tr -d '[:space:]' < VERSION)
           if [[ ! "$declared" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9]+)?$ ]]; then
@@ -103,6 +119,7 @@ jobs:
   release:
     name: Build (${{ matrix.platform }})
     needs: prepare
+    if: inputs.mode != 'micropatch' || inputs.source_run_id == ''
     permissions:
       contents: write
 
@@ -357,10 +374,19 @@ jobs:
           TAURI_ARTIFACTS: ${{ steps.tauri.outputs.artifactPaths }}
         run: |
           node -e '
+            const fs = require("node:fs");
             const files = JSON.parse(process.env.TAURI_ARTIFACTS)
               .filter(path => /(?:-setup\.exe|\.(?:deb|AppImage|dmg|app\.tar\.gz))(?:\.sig)?$/.test(path))
               .map(path => path.replaceAll("\\", "/"));
             if (!files.length) throw Error("No signed installer files produced");
+            const set = new Set(files);
+            for (const file of files) {
+              const stat = fs.statSync(file);
+              if (!stat.isFile() || stat.size === 0) throw Error(`Empty or missing artifact: ${file}`);
+              if (!file.endsWith(".sig") && !file.endsWith(".dmg") && !set.has(`${file}.sig`)) {
+                throw Error(`Missing updater signature for ${file}`);
+              }
+            }
             console.log(["paths<<EOF", ...files, "EOF"].join("\n"));
           ' >> "$GITHUB_OUTPUT"
 
@@ -378,10 +404,11 @@ jobs:
   publish:
     name: Verify and publish release
     needs: [prepare, release]
-    if: inputs.mode != 'verify'
+    if: inputs.mode != 'verify' && (needs.release.result == 'success' || (inputs.mode == 'micropatch' && inputs.source_run_id != '' && needs.release.result == 'skipped'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -398,6 +425,8 @@ jobs:
         with:
           pattern: micropatch-*
           path: staged
+          run-id: ${{ inputs.source_run_id || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Validate and upload micropatch files
         if: inputs.mode == 'micropatch'
@@ -504,7 +533,17 @@ jobs:
           git add latest.json
           if ! git diff --cached --quiet; then
             git commit -m "updater: $TAG"
-            git push origin updater
+            for delay in 3 8 0; do
+              if git push origin updater; then
+                break
+              fi
+              if [[ "$delay" == 0 ]]; then
+                echo "::error::Failed to push updater manifest to updater branch."
+                exit 1
+              fi
+              sleep "$delay"
+              git fetch origin updater && git rebase FETCH_HEAD
+            done
           fi
           git checkout --detach "$GITHUB_SHA"
 
@@ -522,7 +561,16 @@ jobs:
             sed -i -E "s|(${old//./\\.})(-build\\.[0-9]+)?(_[^/)]+\\.(exe\|dmg\|AppImage\|deb))|\1-build.${declared#*+}\3|g" RELEASE_BODY.md
           fi
           printf '\n<!-- noctrinth-build:%s -->\n' "${declared#*+}" >> RELEASE_BODY.md
-          gh release edit "$TAG" --title "Noctrinth v${declared%%+*}" --notes-file RELEASE_BODY.md
+          for delay in 3 8 0; do
+            if gh release edit "$TAG" --title "Noctrinth v${declared%%+*}" --notes-file RELEASE_BODY.md; then
+              break
+            fi
+            if [[ "$delay" == 0 ]]; then
+              echo "::error::Failed to update GitHub release notes for $TAG."
+              exit 1
+            fi
+            sleep "$delay"
+          done
 
       - name: Remove intermediate updater assets
         if: inputs.mode == 'release'

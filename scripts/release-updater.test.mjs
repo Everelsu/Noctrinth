@@ -112,7 +112,11 @@ test('verification builds five targets without attaching to a release', () => {
 	}
 	assert.equal(releaseName, undefined)
 	assert.equal(releaseDraft, "${{ inputs.mode == 'release' }}")
-	assert.equal(publish.if, "inputs.mode != 'verify'")
+	assert.equal(
+		publish.if,
+		"inputs.mode != 'verify' && (needs.release.result == 'success' || (inputs.mode == 'micropatch' && inputs.source_run_id != '' && needs.release.result == 'skipped'))",
+	)
+	assert.equal(build.if, "inputs.mode != 'micropatch' || inputs.source_run_id == ''")
 })
 
 test('the release stage waits for all builds and only stable versions reach the updater', () => {
@@ -126,31 +130,37 @@ test('the release stage waits for all builds and only stable versions reach the 
 })
 
 test('micropatch requires the complete signed set and gives every asset an independent build name', async () => {
-	const root = mkdtempSync(join(tmpdir(), 'noctrinth-micropatch-'))
-	try {
-		const input = join(root, 'staged')
-		const output = join(root, 'release-files')
-		mkdirSync(input)
-		const installers = releaseInstallers('0.24.0').map((installer) => installer[3])
-		const files = [...installers, 'Noctrinth_universal.app.tar.gz']
-		for (const file of files) {
-			writeFileSync(join(input, file), 'test archive ' + file)
-			if (!file.endsWith('.dmg')) writeFileSync(join(input, file + '.sig'), 'test signature')
+	for (const macUpdaterName of ['Noctrinth.app.tar.gz', 'Noctrinth_universal.app.tar.gz']) {
+		const root = mkdtempSync(join(tmpdir(), 'noctrinth-micropatch-'))
+		try {
+			const input = join(root, 'staged')
+			const output = join(root, 'release-files')
+			mkdirSync(input)
+			const installers = releaseInstallers('0.24.0').map((installer) => installer[3])
+			const files = [...installers, macUpdaterName]
+			for (const file of files) {
+				writeFileSync(join(input, file), 'test archive ' + file)
+				if (!file.endsWith('.dmg')) writeFileSync(join(input, file + '.sig'), 'test signature')
+			}
+			const { assets, platformFiles } = await collectMicropatch(input, output, '0.24.0+2')
+			assert.equal(assets.size, 8)
+			assert.deepEqual(Object.keys(platformFiles), keys)
+			assert.equal(
+				assets.get('Noctrinth_universal.app.tar.gz').name,
+				'Noctrinth_0.24.0-build.2_universal.app.tar.gz',
+			)
+			for (const asset of assets.values()) {
+				assert.match(asset.name, /^Noctrinth_0\.24\.0-build\.2_/)
+				assert.match(asset.digest, /^sha256:[0-9a-f]{64}$/)
+			}
+			const signedFile = platformFiles['linux-aarch64-deb']
+			rmSync(join(input, signedFile + '.sig'))
+			await assert.rejects(collectMicropatch(input, output, '0.24.0+2'), /Missing updater signature/)
+			rmSync(join(input, signedFile))
+			await assert.rejects(collectMicropatch(input, output, '0.24.0+2'), /Missing installer/)
+		} finally {
+			rmSync(root, { recursive: true, force: true })
 		}
-		const { assets, platformFiles } = await collectMicropatch(input, output, '0.24.0+2')
-		assert.equal(assets.size, 8)
-		assert.deepEqual(Object.keys(platformFiles), keys)
-		for (const asset of assets.values()) {
-			assert.match(asset.name, /^Noctrinth_0\.24\.0-build\.2_/)
-			assert.match(asset.digest, /^sha256:[0-9a-f]{64}$/)
-		}
-		const signedFile = platformFiles['linux-aarch64-deb']
-		rmSync(join(input, signedFile + '.sig'))
-		await assert.rejects(collectMicropatch(input, output, '0.24.0+2'), /Missing updater signature/)
-		rmSync(join(input, signedFile))
-		await assert.rejects(collectMicropatch(input, output, '0.24.0+2'), /Missing installer/)
-	} finally {
-		rmSync(root, { recursive: true, force: true })
 	}
 })
 

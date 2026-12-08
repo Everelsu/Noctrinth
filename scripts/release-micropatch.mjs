@@ -7,6 +7,28 @@ import { pathToFileURL } from 'node:url'
 
 import { releaseAssetVersion, releaseInstallers } from './lib/release-installers.mjs'
 
+const MAC_UPDATER_CANONICAL = 'Noctrinth_universal.app.tar.gz'
+const MAC_UPDATER_CANDIDATES = ['Noctrinth.app.tar.gz', MAC_UPDATER_CANONICAL]
+
+function sleep(ms) {
+	return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function withRetry(label, fn, delaysMs = [3000, 8000, 15000]) {
+	for (let attempt = 0; attempt <= delaysMs.length; attempt++) {
+		try {
+			return await fn()
+		} catch (error) {
+			if (attempt === delaysMs.length) throw error
+			const delay = delaysMs[attempt]
+			console.warn(
+				`[retry] ${label} failed (attempt ${attempt + 1}/${delaysMs.length + 1}): ${error.message}. Retrying in ${delay}ms...`,
+			)
+			await sleep(delay)
+		}
+	}
+}
+
 export async function collectMicropatch(directory, output, declared) {
 	const [version, patch] = declared.split('+')
 	if (!/^\d+\.\d+\.\d+\+[1-9]\d*$/.test(declared) || Number(patch) > 4294967295) {
@@ -20,9 +42,10 @@ export async function collectMicropatch(directory, output, declared) {
 		staged.set(entry.name, join(entry.parentPath, entry.name))
 	}
 
+	const stagedList = () => [...staged.keys()].sort().join(', ') || '(none)'
 	const downloadNames = releaseInstallers(version).map((installer) => installer[3])
 	const [windows, windowsArm, dmg, appimage, deb, appimageArm, debArm] = downloadNames
-	const macUpdater = 'Noctrinth_universal.app.tar.gz'
+	const macUpdater = MAC_UPDATER_CANONICAL
 	const platformFiles = {
 		'windows-x86_64': windows,
 		'windows-aarch64': windowsArm,
@@ -39,21 +62,29 @@ export async function collectMicropatch(directory, output, declared) {
 		'darwin-x86_64-app': macUpdater,
 		'darwin-aarch64-app': macUpdater,
 	}
+
 	const assets = new Map()
 	await mkdir(output, { recursive: true })
 	for (const name of [...downloadNames, macUpdater]) {
-		const source = staged.get(name)
-		if (!source || (await stat(source)).size === 0) throw new Error(`Missing installer ${name}`)
+		const candidates = name === macUpdater ? MAC_UPDATER_CANDIDATES : [name]
+		const matchedName = candidates.find((candidate) => staged.has(candidate))
+		const source = matchedName && staged.get(matchedName)
+		if (!source || (await stat(source)).size === 0) {
+			throw new Error(`Missing installer ${name}. Staged files: ${stagedList()}`)
+		}
 		let signature
 		if (name !== dmg) {
-			const signatureFile = staged.get(`${name}.sig`)
+			const signatureFile = staged.get(`${matchedName}.sig`)
 			signature = signatureFile && (await readFile(signatureFile, 'utf8')).trim()
-			if (!signature) throw new Error(`Missing updater signature for ${name}`)
+			if (!signature) {
+				throw new Error(
+					`Missing updater signature for ${name} (expected ${matchedName}.sig). Staged files: ${stagedList()}`,
+				)
+			}
 		}
 
-		const suffix = name.slice(
-			name === macUpdater ? 'Noctrinth'.length : `Noctrinth_${version}`.length,
-		)
+		const suffix =
+			name === macUpdater ? '_universal.app.tar.gz' : name.slice(`Noctrinth_${version}`.length)
 		const releaseName = `Noctrinth_${releaseAssetVersion(declared)}${suffix}`
 		const path = join(output, releaseName)
 		await copyFile(source, path)
@@ -83,25 +114,45 @@ async function uploadMicropatch() {
 	const gh = (...args) =>
 		execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
 	const listAssets = () =>
-		new Map(
-			JSON.parse(
-				gh('api', `repos/${GH_REPO}/releases/${RELEASE_ID}/assets`, '--paginate', '--slurp'),
-			)
-				.flat()
-				.map((asset) => [asset.name, asset]),
+		withRetry('list release assets', () =>
+			new Map(
+				JSON.parse(
+					gh('api', `repos/${GH_REPO}/releases/${RELEASE_ID}/assets`, '--paginate', '--slurp'),
+				)
+					.flat()
+					.map((asset) => [asset.name, asset]),
+			),
 		)
-	const before = listAssets()
-	const missing = []
+
+	const before = await listAssets()
+	const toUpload = []
 	for (const asset of assets.values()) {
 		const existing = before.get(asset.name)
-		if (!existing) missing.push(asset.path)
-		else if (existing.digest !== asset.digest) {
+		if (!existing) {
+			toUpload.push(asset)
+		} else if (existing.state !== 'uploaded') {
+			console.warn(`Removing incomplete release asset ${asset.name} (state=${existing.state})`)
+			await withRetry(`delete incomplete ${asset.name}`, () =>
+				gh('release', 'delete-asset', TAG, asset.name, '--yes'),
+			)
+			toUpload.push(asset)
+		} else if (existing.digest !== asset.digest) {
 			throw new Error(`${asset.name} exists with different bytes. Use a new +build number.`)
 		}
 	}
-	if (missing.length) gh('release', 'upload', TAG, ...missing)
 
-	const after = listAssets()
+	for (const asset of toUpload) {
+		await withRetry(`upload ${asset.name}`, async () => {
+			const current = (await listAssets()).get(asset.name)
+			if (current?.state === 'uploaded' && current.digest === asset.digest) return
+			if (current && current.state !== 'uploaded') {
+				gh('release', 'delete-asset', TAG, asset.name, '--yes')
+			}
+			gh('release', 'upload', TAG, asset.path)
+		})
+	}
+
+	const after = await listAssets()
 	for (const asset of assets.values()) {
 		const uploaded = after.get(asset.name)
 		if (uploaded?.state !== 'uploaded' || uploaded.digest !== asset.digest) {

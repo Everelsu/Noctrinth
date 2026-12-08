@@ -61,7 +61,12 @@ const items = [
 			<div
 				class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-solid border-surface-5"
 			>
-				<component :is="item.icon" class="size-6 text-secondary" stroke-width="1.5" aria-hidden="true" />
+				<component
+					:is="item.icon"
+					class="size-6 text-secondary"
+					stroke-width="1.5"
+					aria-hidden="true"
+				/>
 			</div>
 			<div class="flex min-w-0 flex-1 flex-col gap-0.5">
 				<span class="text-base font-semibold text-contrast">{{ formatMessage(item.name) }}</span>

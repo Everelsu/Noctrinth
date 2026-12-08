@@ -159,7 +159,6 @@
 </template>
 
 <script setup lang="ts">
-import { alternateSearchLayout } from '#ui/utils/search-text'
 import { ChevronDownIcon, ChevronUpIcon, SearchIcon, TrashIcon, XIcon } from '@modrinth/assets'
 import type { Terminal } from '@xterm/xterm'
 import { computed, isRef, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -180,6 +179,7 @@ import { injectModalBehavior } from '#ui/providers/modal-behavior'
 import { injectPageContext } from '#ui/providers/page-context'
 import { injectNotificationManager } from '#ui/providers/web-notifications.ts'
 import { commonMessages } from '#ui/utils/common-messages'
+import { alternateSearchLayout } from '#ui/utils/search-text'
 
 import ConsoleActionButtons from './components/ConsoleActionButtons.vue'
 import ConsoleFilterPills from './components/ConsoleFilterPills.vue'

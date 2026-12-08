@@ -144,12 +144,12 @@
 </template>
 
 <script setup lang="ts">
-import { createSearchMatcher } from '#ui/utils/search-text'
 import { ChevronRightIcon, CurseForgeIcon, FolderSearchIcon, SearchIcon } from '@modrinth/assets'
 import { defineMessages, useVIntl } from '@modrinth/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 
 import { Button, IconButton } from '#ui/components/base/buttons'
+import { createSearchMatcher } from '#ui/utils/search-text'
 
 import { injectInstanceImport, injectNotificationManager } from '../../../../providers'
 import type { ImportableLauncher } from '../../../../providers/instance-import'

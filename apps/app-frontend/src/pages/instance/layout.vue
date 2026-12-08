@@ -47,7 +47,9 @@
 					:show-instance-play-time="showInstancePlayTime"
 					:time-played="timePlayed"
 					:playing="playing"
-					:loading="loading || checkingSharedInstanceLaunch || instanceLaunch.isStarting(instance.id)"
+					:loading="
+						loading || checkingSharedInstanceLaunch || instanceLaunch.isStarting(instance.id)
+					"
 					:stopping="stopping"
 					:loading-server-ping="loadingServerPing"
 					:players-online="playersOnline"

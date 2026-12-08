@@ -41,7 +41,11 @@
 		</div>
 
 		<!-- Instance-specific: Icon upload -->
-		<div v-if="ctx.flowType === 'instance'" data-guide="create-icon" class="flex items-center gap-2.5">
+		<div
+			v-if="ctx.flowType === 'instance'"
+			data-guide="create-icon"
+			class="flex items-center gap-2.5"
+		>
 			<div class="group relative size-[7.75rem] shrink-0">
 				<Avatar
 					:src="ctx.instanceIconUrl.value ?? undefined"

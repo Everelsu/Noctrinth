@@ -1,10 +1,10 @@
 <script setup>
-import { createSearchMatcher } from '@modrinth/ui'
 import { CheckIcon, PlusIcon, SearchIcon } from '@modrinth/assets'
 import {
 	Admonition,
 	Avatar,
 	Button,
+	createSearchMatcher,
 	defineMessages,
 	injectNotificationManager,
 	Input,

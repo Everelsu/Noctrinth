@@ -267,7 +267,9 @@ function chooseFirstMatch(): void {
 			</Admonition>
 		</section>
 
-		<NoctrinthTranslationSettings class="mt-6 border-0 border-t border-solid border-surface-5 pt-6" />
+		<NoctrinthTranslationSettings
+			class="mt-6 border-0 border-t border-solid border-surface-5 pt-6"
+		/>
 	</div>
 </template>
 

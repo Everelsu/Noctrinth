@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { createSearchMatcher } from '@modrinth/ui'
 import {
 	ClipboardCopyIcon,
 	EditIcon,
@@ -12,6 +11,7 @@ import {
 	TrashIcon,
 	XIcon,
 } from '@modrinth/assets'
+import { createSearchMatcher } from '@modrinth/ui'
 import {
 	Avatar,
 	Button,

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { alternateSearchLayout } from '#ui/utils/search-text'
-
 import {
 	ArrowLeftRightIcon,
 	BoxIcon,
@@ -30,6 +28,7 @@ import {
 	commonProjectTypeTitleMessages,
 	normalizeProjectType,
 } from '#ui/utils/common-messages'
+import { alternateSearchLayout } from '#ui/utils/search-text'
 
 import { getClientWarningType, getContentWarningType } from '../../composables/content-filtering'
 import { type ContentSortMode, useContentSort } from '../../composables/content-sort'

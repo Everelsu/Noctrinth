@@ -397,8 +397,6 @@
 </template>
 
 <script setup lang="ts" generic="T">
-import { alternateSearchLayout, createSearchMatcher } from '#ui/utils/search-text'
-
 import 'overlayscrollbars/overlayscrollbars.css'
 
 import { CheckIcon, ChevronLeftIcon, MinusIcon, SearchIcon, XIcon } from '@modrinth/assets'
@@ -416,6 +414,8 @@ import {
 	useSlots,
 	watch,
 } from 'vue'
+
+import { alternateSearchLayout, createSearchMatcher } from '#ui/utils/search-text'
 
 import { useVirtualScroll } from '../../composables/virtual-scroll'
 import { dismissTooltip } from '../../providers/tooltip'

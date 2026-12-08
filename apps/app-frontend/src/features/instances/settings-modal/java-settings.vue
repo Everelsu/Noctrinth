@@ -14,13 +14,13 @@ import { computed, ref } from 'vue'
 import JavaSelector from '@/features/java/java-selector/index.vue'
 import MemorySlider from '@/features/java/memory-slider.vue'
 import { javaKeys, javaVersionsQueryOptions } from '@/features/java/queries'
+import { toError } from '@/helpers/errors'
 import {
 	get_modern_java_status,
 	install_modern_java,
 	type ModernJavaStatus,
 	remove_modern_java,
 } from '@/helpers/instance'
-import { toError } from '@/helpers/errors'
 import { appSettingsQueryOptions, parseEnvVars, serializeEnvVars } from '@/helpers/settings.ts'
 import { instanceKeys, instanceRecommendedJavaQueryOptions } from '@/pages/instance/query-options'
 import { autoInstallJava, getJre } from '@/platform/app-lib/jre/commands'

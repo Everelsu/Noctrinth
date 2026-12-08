@@ -99,7 +99,9 @@ defineExpose({
 				>
 					<span class="provider-mark bg-white"><MicrosoftColorIcon aria-hidden="true" /></span>
 					<span class="min-w-0 flex-1 break-words">
-						<span class="block font-semibold leading-5">{{ formatMessage(messages.microsoft) }}</span>
+						<span class="block font-semibold leading-5">{{
+							formatMessage(messages.microsoft)
+						}}</span>
 						<span class="block text-sm font-normal leading-5 opacity-80">
 							{{ formatMessage(messages.microsoftHint) }}
 						</span>
@@ -129,7 +131,9 @@ defineExpose({
 				>
 					<span class="provider-mark bg-surface-4"><ServerIcon aria-hidden="true" /></span>
 					<span class="min-w-0 flex-1 break-words">
-						<span class="block font-semibold leading-5">{{ formatMessage(messages.yggdrasil) }}</span>
+						<span class="block font-semibold leading-5">{{
+							formatMessage(messages.yggdrasil)
+						}}</span>
 						<span class="block text-sm font-normal leading-5 text-secondary">
 							{{ formatMessage(messages.yggdrasilHint) }}
 						</span>

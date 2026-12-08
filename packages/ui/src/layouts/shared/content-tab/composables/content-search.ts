@@ -2,6 +2,7 @@ import Fuse from 'fuse.js'
 import type { Ref } from 'vue'
 import { ref, watch, watchSyncEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+
 import { alternateSearchLayout } from '#ui/utils/search-text'
 
 export function useContentSearch<T>(

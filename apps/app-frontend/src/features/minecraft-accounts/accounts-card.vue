@@ -133,9 +133,9 @@ import {
 	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
+import { useMutation, useQuery } from '@tanstack/vue-query'
 import { listen } from '@tauri-apps/api/event'
 import type { Ref } from 'vue'
-import { useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, onUnmounted, ref } from 'vue'
 
 import ElyLoginModal from '@/components/ui/modal/ElyLoginModal.vue'

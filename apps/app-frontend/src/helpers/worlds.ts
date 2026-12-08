@@ -1,6 +1,5 @@
-import { createSearchMatcher } from '@modrinth/ui'
-
 import type { GameVersion } from '@modrinth/ui'
+import { createSearchMatcher } from '@modrinth/ui'
 import { autoToHTML } from '@sfirew/minecraft-motd-parser'
 import { invoke } from '@tauri-apps/api/core'
 import dayjs from 'dayjs'

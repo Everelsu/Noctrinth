@@ -276,7 +276,6 @@
 </template>
 
 <script setup lang="ts">
-import { createSearchMatcher } from '#ui/utils/search-text'
 import {
 	BoxIcon,
 	CheckIcon,
@@ -305,6 +304,7 @@ import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { injectFilePicker } from '#ui/providers'
 import { commonMessages } from '#ui/utils/common-messages'
 import { formatLoaderLabel } from '#ui/utils/loaders'
+import { createSearchMatcher } from '#ui/utils/search-text'
 
 const { formatMessage } = useVIntl()
 

@@ -339,7 +339,8 @@ function setSectionOpen(key: string, open: boolean) {
 
 function getSectionHeightEstimate(section: SkinSection, index: number) {
 	const spacing = index === 0 ? SKIN_SECTION_FIRST_SPACING : SKIN_SECTION_SPACING
-	const headerHeight = section.kind === 'saved' ? savedHeaderHeight.value : SKIN_SECTION_HEADER_HEIGHT
+	const headerHeight =
+		section.kind === 'saved' ? savedHeaderHeight.value : SKIN_SECTION_HEADER_HEIGHT
 
 	if (!isSectionOpen(section.key)) {
 		return spacing + headerHeight

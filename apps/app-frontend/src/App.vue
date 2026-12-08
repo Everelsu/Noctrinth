@@ -2481,8 +2481,8 @@ registerGuideActions({
 			class="app-grid-navbar bg-bg-raised flex flex-col p-[0.5rem] pt-[0.25rem] gap-[0.25rem] w-[--left-bar-width]"
 		>
 			<NavButton
-				data-guide="nav-home"
 				v-tooltip.right="formatMessage(messages.home)"
+				data-guide="nav-home"
 				to="/"
 				:is-primary="(route) => route.path === '/'"
 				:is-subpage="
@@ -2496,8 +2496,8 @@ registerGuideActions({
 				<PlayIcon class="ml-0.5" />
 			</NavButton>
 			<NavButton
-				data-guide="nav-discover"
 				v-tooltip.right="formatMessage(commonMessages.discoverContentLabel)"
+				data-guide="nav-discover"
 				to="/browse/modpack"
 				:is-primary="() => route.path.startsWith('/browse') && !route.query.i && !route.query.sid"
 				:is-subpage="
@@ -2539,8 +2539,8 @@ registerGuideActions({
 			<suspense>
 				<QuickInstanceSwitcher>
 					<NavButton
-						data-guide="nav-create"
 						v-tooltip.right="formatMessage(messages.createNewInstance)"
+						data-guide="nav-create"
 						:to="() => installationModal?.show()"
 						:disabled="offline"
 					>
@@ -2565,15 +2565,15 @@ registerGuideActions({
 				<PlugIcon />
 			</NavButton>
 			<NavButton
-				data-guide="nav-guides"
 				v-tooltip.right="formatMessage(guideMessages.navTooltip)"
+				data-guide="nav-guides"
 				:to="() => openGuideHub()"
 			>
 				<BookOpenIcon />
 			</NavButton>
 			<NavButton
-				data-guide="nav-settings"
 				v-tooltip.right="formatMessage(commonMessages.settingsLabel)"
+				data-guide="nav-settings"
 				:to="settingsActions.openSettings"
 			>
 				<SettingsIcon />

@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { alternateSearchLayout } from '@modrinth/ui'
 import { SearchIcon } from '@modrinth/assets'
-import { Button, defineMessages, Input, Toggle, useVIntl } from '@modrinth/ui'
+import {
+	alternateSearchLayout,
+	Button,
+	defineMessages,
+	Input,
+	Toggle,
+	useVIntl,
+} from '@modrinth/ui'
 import Fuse from 'fuse.js'
 import { computed, ref, watch } from 'vue'
 

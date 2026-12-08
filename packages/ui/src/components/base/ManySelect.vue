@@ -65,10 +65,10 @@
 	</TeleportPopoutMenu>
 </template>
 <script setup lang="ts">
-import { createSearchMatcher } from '#ui/utils/search-text'
-
 import { CheckIcon, DropdownIcon, SearchIcon } from '@modrinth/assets'
 import { computed, ref } from 'vue'
+
+import { createSearchMatcher } from '#ui/utils/search-text'
 
 import { Button, TeleportPopoutMenu } from './buttons'
 import Input from './inputs/Input.vue'

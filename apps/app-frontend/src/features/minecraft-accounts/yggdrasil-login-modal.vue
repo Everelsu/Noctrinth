@@ -174,7 +174,12 @@ defineExpose({ show })
 	>
 		<form id="yggdrasil-login" class="flex min-w-0 flex-col gap-4" @submit.prevent="submit">
 			<div v-if="!server" class="flex flex-col gap-2">
-				<Button native-type="button" class="justify-start self-start" :disabled="busy" @click="chooseDrasl">
+				<Button
+					native-type="button"
+					class="justify-start self-start"
+					:disabled="busy"
+					@click="chooseDrasl"
+				>
 					<img :src="draslLogo" alt="" class="size-5 rounded" />
 					Drasl
 				</Button>

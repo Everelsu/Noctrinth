@@ -151,8 +151,8 @@
 					{{ action.label }}
 				</Button>
 				<IconButton
-					data-guide="instance-settings-btn"
 					v-tooltip="formatMessage(messages.instanceSettings)"
+					data-guide="instance-settings-btn"
 					size="xl"
 					:label="formatMessage(messages.instanceSettings)"
 					native-type="button"

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { createSearchMatcher } from '@modrinth/ui'
 import { MailIcon, SearchIcon, SendIcon, UserIcon, UserPlusIcon, XIcon } from '@modrinth/assets'
 import {
 	Avatar,
 	Button,
+	createSearchMatcher,
 	defineMessages,
 	IconButton,
 	injectNotificationManager,

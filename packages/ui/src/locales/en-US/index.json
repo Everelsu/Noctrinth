@@ -3641,6 +3641,51 @@
   "modal.open-in-app.why-use": {
     "defaultMessage": "Why use the Modrinth App"
   },
+  "modal.share.copy-failed.title": {
+    "defaultMessage": "Failed to copy text"
+  },
+  "modal.share.copy-link": {
+    "defaultMessage": "Copy link"
+  },
+  "modal.share.copy-qr": {
+    "defaultMessage": "Copy QR code"
+  },
+  "modal.share.copy-text": {
+    "defaultMessage": "Copy text"
+  },
+  "modal.share.header": {
+    "defaultMessage": "Share"
+  },
+  "modal.share.link-copied.text": {
+    "defaultMessage": "The link has been copied to your clipboard."
+  },
+  "modal.share.link-copied.title": {
+    "defaultMessage": "Link copied"
+  },
+  "modal.share.open-in-browser": {
+    "defaultMessage": "Open link in browser"
+  },
+  "modal.share.open-in-new-tab": {
+    "defaultMessage": "Open in new tab"
+  },
+  "modal.share.send-email": {
+    "defaultMessage": "Send as an email"
+  },
+  "modal.share.share-mastodon": {
+    "defaultMessage": "Toot about it"
+  },
+  "modal.share.share-reddit": {
+    "defaultMessage": "Share on Reddit"
+  },
+  "modal.share.share-twitter": {
+    "defaultMessage": "Tweet about it"
+  },
+  "modal.share.text-copied.text": {
+    "defaultMessage": "The text has been copied to your clipboard."
+  },
+  "modal.share.text-copied.title": {
+    "defaultMessage": "Text copied"
+  },
   "modal.tabbed.collapse": {
     "defaultMessage": "Collapse"
   },

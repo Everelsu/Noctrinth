@@ -212,8 +212,6 @@
 </template>
 
 <script setup lang="ts" generic="T">
-import { createSearchMatcher } from '#ui/utils/search-text'
-
 import 'overlayscrollbars/overlayscrollbars.css'
 
 import { ChevronLeftIcon, SearchIcon } from '@modrinth/assets'
@@ -231,6 +229,8 @@ import {
 	useSlots,
 	watch,
 } from 'vue'
+
+import { createSearchMatcher } from '#ui/utils/search-text'
 
 import { dismissTooltip } from '../../providers/tooltip'
 import ButtonFrame from './buttons/ButtonFrame.vue'

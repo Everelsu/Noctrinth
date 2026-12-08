@@ -30,7 +30,9 @@ function matchEligibleLocale(rawTag: string): string | null {
  * app translations so partial languages are never auto-selected. Runs at most
  * once per profile and never overrides a user's chosen language.
  */
-export function detectInitialSystemLocale(currentSavedLocale: string | null | undefined): string | null {
+export function detectInitialSystemLocale(
+	currentSavedLocale: string | null | undefined,
+): string | null {
 	try {
 		if (window.localStorage.getItem(AUTO_LOCALE_APPLIED_KEY) === '1') {
 			return null

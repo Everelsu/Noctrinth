@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { createSearchMatcher } from '@modrinth/ui'
 import {
 	BoxIcon,
 	GlobeIcon,
@@ -12,6 +11,7 @@ import {
 import {
 	Avatar,
 	Button,
+	createSearchMatcher,
 	defineMessages,
 	DropdownSelect,
 	injectNotificationManager,

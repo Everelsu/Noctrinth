@@ -341,8 +341,7 @@ const {
 const canManageBuiltInSkins = computed(() => !!currentUser.value || !!yggdrasilAccount.value)
 const canEditSelectedSkin = computed(
 	() =>
-		!!selectedSkin.value &&
-		(!yggdrasilAccount.value || selectedSkin.value.source !== 'default'),
+		!!selectedSkin.value && (!yggdrasilAccount.value || selectedSkin.value.source !== 'default'),
 )
 
 async function refreshYggdrasilSkins() {
@@ -1031,7 +1030,9 @@ const skinTexture = computedAsync(async () => {
 })
 const capeTexture = computed(() => {
 	if (yggdrasilAccount.value) return yggdrasilTextures.value?.cape ?? undefined
-	return currentCape.value?.texture ?? (offlineAccount.value ? offlineCape.value?.texture : undefined)
+	return (
+		currentCape.value?.texture ?? (offlineAccount.value ? offlineCape.value?.texture : undefined)
+	)
 })
 const skinVariant = computed(() => {
 	if (selectedSkin.value?.variant) return selectedSkin.value.variant
@@ -1041,7 +1042,9 @@ const skinVariant = computed(() => {
 const skinNametag = computed(() =>
 	appSettings.hideNametagSkinsPage
 		? undefined
-		: (yggdrasilAccount.value?.profile.name ?? username.value ?? offlineAccount.value?.profile.name),
+		: (yggdrasilAccount.value?.profile.name ??
+			username.value ??
+			offlineAccount.value?.profile.name),
 )
 const isSkinManagementReadOnly = computed(
 	() =>
@@ -1899,7 +1902,10 @@ async function checkUserChanges() {
 					:ears-enabled="earsFeaturesEnabled"
 					@ears-features-detected="selectedSkinHasEarsFeatures = $event"
 				>
-					<template v-if="!yggdrasilAccount && !hasPendingSkinChange && offlineAccount && offlineCape" #nametag-badge>
+					<template
+						v-if="!yggdrasilAccount && !hasPendingSkinChange && offlineAccount && offlineCape"
+						#nametag-badge
+					>
 						<Transition name="nm-pop" appear>
 							<span
 								class="rounded-full border border-solid border-surface-5 bg-surface-3 px-3 py-1 text-sm font-medium text-secondary"

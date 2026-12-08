@@ -412,8 +412,6 @@
 </template>
 
 <script setup lang="ts">
-import { createSearchMatcher } from '#ui/utils/search-text'
-
 import 'overlayscrollbars/overlayscrollbars.css'
 
 import {
@@ -431,6 +429,7 @@ import type { Component, ComponentPublicInstance, CSSProperties } from 'vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { Button, type ButtonElementHandle, type ButtonSize } from '#ui/components/base/buttons'
+import { createSearchMatcher } from '#ui/utils/search-text'
 
 import { defineMessages, useVIntl } from '../../composables/i18n'
 import { useVirtualScroll } from '../../composables/virtual-scroll'

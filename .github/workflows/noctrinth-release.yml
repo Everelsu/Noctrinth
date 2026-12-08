@@ -404,7 +404,7 @@ jobs:
   publish:
     name: Verify and publish release
     needs: [prepare, release]
-    if: inputs.mode != 'verify' && (needs.release.result == 'success' || (inputs.mode == 'micropatch' && inputs.source_run_id != '' && needs.release.result == 'skipped'))
+    if: always() && !cancelled() && inputs.mode != 'verify' && needs.prepare.result == 'success' && (needs.release.result == 'success' || (inputs.mode == 'micropatch' && inputs.source_run_id != '' && needs.release.result == 'skipped'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write

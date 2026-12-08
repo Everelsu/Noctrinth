@@ -114,7 +114,7 @@ test('verification builds five targets without attaching to a release', () => {
 	assert.equal(releaseDraft, "${{ inputs.mode == 'release' }}")
 	assert.equal(
 		publish.if,
-		"inputs.mode != 'verify' && (needs.release.result == 'success' || (inputs.mode == 'micropatch' && inputs.source_run_id != '' && needs.release.result == 'skipped'))",
+		"always() && !cancelled() && inputs.mode != 'verify' && needs.prepare.result == 'success' && (needs.release.result == 'success' || (inputs.mode == 'micropatch' && inputs.source_run_id != '' && needs.release.result == 'skipped'))",
 	)
 	assert.equal(build.if, "inputs.mode != 'micropatch' || inputs.source_run_id == ''")
 })

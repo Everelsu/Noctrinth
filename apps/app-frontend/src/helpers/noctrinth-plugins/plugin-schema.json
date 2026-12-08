@@ -45,13 +45,21 @@
 						"enum": ["read", "write", "launch"]
 					}
 				},
+				"files": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"enum": ["read", "write"]
+					}
+				},
 				"ui": {
 					"type": "array",
 					"items": {
 						"type": "string",
 						"enum": ["notifications", "actions", "settings", "modal", "panel", "page", "clipboard"]
 					}
-				}
+				},
+				"fullAccess": { "type": "boolean" }
 			}
 		},
 		"settings": {
@@ -117,6 +125,29 @@
 					"html": { "type": "string" },
 					"tooltip": { "type": "string" }
 				}
+			}
+		},
+		"host": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"windows": { "$ref": "#/$defs/hostTarget" },
+				"macos": { "$ref": "#/$defs/hostTarget" },
+				"linux": { "$ref": "#/$defs/hostTarget" },
+				"default": { "$ref": "#/$defs/hostTarget" },
+				"reason": { "type": "string", "maxLength": 400 }
+			}
+		}
+	},
+	"$defs": {
+		"hostTarget": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["command"],
+			"properties": {
+				"command": { "type": "string", "minLength": 1 },
+				"runtime": { "type": "string", "enum": ["python", "python3", "node"] },
+				"args": { "type": "array", "items": { "type": "string" } }
 			}
 		}
 	}

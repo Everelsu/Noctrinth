@@ -423,6 +423,32 @@ const files = await noctrinth.instances.listFiles(instanceId, 'config')
 const cfg = await noctrinth.instances.readFile(instanceId, 'options.txt')
 await noctrinth.instances.writeFile(instanceId, 'config/my-plugin.json', JSON.stringify({ ok: true }))
 
+// Read and write binary files (Uint8Array, up to 8 MiB per file)
+const icon = await noctrinth.instances.readFileBytes(instanceId, 'icon.png')
+await noctrinth.instances.writeFileBytes(instanceId, 'config/icon-copy.png', icon)
+
+// User-granted folders, cross-scope copy/rename, and large file streaming (up to 4 GiB)
+const folders = await noctrinth.files.listFolders()
+if (folders.length > 0) {
+  await noctrinth.files.copy(
+    { type: 'instance', instanceId, path: 'saves/MyWorld' },
+    { type: 'folder', folderId: folders[0].id, path: 'backups/MyWorld' },
+    { overwrite: true },
+  )
+  const writer = await noctrinth.files.openWriteStream(folders[0].id, 'export.bin')
+  await noctrinth.instances.readFileStream(instanceId, 'saves/MyWorld/level.dat', async (chunk) => {
+    await writer.write(chunk)
+  })
+  await writer.close()
+}
+
+// Full-access host process (NDJSON JSON-RPC over stdin/stdout, pinned per release)
+if (await noctrinth.host.isGranted()) {
+  noctrinth.host.onEvent((event, data) => noctrinth.log('host event:', event, data))
+  const res = await noctrinth.host.call('ping', { from: noctrinth.id })
+  noctrinth.log('host reply:', res)
+}
+
 // Clipboard & read-only app info (locale, theme)
 await noctrinth.clipboard.writeText('Copied from plugin')
 const info = await noctrinth.app.getInfo()</code></pre>

@@ -45,6 +45,7 @@ import {
 	fetchPluginCatalog,
 	getPluginsDir,
 	getPluginSettings,
+	grantPluginFolder,
 	type InstalledPlugin,
 	installedPlugins,
 	installPluginRemote,
@@ -60,7 +61,9 @@ import {
 	quickCssEnabled,
 	reloadPlugin,
 	removePlugin,
+	revokePluginFolder,
 	setPluginEnabled,
+	setPluginFullAccess,
 	setPluginSetting,
 	updateAllPlugins,
 } from '@/helpers/noctrinth-plugins'
@@ -173,6 +176,73 @@ const messages = defineMessages({
 		id: 'app.plugins.permissions.ui',
 		defaultMessage: 'UI: {perms}',
 	},
+	permissionsFiles: {
+		id: 'app.plugins.permissions.files',
+		defaultMessage: 'Files: {perms}',
+	},
+	permissionsFullAccess: {
+		id: 'app.plugins.permissions.full-access',
+		defaultMessage: 'Full access',
+	},
+	grantedFoldersTitle: {
+		id: 'app.plugins.folders.title',
+		defaultMessage: 'Granted folders',
+	},
+	grantedFoldersEmpty: {
+		id: 'app.plugins.folders.empty',
+		defaultMessage: 'No folders granted yet. Choose a folder to let this plugin access it.',
+	},
+	grantFolderReadOnly: {
+		id: 'app.plugins.folders.add-readonly',
+		defaultMessage: 'Add read-only folder',
+	},
+	grantFolderReadWrite: {
+		id: 'app.plugins.folders.add-readwrite',
+		defaultMessage: 'Add folder',
+	},
+	folderReadOnlyBadge: {
+		id: 'app.plugins.folders.badge-readonly',
+		defaultMessage: 'Read-only',
+	},
+	folderReadWriteBadge: {
+		id: 'app.plugins.folders.badge-readwrite',
+		defaultMessage: 'Read & write',
+	},
+	revokeFolder: {
+		id: 'app.plugins.folders.revoke',
+		defaultMessage: 'Revoke',
+	},
+	fullAccessTitle: {
+		id: 'app.plugins.full-access.title',
+		defaultMessage: 'Full access mode',
+	},
+	fullAccessApproved: {
+		id: 'app.plugins.full-access.approved',
+		defaultMessage: 'Approved for v{version} ({sha})',
+	},
+	fullAccessNeedsReapproval: {
+		id: 'app.plugins.full-access.reapproval',
+		defaultMessage:
+			'This plugin was updated to v{version}. Re-approve full access to allow its external program to run.',
+	},
+	fullAccessInactive: {
+		id: 'app.plugins.full-access.inactive',
+		defaultMessage:
+			'Allows this plugin to run an external program with your user permissions. Approval is pinned to this exact release.',
+	},
+	fullAccessConfirmTitle: {
+		id: 'app.plugins.full-access.confirm-title',
+		defaultMessage: 'Allow full access for "{name}"?',
+	},
+	fullAccessConfirmDesc: {
+		id: 'app.plugins.full-access.confirm-desc',
+		defaultMessage:
+			'"{name}" v{version} (SHA-256: {sha}) will be allowed to launch an external program with your OS user permissions. Approval applies only to this exact release and is revoked on update.',
+	},
+	fullAccessConfirmButton: {
+		id: 'app.plugins.full-access.confirm-button',
+		defaultMessage: 'Allow full access',
+	},
 	pluginSettings: {
 		id: 'app.plugins.settings',
 		defaultMessage: 'Plugin settings',
@@ -227,9 +297,64 @@ const reloadingId = ref<string | null>(null)
 const installingId = ref<string | null>(null)
 const pendingRemove = ref<InstalledPlugin | null>(null)
 const removeModal = ref<InstanceType<typeof ConfirmModal> | null>(null)
+const pendingFullAccess = ref<InstalledPlugin | null>(null)
+const fullAccessModal = ref<InstanceType<typeof ConfirmModal> | null>(null)
 const openSettingsPluginId = ref<string | null>(null)
 const openLogsPluginId = ref<string | null>(null)
 const settingsRevision = ref(0)
+
+function shortSha(sha: string): string {
+	const trimmed = sha.trim()
+	return trimmed ? trimmed.slice(0, 12) : 'local'
+}
+
+async function handleGrantFolder(plugin: InstalledPlugin, readOnly: boolean) {
+	try {
+		const selected = await open({
+			directory: true,
+			multiple: false,
+		})
+		if (!selected || Array.isArray(selected)) return
+		await grantPluginFolder(plugin.manifest.id, selected, readOnly)
+	} catch (error) {
+		handleError(error)
+	}
+}
+
+async function handleRevokeFolder(plugin: InstalledPlugin, folderId: string) {
+	try {
+		await revokePluginFolder(plugin.manifest.id, folderId)
+	} catch (error) {
+		handleError(error)
+	}
+}
+
+async function handleToggleFullAccess(plugin: InstalledPlugin, nextValue: boolean) {
+	if (nextValue) {
+		pendingFullAccess.value = plugin
+		fullAccessModal.value?.show()
+		return
+	}
+	try {
+		await setPluginFullAccess(plugin.manifest.id, false)
+	} catch (error) {
+		handleError(error)
+	}
+}
+
+async function confirmEnableFullAccess() {
+	const target = pendingFullAccess.value
+	pendingFullAccess.value = null
+	if (!target) return
+	try {
+		await setPluginFullAccess(target.manifest.id, true, {
+			version: target.manifest.version,
+			sha256: target.sha256,
+		})
+	} catch (error) {
+		handleError(error)
+	}
+}
 
 function readSettingValue(plugin: InstalledPlugin, key: string) {
 	void settingsRevision.value
@@ -611,7 +736,9 @@ onMounted(() => {
 											plugin.manifest.permissions?.domains?.length ||
 											plugin.manifest.permissions?.events?.length ||
 											plugin.manifest.permissions?.instances?.length ||
-											plugin.manifest.permissions?.ui?.length
+											plugin.manifest.permissions?.files?.length ||
+											plugin.manifest.permissions?.ui?.length ||
+											plugin.manifest.permissions?.fullAccess
 										"
 										class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-secondary"
 									>
@@ -649,6 +776,16 @@ onMounted(() => {
 											}}
 										</span>
 										<span
+											v-if="plugin.manifest.permissions?.files?.length"
+											class="rounded-md bg-surface-2 px-2 py-0.5 font-mono text-[11px]"
+										>
+											{{
+												formatMessage(messages.permissionsFiles, {
+													perms: plugin.manifest.permissions.files.join(', '),
+												})
+											}}
+										</span>
+										<span
 											v-if="plugin.manifest.permissions?.ui?.length"
 											class="rounded-md bg-surface-2 px-2 py-0.5 font-mono text-[11px]"
 										>
@@ -657,6 +794,17 @@ onMounted(() => {
 													perms: plugin.manifest.permissions.ui.join(', '),
 												})
 											}}
+										</span>
+										<span
+											v-if="plugin.manifest.permissions?.fullAccess"
+											class="rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold"
+											:class="
+												plugin.full_access_granted
+													? 'bg-highlight-orange text-orange'
+													: 'bg-surface-2 text-secondary'
+											"
+										>
+											{{ formatMessage(messages.permissionsFullAccess) }}
 										</span>
 									</div>
 								</div>
@@ -844,6 +992,113 @@ onMounted(() => {
 								</div>
 							</div>
 						</Collapsible>
+
+						<div
+							v-if="plugin.manifest.permissions?.files?.length"
+							class="flex flex-col gap-2 border-0 border-t border-solid border-surface-5 pt-3"
+						>
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<span class="text-xs font-semibold uppercase tracking-wide text-secondary">
+									{{ formatMessage(messages.grantedFoldersTitle) }}
+								</span>
+								<div class="flex flex-wrap items-center gap-1.5">
+									<Button
+										v-if="plugin.manifest.permissions.files.includes('write')"
+										size="sm"
+										@click="handleGrantFolder(plugin, false)"
+									>
+										<FolderOpenIcon aria-hidden="true" />
+										{{ formatMessage(messages.grantFolderReadWrite) }}
+									</Button>
+									<Button
+										v-if="plugin.manifest.permissions.files.includes('read')"
+										type="quiet"
+										size="sm"
+										@click="handleGrantFolder(plugin, true)"
+									>
+										<FolderOpenIcon aria-hidden="true" />
+										{{ formatMessage(messages.grantFolderReadOnly) }}
+									</Button>
+								</div>
+							</div>
+							<div v-if="!plugin.granted_folders?.length" class="text-xs text-secondary">
+								{{ formatMessage(messages.grantedFoldersEmpty) }}
+							</div>
+							<div v-else class="flex flex-col gap-1.5">
+								<div
+									v-for="folder in plugin.granted_folders"
+									:key="folder.id"
+									class="flex items-center justify-between gap-2 rounded-xl border border-solid border-surface-5 bg-surface-2 px-3 py-2 text-xs"
+								>
+									<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+										<div class="flex items-center gap-2">
+											<span class="truncate font-medium text-contrast">{{ folder.name }}</span>
+											<span
+												class="shrink-0 rounded bg-surface-4 px-1.5 py-0.5 text-[10px] font-medium text-secondary"
+											>
+												{{
+													formatMessage(
+														folder.readOnly
+															? messages.folderReadOnlyBadge
+															: messages.folderReadWriteBadge,
+													)
+												}}
+											</span>
+										</div>
+										<span class="truncate font-mono text-[11px] text-secondary">
+											{{ folder.path }}
+										</span>
+									</div>
+									<Button
+										type="quiet"
+										size="sm"
+										class="hover:!text-red"
+										@click="handleRevokeFolder(plugin, folder.id)"
+									>
+										{{ formatMessage(messages.revokeFolder) }}
+									</Button>
+								</div>
+							</div>
+						</div>
+
+						<div
+							v-if="plugin.manifest.permissions?.fullAccess"
+							class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-solid border-surface-5 bg-surface-2 px-3 py-2.5"
+						>
+							<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+								<span class="text-xs font-semibold uppercase tracking-wide text-orange">
+									{{ formatMessage(messages.fullAccessTitle) }}
+								</span>
+								<span v-if="plugin.full_access_granted" class="text-xs text-primary">
+									{{
+										formatMessage(messages.fullAccessApproved, {
+											version: plugin.manifest.version,
+											sha: shortSha(plugin.sha256),
+										})
+									}}
+								</span>
+								<span v-else-if="plugin.full_access_grant" class="text-xs text-orange">
+									{{
+										formatMessage(messages.fullAccessNeedsReapproval, {
+											version: plugin.manifest.version,
+										})
+									}}
+								</span>
+								<span v-else class="text-xs text-secondary">
+									{{ formatMessage(messages.fullAccessInactive) }}
+								</span>
+								<span
+									v-if="plugin.manifest.host?.reason"
+									class="mt-0.5 text-xs italic text-secondary"
+								>
+									{{ plugin.manifest.host.reason }}
+								</span>
+							</div>
+							<Toggle
+								:model-value="plugin.full_access_granted"
+								@update:model-value="(val) => handleToggleFullAccess(plugin, Boolean(val))"
+							/>
+						</div>
 
 						<Collapsible
 							v-if="plugin.manifest.entry || (pluginLogs[plugin.manifest.id]?.length ?? 0) > 0"
@@ -1130,5 +1385,22 @@ onMounted(() => {
 				</div>
 			</section>
 		</template>
+		<ConfirmModal
+			ref="fullAccessModal"
+			:title="
+				formatMessage(messages.fullAccessConfirmTitle, {
+					name: pendingFullAccess?.manifest.name ?? '',
+				})
+			"
+			:description="
+				formatMessage(messages.fullAccessConfirmDesc, {
+					name: pendingFullAccess?.manifest.name ?? '',
+					version: pendingFullAccess?.manifest.version ?? '',
+					sha: shortSha(pendingFullAccess?.sha256 ?? ''),
+				})
+			"
+			:proceed-label="formatMessage(messages.fullAccessConfirmButton)"
+			@proceed="confirmEnableFullAccess"
+		/>
 	</div>
 </template>

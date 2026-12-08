@@ -1,6 +1,8 @@
 import type {
 	NoctrinthActionSlot,
 	NoctrinthPluginFormResult,
+	NoctrinthPluginFullAccessGrant,
+	NoctrinthPluginGrantedFolder,
 	NoctrinthPluginManifest,
 	NoctrinthPluginModalRequest,
 	NoctrinthPluginPageDeclaration,
@@ -13,9 +15,18 @@ export type {
 	NoctrinthActionSlot,
 	NoctrinthContentSourceHit,
 	NoctrinthContentSourceSearchResult,
+	NoctrinthFilePermission,
 	NoctrinthPluginAppInfo,
 	NoctrinthPluginEvent,
+	NoctrinthPluginFileChunkInfo,
 	NoctrinthPluginFormResult,
+	NoctrinthPluginFsTarget,
+	NoctrinthPluginFullAccessGrant,
+	NoctrinthPluginGrantedFolder,
+	NoctrinthPluginHostConfig,
+	NoctrinthPluginHostRuntime,
+	NoctrinthPluginHostStatus,
+	NoctrinthPluginHostTarget,
 	NoctrinthPluginInstanceFileEntry,
 	NoctrinthPluginManifest,
 	NoctrinthPluginModalAction,
@@ -27,6 +38,7 @@ export type {
 	NoctrinthPluginSettingCondition,
 	NoctrinthPluginSettingField,
 	NoctrinthPluginType,
+	NoctrinthPluginWriteStream,
 } from './sdk'
 
 export interface InstalledPlugin {
@@ -35,6 +47,9 @@ export interface InstalledPlugin {
 	source: 'local' | 'catalog'
 	sha256: string
 	installed_at: number
+	granted_folders: NoctrinthPluginGrantedFolder[]
+	full_access_granted: boolean
+	full_access_grant?: NoctrinthPluginFullAccessGrant | null
 }
 
 export interface RegisteredPluginAction {
@@ -104,7 +119,9 @@ export interface CatalogPluginEntry {
 		domains?: string[]
 		events?: string[]
 		instances?: string[]
+		files?: string[]
 		ui?: string[]
+		fullAccess?: boolean
 	}
 }
 

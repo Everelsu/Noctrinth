@@ -3470,6 +3470,48 @@
   "app.plugins.empty.installed.heading": {
     "message": "No plugins installed"
   },
+  "app.plugins.folders.add-readonly": {
+    "message": "Add read-only folder"
+  },
+  "app.plugins.folders.add-readwrite": {
+    "message": "Add folder"
+  },
+  "app.plugins.folders.badge-readonly": {
+    "message": "Read-only"
+  },
+  "app.plugins.folders.badge-readwrite": {
+    "message": "Read & write"
+  },
+  "app.plugins.folders.empty": {
+    "message": "No folders granted yet. Choose a folder to let this plugin access it."
+  },
+  "app.plugins.folders.revoke": {
+    "message": "Revoke"
+  },
+  "app.plugins.folders.title": {
+    "message": "Granted folders"
+  },
+  "app.plugins.full-access.approved": {
+    "message": "Approved for v{version} ({sha})"
+  },
+  "app.plugins.full-access.confirm-button": {
+    "message": "Allow full access"
+  },
+  "app.plugins.full-access.confirm-desc": {
+    "message": "\"{name}\" v{version} (SHA-256: {sha}) will be allowed to launch an external program with your OS user permissions. Approval applies only to this exact release and is revoked on update."
+  },
+  "app.plugins.full-access.confirm-title": {
+    "message": "Allow full access for \"{name}\"?"
+  },
+  "app.plugins.full-access.inactive": {
+    "message": "Allows this plugin to run an external program with your user permissions. Approval is pinned to this exact release."
+  },
+  "app.plugins.full-access.reapproval": {
+    "message": "This plugin was updated to v{version}. Re-approve full access to allow its external program to run."
+  },
+  "app.plugins.full-access.title": {
+    "message": "Full access mode"
+  },
   "app.plugins.logs.clear": {
     "message": "Clear"
   },
@@ -3481,6 +3523,12 @@
   },
   "app.plugins.permissions.events": {
     "message": "Events: {events}"
+  },
+  "app.plugins.permissions.files": {
+    "message": "Files: {perms}"
+  },
+  "app.plugins.permissions.full-access": {
+    "message": "Full access"
   },
   "app.plugins.permissions.instances": {
     "message": "Instances: {perms}"

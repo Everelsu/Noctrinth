@@ -8,6 +8,7 @@ export type NoctrinthPluginEvent =
 	| 'settings:change'
 
 export type NoctrinthInstancePermission = 'read' | 'write' | 'launch'
+export type NoctrinthFilePermission = 'read' | 'write'
 export type NoctrinthUiPermission =
 	| 'notifications'
 	| 'actions'
@@ -102,11 +103,66 @@ export interface NoctrinthPluginInstanceFileEntry {
 	size: number
 }
 
+export interface NoctrinthPluginGrantedFolder {
+	id: string
+	name: string
+	path: string
+	readOnly: boolean
+	grantedAt: number
+}
+
+export type NoctrinthPluginFsTarget =
+	| { type: 'instance'; instanceId: string; path: string }
+	| { type: 'folder'; folderId: string; path: string }
+
+export interface NoctrinthPluginFileChunkInfo {
+	offset: number
+	totalSize: number
+	eof: boolean
+}
+
+export interface NoctrinthPluginWriteStream {
+	write(bytes: Uint8Array): Promise<number>
+	close(): Promise<void>
+	abort(): Promise<void>
+}
+
+export type NoctrinthPluginHostRuntime = 'python' | 'python3' | 'node'
+
+export interface NoctrinthPluginHostTarget {
+	command: string
+	runtime?: NoctrinthPluginHostRuntime
+	args?: string[]
+}
+
+export interface NoctrinthPluginHostConfig {
+	windows?: NoctrinthPluginHostTarget
+	macos?: NoctrinthPluginHostTarget
+	linux?: NoctrinthPluginHostTarget
+	default?: NoctrinthPluginHostTarget
+	reason?: string
+}
+
+export interface NoctrinthPluginFullAccessGrant {
+	version: string
+	sha256: string
+	grantedAt: number
+}
+
+export interface NoctrinthPluginHostStatus {
+	running: boolean
+	pid: number | null
+	startedAt: number | null
+	granted: boolean
+}
+
 export interface NoctrinthPluginPermissions {
 	domains?: string[]
 	events?: Exclude<NoctrinthPluginEvent, 'settings:change'>[]
 	instances?: NoctrinthInstancePermission[]
+	files?: NoctrinthFilePermission[]
 	ui?: NoctrinthUiPermission[]
+	fullAccess?: boolean
 }
 
 export interface NoctrinthPluginManifest {
@@ -127,6 +183,7 @@ export interface NoctrinthPluginManifest {
 	settings?: NoctrinthPluginSettingField[]
 	presets?: NoctrinthPluginPreset[]
 	pages?: NoctrinthPluginPageDeclaration[]
+	host?: NoctrinthPluginHostConfig
 }
 
 export interface NoctrinthPluginFetchResponse {
@@ -227,6 +284,87 @@ export interface NoctrinthPluginSdk {
 		listFiles(instanceId: string, relDir?: string): Promise<NoctrinthPluginInstanceFileEntry[]>
 		readFile(instanceId: string, relPath: string): Promise<string>
 		writeFile(instanceId: string, relPath: string, content: string): Promise<void>
+		/** Reads up to 8 MiB from a file inside an instance. Requires instances.read. */
+		readFileBytes(instanceId: string, relPath: string): Promise<Uint8Array>
+		/** Writes up to 8 MiB inside an instance. Requires instances.write. */
+		writeFileBytes(instanceId: string, relPath: string, bytes: Uint8Array): Promise<void>
+		/** Copies a file or directory inside an instance. Requires instances.read and instances.write. */
+		copyFile(
+			instanceId: string,
+			fromRelPath: string,
+			toRelPath: string,
+			opts?: { overwrite?: boolean },
+		): Promise<number>
+		/** Renames or moves a file or directory inside an instance. Requires instances.write. */
+		renameFile(
+			instanceId: string,
+			fromRelPath: string,
+			toRelPath: string,
+			opts?: { overwrite?: boolean },
+		): Promise<void>
+		/** Streams a large file inside an instance in chunks (up to 4 GiB). Requires instances.read. */
+		readFileStream(
+			instanceId: string,
+			relPath: string,
+			onChunk: (chunk: Uint8Array, info: NoctrinthPluginFileChunkInfo) => void | Promise<void>,
+			opts?: { chunkSize?: number },
+		): Promise<{ totalSize: number }>
+		/** Opens a streaming writer for large files inside an instance (up to 4 GiB). Requires instances.write. */
+		openWriteStream(instanceId: string, relPath: string): Promise<NoctrinthPluginWriteStream>
+	}
+	files: {
+		/** Lists user-granted folders available to this plugin. Requires permissions.files.read. */
+		listFolders(): Promise<NoctrinthPluginGrantedFolder[]>
+		/** Lists entries inside a user-granted folder. Requires permissions.files.read. */
+		listFiles(folderId: string, relDir?: string): Promise<NoctrinthPluginInstanceFileEntry[]>
+		/** Reads up to 1 MiB UTF-8 text from a user-granted folder. Requires permissions.files.read. */
+		readFile(folderId: string, relPath: string): Promise<string>
+		/** Writes up to 1 MiB UTF-8 text inside a writable user-granted folder. Requires permissions.files.write. */
+		writeFile(folderId: string, relPath: string, content: string): Promise<void>
+		/** Reads up to 8 MiB binary bytes from a user-granted folder. Requires permissions.files.read. */
+		readFileBytes(folderId: string, relPath: string): Promise<Uint8Array>
+		/** Writes up to 8 MiB binary bytes inside a writable user-granted folder. Requires permissions.files.write. */
+		writeFileBytes(folderId: string, relPath: string, bytes: Uint8Array): Promise<void>
+		/** Copies a file or directory between instances and/or user-granted folders (up to 4 GiB). */
+		copy(
+			from: NoctrinthPluginFsTarget,
+			to: NoctrinthPluginFsTarget,
+			opts?: { overwrite?: boolean },
+		): Promise<number>
+		/** Renames or moves a file or directory inside a writable user-granted folder. */
+		rename(
+			folderId: string,
+			fromRelPath: string,
+			toRelPath: string,
+			opts?: { overwrite?: boolean },
+		): Promise<void>
+		/** Deletes a file or directory inside a writable user-granted folder. */
+		remove(folderId: string, relPath: string, opts?: { recursive?: boolean }): Promise<void>
+		/** Streams a large file from a user-granted folder in chunks (up to 4 GiB). */
+		readFileStream(
+			folderId: string,
+			relPath: string,
+			onChunk: (chunk: Uint8Array, info: NoctrinthPluginFileChunkInfo) => void | Promise<void>,
+			opts?: { chunkSize?: number },
+		): Promise<{ totalSize: number }>
+		/** Opens a streaming writer inside a writable user-granted folder (up to 4 GiB). */
+		openWriteStream(folderId: string, relPath: string): Promise<NoctrinthPluginWriteStream>
+	}
+	host: {
+		/** Returns whether full-access host execution is currently approved for this release. */
+		isGranted(): Promise<boolean>
+		/** Returns running status, PID, and grant state of this plugin's host process. */
+		status(): Promise<NoctrinthPluginHostStatus>
+		/** Explicitly starts the plugin's external host process. Requires fullAccess approval. */
+		start(): Promise<NoctrinthPluginHostStatus>
+		/** Stops the plugin's external host process if running. */
+		stop(): Promise<void>
+		/** Sends a JSON-RPC request over stdin/stdout to the host process (auto-starting if needed). */
+		call<T = unknown>(method: string, params?: unknown, opts?: { timeoutMs?: number }): Promise<T>
+		/** Subscribes to unsolicited JSON push events emitted by the host process. */
+		onEvent(handler: (event: string, data: unknown) => void | Promise<void>): void
+		/** Subscribes to host process exit notifications. */
+		onExit(handler: (info: { code: number | null }) => void | Promise<void>): void
 	}
 	contentSource: {
 		register(def: {

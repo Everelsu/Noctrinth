@@ -550,6 +550,16 @@ fn main() {
                 // given a deadline: an unreachable skin server used to be able
                 // to park this thread for the rest of the process's life, which
                 // Windows shows as a window that never repaints or closes.
+                if matches!(
+                    &event,
+                    tauri::RunEvent::ExitRequested { .. }
+                        | tauri::RunEvent::Exit
+                ) {
+                    tauri::async_runtime::block_on(
+                        api::noctrinth_plugins::stop_all_plugin_hosts(),
+                    );
+                }
+
                 if matches!(&event, tauri::RunEvent::ExitRequested { .. }) {
                     // The timeout is built inside the block rather than passed
                     // into it: a Tokio timer can only be created from within a

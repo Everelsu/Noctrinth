@@ -1454,6 +1454,54 @@
 	"app.plugins.permissions.instances": {
 		"message": "Сборки: {perms}"
 	},
+	"app.plugins.folders.add-readonly": {
+		"message": "Добавить папку (только чтение)"
+	},
+	"app.plugins.folders.add-readwrite": {
+		"message": "Добавить папку"
+	},
+	"app.plugins.folders.badge-readonly": {
+		"message": "Только чтение"
+	},
+	"app.plugins.folders.badge-readwrite": {
+		"message": "Чтение и запись"
+	},
+	"app.plugins.folders.empty": {
+		"message": "Папки ещё не выбраны. Добавьте папку, чтобы дать плагину доступ к ней."
+	},
+	"app.plugins.folders.revoke": {
+		"message": "Отозвать"
+	},
+	"app.plugins.folders.title": {
+		"message": "Доступные папки"
+	},
+	"app.plugins.full-access.approved": {
+		"message": "Разрешено для v{version} ({sha})"
+	},
+	"app.plugins.full-access.confirm-button": {
+		"message": "Разрешить полный доступ"
+	},
+	"app.plugins.full-access.confirm-desc": {
+		"message": "Плагин «{name}» v{version} (SHA-256: {sha}) сможет запускать внешнюю программу с правами вашей учётной записи ОС. Разрешение действует только для этого релиза и сбрасывается при обновлении."
+	},
+	"app.plugins.full-access.confirm-title": {
+		"message": "Разрешить полный доступ для «{name}»?"
+	},
+	"app.plugins.full-access.inactive": {
+		"message": "Позволяет плагину запускать внешнюю программу с правами текущего пользователя. Разрешение привязано к конкретному релизу."
+	},
+	"app.plugins.full-access.reapproval": {
+		"message": "Плагин обновился до v{version}. Подтвердите полный доступ заново, чтобы разрешить запуск его внешней программы."
+	},
+	"app.plugins.full-access.title": {
+		"message": "Режим полного доступа"
+	},
+	"app.plugins.permissions.files": {
+		"message": "Файлы: {perms}"
+	},
+	"app.plugins.permissions.full-access": {
+		"message": "Полный доступ"
+	},
 	"app.plugins.permissions.ui": {
 		"message": "Интерфейс: {perms}"
 	},

@@ -21,6 +21,9 @@ import type {
 	NoctrinthActionSlot,
 	NoctrinthContentSourceSearchResult,
 	NoctrinthPluginEvent,
+	NoctrinthPluginFsTarget,
+	NoctrinthPluginGrantedFolder,
+	NoctrinthPluginHostStatus,
 	NoctrinthPluginModalRequest,
 	NoctrinthPluginPageDeclaration,
 	NoctrinthPluginPanelRequest,
@@ -440,6 +443,81 @@ export async function getPluginsDir(): Promise<string> {
 	return await invoke<string>('plugin:noctrinth-plugins|plugins_get_dir')
 }
 
+export async function grantPluginFolder(
+	id: string,
+	path: string,
+	readOnly = false,
+): Promise<NoctrinthPluginGrantedFolder> {
+	const grant = await invoke<NoctrinthPluginGrantedFolder>(
+		'plugin:noctrinth-plugins|plugins_grant_folder',
+		{ id, path, readOnly },
+	)
+	await listInstalledPlugins()
+	return grant
+}
+
+export async function revokePluginFolder(id: string, folderId: string): Promise<void> {
+	await invoke('plugin:noctrinth-plugins|plugins_revoke_folder', { id, folderId })
+	await listInstalledPlugins()
+}
+
+export async function setPluginFullAccess(
+	id: string,
+	granted: boolean,
+	expected?: { version: string; sha256: string },
+): Promise<InstalledPlugin> {
+	const updated = await invoke<InstalledPlugin>(
+		'plugin:noctrinth-plugins|plugins_set_full_access',
+		{
+			id,
+			granted,
+			expectedVersion: expected?.version ?? null,
+			expectedSha256: expected?.sha256 ?? null,
+		},
+	)
+	await listInstalledPlugins()
+	return updated
+}
+
+export async function getPluginHostStatus(id: string): Promise<NoctrinthPluginHostStatus> {
+	return await invoke<NoctrinthPluginHostStatus>('plugin:noctrinth-plugins|plugins_host_status', {
+		id,
+	})
+}
+
+export async function stopPluginHost(id: string): Promise<void> {
+	await invoke('plugin:noctrinth-plugins|plugins_host_stop', { id })
+}
+
+function bytesToBase64(bytes: Uint8Array, maxBytes: number, label: string): string {
+	if (!(bytes instanceof Uint8Array)) {
+		throw new TypeError(`Expected a Uint8Array for ${label}`)
+	}
+	if (bytes.byteLength > maxBytes) {
+		throw new RangeError(`${label} exceeds ${Math.floor(maxBytes / (1024 * 1024))} MiB limit`)
+	}
+	const chunks: string[] = []
+	for (let offset = 0; offset < bytes.length; offset += 0x4000) {
+		chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 0x4000)))
+	}
+	return btoa(chunks.join(''))
+}
+
+function base64ToBytes(data: string): Uint8Array {
+	if (!data) return new Uint8Array(0)
+	return Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0))
+}
+
+function toRustFsScope(target: { type?: string; instanceId?: string; folderId?: string }) {
+	if (target?.type === 'instance') {
+		return { type: 'instance', instanceId: String(target.instanceId ?? '') }
+	}
+	if (target?.type === 'folder') {
+		return { type: 'folder', folderId: String(target.folderId ?? '') }
+	}
+	throw new Error('Invalid file scope (expected type "instance" or "folder")')
+}
+
 export async function fetchPluginCatalog(url = pluginCatalogUrl.value): Promise<PluginCatalog> {
 	const raw = await invoke<string>('plugin:noctrinth-plugins|plugins_fetch_catalog', {
 		catalogUrl: url.trim() || DEFAULT_PLUGIN_CATALOG_URL,
@@ -614,6 +692,8 @@ const __pending = new Map();
 const __listeners = new Map();
 const __actions = new Map();
 const __panelListeners = [];
+const __hostEventListeners = [];
+const __hostExitListeners = [];
 const __streams = new Map();
 let __contentSourceSearch = null;
 let __reqId = 1;
@@ -682,6 +762,18 @@ self.addEventListener('message', async (event) => {
 	} else if (msg.type === 'panel:message') {
 		for (const fn of __panelListeners) {
 			try { await fn(msg.data, msg.panelId); } catch (e) {
+				self.postMessage({ type: 'error', error: String(e && e.message ? e.message : e) });
+			}
+		}
+	} else if (msg.type === 'host:event') {
+		for (const fn of __hostEventListeners) {
+			try { await fn(msg.event, msg.data); } catch (e) {
+				self.postMessage({ type: 'error', error: String(e && e.message ? e.message : e) });
+			}
+		}
+	} else if (msg.type === 'host:exit') {
+		for (const fn of __hostExitListeners) {
+			try { await fn({ code: msg.code ?? null }); } catch (e) {
 				self.postMessage({ type: 'error', error: String(e && e.message ? e.message : e) });
 			}
 		}
@@ -764,6 +856,121 @@ self.noctrinth = Object.freeze({
 		listFiles: (instanceId, relDir) => __rpc('instances:listFiles', { instanceId, relDir }),
 		readFile: (instanceId, relPath) => __rpc('instances:readFile', { instanceId, relPath }),
 		writeFile: (instanceId, relPath, content) => __rpc('instances:writeFile', { instanceId, relPath, content }),
+		readFileBytes: (instanceId, relPath) => __rpc('instances:readFile', { instanceId, relPath, binary: true }),
+		writeFileBytes: (instanceId, relPath, bytes) => __rpc('instances:writeFile', { instanceId, relPath, bytes, binary: true }),
+		copyFile: (instanceId, fromRelPath, toRelPath, opts) => __rpc('fs:copy', {
+			from: { type: 'instance', instanceId, path: fromRelPath },
+			to: { type: 'instance', instanceId, path: toRelPath },
+			overwrite: Boolean(opts && opts.overwrite),
+		}),
+		renameFile: (instanceId, fromRelPath, toRelPath, opts) => __rpc('fs:rename', {
+			scope: { type: 'instance', instanceId },
+			fromRelPath,
+			toRelPath,
+			overwrite: Boolean(opts && opts.overwrite),
+		}),
+		readFileStream: async (instanceId, relPath, onChunk, opts) => {
+			let offset = 0;
+			const length = (opts && opts.chunkSize) || 524288;
+			let totalSize = 0;
+			while (true) {
+				const res = await __rpc('fs:readChunk', {
+					scope: { type: 'instance', instanceId },
+					relPath,
+					offset,
+					length,
+				});
+				totalSize = res.totalSize;
+				if (res.bytes && res.bytes.length > 0 && onChunk) {
+					await onChunk(res.bytes, { offset: res.offset, totalSize: res.totalSize, eof: res.eof });
+				}
+				offset = res.offset;
+				if (res.eof) break;
+			}
+			return { totalSize };
+		},
+		openWriteStream: async (instanceId, relPath) => {
+			const handleId = await __rpc('fs:writeStreamOpen', {
+				scope: { type: 'instance', instanceId },
+				relPath,
+			});
+			return Object.freeze({
+				write: (bytes) => __rpc('fs:writeStreamChunk', { handleId, bytes }),
+				close: () => __rpc('fs:writeStreamClose', { handleId, abort: false }),
+				abort: () => __rpc('fs:writeStreamClose', { handleId, abort: true }),
+			});
+		},
+	}),
+	files: Object.freeze({
+		listFolders: () => __rpc('files:listFolders', {}),
+		listFiles: (folderId, relDir) => __rpc('fs:list', { scope: { type: 'folder', folderId }, relDir }),
+		readFile: (folderId, relPath) => __rpc('fs:read', { scope: { type: 'folder', folderId }, relPath, binary: false }),
+		writeFile: (folderId, relPath, content) => __rpc('fs:write', { scope: { type: 'folder', folderId }, relPath, content, binary: false }),
+		readFileBytes: (folderId, relPath) => __rpc('fs:read', { scope: { type: 'folder', folderId }, relPath, binary: true }),
+		writeFileBytes: (folderId, relPath, bytes) => __rpc('fs:write', { scope: { type: 'folder', folderId }, relPath, bytes, binary: true }),
+		copy: (from, to, opts) => __rpc('fs:copy', { from, to, overwrite: Boolean(opts && opts.overwrite) }),
+		rename: (folderId, fromRelPath, toRelPath, opts) => __rpc('fs:rename', {
+			scope: { type: 'folder', folderId },
+			fromRelPath,
+			toRelPath,
+			overwrite: Boolean(opts && opts.overwrite),
+		}),
+		remove: (folderId, relPath, opts) => __rpc('fs:delete', {
+			scope: { type: 'folder', folderId },
+			relPath,
+			recursive: Boolean(opts && opts.recursive),
+		}),
+		readFileStream: async (folderId, relPath, onChunk, opts) => {
+			let offset = 0;
+			const length = (opts && opts.chunkSize) || 524288;
+			let totalSize = 0;
+			while (true) {
+				const res = await __rpc('fs:readChunk', {
+					scope: { type: 'folder', folderId },
+					relPath,
+					offset,
+					length,
+				});
+				totalSize = res.totalSize;
+				if (res.bytes && res.bytes.length > 0 && onChunk) {
+					await onChunk(res.bytes, { offset: res.offset, totalSize: res.totalSize, eof: res.eof });
+				}
+				offset = res.offset;
+				if (res.eof) break;
+			}
+			return { totalSize };
+		},
+		openWriteStream: async (folderId, relPath) => {
+			const handleId = await __rpc('fs:writeStreamOpen', {
+				scope: { type: 'folder', folderId },
+				relPath,
+			});
+			return Object.freeze({
+				write: (bytes) => __rpc('fs:writeStreamChunk', { handleId, bytes }),
+				close: () => __rpc('fs:writeStreamClose', { handleId, abort: false }),
+				abort: () => __rpc('fs:writeStreamClose', { handleId, abort: true }),
+			});
+		},
+	}),
+	host: Object.freeze({
+		isGranted: async () => {
+			const status = await __rpc('host:status', {});
+			return Boolean(status && status.granted);
+		},
+		status: () => __rpc('host:status', {}),
+		start: () => __rpc('host:start', {}),
+		stop: () => __rpc('host:stop', {}),
+		call: (method, params, opts) => __rpc('host:call', {
+			method,
+			params,
+			timeoutMs: opts && opts.timeoutMs,
+		}),
+		onEvent: (handler) => {
+			if (typeof handler === 'function') __hostEventListeners.push(handler);
+		},
+		onExit: (handler) => {
+			if (typeof handler === 'function') __hostExitListeners.push(handler);
+		},
 	}),
 	contentSource: Object.freeze({
 		register: async (def) => {
@@ -807,6 +1014,7 @@ async function startPluginWorker(plugin: InstalledPlugin) {
 	const storagePrefix = `noctrinth:plugin-storage:${id}:`
 	const allowedEvents = new Set<string>(plugin.manifest.permissions?.events ?? [])
 	const allowedInstances = new Set<string>(plugin.manifest.permissions?.instances ?? [])
+	const allowedFiles = new Set<string>(plugin.manifest.permissions?.files ?? [])
 	const allowedUi = new Set<string>(plugin.manifest.permissions?.ui ?? [])
 	const pendingHostCalls = new Map<
 		number,
@@ -817,6 +1025,16 @@ async function startPluginWorker(plugin: InstalledPlugin) {
 		if (!allowedInstances.has(perm)) {
 			throw new Error(`Plugin "${id}" lacks permissions.instances.${perm}`)
 		}
+	}
+	const requireFilePerm = (perm: 'read' | 'write') => {
+		if (!allowedFiles.has(perm)) {
+			throw new Error(`Plugin "${id}" lacks permissions.files.${perm}`)
+		}
+	}
+	const requireScopePerm = (scope: { type?: string }, perm: 'read' | 'write') => {
+		if (scope?.type === 'instance') requireInstancePerm(perm)
+		else if (scope?.type === 'folder') requireFilePerm(perm)
+		else throw new Error('Invalid file scope')
 	}
 	const requireUiPerm = (
 		perm: 'notifications' | 'actions' | 'modal' | 'panel' | 'page' | 'clipboard',
@@ -1165,23 +1383,203 @@ async function startPluginWorker(plugin: InstalledPlugin) {
 							relDir: msg.payload?.relDir ? String(msg.payload.relDir) : null,
 						})
 						break
-					case 'instances:readFile':
+					case 'instances:readFile': {
 						requireInstancePerm('read')
-						result = await invoke('plugin:noctrinth-plugins|plugins_instance_read_file', {
-							id,
-							instanceId: String(msg.payload?.instanceId ?? ''),
-							relPath: String(msg.payload?.relPath ?? ''),
-						})
+						const binary = msg.payload?.binary === true
+						const data = await invoke<string>(
+							'plugin:noctrinth-plugins|plugins_instance_read_file',
+							{
+								id,
+								instanceId: String(msg.payload?.instanceId ?? ''),
+								relPath: String(msg.payload?.relPath ?? ''),
+								binary,
+							},
+						)
+						result = binary ? Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0)) : data
 						break
-					case 'instances:writeFile':
+					}
+					case 'instances:writeFile': {
 						requireInstancePerm('write')
+						const binary = msg.payload?.binary === true
+						const content = binary
+							? bytesToBase64(msg.payload?.bytes, 8 * 1024 * 1024, 'Instance file')
+							: String(msg.payload?.content ?? '')
 						await invoke('plugin:noctrinth-plugins|plugins_instance_write_file', {
 							id,
 							instanceId: String(msg.payload?.instanceId ?? ''),
 							relPath: String(msg.payload?.relPath ?? ''),
-							content: String(msg.payload?.content ?? ''),
+							content,
+							binary,
 						})
 						break
+					}
+					case 'files:listFolders': {
+						requireFilePerm('read')
+						const latest = installedPlugins.value.find((p) => p.manifest.id === id)
+						result = (latest?.granted_folders ?? plugin.granted_folders ?? []).map((f) => ({
+							...f,
+						}))
+						break
+					}
+					case 'fs:list': {
+						const scope = toRustFsScope(msg.payload?.scope)
+						requireScopePerm(scope, 'read')
+						result = await invoke('plugin:noctrinth-plugins|plugins_fs_list', {
+							id,
+							scope,
+							relDir: msg.payload?.relDir ? String(msg.payload.relDir) : null,
+						})
+						break
+					}
+					case 'fs:read': {
+						const scope = toRustFsScope(msg.payload?.scope)
+						requireScopePerm(scope, 'read')
+						const binary = msg.payload?.binary === true
+						const data = await invoke<string>('plugin:noctrinth-plugins|plugins_fs_read', {
+							id,
+							scope,
+							relPath: String(msg.payload?.relPath ?? ''),
+							binary,
+						})
+						result = binary ? base64ToBytes(data) : data
+						break
+					}
+					case 'fs:write': {
+						const scope = toRustFsScope(msg.payload?.scope)
+						requireScopePerm(scope, 'write')
+						const binary = msg.payload?.binary === true
+						const content = binary
+							? bytesToBase64(msg.payload?.bytes, 8 * 1024 * 1024, 'File')
+							: String(msg.payload?.content ?? '')
+						await invoke('plugin:noctrinth-plugins|plugins_fs_write', {
+							id,
+							scope,
+							relPath: String(msg.payload?.relPath ?? ''),
+							content,
+							binary,
+						})
+						break
+					}
+					case 'fs:copy': {
+						const from = msg.payload?.from as NoctrinthPluginFsTarget | undefined
+						const to = msg.payload?.to as NoctrinthPluginFsTarget | undefined
+						const fromScope = toRustFsScope(from ?? {})
+						const toScope = toRustFsScope(to ?? {})
+						requireScopePerm(fromScope, 'read')
+						requireScopePerm(toScope, 'write')
+						result = await invoke<number>('plugin:noctrinth-plugins|plugins_fs_copy', {
+							id,
+							fromScope,
+							fromRelPath: String(from?.path ?? ''),
+							toScope,
+							toRelPath: String(to?.path ?? ''),
+							overwrite: Boolean(msg.payload?.overwrite),
+						})
+						break
+					}
+					case 'fs:rename': {
+						const scope = toRustFsScope(msg.payload?.scope)
+						requireScopePerm(scope, 'write')
+						await invoke('plugin:noctrinth-plugins|plugins_fs_rename', {
+							id,
+							scope,
+							fromRelPath: String(msg.payload?.fromRelPath ?? ''),
+							toRelPath: String(msg.payload?.toRelPath ?? ''),
+							overwrite: Boolean(msg.payload?.overwrite),
+						})
+						break
+					}
+					case 'fs:delete': {
+						const scope = toRustFsScope(msg.payload?.scope)
+						requireScopePerm(scope, 'write')
+						await invoke('plugin:noctrinth-plugins|plugins_fs_delete', {
+							id,
+							scope,
+							relPath: String(msg.payload?.relPath ?? ''),
+							recursive: Boolean(msg.payload?.recursive),
+						})
+						break
+					}
+					case 'fs:readChunk': {
+						const scope = toRustFsScope(msg.payload?.scope)
+						requireScopePerm(scope, 'read')
+						const chunk = await invoke<{
+							data: string
+							offset: number
+							totalSize: number
+							eof: boolean
+						}>('plugin:noctrinth-plugins|plugins_fs_read_chunk', {
+							id,
+							scope,
+							relPath: String(msg.payload?.relPath ?? ''),
+							offset: Number(msg.payload?.offset ?? 0),
+							length: msg.payload?.length ? Number(msg.payload.length) : null,
+						})
+						result = {
+							bytes: base64ToBytes(chunk.data),
+							offset: chunk.offset,
+							totalSize: chunk.totalSize,
+							eof: chunk.eof,
+						}
+						break
+					}
+					case 'fs:writeStreamOpen': {
+						const scope = toRustFsScope(msg.payload?.scope)
+						requireScopePerm(scope, 'write')
+						result = await invoke<string>('plugin:noctrinth-plugins|plugins_fs_write_stream_open', {
+							id,
+							scope,
+							relPath: String(msg.payload?.relPath ?? ''),
+						})
+						break
+					}
+					case 'fs:writeStreamChunk': {
+						const data = bytesToBase64(msg.payload?.bytes, 2 * 1024 * 1024, 'Stream chunk')
+						result = await invoke<number>(
+							'plugin:noctrinth-plugins|plugins_fs_write_stream_chunk',
+							{
+								id,
+								handleId: String(msg.payload?.handleId ?? ''),
+								data,
+							},
+						)
+						break
+					}
+					case 'fs:writeStreamClose': {
+						await invoke('plugin:noctrinth-plugins|plugins_fs_write_stream_close', {
+							id,
+							handleId: String(msg.payload?.handleId ?? ''),
+							abort: Boolean(msg.payload?.abort),
+						})
+						break
+					}
+					case 'host:status': {
+						result = await invoke<NoctrinthPluginHostStatus>(
+							'plugin:noctrinth-plugins|plugins_host_status',
+							{ id },
+						)
+						break
+					}
+					case 'host:start': {
+						result = await invoke<NoctrinthPluginHostStatus>(
+							'plugin:noctrinth-plugins|plugins_host_start',
+							{ id },
+						)
+						break
+					}
+					case 'host:stop': {
+						await invoke('plugin:noctrinth-plugins|plugins_host_stop', { id })
+						break
+					}
+					case 'host:call': {
+						result = await invoke('plugin:noctrinth-plugins|plugins_host_call', {
+							id,
+							method: String(msg.payload?.method ?? ''),
+							params: msg.payload?.params ?? null,
+							timeoutMs: msg.payload?.timeoutMs ? Number(msg.payload.timeoutMs) : null,
+						})
+						break
+					}
 					default:
 						throw new Error(`Unknown RPC method: ${msg.method}`)
 				}
@@ -1304,6 +1702,7 @@ export function enablePluginsSafeMode(notify = true): void {
 	pluginsSafeMode.value = true
 	quickCssEnabled.value = false
 	applyQuickCss()
+	void invoke('plugin:noctrinth-plugins|plugins_host_stop_all').catch(() => {})
 	for (const plugin of installedPlugins.value) {
 		deactivatePlugin(plugin.manifest.id)
 	}
@@ -1368,6 +1767,47 @@ export async function initNoctrinthPlugins(): Promise<void> {
 				done: Boolean(payload.done),
 				error: payload.error ?? null,
 			})
+		})
+		void listen<{
+			pluginId: string
+			event: string
+			data: unknown
+		}>('noctrinth-plugin-host-event', (event) => {
+			const payload = event.payload
+			if (!payload) return
+			const entry = activeWorkers.get(payload.pluginId)
+			if (!entry) return
+			entry.worker.postMessage({
+				type: 'host:event',
+				event: payload.event,
+				data: payload.data,
+			})
+		})
+		void listen<{
+			pluginId: string
+			code: number | null
+		}>('noctrinth-plugin-host-exit', (event) => {
+			const payload = event.payload
+			if (!payload) return
+			const entry = activeWorkers.get(payload.pluginId)
+			if (!entry) return
+			entry.worker.postMessage({
+				type: 'host:exit',
+				code: payload.code ?? null,
+			})
+		})
+		void listen<{
+			pluginId: string
+			level: 'info' | 'warn' | 'error'
+			message: string
+		}>('noctrinth-plugin-host-log', (event) => {
+			const payload = event.payload
+			if (!payload) return
+			appendPluginLog(
+				payload.pluginId,
+				payload.level === 'error' || payload.level === 'warn' ? payload.level : 'info',
+				payload.message,
+			)
 		})
 	}
 

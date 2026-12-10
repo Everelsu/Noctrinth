@@ -2,7 +2,6 @@ use super::sources::{self, ArchiveSource, Snapshot};
 use super::{Observation, Origin, is_plain_label, mod_translation_key};
 use crate::ErrorKind;
 use crate::state::State;
-use crate::util::io;
 use anyhow::bail;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -110,12 +109,18 @@ async fn load_archive_keys(
     let path = sources::root(state)
         .join("origin-keys-v1")
         .join(format!("{}.json", source.hash));
-    if let Ok(bytes) = io::read(&path).await {
+    if let Ok((bytes, legacy)) = sources::read_json_bytes(&path).await {
         let cached = tokio::task::spawn_blocking(move || {
             serde_json::from_slice::<ArchiveKeys>(&bytes)
         })
         .await?;
         if let Ok(keys) = cached {
+            if legacy
+                && let Err(error) =
+                    sources::write_json(state, &path, &keys).await
+            {
+                tracing::debug!(%error, "Could not compact legacy locale origin keys");
+            }
             return Ok(keys);
         }
     }
@@ -137,7 +142,7 @@ async fn load_archive_keys(
         keys
     })
     .await?;
-    if let Err(error) = sources::write_json(&path, &keys).await {
+    if let Err(error) = sources::write_json(state, &path, &keys).await {
         tracing::warn!(hash = source.hash, %error,
 			"Game setting locales: could not cache origin keys");
     }

@@ -4,9 +4,11 @@ use crate::ErrorKind;
 use crate::state::{CachedEntry, InstanceMetadata, Project, State};
 use crate::util::{fetch, io};
 use anyhow::bail;
+use flate2::{Compression, read::GzDecoder, write::GzEncoder};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
-use std::path::PathBuf;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Serialize, Deserialize)]
 pub(super) struct ArchiveSource {
@@ -65,15 +67,35 @@ pub(super) fn root(state: &State) -> PathBuf {
 }
 
 pub(super) async fn write_json<T: Serialize>(
-    path: &std::path::Path,
+    state: &State,
+    path: &Path,
     data: &T,
 ) -> crate::Result<()> {
-    let parent = path.parent().ok_or(ErrorKind::InputError(
-        "missing locale cache directory".to_string(),
-    ))?;
-    io::create_dir_all(parent).await?;
-    io::write(path, serde_json::to_vec(data)?).await?;
+    let bytes = serde_json::to_vec(data)?;
+    let compressed = tokio::task::spawn_blocking(move || {
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::new(5));
+        encoder.write_all(&bytes)?;
+        encoder.finish()
+    })
+    .await??;
+    fetch::write_atomic(path, &compressed, &state.io_semaphore).await?;
     Ok(())
+}
+
+pub(super) async fn read_json_bytes(
+    path: &Path,
+) -> crate::Result<(Vec<u8>, bool)> {
+    let bytes = io::read(path).await?;
+    if !bytes.starts_with(&[0x1f, 0x8b]) {
+        return Ok((bytes, true));
+    }
+    let decoded = tokio::task::spawn_blocking(move || {
+        let mut decoded = Vec::new();
+        GzDecoder::new(bytes.as_slice()).read_to_end(&mut decoded)?;
+        Ok::<_, std::io::Error>(decoded)
+    })
+    .await??;
+    Ok((decoded, false))
 }
 
 pub(super) async fn snapshot_instance(
@@ -124,8 +146,11 @@ pub(super) async fn snapshot_instance(
     let bytes = serde_json::to_vec(&snapshot)?;
     let id = sha1_bytes(&bytes);
     let path = root(state).join("snapshots").join(format!("{id}.json"));
-    if !io::read(&path).await.is_ok_and(|cached| cached == bytes) {
-        write_json(&path, &snapshot).await?;
+    if !read_json_bytes(&path)
+        .await
+        .is_ok_and(|(cached, legacy)| !legacy && cached == bytes)
+    {
+        write_json(state, &path, &snapshot).await?;
     }
     Ok(id)
 }
@@ -140,9 +165,10 @@ pub(super) async fn load_snapshot(
             "invalid locale snapshot hash".to_string()
         ));
     }
-    let bytes =
-        io::read(root(state).join("snapshots").join(format!("{id}.json")))
-            .await?;
+    let (bytes, _) = read_json_bytes(
+        &root(state).join("snapshots").join(format!("{id}.json")),
+    )
+    .await?;
     archive::checked_bytes(bytes.clone(), id).inspect_err(|error| {
 		tracing::warn!(%error, expected_hash = id, actual_hash = sha1_bytes(&bytes),
 			"Game setting locales: snapshot checksum mismatch");
@@ -162,7 +188,7 @@ pub(super) async fn archive_index(
     let path = root(state)
         .join("archives")
         .join(format!("{}.json", source.hash));
-    if let Ok(bytes) = io::read(&path).await {
+    if let Ok((bytes, legacy)) = read_json_bytes(&path).await {
         let source_path = source.path.clone();
         let cached = tokio::task::spawn_blocking(move || {
             serde_json::from_slice::<ArchiveIndex>(&bytes)
@@ -171,6 +197,12 @@ pub(super) async fn archive_index(
         })
         .await?;
         if let Some(index) = cached {
+            if legacy
+                && index.version == 2
+                && let Err(error) = write_json(state, &path, &index).await
+            {
+                tracing::debug!(%error, "Could not compact legacy locale index");
+            }
             return Ok(index);
         }
     }
@@ -179,6 +211,33 @@ pub(super) async fn archive_index(
         archive::inspect(&source.path, &source.hash)
     })
     .await??;
-    write_json(&path, &index).await?;
+    write_json(state, &path, &index).await?;
     Ok(index)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn locale_cache_reads_legacy_json_and_gzip_with_the_same_hash() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("snapshot.json");
+        let json = br#"{"game_version":"26.3","mods":[]}"#;
+        tokio::fs::write(&path, json).await.unwrap();
+        assert_eq!(
+            read_json_bytes(&path).await.unwrap(),
+            (json.to_vec(), true)
+        );
+
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
+        encoder.write_all(json).unwrap();
+        tokio::fs::write(&path, encoder.finish().unwrap())
+            .await
+            .unwrap();
+        let (decoded, legacy) = read_json_bytes(&path).await.unwrap();
+        assert!(!legacy);
+        assert_eq!(decoded, json);
+        assert_eq!(sha1_bytes(&decoded), sha1_bytes(json));
+    }
 }

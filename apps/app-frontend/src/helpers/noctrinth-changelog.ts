@@ -42,6 +42,44 @@ export interface NoctrinthVersionEntry {
 
 export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 	{
+		version: '0.24.1',
+		date: '2026-12-10T00:00:00+00:00',
+		body: `### Added
+- Added a Discord Rich Presence activity editor in Settings → Privacy with a live preview, customizable in-game and idle templates (\`{instance}\`, \`{version}\`, \`{loader}\`, \`{loader_version}\`, \`{account}\`), icon hover text, an optional link button, and instant updates without restarting.
+- Expanded the plugin SDK with binary and streaming file operations, user-granted folders with read-only or read-write access, and release-pinned full-access host processes.
+- Added ZIP archive inspection and a manifest permission review dialog before installing local plugins.
+
+### Changed
+- Synced with Modrinth App 0.24.1, including fixes for Fabric launches on Java 8, 26.4 snapshot assets, the startup \`access_token\` race, and unavailable versions in shared instances.
+- Reduced installer sizes with separate Apple Silicon and Intel macOS builds, xz-compressed Linux \`.deb\` packages, and lighter bundled media assets.
+- Sped up launcher startup by initializing the window in parallel, deferring route prefetching until the splash screen closes, and smoothing the splash-to-home transition.
+- Compressed synced game option locale caches with gzip to reduce disk usage.
+- Moved memory settings above Java installations in Settings → Java and memory.
+- Updated translations.
+
+### Fixed
+- Resolved fallback skins by profile UUID and filled missing skins when only a cape is present.
+- Clipped the interactive guide spotlight overlay to scrolling containers.
+- Fixed theme-plugin accent colors and accent highlight contrast in the Frost (Snowrinth) and Holiday (Noctrinch) themes, and updated the Installation ID description to reference Noctrinth.`,
+		body_ru: `### Добавлено
+- В «Настройки → Приватность» добавлен редактор активности Discord Rich Presence с живым предпросмотром, шаблонами для игры и простоя (\`{instance}\`, \`{version}\`, \`{loader}\`, \`{loader_version}\`, \`{account}\`), подсказкой на иконке, необязательной кнопкой со ссылкой и применением без перезапуска.
+- Расширен SDK плагинов: добавлены бинарные и потоковые операции с файлами, доступ к выбранным пользователем папкам (только чтение или чтение и запись) и режим полного доступа для внешних процессов с привязкой к конкретному релизу.
+- Добавлены проверка ZIP-архива и окно просмотра разрешений из манифеста перед установкой локальных плагинов.
+
+### Изменено
+- Синхронизация с Modrinth App 0.24.1: исправления запуска Fabric на Java 8, игровых ресурсов 26.4, ошибки \`access_token\` при старте и недоступных версий в общих сборках.
+- Уменьшен размер установщиков: раздельные сборки macOS для Apple Silicon и Intel, xz-сжатие для \`.deb\`-пакетов Linux и облегчённые встроенные медиаресурсы.
+- Ускорен запуск лаунчера за счёт параллельной инициализации окна, отложенной предзагрузки маршрутов и более плавного перехода со сплэш-экрана на главный экран.
+- Кэши локалей синхронизируемых настроек игры теперь сжимаются gzip для экономии места на диске.
+- Настройки памяти перенесены выше списка установок Java в разделе «Настройки → Java и память».
+- Переводы доведены.
+
+### Исправлено
+- Резервная загрузка скинов учитывает UUID профиля и подставляет отсутствующий скин, если у профиля есть только плащ.
+- Подсветка интерактивных гайдов теперь корректно обрезается границами прокручиваемых контейнеров.
+- Исправлены цвета акцентов у плагинов-тем и контрастность выделений в зимней и праздничной темах, а в описании ID установки указан Noctrinth.`,
+	},
+	{
 		version: '0.24.0+1',
 		date: '2026-12-08T00:00:00+00:00',
 		body: `### Added

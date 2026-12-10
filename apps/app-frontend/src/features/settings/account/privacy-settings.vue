@@ -8,16 +8,22 @@ import {
 	Toggle,
 	useVIntl,
 } from '@modrinth/ui'
-import { ref, watch } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 
 import { open_ads_consent_preferences } from '@/helpers/ads.js'
-import { get, set } from '@/helpers/settings.ts'
+import { DEFAULT_DISCORD_RPC_CONFIG, get, set } from '@/helpers/settings.ts'
 import { resetAnalyticsInstallationId } from '@/platform/app-lib/settings/commands'
+
+import DiscordPresenceSettings from './DiscordPresenceSettings.vue'
 
 const { formatMessage } = useVIntl()
 const { addNotification, handleError } = injectNotificationManager()
 const { adConsentAvailable } = injectPageContext()
-const settings = ref(await get())
+const loaded = await get()
+if (!loaded.discord_rpc_config) {
+	loaded.discord_rpc_config = { ...DEFAULT_DISCORD_RPC_CONFIG }
+}
+const settings = ref(loaded)
 
 const messages = defineMessages({
 	adsConsentTitle: {
@@ -53,7 +59,7 @@ const messages = defineMessages({
 	installationIdDescription: {
 		id: 'app.settings.privacy.telemetry.installation-id.description',
 		defaultMessage:
-			"The installation ID is a randomly generated identifier for this copy of the Modrinth app. It isn't linked to your name, email, or account.",
+			"The installation ID is a randomly generated identifier for this copy of Noctrinth. It isn't linked to your name, email, or account.",
 	},
 	resetInstallationId: {
 		id: 'app.settings.privacy.telemetry.reset-installation-id',
@@ -62,15 +68,6 @@ const messages = defineMessages({
 	resetInstallationIdSuccessTitle: {
 		id: 'app.settings.privacy.telemetry.reset-installation-id.success.title',
 		defaultMessage: 'Installation ID reset',
-	},
-	discordRichPresenceTitle: {
-		id: 'app.settings.privacy.discord-rich-presence.title',
-		defaultMessage: 'Discord Rich Presence',
-	},
-	discordRichPresenceDescription: {
-		id: 'app.settings.privacy.discord-rich-presence.description',
-		defaultMessage:
-			'Show Noctrinth as your current activity on Discord. This does not affect Rich Presence added to instances by mods. Requires an app restart.',
 	},
 })
 
@@ -95,31 +92,44 @@ async function resetInstallationId() {
 	}
 }
 
+let saveTimer: ReturnType<typeof setTimeout> | null = null
+let saveRevision = 0
+const discordSaveStatus = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
+
 watch(
 	settings,
-	async () => {
-		try {
-			await set(settings.value)
-		} catch (error) {
-			handleError(error as Error)
-		}
+	() => {
+		const revision = ++saveRevision
+		discordSaveStatus.value = 'saving'
+		if (saveTimer) clearTimeout(saveTimer)
+		saveTimer = setTimeout(async () => {
+			saveTimer = null
+			try {
+				await set(settings.value)
+				if (revision === saveRevision) discordSaveStatus.value = 'saved'
+			} catch (error) {
+				if (revision === saveRevision) discordSaveStatus.value = 'error'
+				handleError(error as Error)
+			}
+		}, 250)
 	},
 	{ deep: true },
 )
+
+onUnmounted(() => {
+	if (saveTimer) {
+		clearTimeout(saveTimer)
+		void set(settings.value).catch(() => {})
+	}
+})
 </script>
 
 <template>
-	<div class="flex items-center justify-between gap-4">
-		<div>
-			<h2 class="m-0 text-lg font-semibold text-contrast">
-				{{ formatMessage(messages.discordRichPresenceTitle) }}
-			</h2>
-			<p class="m-0 mt-1">
-				{{ formatMessage(messages.discordRichPresenceDescription) }}
-			</p>
-		</div>
-		<Toggle id="disable-discord-rpc" v-model="settings.discord_rpc" />
-	</div>
+	<DiscordPresenceSettings
+		v-model:enabled="settings.discord_rpc"
+		v-model:config="settings.discord_rpc_config"
+		:save-status="discordSaveStatus"
+	/>
 
 	<div v-if="adConsentAvailable" class="mt-6">
 		<h2 class="m-0 text-lg font-semibold text-contrast">

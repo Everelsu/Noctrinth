@@ -57,6 +57,8 @@ pub struct Settings {
 
     pub telemetry: bool,
     pub discord_rpc: bool,
+    #[serde(default)]
+    pub discord_rpc_config: DiscordRpcConfig,
     pub personalized_ads: bool,
 
     pub extra_launch_args: Vec<String>,
@@ -135,6 +137,57 @@ fn default_true() -> bool {
     true
 }
 
+fn default_discord_idle_state() -> String {
+    "Idling...".to_string()
+}
+
+fn default_discord_playing_details() -> String {
+    "Playing {instance}".to_string()
+}
+
+fn default_discord_playing_state() -> String {
+    "{loader} {version}".to_string()
+}
+
+fn default_discord_large_image_text() -> String {
+    "Noctrinth".to_string()
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct DiscordRpcConfig {
+    #[serde(default = "default_true")]
+    pub show_when_idle: bool,
+    #[serde(default)]
+    pub idle_details: String,
+    #[serde(default = "default_discord_idle_state")]
+    pub idle_state: String,
+    #[serde(default = "default_discord_playing_details")]
+    pub playing_details: String,
+    #[serde(default = "default_discord_playing_state")]
+    pub playing_state: String,
+    #[serde(default = "default_discord_large_image_text")]
+    pub large_image_text: String,
+    #[serde(default)]
+    pub button_label: String,
+    #[serde(default)]
+    pub button_url: String,
+}
+
+impl Default for DiscordRpcConfig {
+    fn default() -> Self {
+        Self {
+            show_when_idle: true,
+            idle_details: String::new(),
+            idle_state: default_discord_idle_state(),
+            playing_details: default_discord_playing_details(),
+            playing_state: default_discord_playing_state(),
+            large_image_text: default_discord_large_image_text(),
+            button_label: String::new(),
+            button_url: String::new(),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Eq, Hash, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum FeatureFlag {
@@ -203,6 +256,13 @@ impl Settings {
                 .fetch_one(exec)
                 .await?;
 
+        let discord_rpc_config_raw: String =
+            sqlx::query_scalar("SELECT discord_rpc_config FROM settings")
+                .fetch_one(exec)
+                .await?;
+        let discord_rpc_config: DiscordRpcConfig =
+            serde_json::from_str(&discord_rpc_config_raw).unwrap_or_default();
+
         let res = sqlx::query!(
             "
             SELECT
@@ -258,6 +318,7 @@ impl Settings {
             friends_pending_collapsed: res.friends_pending_collapsed == 1,
             telemetry: res.telemetry == 1,
             discord_rpc: res.discord_rpc == 1,
+            discord_rpc_config,
             developer_mode: res.developer_mode == 1,
             personalized_ads: res.personalized_ads == 1,
             extra_launch_args: res
@@ -513,6 +574,13 @@ impl Settings {
 
         sqlx::query("UPDATE settings SET background_dim = $1")
             .bind(i64::from(self.background_dim.min(100)))
+            .execute(exec)
+            .await?;
+
+        let discord_rpc_config =
+            serde_json::to_string(&self.discord_rpc_config)?;
+        sqlx::query("UPDATE settings SET discord_rpc_config = $1")
+            .bind(discord_rpc_config)
             .execute(exec)
             .await?;
 

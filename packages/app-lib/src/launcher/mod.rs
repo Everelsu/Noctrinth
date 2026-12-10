@@ -1542,7 +1542,14 @@ pub(crate) async fn launch_minecraft(
     let _ = state
         .presence
         .discord_rpc
-        .set_activity(&format!("Playing {}", instance.name), true, &state.pool)
+        .set_instance_activity(
+            instance,
+            content_set,
+            &credentials.offline_profile.name,
+            chrono::Utc::now().timestamp(),
+            true,
+            &state.pool,
+        )
         .await;
 
     let _ = state

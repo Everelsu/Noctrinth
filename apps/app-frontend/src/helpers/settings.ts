@@ -33,6 +33,28 @@ Memorysettings {
 
 */
 
+export type DiscordRpcConfig = {
+	show_when_idle: boolean
+	idle_details: string
+	idle_state: string
+	playing_details: string
+	playing_state: string
+	large_image_text: string
+	button_label: string
+	button_url: string
+}
+
+export const DEFAULT_DISCORD_RPC_CONFIG: DiscordRpcConfig = {
+	show_when_idle: true,
+	idle_details: '',
+	idle_state: 'Idling...',
+	playing_details: 'Playing {instance}',
+	playing_state: '{loader} {version}',
+	large_image_text: 'Noctrinth',
+	button_label: '',
+	button_url: '',
+}
+
 export type AppSettings = {
 	max_concurrent_downloads: number
 	max_concurrent_writes: number
@@ -55,6 +77,7 @@ export type AppSettings = {
 
 	telemetry: boolean
 	discord_rpc: boolean
+	discord_rpc_config: DiscordRpcConfig
 	personalized_ads: boolean
 
 	extra_launch_args: string[]

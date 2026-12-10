@@ -51,7 +51,8 @@ export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 
 ### Changed
 - Synced with Modrinth App 0.24.1, including fixes for Fabric launches on Java 8, 26.4 snapshot assets, the startup \`access_token\` race, and unavailable versions in shared instances.
-- Reduced installer sizes with separate Apple Silicon and Intel macOS builds, xz-compressed Linux \`.deb\` packages, and lighter bundled media assets.
+- Reduced installer sizes with xz-compressed Linux \`.deb\` packages and lighter bundled media assets.
+- Packaged Noctrinth for Intel and Apple Silicon Macs in one universal installer.
 - Sped up launcher startup by initializing the window in parallel, deferring route prefetching until the splash screen closes, and smoothing the splash-to-home transition.
 - Compressed synced game option locale caches with gzip to reduce disk usage.
 - Moved memory settings above Java installations in Settings → Java and memory.
@@ -68,7 +69,8 @@ export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 
 ### Изменено
 - Синхронизация с Modrinth App 0.24.1: исправления запуска Fabric на Java 8, игровых ресурсов 26.4, ошибки \`access_token\` при старте и недоступных версий в общих сборках.
-- Уменьшен размер установщиков: раздельные сборки macOS для Apple Silicon и Intel, xz-сжатие для \`.deb\`-пакетов Linux и облегчённые встроенные медиаресурсы.
+- Уменьшен размер установщиков за счёт xz-сжатия Linux-пакетов \`.deb\` и облегчённых встроенных медиаресурсов.
+- Noctrinth для Mac с Intel и Apple Silicon поставляется в одном универсальном установщике.
 - Ускорен запуск лаунчера за счёт параллельной инициализации окна, отложенной предзагрузки маршрутов и более плавного перехода со сплэш-экрана на главный экран.
 - Кэши локалей синхронизируемых настроек игры теперь сжимаются gzip для экономии места на диске.
 - Настройки памяти перенесены выше списка установок Java в разделе «Настройки → Java и память».

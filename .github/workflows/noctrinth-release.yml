@@ -128,11 +128,7 @@ jobs:
       matrix:
         include:
           - platform: macos-latest
-            args: '--features updater --target aarch64-apple-darwin'
-            mac_arch: aarch64
-          - platform: macos-15-intel
-            args: '--features updater --target x86_64-apple-darwin'
-            mac_arch: x64
+            args: '--features updater --target universal-apple-darwin'
           - platform: ubuntu-22.04
             args: '--features updater'
           - platform: windows-latest
@@ -209,12 +205,12 @@ jobs:
         if: matrix.platform == 'windows-11-arm'
         run: rustup target add aarch64-pc-windows-msvc
 
-      - name: Add macOS build target
-        if: matrix.mac_arch
-        run: rustup target add ${{ matrix.mac_arch == 'aarch64' && 'aarch64-apple-darwin' || 'x86_64-apple-darwin' }}
+      - name: Add macOS universal targets
+        if: matrix.platform == 'macos-latest'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
       - name: Fix macOS compiler-rt (clang_rt) path
-        if: matrix.mac_arch
+        if: matrix.platform == 'macos-latest'
         shell: bash
         run: |
           # GitHub's macos-latest (Xcode 16) relocated the static compiler-rt
@@ -277,6 +273,7 @@ jobs:
           releaseId: ${{ inputs.mode == 'release' && needs.prepare.outputs.release_id || '' }}
           tagName: ${{ inputs.mode == 'release' && needs.prepare.outputs.tag || '' }}
           releaseDraft: ${{ inputs.mode == 'release' }}
+          updaterJsonKeepUniversal: ${{ matrix.platform == 'macos-latest' }}
           tauriScript: ${{ startsWith(matrix.platform, 'ubuntu-22.04') && 'bash ../../scripts/build-noctrinth-linux.sh' || '' }}
           args: ${{ matrix.args }}
 
@@ -381,19 +378,12 @@ jobs:
         shell: bash
         env:
           TAURI_ARTIFACTS: ${{ steps.tauri.outputs.artifactPaths }}
-          MAC_ARCH: ${{ matrix.mac_arch }}
         run: |
           node -e '
             const fs = require("node:fs");
             const files = JSON.parse(process.env.TAURI_ARTIFACTS)
               .filter(path => /(?:-setup\.exe|\.(?:deb|AppImage|dmg|app\.tar\.gz))(?:\.sig)?$/.test(path))
-              .map(path => path.replaceAll("\\", "/"))
-              .map(path => {
-                if (!process.env.MAC_ARCH || !/\.app\.tar\.gz(?:\.sig)?$/.test(path)) return path;
-                const named = path.replace(/\.app\.tar\.gz/, `_${process.env.MAC_ARCH}.app.tar.gz`);
-                fs.renameSync(path, named);
-                return named;
-              });
+              .map(path => path.replaceAll("\\", "/"));
             if (!files.length) throw Error("No signed installer files produced");
             const set = new Set(files);
             for (const file of files) {
@@ -463,12 +453,19 @@ jobs:
           gh release view "$TAG" --json databaseId,isDraft,isPrerelease,assets,body > release.json
           jq -e --arg id "$RELEASE_ID" --argjson pre "$PRERELEASE" '
             (.databaseId | tostring) == $id and .isPrerelease == $pre and
-            any(.assets[]; .name | endswith(".dmg"))
+            any(.assets[]; .name | endswith("_universal.dmg"))
           ' release.json > /dev/null
 
           mkdir -p manifest
           if [[ "$MODE" == release ]]; then
             gh release download "$TAG" --pattern latest.json --dir manifest
+            jq -e '
+              (.platforms["darwin-universal-app"] // .platforms["darwin-universal"] //
+                error("Missing universal macOS updater")) as $mac |
+              reduce ["darwin-x86_64", "darwin-aarch64", "darwin-x86_64-app", "darwin-aarch64-app"][] as $key
+                (. ; .platforms[$key] = $mac)
+            ' manifest/latest.json > manifest/universal.json
+            mv manifest/universal.json manifest/latest.json
           fi
           jq -e --arg version "$version" --arg tag "$TAG" --slurpfile release release.json '
             .version == $version and
@@ -477,6 +474,10 @@ jobs:
                "windows-x86_64-nsis", "windows-aarch64-nsis", "linux-x86_64-appimage", "linux-aarch64-appimage",
                "linux-x86_64-deb", "linux-aarch64-deb", "darwin-x86_64-app", "darwin-aarch64-app"] |
               all(. as $key | $platforms[$key] != null)) and
+            (.platforms as $platforms | $platforms["darwin-x86_64"] as $mac |
+              ($mac.url | endswith(".app.tar.gz")) and
+              (["darwin-aarch64", "darwin-x86_64-app", "darwin-aarch64-app"] |
+                all(. as $key | $platforms[$key].url == $mac.url and $platforms[$key].signature == $mac.signature))) and
             (.platforms | to_entries | all(.value as $platform |
               ($platform.signature | type == "string" and length > 0) and
               any($release[0].assets[];
@@ -484,6 +485,18 @@ jobs:
                   sub("/download/untagged-[^/]+/"; "/download/\($tag | @uri)/")
                 else . end) == $platform.url)))
           ' manifest/latest.json > /dev/null
+
+          if [[ "$MODE" == release ]] && jq -e .isDraft release.json >/dev/null; then
+            gh release upload "$TAG" manifest/latest.json --clobber
+            jq -r --arg version "$version" '
+              .assets[].name | select(
+                . == ("Noctrinth_" + $version + "_x64.dmg") or
+                . == ("Noctrinth_" + $version + "_aarch64.dmg") or
+                test("^Noctrinth_(x64|aarch64)\\.app\\.tar\\.gz(\\.sig)?$"))
+            ' release.json | while IFS= read -r asset; do
+              gh release delete-asset "$TAG" "$asset" --yes
+            done
+          fi
 
           if [[ "$MODE" == release ]] && jq -e '(.body | gsub("[[:space:]]"; "")) == ""' release.json >/dev/null; then
             RELEASE_ASSETS=$(jq -c '[.assets[].name]' release.json)
@@ -648,7 +661,7 @@ jobs:
           printf '| Platform | Result | Failed step |\n| --- | --- | --- |\n' >> "$GITHUB_STEP_SUMMARY"
           jq -r '
             ([.[].jobs[]] | sort_by(.id) | INDEX(.name)) as $jobs |
-            (["macos-latest", "macos-15-intel", "windows-latest", "windows-11-arm", "ubuntu-22.04", "ubuntu-22.04-arm"][] |
+            (["macos-latest", "windows-latest", "windows-11-arm", "ubuntu-22.04", "ubuntu-22.04-arm"][] |
               . as $platform | $jobs["Build (\($platform))"] as $job |
               "| \($platform) | \($job.conclusion // "skipped") | \(([$job.steps[]? | select(.conclusion == "failure") | .name][0]) // "—") |"),
             "",

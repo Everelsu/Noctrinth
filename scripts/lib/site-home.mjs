@@ -197,17 +197,10 @@ const HOME_CSS = `
 export function renderHome({ articles }) {
 	const releasePage = `${REPO}/releases/latest`
 	const downloads = Object.fromEntries(
-		[
-			'windows',
-			'windowsArm',
-			'macos',
-			'macosIntel',
-			'macosArm',
-			'appimage',
-			'appimageArm',
-			'deb',
-			'debArm',
-		].map((key) => [key, releasePage]),
+		['windows', 'windowsArm', 'macos', 'appimage', 'appimageArm', 'deb', 'debArm'].map((key) => [
+			key,
+			releasePage,
+		]),
 	)
 
 	const features = HERO_FEATURES.map(
@@ -270,8 +263,6 @@ export function renderHome({ articles }) {
 					<a class="btn" href="${downloads.windows}" data-os="windows">Windows x64</a>
 					<a class="btn" href="${downloads.windowsArm}" data-os="windowsArm" hidden>Windows ARM64</a>
 					<a class="btn" href="${downloads.macos}" data-os="macos">macOS</a>
-					<a class="btn" href="${downloads.macosArm}" data-os="macosArm" hidden>macOS Apple Silicon</a>
-					<a class="btn" href="${downloads.macosIntel}" data-os="macosIntel" hidden>macOS Intel</a>
 					<a class="btn" href="${downloads.appimage}" data-os="appimage">Linux x64 AppImage</a>
 					<a class="btn" href="${downloads.appimageArm}" data-os="appimageArm" hidden>Linux ARM64 AppImage</a>
 					<a class="btn" href="${downloads.deb}" data-os="deb">Linux x64 .deb</a>
@@ -323,7 +314,7 @@ function downloadScript() {
 		var ua = (navigator.userAgent || '').toLowerCase();
 		var os = ua.indexOf('mac') !== -1 ? 'macos' : ua.indexOf('linux') !== -1 && ua.indexOf('android') === -1 ? 'appimage' : 'windows';
 		var arch = /aarch64|arm64/.test(ua) ? 'arm' : os !== 'windows' && /x86_64|amd64|x64/.test(ua) ? 'x86' : null;
-		var names = { windows: 'Windows x64', windowsArm: 'Windows ARM64', macos: 'macOS Universal', macosIntel: 'macOS Intel', macosArm: 'macOS Apple Silicon', appimage: 'Linux x64', appimageArm: 'Linux ARM64' };
+		var names = { windows: 'Windows x64', windowsArm: 'Windows ARM64', macos: 'macOS Universal', appimage: 'Linux x64', appimageArm: 'Linux ARM64' };
 		var main = document.getElementById('download-main');
 		var label = document.getElementById('download-label');
 		var available = {};
@@ -331,13 +322,9 @@ function downloadScript() {
 		var releasePage = ${JSON.stringify(`${REPO}/releases/latest`)};
 
 		function apply() {
-			var key = arch === 'arm' ? os + 'Arm' : arch === 'x86' ? os : null;
-			if (os === 'macos') {
-				var nativeKey = arch === 'arm' ? 'macosArm' : arch === 'x86' ? 'macosIntel' : null;
-				key = nativeKey && available[nativeKey] ? nativeKey : available.macos ? 'macos' : null;
-			}
+			var key = os === 'macos' ? os : arch === 'arm' ? os + 'Arm' : arch === 'x86' ? os : null;
 			main.href = key && available[key] ? available[key] : releasePage;
-			label.textContent = (key ? names[key] : os === 'macos' ? 'macOS' : os === 'windows' ? 'Windows' : 'Linux') + (key && available[key] && version ? ' · v' + version : '');
+			label.textContent = (key ? names[key] : os === 'windows' ? 'Windows' : 'Linux') + (key && available[key] && version ? ' · v' + version : '');
 		}
 		apply();
 
@@ -360,7 +347,7 @@ function downloadScript() {
 				version = String(release.tag_name || '').replace(/^(?:noctrinth-)?v/, '');
 				var patch = String(release.body || '').match(/^<!-- noctrinth-build:([1-9][0-9]*) -->$/m);
 				var assetPrefix = 'Noctrinth_' + version + (patch ? '-build.' + patch[1] : '') + '_';
-				var patterns = { windowsArm: /_arm64-setup\\.exe$/, windows: /_x64-setup\\.exe$/, macos: /_universal\\.dmg$/, macosIntel: /_x64\\.dmg$/, macosArm: /_aarch64\\.dmg$/, appimage: /_amd64\\.AppImage$/, appimageArm: /_aarch64\\.AppImage$/, deb: /_amd64\\.deb$/, debArm: /_arm64\\.deb$/ };
+				var patterns = { windowsArm: /_arm64-setup\\.exe$/, windows: /_x64-setup\\.exe$/, macos: /_universal\\.dmg$/, appimage: /_amd64\\.AppImage$/, appimageArm: /_aarch64\\.AppImage$/, deb: /_amd64\\.deb$/, debArm: /_arm64\\.deb$/ };
 				for (var key in patterns) {
 					var asset = release.assets.find(function (a) { return a.name.startsWith(assetPrefix) && patterns[key].test(a.name); });
 					var link = document.querySelector('[data-os="' + key + '"]');

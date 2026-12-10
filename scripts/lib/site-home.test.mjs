@@ -20,17 +20,10 @@ async function browser({ ua, entropy, assets = files, body, fail = false, slowEn
 	const html = renderHome({ version: '0.23.99', articles: [] })
 	const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1]
 	const links = Object.fromEntries(
-		[
-			'windows',
-			'windowsArm',
-			'macos',
-			'macosIntel',
-			'macosArm',
-			'appimage',
-			'appimageArm',
-			'deb',
-			'debArm',
-		].map((key) => [key, { href: releasePage, hidden: key.endsWith('Arm') }]),
+		['windows', 'windowsArm', 'macos', 'appimage', 'appimageArm', 'deb', 'debArm'].map((key) => [
+			key,
+			{ href: releasePage, hidden: key.endsWith('Arm') },
+		]),
 	)
 	const main = { href: releasePage }
 	const label = {}
@@ -119,22 +112,6 @@ test('late architecture information updates the selected installer', async () =>
 		slowEntropy: true,
 	})
 	assert.ok(main.href.endsWith('_arm64-setup.exe'))
-})
-
-test('native macOS downloads use the reported architecture and avoid guessing on Safari', async () => {
-	const assets = ['Noctrinth_0.23.3_aarch64.dmg', 'Noctrinth_0.23.3_x64.dmg']
-	const ua = 'Macintosh; Intel Mac OS X'
-	const { main, links } = await browser({ ua, assets })
-	assert.equal(main.href, releasePage)
-	assert.equal(links.macosArm.hidden, false)
-	assert.equal(links.macosIntel.hidden, false)
-	for (const [architecture, suffix] of [
-		['arm', '_aarch64.dmg'],
-		['x86', '_x64.dmg'],
-	]) {
-		const native = await browser({ ua, assets, entropy: { architecture, bitness: '64' } })
-		assert.ok(native.main.href.endsWith(suffix))
-	}
 })
 
 test('unavailable ARM installers stay hidden and are never selected', async () => {

@@ -29,6 +29,7 @@ import type {
 	NoctrinthPluginPanelRequest,
 	PluginCatalog,
 	PluginLogEntry,
+	PluginZipInspection,
 	RegisteredPluginAction,
 	RegisteredPluginContentSource,
 	RegisteredPluginPage,
@@ -369,9 +370,17 @@ export async function listInstalledPlugins(): Promise<InstalledPlugin[]> {
 	return list
 }
 
-export async function installPluginZip(zipPath: string): Promise<InstalledPlugin> {
+export function inspectPluginZip(zipPath: string): Promise<PluginZipInspection> {
+	return invoke<PluginZipInspection>('plugin:noctrinth-plugins|plugins_inspect_zip', { zipPath })
+}
+
+export async function installPluginZip(
+	zipPath: string,
+	expectedSha256: string,
+): Promise<InstalledPlugin> {
 	const plugin = await invoke<InstalledPlugin>('plugin:noctrinth-plugins|plugins_install_zip', {
 		zipPath,
+		expectedSha256,
 	})
 	await listInstalledPlugins()
 	deactivatePlugin(plugin.manifest.id)

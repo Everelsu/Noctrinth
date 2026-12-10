@@ -31,6 +31,7 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("noctrinth-plugins")
         .invoke_handler(tauri::generate_handler![
             plugins_list,
+            plugins_inspect_zip,
             plugins_install_zip,
             plugins_install_remote,
             plugins_set_enabled,
@@ -376,6 +377,60 @@ async fn find_all_plugin_dirs(root: &Path, id: &str) -> Result<Vec<PathBuf>> {
     Ok(dirs)
 }
 
+fn read_archive_manifest<R: std::io::Read + std::io::Seek>(
+    archive: &mut zip::ZipArchive<R>,
+) -> Result<(PluginManifest, String, String)> {
+    // Locate plugin.json at archive root or inside a single top-level directory.
+    let mut candidate = None;
+    for i in 0..archive.len() {
+        let entry = archive.by_index(i).map_err(|e| {
+            theseus::ErrorKind::InputError(format!("Zip read error: {e}"))
+        })?;
+        let name = entry
+            .name()
+            .map_err(|e| {
+                theseus::ErrorKind::InputError(format!("Zip name error: {e}"))
+            })?
+            .replace('\\', "/");
+        if name == "plugin.json" {
+            candidate = Some((i, String::new()));
+            break;
+        }
+        if let Some(prefix) = name.strip_suffix("/plugin.json")
+            && !prefix.contains('/')
+            && candidate.is_none()
+        {
+            candidate = Some((i, format!("{prefix}/")));
+        }
+    }
+
+    let (index, manifest_prefix) = candidate.ok_or_else(|| {
+        theseus::ErrorKind::InputError(
+            "Archive does not contain plugin.json".to_string(),
+        )
+    })?;
+    let entry = archive.by_index(index).map_err(|e| {
+        theseus::ErrorKind::InputError(format!("Zip read error: {e}"))
+    })?;
+    let mut manifest_text = String::new();
+    entry
+        .take(MAX_ARCHIVE_BYTES as u64 + 1)
+        .read_to_string(&mut manifest_text)?;
+    if manifest_text.len() > MAX_ARCHIVE_BYTES {
+        return Err(theseus::ErrorKind::InputError(
+            "Plugin manifest exceeds size limit".to_string(),
+        )
+        .into());
+    }
+    let manifest: PluginManifest = serde_json::from_str(&manifest_text)
+        .map_err(|e| {
+            theseus::ErrorKind::InputError(format!("Invalid plugin.json: {e}"))
+        })?;
+    validate_manifest(&manifest)?;
+
+    Ok((manifest, manifest_prefix, manifest_text))
+}
+
 fn extract_plugin_archive_to_staging(
     archive_bytes: Vec<u8>,
     plugins_root: PathBuf,
@@ -392,48 +447,8 @@ fn extract_plugin_archive_to_staging(
         theseus::ErrorKind::InputError(format!("Invalid plugin zip: {e}"))
     })?;
 
-    // Locate plugin.json at archive root or inside a single top-level directory.
-    let mut manifest_prefix = String::new();
-    let mut manifest_raw: Option<String> = None;
-
-    for i in 0..archive.len() {
-        let mut entry = archive.by_index(i).map_err(|e| {
-            theseus::ErrorKind::InputError(format!("Zip read error: {e}"))
-        })?;
-        let name = entry
-            .name()
-            .map_err(|e| {
-                theseus::ErrorKind::InputError(format!("Zip name error: {e}"))
-            })?
-            .replace('\\', "/");
-        if name == "plugin.json" {
-            let mut buf = String::new();
-            entry.read_to_string(&mut buf)?;
-            manifest_prefix.clear();
-            manifest_raw = Some(buf);
-            break;
-        }
-        if let Some(prefix) = name.strip_suffix("/plugin.json")
-            && !prefix.contains('/')
-            && manifest_raw.is_none()
-        {
-            let mut buf = String::new();
-            entry.read_to_string(&mut buf)?;
-            manifest_prefix = format!("{prefix}/");
-            manifest_raw = Some(buf);
-        }
-    }
-
-    let manifest_text = manifest_raw.ok_or_else(|| {
-        theseus::ErrorKind::InputError(
-            "Archive does not contain plugin.json".to_string(),
-        )
-    })?;
-    let manifest: PluginManifest = serde_json::from_str(&manifest_text)
-        .map_err(|e| {
-            theseus::ErrorKind::InputError(format!("Invalid plugin.json: {e}"))
-        })?;
-    validate_manifest(&manifest)?;
+    let (manifest, manifest_prefix, manifest_text) =
+        read_archive_manifest(&mut archive)?;
 
     let staging_dir = plugins_root.join(format!(
         ".staging-{}-{}",
@@ -445,13 +460,15 @@ fn extract_plugin_archive_to_staging(
     let extract_result: Result<()> = (|| {
         let mut total_written: usize = 0;
         for i in 0..archive.len() {
-            let mut entry = archive.by_index(i).map_err(|e| {
+            let entry = archive.by_index(i).map_err(|e| {
                 theseus::ErrorKind::InputError(format!("Zip read error: {e}"))
             })?;
             let raw_name = entry
                 .name()
                 .map_err(|e| {
-                    theseus::ErrorKind::InputError(format!("Zip name error: {e}"))
+                    theseus::ErrorKind::InputError(format!(
+                        "Zip name error: {e}"
+                    ))
                 })?
                 .replace('\\', "/");
             let stripped = if !manifest_prefix.is_empty() {
@@ -476,7 +493,8 @@ fn extract_plugin_archive_to_staging(
                 std::fs::create_dir_all(parent)?;
             }
             let mut data = Vec::new();
-            entry.read_to_end(&mut data)?;
+            let remaining = MAX_ARCHIVE_BYTES * 2 - total_written;
+            entry.take(remaining as u64 + 1).read_to_end(&mut data)?;
             total_written = total_written.saturating_add(data.len());
             if total_written > MAX_ARCHIVE_BYTES * 2 {
                 return Err(theseus::ErrorKind::InputError(
@@ -486,6 +504,7 @@ fn extract_plugin_archive_to_staging(
             }
             std::fs::write(&out_path, &data)?;
         }
+        std::fs::write(staging_dir.join("plugin.json"), manifest_text)?;
         Ok(())
     })();
 
@@ -682,8 +701,14 @@ pub async fn plugins_list() -> Result<Vec<InstalledPlugin>> {
     let _guard = STATE_LOCK.lock().await;
     let state = load_state(&root).await;
     drop(_guard);
+    list_installed_plugins(&root, &state).await
+}
 
-    let mut entries = tokio::fs::read_dir(&root).await?;
+async fn list_installed_plugins(
+    root: &Path,
+    state: &PluginsStateFile,
+) -> Result<Vec<InstalledPlugin>> {
+    let mut entries = tokio::fs::read_dir(root).await?;
     let mut by_id: HashMap<String, (bool, InstalledPlugin)> = HashMap::new();
     while let Some(entry) = entries.next_entry().await? {
         let path = entry.path();
@@ -716,13 +741,18 @@ pub async fn plugins_list() -> Result<Vec<InstalledPlugin>> {
         }
         let meta = state.plugins.get(&manifest.id);
         let id = manifest.id.clone();
-        let fingerprint = host::release_fingerprint(&path).await;
         let full_access_grant = meta.and_then(|m| m.full_access_grant.clone());
-        let full_access_granted = host::is_grant_valid(
-            &manifest,
-            full_access_grant.as_ref(),
-            &fingerprint,
-        );
+        let (sha256, full_access_granted) = if manifest.permissions.full_access {
+            let fingerprint = host::release_fingerprint(&path).await;
+            let granted = host::is_grant_valid(
+                &manifest,
+                full_access_grant.as_ref(),
+                &fingerprint,
+            );
+            (fingerprint, granted)
+        } else {
+            (meta.map(|m| m.sha256.clone()).unwrap_or_default(), false)
+        };
         by_id.insert(
             id,
             (
@@ -733,7 +763,7 @@ pub async fn plugins_list() -> Result<Vec<InstalledPlugin>> {
                         || "local".to_string(),
                         |m| m.source.clone(),
                     ),
-                    sha256: fingerprint,
+                    sha256,
                     installed_at: meta.map_or(0, |m| m.installed_at),
                     granted_folders: meta
                         .map(|m| m.granted_folders.clone())
@@ -751,10 +781,56 @@ pub async fn plugins_list() -> Result<Vec<InstalledPlugin>> {
     Ok(installed)
 }
 
+#[derive(Serialize)]
+pub struct PluginZipInspection {
+    manifest: PluginManifest,
+    sha256: String,
+}
+
+async fn read_local_archive(zip_path: &str) -> Result<Vec<u8>> {
+    let file = tokio::fs::File::open(zip_path).await?;
+    let mut bytes = Vec::new();
+    file.take(MAX_ARCHIVE_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)
+        .await?;
+    if bytes.len() > MAX_ARCHIVE_BYTES {
+        return Err(theseus::ErrorKind::InputError(
+            "Plugin archive exceeds 25 MB limit".to_string(),
+        )
+        .into());
+    }
+    Ok(bytes)
+}
+
 #[tauri::command]
-pub async fn plugins_install_zip(zip_path: String) -> Result<InstalledPlugin> {
-    let bytes = tokio::fs::read(&zip_path).await?;
-    install_archive_bytes(bytes, "local", None).await
+pub async fn plugins_inspect_zip(
+    zip_path: String,
+) -> Result<PluginZipInspection> {
+    let bytes = read_local_archive(&zip_path).await?;
+    tokio::task::spawn_blocking(move || {
+        let sha256 = sha256_hex(&bytes);
+        let mut archive =
+            zip::ZipArchive::new(Cursor::new(bytes)).map_err(|e| {
+                theseus::ErrorKind::InputError(format!(
+                    "Invalid plugin zip: {e}"
+                ))
+            })?;
+        let (manifest, _, _) = read_archive_manifest(&mut archive)?;
+        Ok(PluginZipInspection { manifest, sha256 })
+    })
+    .await
+    .map_err(|e| {
+        theseus::ErrorKind::InputError(format!("Inspection task failed: {e}"))
+    })?
+}
+
+#[tauri::command]
+pub async fn plugins_install_zip(
+    zip_path: String,
+    expected_sha256: String,
+) -> Result<InstalledPlugin> {
+    let bytes = read_local_archive(&zip_path).await?;
+    install_archive_bytes(bytes, "local", Some(&expected_sha256)).await
 }
 
 #[tauri::command]
@@ -2045,5 +2121,103 @@ mod instance_file_tests {
         tokio::fs::create_dir(&active).await.unwrap();
         recover_installs_once(root.path(), &recovery).await.unwrap();
         assert!(active.is_dir());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Write;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn listing_rechecks_full_access_with_the_installed_files() {
+        let root = tempfile::tempdir().unwrap();
+        let mut state = PluginsStateFile::default();
+        for (id, full_access) in [("ordinary", false), ("native", true)] {
+            let dir = root.path().join(id);
+            std::fs::create_dir(&dir).unwrap();
+            let manifest = serde_json::json!({
+                "id": id,
+                "name": id,
+                "version": "1.0.0",
+                "apiVersion": SUPPORTED_API_VERSION,
+                "type": "extension",
+                "permissions": { "fullAccess": full_access },
+            });
+            std::fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+            let fingerprint = host::release_fingerprint(&dir).await;
+            state.plugins.insert(
+                id.to_owned(),
+                PluginStateEntry {
+                    enabled: true,
+                    source: "local".to_owned(),
+                    sha256: format!("archive-{id}"),
+                    installed_at: 0,
+                    granted_folders: Vec::new(),
+                    full_access_grant: Some(FullAccessGrant {
+                        version: "1.0.0".to_owned(),
+                        sha256: fingerprint,
+                        granted_at: 0,
+                    }),
+                },
+            );
+        }
+
+        let installed = list_installed_plugins(root.path(), &state).await.unwrap();
+        let [native, ordinary] = installed.as_slice() else {
+            panic!("expected both test plugins");
+        };
+        assert!(native.full_access_granted);
+        assert!(!ordinary.full_access_granted);
+        assert_eq!(ordinary.sha256, "archive-ordinary");
+
+        std::fs::write(root.path().join("native/entry.js"), "// changed").unwrap();
+        let installed = list_installed_plugins(root.path(), &state).await.unwrap();
+        assert!(!installed[0].full_access_granted);
+        assert_ne!(installed[0].sha256, native.sha256);
+    }
+
+    #[tokio::test]
+    async fn zip_review_matches_staged_manifest_and_rejects_replaced_archive() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("plugin.zip");
+        let path_string = path.to_str().unwrap().to_owned();
+        let manifest = serde_json::json!({
+            "id": "test-plugin",
+            "name": "Reviewed plugin",
+            "version": "1.0.0",
+            "apiVersion": SUPPORTED_API_VERSION,
+            "type": "theme",
+        });
+        let mut alternate = manifest.clone();
+        alternate["name"] = "Unreviewed plugin".into();
+        let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        zip.start_file("plugin.json", options).unwrap();
+        zip.write_all(manifest.to_string().as_bytes()).unwrap();
+        zip.start_file("./plugin.json", options).unwrap();
+        zip.write_all(alternate.to_string().as_bytes()).unwrap();
+        let bytes = zip.finish().unwrap().into_inner();
+        std::fs::write(&path, &bytes).unwrap();
+
+        let inspection = plugins_inspect_zip(path_string.clone()).await.unwrap();
+        assert_eq!(inspection.manifest.name, "Reviewed plugin");
+        let (_, staged) =
+            extract_plugin_archive_to_staging(bytes, temp.path().to_path_buf())
+                .unwrap();
+        let staged_manifest: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(staged.join("plugin.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(staged_manifest, manifest);
+
+        std::fs::write(&path, b"Different archive").unwrap();
+        let result = plugins_install_zip(path_string, inspection.sha256).await;
+        assert!(matches!(
+            result,
+            Err(error) if error.0.to_string().contains("SHA-256 checksum mismatch")
+        ));
     }
 }

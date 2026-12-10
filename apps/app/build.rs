@@ -637,6 +637,7 @@ fn main() {
                 InlinedPlugin::new()
                     .commands(&[
                         "plugins_list",
+                        "plugins_inspect_zip",
                         "plugins_install_zip",
                         "plugins_install_remote",
                         "plugins_set_enabled",

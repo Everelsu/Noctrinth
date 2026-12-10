@@ -41,6 +41,11 @@ export type {
 	NoctrinthPluginWriteStream,
 } from './sdk'
 
+export interface PluginZipInspection {
+	manifest: NoctrinthPluginManifest
+	sha256: string
+}
+
 export interface InstalledPlugin {
 	manifest: NoctrinthPluginManifest
 	enabled: boolean

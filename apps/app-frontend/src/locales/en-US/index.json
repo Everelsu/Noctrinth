@@ -3407,6 +3407,9 @@
   "app.plugins.action.docs": {
     "message": "Docs"
   },
+  "app.plugins.action.homepage": {
+    "message": "Plugin website"
+  },
   "app.plugins.action.install": {
     "message": "Install"
   },
@@ -3415,6 +3418,9 @@
   },
   "app.plugins.action.logs": {
     "message": "Plugin logs"
+  },
+  "app.plugins.action.more": {
+    "message": "More actions"
   },
   "app.plugins.action.open-folder": {
     "message": "Open folder"
@@ -3512,6 +3518,12 @@
   "app.plugins.full-access.title": {
     "message": "Full access mode"
   },
+  "app.plugins.install.review": {
+    "message": "Review {name} v{version}"
+  },
+  "app.plugins.install.review-file": {
+    "message": "Archive: {file}"
+  },
   "app.plugins.logs.clear": {
     "message": "Clear"
   },
@@ -3532,6 +3544,18 @@
   },
   "app.plugins.permissions.instances": {
     "message": "Instances: {perms}"
+  },
+  "app.plugins.permissions.none": {
+    "message": "No additional permissions requested."
+  },
+  "app.plugins.permissions.scope": {
+    "message": "This report covers the plugin manifest only."
+  },
+  "app.plugins.permissions.theme-css": {
+    "message": "Can apply CSS to the launcher interface"
+  },
+  "app.plugins.permissions.title": {
+    "message": "Permissions"
   },
   "app.plugins.permissions.ui": {
     "message": "UI: {perms}"
@@ -3565,6 +3589,9 @@
   },
   "app.plugins.safe-mode.hint": {
     "message": "Safe Mode: press Ctrl+Shift+Alt+P anytime (or launch with --safe-mode) to disable all plugins and Quick CSS if something breaks the UI."
+  },
+  "app.plugins.safe-mode.title": {
+    "message": "Safe Mode"
   },
   "app.plugins.settings": {
     "message": "Plugin settings"

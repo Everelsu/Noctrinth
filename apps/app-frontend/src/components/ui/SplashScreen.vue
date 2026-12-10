@@ -7,6 +7,7 @@
 			'is-inverted': inverted,
 			'is-ready': themeReady,
 			'is-visible': windowRevealedAt !== null,
+			'is-leaving': isLeaving,
 		}"
 		data-tauri-drag-region
 	>
@@ -46,10 +47,11 @@ import { themeReady, windowRevealedAt } from '@/helpers/noctrinth-window-reveal'
 import { debugStartup } from '@/helpers/startup-debug'
 
 const splash = useTemplateRef('splash')
-const emit = defineEmits(['dismissed'])
+const emit = defineEmits(['leaving', 'dismissed'])
 /** Black on white or white on black: chosen in the flags tab, or now and then by chance. */
 const inverted = rollSplashCubeInverted()
 const doneLoading = ref(false)
+const isLeaving = ref(false)
 /** Set only when there is a real fraction to show; the crawl stands in otherwise. */
 const realProgress = ref(null)
 const message = ref()
@@ -61,9 +63,14 @@ const messages = defineMessages({
 	},
 })
 
-const MIN_DISPLAY_MS = 240
+const MIN_DISPLAY_MS = 600
 const QUIET_MS = 120
-const FADE_MS = 260
+const BAR_FINISH_MS = 220
+const FADE_DELAY_MS = 260
+const CONTENT_FADE_MS = 300
+const FADE_MS = 460
+const EASE_OUT_EXPO = 'cubic-bezier(0.22, 1, 0.36, 1)'
+const EASE_FADE = 'cubic-bezier(0.4, 0, 0.2, 1)'
 
 const loading = injectLoadingState()
 const router = useRouter()
@@ -79,32 +86,67 @@ function onAfterLeave() {
 	emit('dismissed')
 }
 
-function dismiss() {
-	const root = splash.value
-	if (!root?.animate) {
-		onAfterLeave()
-		return
-	}
+let fadeDelayTimer = 0
 
-	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+function startFadeOut(root, reducedMotion) {
+	emit('leaving')
 	if (!reducedMotion) {
-		const fill = root.querySelector('.splash-bar__fill')
-		fill?.animate([{ transform: getComputedStyle(fill).transform }, { transform: 'scaleX(1)' }], {
-			duration: 160,
-			easing: 'ease-out',
+		const content = root.querySelector('.splash-content')
+		content?.animate(
+			[
+				{ opacity: 1, transform: 'translateY(0) scale(1)' },
+				{ opacity: 0, transform: 'translateY(-16px) scale(0.95)' },
+			],
+			{
+				duration: CONTENT_FADE_MS,
+				easing: EASE_FADE,
+				fill: 'forwards',
+			},
+		)
+		const cube = root.querySelector('.splash-cube')
+		cube?.animate([{ transform: getComputedStyle(cube).transform }, { transform: 'scale(1.08)' }], {
+			duration: FADE_MS,
+			easing: EASE_FADE,
 			fill: 'forwards',
 		})
 	}
 	root
 		.animate([{ opacity: 1 }, { opacity: 0 }], {
 			duration: reducedMotion ? 100 : FADE_MS,
-			easing: 'ease-in-out',
+			easing: reducedMotion ? 'ease-out' : EASE_FADE,
 			fill: 'forwards',
 		})
 		.finished.then(onAfterLeave, onAfterLeave)
 	debugStartup('Splash fade started', {
 		displayedMs: Math.round(performance.now() - windowRevealedAt.value),
 	})
+}
+
+function dismiss() {
+	const root = splash.value
+	isLeaving.value = true
+	if (!root?.animate) {
+		emit('leaving')
+		onAfterLeave()
+		return
+	}
+
+	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+	if (reducedMotion) {
+		startFadeOut(root, true)
+		return
+	}
+
+	const fill = root.querySelector('.splash-bar__fill')
+	fill?.animate([{ transform: getComputedStyle(fill).transform }, { transform: 'scaleX(1)' }], {
+		duration: BAR_FINISH_MS,
+		easing: EASE_OUT_EXPO,
+		fill: 'forwards',
+	})
+	fadeDelayTimer = window.setTimeout(() => {
+		if (!splash.value) return
+		startFadeOut(root, false)
+	}, FADE_DELAY_MS)
 }
 
 let dismissing = false
@@ -139,6 +181,7 @@ watch([loading.barEnabled, loading.pending, windowRevealedAt], ([barEnabled, pen
 })
 onUnmounted(() => {
 	clearTimeout(quietTimer)
+	clearTimeout(fadeDelayTimer)
 	cancelAnimationFrame(dismissFrame)
 })
 
@@ -203,8 +246,14 @@ useAppEvent('loading', (e) => {
 	visibility: hidden;
 }
 
+.splash-screen.is-leaving {
+	pointer-events: none;
+}
+
 .splash-screen.is-visible .splash-cube,
-.splash-screen.is-visible .splash-bar__fill {
+.splash-screen.is-visible .splash-glow,
+.splash-screen.is-visible .splash-bar__fill,
+.splash-screen.is-visible .splash-bar__fill::after {
 	animation-play-state: running;
 }
 
@@ -213,13 +262,16 @@ useAppEvent('loading', (e) => {
 	inset: -40vh -40vw;
 	background: var(--splash-cube-image) center / contain no-repeat;
 	opacity: var(--splash-cube-strength);
-	animation: splash-cube-in 0.65s ease-out both paused;
+	will-change: transform, opacity;
+	animation: splash-cube-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both paused;
 }
 
 /* The accent, behind the mark: the one colour on the splash, so it matches. */
 .splash-glow {
 	position: absolute;
 	inset: 0;
+	will-change: opacity;
+	animation: splash-glow-breathe 3.6s ease-in-out infinite paused;
 	background:
 		radial-gradient(
 			ellipse 55% 45% at 50% 50%,
@@ -242,6 +294,7 @@ useAppEvent('loading', (e) => {
 	justify-content: center;
 	gap: 1.25rem;
 	color: var(--color-contrast);
+	will-change: transform, opacity;
 }
 
 .splash-logo {
@@ -264,8 +317,10 @@ useAppEvent('loading', (e) => {
  * long as it takes should look.
  */
 .splash-bar__fill {
+	position: relative;
 	width: 100%;
 	height: 100%;
+	overflow: hidden;
 	border-radius: inherit;
 	background: var(--color-brand);
 	transform-origin: left center;
@@ -273,10 +328,30 @@ useAppEvent('loading', (e) => {
 	will-change: transform;
 	animation: splash-crawl 20s cubic-bezier(0.05, 0.75, 0.15, 1) forwards paused;
 
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			90deg,
+			transparent 0%,
+			rgb(255 255 255 / 0.38) 50%,
+			transparent 100%
+		);
+		transform: translateX(-100%);
+		will-change: transform;
+		animation: splash-bar-sheen 1.5s ease-in-out infinite paused;
+	}
+
 	&.is-real {
 		animation: none;
 		transition: transform 0.3s ease-out;
 	}
+}
+
+.splash-screen.is-leaving .splash-bar__fill::after {
+	opacity: 0;
+	animation: none;
 }
 
 .splash-message {
@@ -293,20 +368,47 @@ useAppEvent('loading', (e) => {
 	}
 }
 
+@keyframes splash-bar-sheen {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(100%);
+	}
+}
+
 @keyframes splash-cube-in {
 	from {
 		opacity: calc(var(--splash-cube-strength) * 0.45);
+		transform: scale(1.03);
+	}
+	to {
+		opacity: var(--splash-cube-strength);
+		transform: scale(1);
+	}
+}
+
+@keyframes splash-glow-breathe {
+	0%,
+	100% {
+		opacity: 0.85;
+	}
+	50% {
+		opacity: 1;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.splash-cube {
-		animation: none;
-	}
-
-	.splash-bar__fill {
+	.splash-cube,
+	.splash-glow,
+	.splash-bar__fill,
+	.splash-bar__fill::after {
 		animation: none;
 		transition: none;
+	}
+
+	.splash-bar__fill::after {
+		display: none;
 	}
 }
 </style>

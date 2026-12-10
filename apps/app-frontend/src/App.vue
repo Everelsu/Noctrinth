@@ -556,6 +556,12 @@ const criticalErrorMessage = ref()
 
 const isMaximized = ref(false)
 const isFullscreen = ref(false)
+const splashRevealing = ref(false)
+
+function onSplashDismissed() {
+	splashRevealing.value = false
+	prefetchRouteChunks(router)
+}
 
 watch([os, isFullscreen], ([osName, fullscreen]) => {
 	document.documentElement.classList.toggle('mac-traffic-lights', osName === 'macos' && !fullscreen)
@@ -2395,7 +2401,8 @@ registerGuideActions({
 	<SplashScreen
 		v-if="!stateFailed"
 		data-tauri-drag-region
-		@dismissed="prefetchRouteChunks(router)"
+		@leaving="splashRevealing = true"
+		@dismissed="onSplashDismissed"
 	/>
 	<div id="teleports"></div>
 	<AccountSwitchOverlay :show="isSwitchingAccount" />
@@ -2404,7 +2411,10 @@ registerGuideActions({
 	<div
 		v-if="stateInitialized"
 		class="app-grid-layout relative"
-		:class="{ 'disable-advanced-rendering': !appTheme.advancedRendering }"
+		:class="{
+			'disable-advanced-rendering': !appTheme.advancedRendering,
+			'is-splash-revealing': splashRevealing,
+		}"
 	>
 		<Transition name="fade">
 			<div
@@ -2816,6 +2826,29 @@ registerGuideActions({
 	//z-index: 0;
 	background-color: var(--color-raised-bg);
 	height: 100vh;
+}
+
+.app-grid-layout.is-splash-revealing {
+	animation: splash-app-reveal 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	will-change: transform, opacity;
+}
+
+@keyframes splash-app-reveal {
+	from {
+		opacity: 0.65;
+		transform: scale(0.98);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.app-grid-layout.is-splash-revealing {
+		animation: none;
+		will-change: auto;
+	}
 }
 
 .app-grid-navbar {

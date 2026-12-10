@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import videoSrc from '@modrinth/assets/illustrations/server-sharing/server-play-demo.webm'
 import posterSrc from '@modrinth/assets/illustrations/server-sharing/server-play-demo.webp'
 import { ServerSharingUpdateModal } from '@modrinth/ui'
 import { useTemplateRef } from 'vue'
@@ -26,7 +25,7 @@ defineExpose({ show, hide, notifyForVersion })
 	<ServerSharingUpdateModal
 		ref="modal"
 		:site-url="config.siteUrl"
-		:video-src="videoSrc"
+		video-src="https://cdn.modrinth.com/media/server-play-demo.webm"
 		:poster-src="posterSrc"
 	/>
 </template>

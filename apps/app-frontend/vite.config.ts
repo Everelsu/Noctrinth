@@ -1,7 +1,7 @@
 import vue from '@vitejs/plugin-vue'
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
-import { defineConfig } from 'vite'
+import { defineConfig, normalizePath } from 'vite'
 import svgLoader from 'vite-svg-loader'
 
 import tauriConf from '../app/tauri.conf.json'
@@ -9,6 +9,7 @@ import tauriConf from '../app/tauri.conf.json'
 const projectRootDir = resolve(__dirname)
 const appLibEnvDir = resolve(projectRootDir, '../../packages/app-lib')
 const apiClientSource = resolve(projectRootDir, '../../packages/api-client/src/index.ts')
+const desktopRinthbotDir = normalizePath(resolve(projectRootDir, 'src/assets/rinthbot'))
 
 // Load .env from app-lib manually instead of using Vite's envDir, which would auto-load .env.local and override values
 const envFilePath = resolve(appLibEnvDir, '.env')
@@ -56,6 +57,10 @@ export default defineConfig({
 	},
 	resolve: {
 		alias: [
+			{
+				find: /^\.\/branding\/rinthbot\/([^/]+\.webp)$/,
+				replacement: `${desktopRinthbotDir}/$1`,
+			},
 			{
 				find: '@modrinth/api-client',
 				replacement: apiClientSource,

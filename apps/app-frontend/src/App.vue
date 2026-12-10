@@ -68,7 +68,6 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { type } from '@tauri-apps/plugin-os'
 import { saveWindowState, StateFlags } from '@tauri-apps/plugin-window-state'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
@@ -208,9 +207,7 @@ import { parse_modrinth_user_link } from '@/helpers/users'
 import {
 	areUpdatesEnabled,
 	enqueueUpdateForInstallation,
-	getOS,
 	getUpdateSize,
-	isDev,
 	isNetworkMetered,
 	setRestartAfterPendingUpdate,
 } from '@/helpers/utils.js'
@@ -224,6 +221,7 @@ import {
 import { createFileDownload } from '@/platform/adapters/file-download'
 import { createIconCache } from '@/platform/adapters/icon-cache'
 import { createAppClient } from '@/platform/modrinth-client'
+import { initializeStartupWindow } from '@/platform/startup-window'
 import {
 	appUpdateState,
 	downloadAvailableAppUpdate,
@@ -560,7 +558,7 @@ const isMaximized = ref(false)
 const isFullscreen = ref(false)
 
 watch([os, isFullscreen], ([osName, fullscreen]) => {
-	document.documentElement.classList.toggle('mac-traffic-lights', osName === 'MacOS' && !fullscreen)
+	document.documentElement.classList.toggle('mac-traffic-lights', osName === 'macos' && !fullscreen)
 })
 
 const sidebar = ref(null)
@@ -903,27 +901,21 @@ async function setupApp() {
 			})
 			.catch((error) => console.warn('Failed to persist detected locale:', error))
 	}
-	if (effectiveLocale) {
-		await traceStartupStep('Apply startup locale', () => setLocale(effectiveLocale))
-	}
+	const [windowState] = await Promise.all([
+		traceStartupStep('Initialize startup window', () =>
+			initializeStartupWindow(native_decorations),
+		),
+		effectiveLocale && traceStartupStep('Apply startup locale', () => setLocale(effectiveLocale)),
+	])
 
 	Object.assign(appSettings.featureFlags, feature_flags)
-	isMaximized.value = await traceStartupStep('Read window maximized state', () =>
-		getCurrentWindow().isMaximized(),
-	)
-	isFullscreen.value = await traceStartupStep('Read window fullscreen state', () =>
-		getCurrentWindow().isFullscreen(),
-	)
-	os.value = await traceStartupStep('Read operating system', getOS)
-	const dev = await traceStartupStep('Read development mode', isDev)
-	isDevEnvironment.value = dev
-	const version = await traceStartupStep('Read app version', getVersion)
+	const { osType, version } = windowState
+	isMaximized.value = windowState.maximized
+	isFullscreen.value = windowState.fullscreen
+	os.value = osType
+	isDevEnvironment.value = windowState.dev
+	document.documentElement.classList.add(osType === 'macos' ? 'mac' : 'windows')
 	appSettings.nativeDecorations = native_decorations
-	if (os.value !== 'MacOS') {
-		await traceStartupStep('Apply window decorations', () =>
-			getCurrentWindow().setDecorations(native_decorations),
-		)
-	}
 
 	appTheme.advancedRendering = advanced_rendering
 	appTheme.syncAcrossDevices = sync_theme_across_devices
@@ -982,13 +974,6 @@ async function setupApp() {
 		requestIdleCallback(prefetchCoreRoutes, { timeout: 1500 })
 	} else {
 		setTimeout(prefetchCoreRoutes, 400)
-	}
-
-	const osType = await traceStartupStep('Read operating system type', async () => type())
-	if (osType === 'macos') {
-		document.getElementsByTagName('html')[0].classList.add('mac')
-	} else {
-		document.getElementsByTagName('html')[0].classList.add('windows')
 	}
 
 	fetch(`https://api.modrinth.com/appCriticalAnnouncement.json?version=${version}`)
@@ -1608,7 +1593,6 @@ watch(
 
 onMounted(() => {
 	void revealMainWindow()
-	prefetchRouteChunks(router)
 	startProjectHoverPrefetch()
 
 	error.setErrorModal(errorModal.value)
@@ -2005,7 +1989,7 @@ async function checkUpdates() {
 		console.log('Skipping update check as updates are disabled in this build or environment')
 		updatesEnabled.value = false
 
-		if (os.value === 'Linux' && !isDevEnvironment.value) {
+		if (os.value === 'linux' && !isDevEnvironment.value) {
 			checkLinuxUpdates()
 			setInterval(checkLinuxUpdates, 5 * 60 * 1000)
 		}
@@ -2408,7 +2392,11 @@ registerGuideActions({
 
 <template>
 	<TooltipDirective />
-	<SplashScreen v-if="!stateFailed" ref="splashScreen" data-tauri-drag-region />
+	<SplashScreen
+		v-if="!stateFailed"
+		data-tauri-drag-region
+		@dismissed="prefetchRouteChunks(router)"
+	/>
 	<div id="teleports"></div>
 	<AccountSwitchOverlay :show="isSwitchingAccount" />
 	<NoctrinthBackdrop />

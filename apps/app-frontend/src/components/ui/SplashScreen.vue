@@ -3,7 +3,11 @@
 		v-if="!doneLoading"
 		ref="splash"
 		class="splash-screen"
-		:class="{ 'is-inverted': inverted, 'is-ready': themeReady }"
+		:class="{
+			'is-inverted': inverted,
+			'is-ready': themeReady,
+			'is-visible': windowRevealedAt !== null,
+		}"
 		data-tauri-drag-region
 	>
 		<div class="splash-cube" aria-hidden="true"></div>
@@ -31,31 +35,18 @@
 </template>
 
 <script setup>
-/**
- * Drawn to stay smooth while the app it covers is starting up, which is when
- * the main thread has the least time to give it.
- *
- * So nothing on it moves through the main thread: the bar crawls on a CSS
- * animation of `transform`, and the exit is a Web Animation of `opacity` and
- * `transform`, both of which the compositor runs however busy the page
- * underneath is. The exit is not a Vue transition on purpose: that waits two
- * frames of the main thread before it starts, which at startup is exactly
- * where the page is busiest, and it froze there. Its colours come from
- * the document's own theme and accent rather than a theme class of its own,
- * so it is the same colour as what it uncovers, and the cube behind it is
- * grey so that the accent is the only colour on it.
- */
 import { defineMessages, injectLoadingState, useVIntl } from '@modrinth/ui'
-import { onMounted, ref, useTemplateRef, watch } from 'vue'
+import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import NoctrinthAppLogo from '@/assets/modrinth_app.svg?component'
 import { useAppEvent } from '@/composables/use-app-event'
 import { rollSplashCubeInverted } from '@/helpers/noctrinth-splash-cube'
-import { themeReady } from '@/helpers/noctrinth-window-reveal'
+import { themeReady, windowRevealedAt } from '@/helpers/noctrinth-window-reveal'
 import { debugStartup } from '@/helpers/startup-debug'
 
 const splash = useTemplateRef('splash')
+const emit = defineEmits(['dismissed'])
 /** Black on white or white on black: chosen in the flags tab, or now and then by chance. */
 const inverted = rollSplashCubeInverted()
 const doneLoading = ref(false)
@@ -70,22 +61,24 @@ const messages = defineMessages({
 	},
 })
 
-const MIN_DISPLAY_MS = 500
-const FADE_MS = 420
-const EASING = 'cubic-bezier(0.4, 0, 0.2, 1)'
-const mountedAt = Date.now()
+const MIN_DISPLAY_MS = 240
+const QUIET_MS = 120
+const FADE_MS = 260
 
 const loading = injectLoadingState()
 const router = useRouter()
 onMounted(() => debugStartup('Splash mounted'))
 
 function onAfterLeave() {
+	if (!splash.value) return
 	doneLoading.value = true
-	debugStartup('Splash fade completed', { displayedMs: Date.now() - mountedAt })
+	debugStartup('Splash fade completed', {
+		displayedMs: Math.round(performance.now() - windowRevealedAt.value),
+	})
 	loading.setEnabled(true)
+	emit('dismissed')
 }
 
-/** Fills the bar, fades out and grows the mark a little, all started this very task. */
 function dismiss() {
 	const root = splash.value
 	if (!root?.animate) {
@@ -93,60 +86,60 @@ function dismiss() {
 		return
 	}
 
-	const fill = root.querySelector('.splash-bar__fill')
-	fill?.animate([{ transform: getComputedStyle(fill).transform }, { transform: 'scaleX(1)' }], {
-		duration: 180,
-		easing: 'ease-out',
-		fill: 'forwards',
-	})
-	root
-		.querySelector('.splash-content')
-		?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }], {
-			duration: FADE_MS,
-			easing: EASING,
+	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+	if (!reducedMotion) {
+		const fill = root.querySelector('.splash-bar__fill')
+		fill?.animate([{ transform: getComputedStyle(fill).transform }, { transform: 'scaleX(1)' }], {
+			duration: 160,
+			easing: 'ease-out',
 			fill: 'forwards',
 		})
+	}
 	root
 		.animate([{ opacity: 1 }, { opacity: 0 }], {
-			duration: FADE_MS,
-			easing: EASING,
+			duration: reducedMotion ? 100 : FADE_MS,
+			easing: 'ease-in-out',
 			fill: 'forwards',
 		})
 		.finished.then(onAfterLeave, onAfterLeave)
-	debugStartup('Splash fade started', { displayedMs: Date.now() - mountedAt })
+	debugStartup('Splash fade started', {
+		displayedMs: Math.round(performance.now() - windowRevealedAt.value),
+	})
 }
 
-/**
- * When to go. Not the moment nothing is loading: at startup that is a gap of
- * half a second between the app state landing and the router mounting the
- * page, and leaving then faded the splash over an empty frame, came back for
- * the page's own loading, and faded again from fully opaque. So it waits for
- * the router to be ready, then for loading to stay quiet a little while, and
- * then goes once.
- */
-const QUIET_MS = 180
 let dismissing = false
 let routerReady = false
 let quietTimer = 0
+let dismissFrame = 0
 
 function scheduleDismissal() {
 	clearTimeout(quietTimer)
+	cancelAnimationFrame(dismissFrame)
 	if (dismissing || !routerReady || loading.barEnabled.value || loading.pending.value) return
+	if (windowRevealedAt.value === null || !splash.value) return
 
-	const elapsed = Date.now() - mountedAt
+	const elapsed = performance.now() - windowRevealedAt.value
 	const delay = Math.max(QUIET_MS, MIN_DISPLAY_MS - elapsed)
-	debugStartup('Splash dismissal scheduled', { delayMs: delay, displayedMs: elapsed })
+	debugStartup('Splash dismissal scheduled', {
+		delayMs: Math.round(delay),
+		displayedMs: Math.round(elapsed),
+	})
 	quietTimer = window.setTimeout(() => {
-		if (dismissing || loading.pending.value) return
-		dismissing = true
-		// One frame for the page that has just rendered to be painted under it.
-		requestAnimationFrame(() => dismiss())
+		dismissFrame = requestAnimationFrame(() => {
+			if (loading.pending.value || !splash.value) return
+			dismissing = true
+			dismiss()
+		})
 	}, delay)
 }
 
-watch([loading.barEnabled, loading.pending], ([barEnabled, pending]) => {
+watch([loading.barEnabled, loading.pending, windowRevealedAt], ([barEnabled, pending]) => {
 	debugStartup('Splash loading state changed', { barEnabled, pending })
 	scheduleDismissal()
+})
+onUnmounted(() => {
+	clearTimeout(quietTimer)
+	cancelAnimationFrame(dismissFrame)
 })
 
 router.isReady().then(
@@ -210,8 +203,8 @@ useAppEvent('loading', (e) => {
 	visibility: hidden;
 }
 
-.splash-screen.is-ready .splash-cube,
-.splash-screen.is-ready .splash-bar__fill {
+.splash-screen.is-visible .splash-cube,
+.splash-screen.is-visible .splash-bar__fill {
 	animation-play-state: running;
 }
 
@@ -220,8 +213,7 @@ useAppEvent('loading', (e) => {
 	inset: -40vh -40vw;
 	background: var(--splash-cube-image) center / contain no-repeat;
 	opacity: var(--splash-cube-strength);
-	will-change: opacity;
-	animation: splash-cube-in 0.9s ease-out both paused;
+	animation: splash-cube-in 0.65s ease-out both paused;
 }
 
 /* The accent, behind the mark: the one colour on the splash, so it matches. */
@@ -250,7 +242,6 @@ useAppEvent('loading', (e) => {
 	justify-content: center;
 	gap: 1.25rem;
 	color: var(--color-contrast);
-	will-change: transform;
 }
 
 .splash-logo {
@@ -304,13 +295,18 @@ useAppEvent('loading', (e) => {
 
 @keyframes splash-cube-in {
 	from {
-		opacity: 0;
+		opacity: calc(var(--splash-cube-strength) * 0.45);
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.splash-cube {
 		animation: none;
+	}
+
+	.splash-bar__fill {
+		animation: none;
+		transition: none;
 	}
 }
 </style>

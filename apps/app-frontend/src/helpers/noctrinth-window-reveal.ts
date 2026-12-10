@@ -14,6 +14,7 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
  * applied; the splash draws nothing until then, and the window does not open.
  */
 export const themeReady = ref(false)
+export const windowRevealedAt = ref<number | null>(null)
 
 let settleTheme: () => void = () => {}
 const themeSettled = new Promise<void>((resolve) => {
@@ -84,6 +85,10 @@ export async function revealMainWindow() {
 	])
 
 	const background = toRgb(getComputedStyle(splash).backgroundColor)
-	debugStartup('Window revealed', { theme: document.documentElement.className, background })
-	await invoke('show_window', { background })
+	try {
+		await invoke('show_window', { background })
+		debugStartup('Window revealed', { theme: document.documentElement.className, background })
+	} finally {
+		windowRevealedAt.value = performance.now()
+	}
 }

@@ -2792,9 +2792,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "Annonser gör Modrinth möjligt och finansierar utbetalningar till skapare. Våra partner kan lagra eller komma åt kakor i appen för att rikta annonser och mäta statistik. Du kan välja bort eller hantera dina inställningar nedan."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Visa Modrinth App som din nuvarande aktivitet på Discord. Detta påverkar inte Rich Presence som lagts till i instanser av moddar. Kräver en app omstart."
-  },
   "app.settings.privacy.telemetry.title": {
     "message": "Telemetri"
   },

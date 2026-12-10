@@ -1358,6 +1358,9 @@
 	"app.plugins.action.docs": {
 		"message": "Документація"
 	},
+	"app.plugins.action.homepage": {
+		"message": "Сайт плагіна"
+	},
 	"app.plugins.action.install": {
 		"message": "Встановити"
 	},
@@ -1366,6 +1369,9 @@
 	},
 	"app.plugins.action.logs": {
 		"message": "Логи плагіна"
+	},
+	"app.plugins.action.more": {
+		"message": "Інші дії"
 	},
 	"app.plugins.action.open-folder": {
 		"message": "Папка плагінів"
@@ -1421,6 +1427,54 @@
 	"app.plugins.empty.installed.heading": {
 		"message": "Плагіни не встановлено"
 	},
+	"app.plugins.folders.add-readonly": {
+		"message": "Додати папку (лише читання)"
+	},
+	"app.plugins.folders.add-readwrite": {
+		"message": "Додати папку"
+	},
+	"app.plugins.folders.badge-readonly": {
+		"message": "Лише читання"
+	},
+	"app.plugins.folders.badge-readwrite": {
+		"message": "Читання і запис"
+	},
+	"app.plugins.folders.empty": {
+		"message": "Доступ до папок ще не надано. Оберіть папку, щоб дозволити плагіну працювати з нею."
+	},
+	"app.plugins.folders.revoke": {
+		"message": "Відкликати"
+	},
+	"app.plugins.folders.title": {
+		"message": "Дозволені папки"
+	},
+	"app.plugins.full-access.approved": {
+		"message": "Схвалено для v{version} ({sha})"
+	},
+	"app.plugins.full-access.confirm-button": {
+		"message": "Дозволити повний доступ"
+	},
+	"app.plugins.full-access.confirm-desc": {
+		"message": "«{name}» v{version} (SHA-256: {sha}) зможе запускати зовнішню програму з правами вашого користувача ОС. Дозвіл діє лише для цього релізу й відкликається після оновлення."
+	},
+	"app.plugins.full-access.confirm-title": {
+		"message": "Дозволити повний доступ для «{name}»?"
+	},
+	"app.plugins.full-access.inactive": {
+		"message": "Дозволяє плагіну запускати зовнішню програму з правами вашого користувача. Дозвіл прив’язаний до цього релізу."
+	},
+	"app.plugins.full-access.reapproval": {
+		"message": "Плагін оновлено до v{version}. Підтвердьте повний доступ повторно, щоб дозволити запуск його зовнішньої програми."
+	},
+	"app.plugins.full-access.title": {
+		"message": "Режим повного доступу"
+	},
+	"app.plugins.install.review": {
+		"message": "Перевірка {name} v{version}"
+	},
+	"app.plugins.install.review-file": {
+		"message": "Архів: {file}"
+	},
 	"app.plugins.logs.clear": {
 		"message": "Очистити"
 	},
@@ -1433,8 +1487,26 @@
 	"app.plugins.permissions.events": {
 		"message": "Події: {events}"
 	},
+	"app.plugins.permissions.files": {
+		"message": "Файли: {perms}"
+	},
+	"app.plugins.permissions.full-access": {
+		"message": "Повний доступ"
+	},
 	"app.plugins.permissions.instances": {
 		"message": "Збірки: {perms}"
+	},
+	"app.plugins.permissions.none": {
+		"message": "Додаткові дозволи не потрібні."
+	},
+	"app.plugins.permissions.scope": {
+		"message": "Цей звіт стосується лише маніфесту плагіна."
+	},
+	"app.plugins.permissions.theme-css": {
+		"message": "Може застосовувати CSS до інтерфейсу лаунчера"
+	},
+	"app.plugins.permissions.title": {
+		"message": "Дозволи"
 	},
 	"app.plugins.permissions.ui": {
 		"message": "Інтерфейс: {perms}"
@@ -1468,6 +1540,9 @@
 	},
 	"app.plugins.safe-mode.hint": {
 		"message": "Безпечний режим: натисніть Ctrl+Shift+Alt+P у будь-який момент (або запустіть із прапорцем --safe-mode), щоб вимкнути всі плагіни та Quick CSS, якщо щось зламає інтерфейс."
+	},
+	"app.plugins.safe-mode.title": {
+		"message": "Безпечний режим"
 	},
 	"app.plugins.settings": {
 		"message": "Налаштування плагіна"
@@ -1612,6 +1687,90 @@
 	},
 	"app.settings.java.runtimes.title": {
 		"message": "Завантажені середовища виконання"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.advanced-group": {
+		"message": "Додатково"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-label": {
+		"message": "Текст кнопки"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-section": {
+		"message": "Кнопка з посиланням"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-url": {
+		"message": "Посилання кнопки"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-url-invalid": {
+		"message": "Введіть дійсний URL із http:// або https://."
+	},
+	"app.settings.privacy.discord-rich-presence.editor.clear-field": {
+		"message": "Очистити поле"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.details-label": {
+		"message": "Верхній рядок"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.disabled": {
+		"message": "Увімкніть Rich Presence, щоб налаштувати активність."
+	},
+	"app.settings.privacy.discord-rich-presence.editor.idle-section": {
+		"message": "Активність у лаунчері"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.min-length": {
+		"message": "Щонайменше 2 символи."
+	},
+	"app.settings.privacy.discord-rich-presence.editor.playing-section": {
+		"message": "Активність у грі"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.playing-title": {
+		"message": "Грає в"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview": {
+		"message": "Попередній перегляд активності"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-elapsed": {
+		"message": "Минуло {time}"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-hidden": {
+		"message": "Активність прихована, коли гра не запущена"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-idle": {
+		"message": "У лаунчері"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-playing": {
+		"message": "У грі"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.reset": {
+		"message": "Скинути до стандартних"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.reset-confirmation": {
+		"message": "Відновити типовий текст, параметри відображення й посилання?"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.save-error": {
+		"message": "Не вдалося зберегти"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.saved": {
+		"message": "Збережено"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.saving": {
+		"message": "Збереження…"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.show-when-idle": {
+		"message": "Активність у лаунчері"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.state-label": {
+		"message": "Нижній рядок"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.tooltip-label": {
+		"message": "Підказка на іконці"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.variable-example": {
+		"message": "{token} → {value}"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.variables-hint": {
+		"message": "Вставити змінну"
+	},
+	"app.settings.privacy.telemetry.installation-id.description": {
+		"message": "ID встановлення — випадковий ідентифікатор для цієї копії Noctrinth. Він не пов’язаний з іменем, поштою чи обліковим записом."
 	},
 	"app.settings.tabs.changelog": {
 		"message": "Список змін"
@@ -2132,6 +2291,51 @@
 	"minecraft-account.label-offline-short": {
 		"message": "Офлайн"
 	},
+	"modal.share.copy-failed.title": {
+		"message": "Не вдалося скопіювати текст"
+	},
+	"modal.share.copy-link": {
+		"message": "Скопіювати посилання"
+	},
+	"modal.share.copy-qr": {
+		"message": "Скопіювати QR-код"
+	},
+	"modal.share.copy-text": {
+		"message": "Скопіювати текст"
+	},
+	"modal.share.header": {
+		"message": "Поділитися"
+	},
+	"modal.share.link-copied.text": {
+		"message": "Посилання скопійовано до буфера обміну."
+	},
+	"modal.share.link-copied.title": {
+		"message": "Посилання скопійовано"
+	},
+	"modal.share.open-in-browser": {
+		"message": "Відкрити посилання у браузері"
+	},
+	"modal.share.open-in-new-tab": {
+		"message": "Відкрити в новій вкладці"
+	},
+	"modal.share.send-email": {
+		"message": "Надіслати електронною поштою"
+	},
+	"modal.share.share-mastodon": {
+		"message": "Поділитися в Mastodon"
+	},
+	"modal.share.share-reddit": {
+		"message": "Поділитися на Reddit"
+	},
+	"modal.share.share-twitter": {
+		"message": "Поділитися в X / Twitter"
+	},
+	"modal.share.text-copied.text": {
+		"message": "Текст скопійовано до буфера обміну."
+	},
+	"modal.share.text-copied.title": {
+		"message": "Текст скопійовано"
+	},
 	"noctrinth.auth-servers.unreachable.retry": {
 		"message": "Перевірити знову"
 	},
@@ -2602,6 +2806,39 @@
 	},
 	"servers.list-empty.play-with-friends-description": {
 		"message": "Запрошуйте друзів на свій сервер із запуском в один клік через Noctrinth."
+	},
+	"settings.billing.charges.interval": {
+		"message": "{interval, select, fiveDays {Пробний період 5 днів} monthly {Щомісяця} quarterly {Щокварталу} yearly {Щороку} other {{interval}}}"
+	},
+	"settings.billing.charges.no-charge": {
+		"message": "Безкоштовно"
+	},
+	"settings.billing.charges.plus-tax": {
+		"message": "+ податок"
+	},
+	"settings.billing.charges.product.unknown": {
+		"message": "Покупка Modrinth"
+	},
+	"settings.billing.charges.status.cancelled": {
+		"message": "Скасовано"
+	},
+	"settings.billing.charges.status.failed": {
+		"message": "Помилка"
+	},
+	"settings.billing.charges.status.free-trial": {
+		"message": "Пробний період"
+	},
+	"settings.billing.charges.status.paid": {
+		"message": "Оплачено"
+	},
+	"settings.billing.charges.status.processing": {
+		"message": "Обробка"
+	},
+	"settings.billing.charges.status.refunded": {
+		"message": "Повернення"
+	},
+	"settings.billing.charges.status.upcoming": {
+		"message": "Заплановано"
 	},
 	"settings.display.theme.description": {
 		"message": "Виберіть бажану колірну тему інтерфейсу Noctrinth."

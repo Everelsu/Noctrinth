@@ -2948,9 +2948,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "廣告使 Modrinth 得以營運，並為創作者提供收益。我們的合作夥伴可能會在應用程式中儲存或存取 Cookie，以實現個人化廣告並衡量廣告成效。你可以在下方選擇退出或管理偏好設定。"
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "在 Discord 上將 Modrinth App 顯示為目前活動。這不會影響模組為實例新增的豐富狀態。需要重新啟動應用程式。"
-  },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord 豐富狀態"
   },

@@ -1154,9 +1154,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "Os anúncios tornam o Modrinth possível e financiam os pagamentos aos criadores. Os nossos parceiros podem armazenar ou aceder a cookies na aplicação para personalizar anúncios e medir o desempenho."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Mostrar a aplicação Modrinth como a sua atividade atual no Discord. Isto não afeta o Rich Presence adicionado às instâncias pelos mods. É necessário reiniciar a aplicação."
-  },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Presença avançada no Discord"
   },

@@ -1358,6 +1358,9 @@
 	"app.plugins.action.docs": {
 		"message": "Documentação"
 	},
+	"app.plugins.action.homepage": {
+		"message": "Site do plugin"
+	},
 	"app.plugins.action.install": {
 		"message": "Instalar"
 	},
@@ -1366,6 +1369,9 @@
 	},
 	"app.plugins.action.logs": {
 		"message": "Logs do plugin"
+	},
+	"app.plugins.action.more": {
+		"message": "Mais ações"
 	},
 	"app.plugins.action.open-folder": {
 		"message": "Abrir pasta"
@@ -1421,6 +1427,54 @@
 	"app.plugins.empty.installed.heading": {
 		"message": "Nenhum plugin instalado"
 	},
+	"app.plugins.folders.add-readonly": {
+		"message": "Adicionar pasta somente leitura"
+	},
+	"app.plugins.folders.add-readwrite": {
+		"message": "Adicionar pasta"
+	},
+	"app.plugins.folders.badge-readonly": {
+		"message": "Somente leitura"
+	},
+	"app.plugins.folders.badge-readwrite": {
+		"message": "Leitura e gravação"
+	},
+	"app.plugins.folders.empty": {
+		"message": "Nenhuma pasta autorizada ainda. Escolha uma pasta para permitir que este plugin a acesse."
+	},
+	"app.plugins.folders.revoke": {
+		"message": "Revogar"
+	},
+	"app.plugins.folders.title": {
+		"message": "Pastas autorizadas"
+	},
+	"app.plugins.full-access.approved": {
+		"message": "Aprovado para v{version} ({sha})"
+	},
+	"app.plugins.full-access.confirm-button": {
+		"message": "Permitir acesso total"
+	},
+	"app.plugins.full-access.confirm-desc": {
+		"message": "\"{name}\" v{version} (SHA-256: {sha}) poderá executar um programa externo com as permissões do seu usuário do sistema. A aprovação vale apenas para esta versão exata e é revogada ao atualizar."
+	},
+	"app.plugins.full-access.confirm-title": {
+		"message": "Permitir acesso total para \"{name}\"?"
+	},
+	"app.plugins.full-access.inactive": {
+		"message": "Permite que este plugin execute um programa externo com as permissões do seu usuário. A aprovação é vinculada a esta versão exata."
+	},
+	"app.plugins.full-access.reapproval": {
+		"message": "Este plugin foi atualizado para v{version}. Aprove o acesso total novamente para permitir que o programa externo seja executado."
+	},
+	"app.plugins.full-access.title": {
+		"message": "Modo de acesso total"
+	},
+	"app.plugins.install.review": {
+		"message": "Revisar {name} v{version}"
+	},
+	"app.plugins.install.review-file": {
+		"message": "Arquivo: {file}"
+	},
 	"app.plugins.logs.clear": {
 		"message": "Limpar"
 	},
@@ -1433,8 +1487,26 @@
 	"app.plugins.permissions.events": {
 		"message": "Eventos: {events}"
 	},
+	"app.plugins.permissions.files": {
+		"message": "Arquivos: {perms}"
+	},
+	"app.plugins.permissions.full-access": {
+		"message": "Acesso total"
+	},
 	"app.plugins.permissions.instances": {
 		"message": "Instâncias: {perms}"
+	},
+	"app.plugins.permissions.none": {
+		"message": "Nenhuma permissão adicional solicitada."
+	},
+	"app.plugins.permissions.scope": {
+		"message": "Este relatório cobre apenas o manifesto do plugin."
+	},
+	"app.plugins.permissions.theme-css": {
+		"message": "Pode aplicar CSS à interface do launcher"
+	},
+	"app.plugins.permissions.title": {
+		"message": "Permissões"
 	},
 	"app.plugins.permissions.ui": {
 		"message": "Interface: {perms}"
@@ -1468,6 +1540,9 @@
 	},
 	"app.plugins.safe-mode.hint": {
 		"message": "Modo de segurança: pressione Ctrl+Shift+Alt+P a qualquer momento (ou inicie com --safe-mode) para desativar todos os plugins e o Quick CSS se algo quebrar a interface."
+	},
+	"app.plugins.safe-mode.title": {
+		"message": "Modo de segurança"
 	},
 	"app.plugins.settings": {
 		"message": "Configurações do plugin"
@@ -1612,6 +1687,90 @@
 	},
 	"app.settings.java.runtimes.title": {
 		"message": "Runtimes baixados"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.advanced-group": {
+		"message": "Avançado"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-label": {
+		"message": "Rótulo do botão"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-section": {
+		"message": "Botão com link"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-url": {
+		"message": "URL do botão"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-url-invalid": {
+		"message": "Insira uma URL válida com http:// ou https://."
+	},
+	"app.settings.privacy.discord-rich-presence.editor.clear-field": {
+		"message": "Limpar campo"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.details-label": {
+		"message": "Linha superior"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.disabled": {
+		"message": "Ative o Rich Presence para editar sua atividade."
+	},
+	"app.settings.privacy.discord-rich-presence.editor.idle-section": {
+		"message": "Atividade inativa"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.min-length": {
+		"message": "Use pelo menos 2 caracteres."
+	},
+	"app.settings.privacy.discord-rich-presence.editor.playing-section": {
+		"message": "Atividade em jogo"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.playing-title": {
+		"message": "Jogando"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview": {
+		"message": "Prévia da atividade"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-elapsed": {
+		"message": "{time} decorridos"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-hidden": {
+		"message": "Atividade oculta enquanto inativo"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-idle": {
+		"message": "No launcher"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-playing": {
+		"message": "Em jogo"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.reset": {
+		"message": "Restaurar padrões"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.reset-confirmation": {
+		"message": "Restaurar o texto, as opções de exibição e o link padrão?"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.save-error": {
+		"message": "Não foi possível salvar"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.saved": {
+		"message": "Salvo"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.saving": {
+		"message": "Salvando…"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.show-when-idle": {
+		"message": "Atividade no launcher"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.state-label": {
+		"message": "Linha inferior"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.tooltip-label": {
+		"message": "Texto ao passar no ícone"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.variable-example": {
+		"message": "{token} → {value}"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.variables-hint": {
+		"message": "Inserir variável"
+	},
+	"app.settings.privacy.telemetry.installation-id.description": {
+		"message": "O ID de instalação é um identificador gerado aleatoriamente para esta cópia do Noctrinth. Ele não está vinculado ao seu nome, e-mail ou conta."
 	},
 	"app.settings.tabs.changelog": {
 		"message": "Registro de alterações"
@@ -2132,6 +2291,51 @@
 	"minecraft-account.label-offline-short": {
 		"message": "Offline"
 	},
+	"modal.share.copy-failed.title": {
+		"message": "Falha ao copiar o texto"
+	},
+	"modal.share.copy-link": {
+		"message": "Copiar link"
+	},
+	"modal.share.copy-qr": {
+		"message": "Copiar código QR"
+	},
+	"modal.share.copy-text": {
+		"message": "Copiar texto"
+	},
+	"modal.share.header": {
+		"message": "Compartilhar"
+	},
+	"modal.share.link-copied.text": {
+		"message": "O link foi copiado para a área de transferência."
+	},
+	"modal.share.link-copied.title": {
+		"message": "Link copiado"
+	},
+	"modal.share.open-in-browser": {
+		"message": "Abrir link no navegador"
+	},
+	"modal.share.open-in-new-tab": {
+		"message": "Abrir em nova aba"
+	},
+	"modal.share.send-email": {
+		"message": "Enviar por e-mail"
+	},
+	"modal.share.share-mastodon": {
+		"message": "Compartilhar no Mastodon"
+	},
+	"modal.share.share-reddit": {
+		"message": "Compartilhar no Reddit"
+	},
+	"modal.share.share-twitter": {
+		"message": "Compartilhar no Twitter"
+	},
+	"modal.share.text-copied.text": {
+		"message": "O texto foi copiado para a área de transferência."
+	},
+	"modal.share.text-copied.title": {
+		"message": "Texto copiado"
+	},
 	"noctrinth.auth-servers.unreachable.retry": {
 		"message": "Verificar novamente"
 	},
@@ -2602,6 +2806,39 @@
 	},
 	"servers.list-empty.play-with-friends-description": {
 		"message": "Convide amigos para jogar no seu servidor com apenas um clique pelo Noctrinth."
+	},
+	"settings.billing.charges.interval": {
+		"message": "{interval, select, fiveDays {Teste de 5 dias} monthly {Mensal} quarterly {Trimestral} yearly {Anual} other {{interval}}}"
+	},
+	"settings.billing.charges.no-charge": {
+		"message": "Grátis"
+	},
+	"settings.billing.charges.plus-tax": {
+		"message": "+ impostos"
+	},
+	"settings.billing.charges.product.unknown": {
+		"message": "Compra na Modrinth"
+	},
+	"settings.billing.charges.status.cancelled": {
+		"message": "Cancelado"
+	},
+	"settings.billing.charges.status.failed": {
+		"message": "Falhou"
+	},
+	"settings.billing.charges.status.free-trial": {
+		"message": "Teste gratuito"
+	},
+	"settings.billing.charges.status.paid": {
+		"message": "Pago"
+	},
+	"settings.billing.charges.status.processing": {
+		"message": "Processando"
+	},
+	"settings.billing.charges.status.refunded": {
+		"message": "Reembolsado"
+	},
+	"settings.billing.charges.status.upcoming": {
+		"message": "Próximo"
 	},
 	"settings.display.theme.description": {
 		"message": "Selecione seu tema de cores preferido no Noctrinth."

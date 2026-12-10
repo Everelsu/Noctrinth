@@ -1376,6 +1376,9 @@
 	"app.plugins.action.docs": {
 		"message": "Документация"
 	},
+	"app.plugins.action.homepage": {
+		"message": "Сайт плагина"
+	},
 	"app.plugins.action.install": {
 		"message": "Установить"
 	},
@@ -1384,6 +1387,9 @@
 	},
 	"app.plugins.action.logs": {
 		"message": "Логи плагина"
+	},
+	"app.plugins.action.more": {
+		"message": "Другие действия"
 	},
 	"app.plugins.action.open-folder": {
 		"message": "Папка плагинов"
@@ -1439,21 +1445,6 @@
 	"app.plugins.empty.installed.heading": {
 		"message": "Плагины не установлены"
 	},
-	"app.plugins.logs.clear": {
-		"message": "Очистить"
-	},
-	"app.plugins.logs.empty": {
-		"message": "Логов пока нет."
-	},
-	"app.plugins.permissions.domains": {
-		"message": "Сеть: {domains}"
-	},
-	"app.plugins.permissions.events": {
-		"message": "События: {events}"
-	},
-	"app.plugins.permissions.instances": {
-		"message": "Сборки: {perms}"
-	},
 	"app.plugins.folders.add-readonly": {
 		"message": "Добавить папку (только чтение)"
 	},
@@ -1496,11 +1487,44 @@
 	"app.plugins.full-access.title": {
 		"message": "Режим полного доступа"
 	},
+	"app.plugins.install.review": {
+		"message": "Проверка {name} v{version}"
+	},
+	"app.plugins.install.review-file": {
+		"message": "Архив: {file}"
+	},
+	"app.plugins.logs.clear": {
+		"message": "Очистить"
+	},
+	"app.plugins.logs.empty": {
+		"message": "Логов пока нет."
+	},
+	"app.plugins.permissions.domains": {
+		"message": "Сеть: {domains}"
+	},
+	"app.plugins.permissions.events": {
+		"message": "События: {events}"
+	},
 	"app.plugins.permissions.files": {
 		"message": "Файлы: {perms}"
 	},
 	"app.plugins.permissions.full-access": {
 		"message": "Полный доступ"
+	},
+	"app.plugins.permissions.instances": {
+		"message": "Сборки: {perms}"
+	},
+	"app.plugins.permissions.none": {
+		"message": "Дополнительные разрешения не требуются."
+	},
+	"app.plugins.permissions.scope": {
+		"message": "Этот отчёт относится только к манифесту плагина."
+	},
+	"app.plugins.permissions.theme-css": {
+		"message": "Может применять CSS к интерфейсу лаунчера"
+	},
+	"app.plugins.permissions.title": {
+		"message": "Разрешения"
 	},
 	"app.plugins.permissions.ui": {
 		"message": "Интерфейс: {perms}"
@@ -1523,54 +1547,6 @@
 	"app.plugins.remove.title": {
 		"message": "Удалить плагин?"
 	},
-	"app.settings.synced-options.game-settings.conflict-text": {
-		"message": "Загружены актуальные настройки. Проверьте изменение и попробуйте ещё раз."
-	},
-	"app.yggdrasil.address": {
-		"message": "Адрес сервера"
-	},
-	"app.yggdrasil.address-hint": {
-		"message": "Введите адрес сайта сервера или его URL для authlib-injector."
-	},
-	"app.yggdrasil.back": {
-		"message": "Назад"
-	},
-	"app.yggdrasil.choose-profile": {
-		"message": "Выберите профиль Minecraft"
-	},
-	"app.yggdrasil.continue": {
-		"message": "Найти сервер"
-	},
-	"app.yggdrasil.inspect-error": {
-		"message": "Не удалось определить сервер Yggdrasil."
-	},
-	"app.yggdrasil.password": {
-		"message": "Пароль или токен входа"
-	},
-	"app.yggdrasil.sign-in": {
-		"message": "Войти"
-	},
-	"app.yggdrasil.sign-in-error": {
-		"message": "Не удалось войти на этот сервер."
-	},
-	"app.yggdrasil.skins": {
-		"message": "Управляйте скином на своём сервере Yggdrasil."
-	},
-	"app.yggdrasil.title": {
-		"message": "Вход на сервер Yggdrasil"
-	},
-	"app.yggdrasil.username": {
-		"message": "Имя пользователя или электронная почта"
-	},
-	"instance.settings.tabs.synced-options.shared-settings.description": {
-		"message": "Переопределите параметр, чтобы отключить его синхронизацию для этой сборки."
-	},
-	"noctrinth.ftb.load-error": {
-		"message": "Не удалось загрузить сборку."
-	},
-	"noctrinth.ftb.no-versions": {
-		"message": "У этой сборки нет общедоступных версий."
-	},
 	"app.plugins.safe-mode.body": {
 		"message": "Все плагины и Quick CSS временно приостановлены. Нажмите Ctrl+Shift+Alt+P в любой момент, если сломанная тема или плагин сломают интерфейс."
 	},
@@ -1582,6 +1558,9 @@
 	},
 	"app.plugins.safe-mode.hint": {
 		"message": "Безопасный режим: нажмите Ctrl+Shift+Alt+P в любой момент (или запустите с флагом --safe-mode), чтобы отключить все плагины и Quick CSS, если что-то сломает интерфейс."
+	},
+	"app.plugins.safe-mode.title": {
+		"message": "Безопасный режим"
 	},
 	"app.plugins.settings": {
 		"message": "Настройки плагина"
@@ -1739,17 +1718,101 @@
 	"app.settings.java.runtimes.title": {
 		"message": "Скачанные среды Java"
 	},
-	"app.settings.privacy.discord-rich-presence.description": {
-		"message": "Показывать Noctrinth в текущей активности Discord. Не влияет на Rich Presence, который добавляют моды. Требуется перезапуск."
+	"app.settings.privacy.discord-rich-presence.editor.advanced-group": {
+		"message": "Дополнительно"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-label": {
+		"message": "Текст кнопки"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-section": {
+		"message": "Кнопка со ссылкой"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-url": {
+		"message": "Ссылка кнопки"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-url-invalid": {
+		"message": "Введите действительный URL с http:// или https://."
+	},
+	"app.settings.privacy.discord-rich-presence.editor.clear-field": {
+		"message": "Очистить поле"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.details-label": {
+		"message": "Верхняя строка"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.disabled": {
+		"message": "Включите Rich Presence, чтобы настроить активность."
+	},
+	"app.settings.privacy.discord-rich-presence.editor.idle-section": {
+		"message": "Активность в лаунчере"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.min-length": {
+		"message": "Минимум 2 символа."
+	},
+	"app.settings.privacy.discord-rich-presence.editor.playing-section": {
+		"message": "Активность в игре"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.playing-title": {
+		"message": "Играет в"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview": {
+		"message": "Предпросмотр активности"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-elapsed": {
+		"message": "Прошло {time}"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-hidden": {
+		"message": "Активность скрыта, когда игра не запущена"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-idle": {
+		"message": "В лаунчере"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-playing": {
+		"message": "В игре"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.reset": {
+		"message": "Сбросить по умолчанию"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.reset-confirmation": {
+		"message": "Восстановить текст, настройки отображения и ссылку по умолчанию?"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.save-error": {
+		"message": "Не удалось сохранить"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.saved": {
+		"message": "Сохранено"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.saving": {
+		"message": "Сохранение…"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.show-when-idle": {
+		"message": "Активность в лаунчере"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.state-label": {
+		"message": "Нижняя строка"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.tooltip-label": {
+		"message": "Подсказка на иконке"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.variable-example": {
+		"message": "{token} → {value}"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.variables-hint": {
+		"message": "Вставить переменную"
 	},
 	"app.settings.privacy.telemetry.description": {
 		"message": "Noctrinth не отправляет ни аналитику, ни данные об использовании, как бы ни стоял этот переключатель. Он оставлен, чтобы настройка переносилась из Modrinth App и обратно."
+	},
+	"app.settings.privacy.telemetry.installation-id.description": {
+		"message": "ID установки — случайный идентификатор для данной копии Noctrinth. Он не связан с именем, почтой или аккаунтом."
 	},
 	"app.settings.resource-management.app-directory.description": {
 		"message": "Где Noctrinth хранит сборки и другие файлы."
 	},
 	"app.settings.resource-management.debug-info.description": {
 		"message": "Экспортировать журналы приложения и диагностические данные в ZIP-файл, чтобы приложить его к сообщению о проблеме."
+	},
+	"app.settings.synced-options.game-settings.conflict-text": {
+		"message": "Загружены актуальные настройки. Проверьте изменение и попробуйте ещё раз."
 	},
 	"app.settings.synced-options.game-settings.custom-empty": {
 		"message": "Настройки, добавленные модами, появятся здесь после того, как Noctrinth найдёт их в одной из сборок."
@@ -1819,6 +1882,42 @@
 	},
 	"app.window-controls.toggle-maximize": {
 		"message": "Развернуть или восстановить окно"
+	},
+	"app.yggdrasil.address": {
+		"message": "Адрес сервера"
+	},
+	"app.yggdrasil.address-hint": {
+		"message": "Введите адрес сайта сервера или его URL для authlib-injector."
+	},
+	"app.yggdrasil.back": {
+		"message": "Назад"
+	},
+	"app.yggdrasil.choose-profile": {
+		"message": "Выберите профиль Minecraft"
+	},
+	"app.yggdrasil.continue": {
+		"message": "Найти сервер"
+	},
+	"app.yggdrasil.inspect-error": {
+		"message": "Не удалось определить сервер Yggdrasil."
+	},
+	"app.yggdrasil.password": {
+		"message": "Пароль или токен входа"
+	},
+	"app.yggdrasil.sign-in": {
+		"message": "Войти"
+	},
+	"app.yggdrasil.sign-in-error": {
+		"message": "Не удалось войти на этот сервер."
+	},
+	"app.yggdrasil.skins": {
+		"message": "Управляйте скином на своём сервере Yggdrasil."
+	},
+	"app.yggdrasil.title": {
+		"message": "Вход на сервер Yggdrasil"
+	},
+	"app.yggdrasil.username": {
+		"message": "Имя пользователя или электронная почта"
 	},
 	"collection.delete": {
 		"message": "Удалить"
@@ -2264,6 +2363,9 @@
 	"instance.settings.tabs.java.modern-java-version-hint": {
 		"message": "Выбранная версия Java загрузится и будет применена к этой сборке. Самая ранняя версия лучше всего протестирована. Совместимость с модами на более новых версиях может отличаться."
 	},
+	"instance.settings.tabs.synced-options.shared-settings.description": {
+		"message": "Переопределите параметр, чтобы отключить его синхронизацию для этой сборки."
+	},
 	"minecraft-account.add-ely-account": {
 		"message": "Добавить аккаунт Ely.by"
 	},
@@ -2342,6 +2444,12 @@
 	"noctrinth.creation-flow.curseforge-code.title": {
 		"message": "Код профиля CurseForge"
 	},
+	"noctrinth.ftb.load-error": {
+		"message": "Не удалось загрузить сборку."
+	},
+	"noctrinth.ftb.no-versions": {
+		"message": "У этой сборки нет общедоступных версий."
+	},
 	"noctrinth.instance.logs.open-file": {
 		"message": "Открыть файл"
 	},
@@ -2414,6 +2522,9 @@
 	"noctrinth.screenshots.set-launcher-background": {
 		"message": "Сделать фоном лаунчера"
 	},
+	"noctrinth.settings.appearance.holiday.theme": {
+		"message": "Новогодняя"
+	},
 	"noctrinth.settings.appearance.show-hosting": {
 		"message": "Показывать Modrinth Hosting в боковой панели"
 	},
@@ -2431,9 +2542,6 @@
 	},
 	"noctrinth.settings.appearance.winter.theme": {
 		"message": "Ледышка"
-	},
-	"noctrinth.settings.appearance.holiday.theme": {
-		"message": "Новогодняя"
 	},
 	"noctrinth.settings.background.blur.description": {
 		"message": "Смягчает её, чтобы она не спорила с тем, что поверх."
@@ -2791,6 +2899,39 @@
 	},
 	"servers.list-empty.play-with-friends-description": {
 		"message": "Пригласите друзей на свой сервер — из Noctrinth они зайдут в один клик."
+	},
+	"settings.billing.charges.interval": {
+		"message": "{interval, select, fiveDays {Пробный период 5 дней} monthly {Ежемесячно} quarterly {Ежеквартально} yearly {Ежегодно} other {{interval}}}"
+	},
+	"settings.billing.charges.no-charge": {
+		"message": "Бесплатно"
+	},
+	"settings.billing.charges.plus-tax": {
+		"message": "+ налог"
+	},
+	"settings.billing.charges.product.unknown": {
+		"message": "Покупка Modrinth"
+	},
+	"settings.billing.charges.status.cancelled": {
+		"message": "Отменено"
+	},
+	"settings.billing.charges.status.failed": {
+		"message": "Ошибка"
+	},
+	"settings.billing.charges.status.free-trial": {
+		"message": "Пробный период"
+	},
+	"settings.billing.charges.status.paid": {
+		"message": "Оплачено"
+	},
+	"settings.billing.charges.status.processing": {
+		"message": "Обработка"
+	},
+	"settings.billing.charges.status.refunded": {
+		"message": "Возврат"
+	},
+	"settings.billing.charges.status.upcoming": {
+		"message": "Предстоит"
 	},
 	"settings.display.theme.description": {
 		"message": "Выберите тему для Noctrinth на этом устройстве."

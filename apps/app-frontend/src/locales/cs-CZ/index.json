@@ -2951,9 +2951,6 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "Reklamy umožňují provoz Modrinthu a vyplácí tvůrce. Naši partneři mohou ukládat či přistupovat k vašim cookies z důvodu personalizace reklam a měření výkonu. Můžete se odhlásit či upravit svoje preference níže."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Zobrazit Modrinth aplikaci jako vaši aktuální aktivitu na Discordu. Nemá vliv na Rich Presence přidaný módy. Vyžaduje restart aplikace."
-  },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord Rich Presence"
   },

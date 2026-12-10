@@ -5072,8 +5072,80 @@
   "app.settings.privacy.ads-consent.intro": {
     "message": "Ads make Modrinth possible and fund creator payouts. Our partners may store or access cookies in the app to personalize ads and measure performance. You can opt out or manage your preferences below."
   },
-  "app.settings.privacy.discord-rich-presence.description": {
-    "message": "Show Noctrinth as your current activity on Discord. This does not affect Rich Presence added to instances by mods. Requires an app restart."
+  "app.settings.privacy.discord-rich-presence.editor.advanced-group": {
+    "message": "Advanced"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.button-label": {
+    "message": "Button label"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.button-section": {
+    "message": "Link button"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.button-url": {
+    "message": "Button URL"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.button-url-invalid": {
+    "message": "Enter a valid http:// or https:// URL."
+  },
+  "app.settings.privacy.discord-rich-presence.editor.clear-field": {
+    "message": "Clear field"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.details-label": {
+    "message": "Top line"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.disabled": {
+    "message": "Turn on Rich Presence to edit your activity."
+  },
+  "app.settings.privacy.discord-rich-presence.editor.min-length": {
+    "message": "Use at least 2 characters."
+  },
+  "app.settings.privacy.discord-rich-presence.editor.playing-title": {
+    "message": "Playing"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.preview": {
+    "message": "Activity preview"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.preview-elapsed": {
+    "message": "{time} elapsed"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.preview-hidden": {
+    "message": "Activity hidden while idling"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.preview-idle": {
+    "message": "In launcher"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.preview-playing": {
+    "message": "In game"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.reset": {
+    "message": "Reset to defaults"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.reset-confirmation": {
+    "message": "Restore the default text, display options and link?"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.save-error": {
+    "message": "Could not save"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.saved": {
+    "message": "Saved"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.saving": {
+    "message": "Saving…"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.show-when-idle": {
+    "message": "Launcher activity"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.state-label": {
+    "message": "Bottom line"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.tooltip-label": {
+    "message": "Icon hover text"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.variable-example": {
+    "message": "{token} → {value}"
+  },
+  "app.settings.privacy.discord-rich-presence.editor.variables-hint": {
+    "message": "Insert variable"
   },
   "app.settings.privacy.discord-rich-presence.title": {
     "message": "Discord Rich Presence"
@@ -5085,7 +5157,7 @@
     "message": "Enable telemetry"
   },
   "app.settings.privacy.telemetry.installation-id.description": {
-    "message": "The installation ID is a randomly generated identifier for this copy of the Modrinth app. It isn't linked to your name, email, or account."
+    "message": "The installation ID is a randomly generated identifier for this copy of Noctrinth. It isn't linked to your name, email, or account."
   },
   "app.settings.privacy.telemetry.installation-id.title": {
     "message": "Installation ID"

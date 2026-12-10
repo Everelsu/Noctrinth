@@ -1358,6 +1358,9 @@
 	"app.plugins.action.docs": {
 		"message": "文档"
 	},
+	"app.plugins.action.homepage": {
+		"message": "插件网站"
+	},
 	"app.plugins.action.install": {
 		"message": "安装"
 	},
@@ -1366,6 +1369,9 @@
 	},
 	"app.plugins.action.logs": {
 		"message": "插件日志"
+	},
+	"app.plugins.action.more": {
+		"message": "更多操作"
 	},
 	"app.plugins.action.open-folder": {
 		"message": "打开文件夹"
@@ -1421,6 +1427,54 @@
 	"app.plugins.empty.installed.heading": {
 		"message": "未安装插件"
 	},
+	"app.plugins.folders.add-readonly": {
+		"message": "添加只读文件夹"
+	},
+	"app.plugins.folders.add-readwrite": {
+		"message": "添加文件夹"
+	},
+	"app.plugins.folders.badge-readonly": {
+		"message": "只读"
+	},
+	"app.plugins.folders.badge-readwrite": {
+		"message": "读写"
+	},
+	"app.plugins.folders.empty": {
+		"message": "尚未授权任何文件夹。选择一个文件夹以允许此插件访问。"
+	},
+	"app.plugins.folders.revoke": {
+		"message": "撤销"
+	},
+	"app.plugins.folders.title": {
+		"message": "已授权文件夹"
+	},
+	"app.plugins.full-access.approved": {
+		"message": "已为 v{version} ({sha}) 批准"
+	},
+	"app.plugins.full-access.confirm-button": {
+		"message": "允许完全访问"
+	},
+	"app.plugins.full-access.confirm-desc": {
+		"message": "“{name}” v{version}（SHA-256：{sha}）将获准以你的操作系统用户权限启动外部程序。此授权仅适用于当前精确版本，更新后将自动撤销。"
+	},
+	"app.plugins.full-access.confirm-title": {
+		"message": "允许“{name}”获得完全访问权限？"
+	},
+	"app.plugins.full-access.inactive": {
+		"message": "允许此插件以你的用户权限运行外部程序。授权仅绑定到当前精确版本。"
+	},
+	"app.plugins.full-access.reapproval": {
+		"message": "此插件已更新至 v{version}。请重新批准完全访问权限以允许其外部程序运行。"
+	},
+	"app.plugins.full-access.title": {
+		"message": "完全访问模式"
+	},
+	"app.plugins.install.review": {
+		"message": "检查 {name} v{version}"
+	},
+	"app.plugins.install.review-file": {
+		"message": "压缩包：{file}"
+	},
 	"app.plugins.logs.clear": {
 		"message": "清空"
 	},
@@ -1433,8 +1487,26 @@
 	"app.plugins.permissions.events": {
 		"message": "事件：{events}"
 	},
+	"app.plugins.permissions.files": {
+		"message": "文件：{perms}"
+	},
+	"app.plugins.permissions.full-access": {
+		"message": "完全访问"
+	},
 	"app.plugins.permissions.instances": {
 		"message": "实例：{perms}"
+	},
+	"app.plugins.permissions.none": {
+		"message": "未请求额外权限。"
+	},
+	"app.plugins.permissions.scope": {
+		"message": "此报告仅涵盖插件清单。"
+	},
+	"app.plugins.permissions.theme-css": {
+		"message": "可向启动器界面应用 CSS"
+	},
+	"app.plugins.permissions.title": {
+		"message": "权限"
 	},
 	"app.plugins.permissions.ui": {
 		"message": "界面：{perms}"
@@ -1468,6 +1540,9 @@
 	},
 	"app.plugins.safe-mode.hint": {
 		"message": "安全模式：如果某个主题或插件导致界面异常，可随时按 Ctrl+Shift+Alt+P（或使用 --safe-mode 启动）停用所有插件和 Quick CSS。"
+	},
+	"app.plugins.safe-mode.title": {
+		"message": "安全模式"
 	},
 	"app.plugins.settings": {
 		"message": "插件设置"
@@ -1612,6 +1687,90 @@
 	},
 	"app.settings.java.runtimes.title": {
 		"message": "已下载的运行时"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.advanced-group": {
+		"message": "高级设置"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-label": {
+		"message": "按钮文字"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-section": {
+		"message": "链接按钮"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-url": {
+		"message": "按钮链接"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.button-url-invalid": {
+		"message": "请输入有效的 http:// 或 https:// 网址。"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.clear-field": {
+		"message": "清空字段"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.details-label": {
+		"message": "第一行"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.disabled": {
+		"message": "开启 Rich Presence 后即可编辑活动状态。"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.idle-section": {
+		"message": "空闲活动"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.min-length": {
+		"message": "至少输入 2 个字符。"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.playing-section": {
+		"message": "游戏内活动"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.playing-title": {
+		"message": "正在玩"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview": {
+		"message": "活动预览"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-elapsed": {
+		"message": "已用时 {time}"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-hidden": {
+		"message": "空闲时隐藏活动"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-idle": {
+		"message": "在启动器中"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.preview-playing": {
+		"message": "游戏中"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.reset": {
+		"message": "恢复默认设置"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.reset-confirmation": {
+		"message": "要恢复默认文本、显示选项和链接吗？"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.save-error": {
+		"message": "无法保存"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.saved": {
+		"message": "已保存"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.saving": {
+		"message": "正在保存…"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.show-when-idle": {
+		"message": "启动器活动"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.state-label": {
+		"message": "第二行"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.tooltip-label": {
+		"message": "图标悬停文本"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.variable-example": {
+		"message": "{token} → {value}"
+	},
+	"app.settings.privacy.discord-rich-presence.editor.variables-hint": {
+		"message": "插入变量"
+	},
+	"app.settings.privacy.telemetry.installation-id.description": {
+		"message": "安装 ID 是为此 Noctrinth 副本随机生成的标识符，不会与你的姓名、邮箱或账号关联。"
 	},
 	"app.settings.tabs.changelog": {
 		"message": "更新日志"
@@ -2144,6 +2303,51 @@
 	"minecraft-account.label-offline-short": {
 		"message": "离线"
 	},
+	"modal.share.copy-failed.title": {
+		"message": "复制文本失败"
+	},
+	"modal.share.copy-link": {
+		"message": "复制链接"
+	},
+	"modal.share.copy-qr": {
+		"message": "复制二维码"
+	},
+	"modal.share.copy-text": {
+		"message": "复制文本"
+	},
+	"modal.share.header": {
+		"message": "分享"
+	},
+	"modal.share.link-copied.text": {
+		"message": "链接已复制到剪贴板。"
+	},
+	"modal.share.link-copied.title": {
+		"message": "链接已复制"
+	},
+	"modal.share.open-in-browser": {
+		"message": "在浏览器中打开链接"
+	},
+	"modal.share.open-in-new-tab": {
+		"message": "在新标签页中打开"
+	},
+	"modal.share.send-email": {
+		"message": "通过电子邮件发送"
+	},
+	"modal.share.share-mastodon": {
+		"message": "分享到 Mastodon"
+	},
+	"modal.share.share-reddit": {
+		"message": "分享到 Reddit"
+	},
+	"modal.share.share-twitter": {
+		"message": "分享到 Twitter"
+	},
+	"modal.share.text-copied.text": {
+		"message": "文本已复制到剪贴板。"
+	},
+	"modal.share.text-copied.title": {
+		"message": "文本已复制"
+	},
 	"noctrinth.auth-servers.unreachable.retry": {
 		"message": "重新检查"
 	},
@@ -2614,6 +2818,39 @@
 	},
 	"servers.list-empty.play-with-friends-description": {
 		"message": "邀请好友通过 Noctrinth 一键加入并游玩你的服务器。"
+	},
+	"settings.billing.charges.interval": {
+		"message": "{interval, select, fiveDays {5 天试用} monthly {按月} quarterly {按季} yearly {按年} other {{interval}}}"
+	},
+	"settings.billing.charges.no-charge": {
+		"message": "免费"
+	},
+	"settings.billing.charges.plus-tax": {
+		"message": "+ 税费"
+	},
+	"settings.billing.charges.product.unknown": {
+		"message": "Modrinth 购买项目"
+	},
+	"settings.billing.charges.status.cancelled": {
+		"message": "已取消"
+	},
+	"settings.billing.charges.status.failed": {
+		"message": "失败"
+	},
+	"settings.billing.charges.status.free-trial": {
+		"message": "免费试用"
+	},
+	"settings.billing.charges.status.paid": {
+		"message": "已支付"
+	},
+	"settings.billing.charges.status.processing": {
+		"message": "处理中"
+	},
+	"settings.billing.charges.status.refunded": {
+		"message": "已退款"
+	},
+	"settings.billing.charges.status.upcoming": {
+		"message": "即将扣费"
 	},
 	"settings.display.theme.description": {
 		"message": "选择你在 Noctrinth 中偏好的配色主题。"

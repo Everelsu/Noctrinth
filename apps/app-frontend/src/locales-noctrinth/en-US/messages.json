@@ -1040,11 +1040,11 @@
 	"app.settings.java.runtimes.title": {
 		"message": "Downloaded runtimes"
 	},
-	"app.settings.privacy.discord-rich-presence.description": {
-		"message": "Show Noctrinth as your current activity on Discord. This does not affect Rich Presence added to instances by mods. Requires an app restart."
-	},
 	"app.settings.privacy.telemetry.description": {
 		"message": "Noctrinth sends no analytics or usage data, whichever way this is set. The switch is kept so the setting carries over to and from Modrinth App."
+	},
+	"app.settings.privacy.telemetry.installation-id.description": {
+		"message": "The installation ID is a randomly generated identifier for this copy of Noctrinth. It isn't linked to your name, email, or account."
 	},
 	"app.settings.resource-management.app-directory.description": {
 		"message": "Where Noctrinth stores instances and other files."

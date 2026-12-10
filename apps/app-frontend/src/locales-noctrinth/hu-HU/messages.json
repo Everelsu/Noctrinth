@@ -2,9 +2,6 @@
 	"app.settings.app-version": {
 		"message": "Noctrinth {version}"
 	},
-	"app.settings.privacy.discord-rich-presence.description": {
-		"message": "A Noctrinth megjelenítése aktuális tevékenységként a Discordon. Ez nem érinti a modok által a példányokhoz hozzáadott Rich Presence-t. Az alkalmazás újraindítását igényli."
-	},
 	"app.settings.resource-management.app-directory.description": {
 		"message": "A Noctrinth ebben a mappában tárolja a példányokat és az egyéb fájlokat. A módosítások az alkalmazás újraindítása után lépnek érvénybe."
 	},

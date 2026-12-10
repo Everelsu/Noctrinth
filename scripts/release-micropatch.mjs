@@ -43,37 +43,44 @@ export async function collectMicropatch(directory, output, declared) {
 	}
 
 	const stagedList = () => [...staged.keys()].sort().join(', ') || '(none)'
-	const downloadNames = releaseInstallers(version).map((installer) => installer[3])
-	const [windows, windowsArm, dmg, appimage, deb, appimageArm, debArm] = downloadNames
-	const macUpdater = MAC_UPDATER_CANONICAL
+	const installFiles = releaseInstallers(version).map((entry) => entry[3])
+	const universalMac =
+		!installFiles.some((name) => name.endsWith('.dmg') && staged.has(name)) &&
+		MAC_UPDATER_CANDIDATES.some((name) => staged.has(name))
+	const downloadNames = releaseInstallers(version, { universalMac }).map((entry) => entry[3])
+	const [windows, windowsArm, appimage, deb, appimageArm, debArm] = downloadNames.filter(
+		(name) => !name.endsWith('.dmg'),
+	)
+	const macIntel = universalMac ? MAC_UPDATER_CANONICAL : 'Noctrinth_x64.app.tar.gz'
+	const macArm = universalMac ? MAC_UPDATER_CANONICAL : 'Noctrinth_aarch64.app.tar.gz'
 	const platformFiles = {
 		'windows-x86_64': windows,
 		'windows-aarch64': windowsArm,
 		'linux-x86_64': appimage,
 		'linux-aarch64': appimageArm,
-		'darwin-x86_64': macUpdater,
-		'darwin-aarch64': macUpdater,
+		'darwin-x86_64': macIntel,
+		'darwin-aarch64': macArm,
 		'windows-x86_64-nsis': windows,
 		'windows-aarch64-nsis': windowsArm,
 		'linux-x86_64-appimage': appimage,
 		'linux-aarch64-appimage': appimageArm,
 		'linux-x86_64-deb': deb,
 		'linux-aarch64-deb': debArm,
-		'darwin-x86_64-app': macUpdater,
-		'darwin-aarch64-app': macUpdater,
+		'darwin-x86_64-app': macIntel,
+		'darwin-aarch64-app': macArm,
 	}
 
 	const assets = new Map()
 	await mkdir(output, { recursive: true })
-	for (const name of [...downloadNames, macUpdater]) {
-		const candidates = name === macUpdater ? MAC_UPDATER_CANDIDATES : [name]
+	for (const name of new Set([...downloadNames, macIntel, macArm])) {
+		const candidates = name === MAC_UPDATER_CANONICAL ? MAC_UPDATER_CANDIDATES : [name]
 		const matchedName = candidates.find((candidate) => staged.has(candidate))
 		const source = matchedName && staged.get(matchedName)
 		if (!source || (await stat(source)).size === 0) {
 			throw new Error(`Missing installer ${name}. Staged files: ${stagedList()}`)
 		}
 		let signature
-		if (name !== dmg) {
+		if (!name.endsWith('.dmg')) {
 			const signatureFile = staged.get(`${matchedName}.sig`)
 			signature = signatureFile && (await readFile(signatureFile, 'utf8')).trim()
 			if (!signature) {
@@ -83,8 +90,9 @@ export async function collectMicropatch(directory, output, declared) {
 			}
 		}
 
-		const suffix =
-			name === macUpdater ? '_universal.app.tar.gz' : name.slice(`Noctrinth_${version}`.length)
+		const suffix = name.endsWith('.app.tar.gz')
+			? name.slice('Noctrinth'.length)
+			: name.slice(`Noctrinth_${version}`.length)
 		const releaseName = `Noctrinth_${releaseAssetVersion(declared)}${suffix}`
 		const path = join(output, releaseName)
 		await copyFile(source, path)
@@ -114,14 +122,16 @@ async function uploadMicropatch() {
 	const gh = (...args) =>
 		execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
 	const listAssets = () =>
-		withRetry('list release assets', () =>
-			new Map(
-				JSON.parse(
-					gh('api', `repos/${GH_REPO}/releases/${RELEASE_ID}/assets`, '--paginate', '--slurp'),
-				)
-					.flat()
-					.map((asset) => [asset.name, asset]),
-			),
+		withRetry(
+			'list release assets',
+			() =>
+				new Map(
+					JSON.parse(
+						gh('api', `repos/${GH_REPO}/releases/${RELEASE_ID}/assets`, '--paginate', '--slurp'),
+					)
+						.flat()
+						.map((asset) => [asset.name, asset]),
+				),
 		)
 
 	const before = await listAssets()

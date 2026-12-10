@@ -128,7 +128,11 @@ jobs:
       matrix:
         include:
           - platform: macos-latest
-            args: '--features updater --target universal-apple-darwin'
+            args: '--features updater --target aarch64-apple-darwin'
+            mac_arch: aarch64
+          - platform: macos-15-intel
+            args: '--features updater --target x86_64-apple-darwin'
+            mac_arch: x64
           - platform: ubuntu-22.04
             args: '--features updater'
           - platform: windows-latest
@@ -142,9 +146,8 @@ jobs:
 
     env:
       # Thin LTO instead of the workspace's full LTO for the release binary.
-      # Full LTO optimises the whole dependency graph as one unit on one thread
-      # at link time â€” twice on macOS, once per architecture. Thin LTO does that
-      # work in parallel, for a binary a few percent larger.
+      # Full LTO optimises the whole dependency graph as one unit at link time.
+      # Thin LTO does that work in parallel, for a binary a few percent larger.
       CARGO_PROFILE_RELEASE_LTO: thin
       # Public Stripe publishable key used by the frontend build (safe to expose).
       VITE_STRIPE_PUBLISHABLE_KEY: pk_live_51JbFxJJygY5LJFfKLVVldb10HlLt24p421OWRsTOWc5sXYFOnFUXWieSc6HD3PHo25ktx8db1WcHr36XGFvZFVUz00V9ixrCs5
@@ -206,12 +209,12 @@ jobs:
         if: matrix.platform == 'windows-11-arm'
         run: rustup target add aarch64-pc-windows-msvc
 
-      - name: Add macOS universal targets
-        if: matrix.platform == 'macos-latest'
-        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Add macOS build target
+        if: matrix.mac_arch
+        run: rustup target add ${{ matrix.mac_arch == 'aarch64' && 'aarch64-apple-darwin' || 'x86_64-apple-darwin' }}
 
       - name: Fix macOS compiler-rt (clang_rt) path
-        if: matrix.platform == 'macos-latest'
+        if: matrix.mac_arch
         shell: bash
         run: |
           # GitHub's macos-latest (Xcode 16) relocated the static compiler-rt
@@ -274,6 +277,7 @@ jobs:
           releaseId: ${{ inputs.mode == 'release' && needs.prepare.outputs.release_id || '' }}
           tagName: ${{ inputs.mode == 'release' && needs.prepare.outputs.tag || '' }}
           releaseDraft: ${{ inputs.mode == 'release' }}
+          tauriScript: ${{ startsWith(matrix.platform, 'ubuntu-22.04') && 'bash ../../scripts/build-noctrinth-linux.sh' || '' }}
           args: ${{ matrix.args }}
 
       - name: Verify Linux bundles declare their bundle type
@@ -345,6 +349,11 @@ jobs:
 
           for deb in target/release/bundle/deb/*.deb; do
             found=1
+            if ! ar t "$deb" | grep -Fxq data.tar.xz; then
+              echo "::error::$(basename "$deb") does not contain an xz payload"
+              failed=1
+              continue
+            fi
             workdir=$(mktemp -d)
             dpkg-deb -x "$deb" "$workdir"
             # The executable name follows productName, so locate it rather than
@@ -372,12 +381,19 @@ jobs:
         shell: bash
         env:
           TAURI_ARTIFACTS: ${{ steps.tauri.outputs.artifactPaths }}
+          MAC_ARCH: ${{ matrix.mac_arch }}
         run: |
           node -e '
             const fs = require("node:fs");
             const files = JSON.parse(process.env.TAURI_ARTIFACTS)
               .filter(path => /(?:-setup\.exe|\.(?:deb|AppImage|dmg|app\.tar\.gz))(?:\.sig)?$/.test(path))
-              .map(path => path.replaceAll("\\", "/"));
+              .map(path => path.replaceAll("\\", "/"))
+              .map(path => {
+                if (!process.env.MAC_ARCH || !/\.app\.tar\.gz(?:\.sig)?$/.test(path)) return path;
+                const named = path.replace(/\.app\.tar\.gz/, `_${process.env.MAC_ARCH}.app.tar.gz`);
+                fs.renameSync(path, named);
+                return named;
+              });
             if (!files.length) throw Error("No signed installer files produced");
             const set = new Set(files);
             for (const file of files) {
@@ -632,7 +648,7 @@ jobs:
           printf '| Platform | Result | Failed step |\n| --- | --- | --- |\n' >> "$GITHUB_STEP_SUMMARY"
           jq -r '
             ([.[].jobs[]] | sort_by(.id) | INDEX(.name)) as $jobs |
-            (["macos-latest", "windows-latest", "windows-11-arm", "ubuntu-22.04", "ubuntu-22.04-arm"][] |
+            (["macos-latest", "macos-15-intel", "windows-latest", "windows-11-arm", "ubuntu-22.04", "ubuntu-22.04-arm"][] |
               . as $platform | $jobs["Build (\($platform))"] as $job |
               "| \($platform) | \($job.conclusion // "skipped") | \(([$job.steps[]? | select(.conclusion == "failure") | .name][0]) // "—") |"),
             "",

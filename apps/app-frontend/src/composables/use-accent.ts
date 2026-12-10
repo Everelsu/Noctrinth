@@ -409,7 +409,10 @@ function apply(id: string, tint: boolean): void {
 	const values = readThemeValues(html)
 
 	for (const variable of ACCENT_VARIABLES) {
-		const alpha = alphaOf(values.get(variable) ?? '')
+		const rawAlpha = alphaOf(values.get(variable) ?? '')
+		const isHighlight =
+			variable === '--color-brand-highlight' || variable === '--color-purple-highlight'
+		const alpha = isHighlight && rawAlpha >= 1 ? 0.25 : rawAlpha
 		html.style.setProperty(
 			variable,
 			alpha >= 1 ? `rgb(${red} ${green} ${blue})` : `rgb(${red} ${green} ${blue} / ${alpha})`,

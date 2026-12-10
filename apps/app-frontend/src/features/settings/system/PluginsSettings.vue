@@ -7,8 +7,8 @@ import {
 	ExternalIcon,
 	FolderOpenIcon,
 	GlobeIcon,
-	MoreVerticalIcon,
 	IssuesIcon,
+	MoreVerticalIcon,
 	PaintbrushIcon,
 	PlugIcon,
 	RefreshCwIcon,
@@ -22,10 +22,10 @@ import {
 import {
 	Admonition,
 	Button,
-	commonMessages,
 	type ButtonMenuOption,
 	Collapsible,
 	Combobox,
+	commonMessages,
 	ConfirmModal,
 	defineMessages,
 	FilterPills,
@@ -52,9 +52,9 @@ import {
 	getPluginsDir,
 	getPluginSettings,
 	grantPluginFolder,
+	inspectPluginZip,
 	type InstalledPlugin,
 	installedPlugins,
-	inspectPluginZip,
 	installPluginRemote,
 	installPluginZip,
 	listInstalledPlugins,
@@ -62,9 +62,9 @@ import {
 	pluginCatalogUrl,
 	pluginLogs,
 	pluginRuntimeErrors,
-	type PluginZipInspection,
 	pluginsSafeMode,
 	pluginUpdates,
+	type PluginZipInspection,
 	quickCssContent,
 	quickCssEnabled,
 	reloadPlugin,
@@ -449,7 +449,7 @@ function typeIcon(type: NoctrinthPluginType) {
 }
 
 function typeBadgeClass(type: NoctrinthPluginType): string {
-	if (type === 'theme') return 'bg-highlight-purple text-purple'
+	if (type === 'theme') return 'bg-brand-highlight text-brand'
 	if (type === 'content-source') return 'bg-highlight-blue text-blue'
 	return 'bg-highlight-green text-green'
 }

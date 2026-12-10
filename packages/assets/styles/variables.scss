@@ -457,7 +457,7 @@ html {
 	--color-text-default: var(--color-base);
 	--color-text-tertiary: var(--color-secondary);
 	--color-brand: #8cdec0;
-	--color-brand-highlight: #244b47;
+	--color-brand-highlight: rgba(140, 222, 192, 0.22);
 	--color-brand-shadow: rgba(140, 222, 192, 0.4);
 	--color-accent-contrast: #112520;
 	--brand-gradient-bg: linear-gradient(160deg, #12393b 0%, #10202e 60%, #1c2736 100%);
@@ -488,7 +488,7 @@ html {
 	--color-text-default: var(--color-base);
 	--color-text-tertiary: var(--color-secondary);
 	--color-brand: #ff9398;
-	--color-brand-highlight: #593337;
+	--color-brand-highlight: rgba(255, 147, 152, 0.22);
 	--color-brand-shadow: rgba(255, 147, 152, 0.35);
 	--color-accent-contrast: #321519;
 	--brand-gradient-bg: linear-gradient(155deg, #224533, var(--surface-1) 62%, #342121);

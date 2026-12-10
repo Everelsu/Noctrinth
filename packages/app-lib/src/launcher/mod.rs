@@ -1000,6 +1000,28 @@ pub(crate) enum LaunchAuth {
     Yggdrasil(crate::util::authlib_injector::InjectorProfile),
 }
 
+async fn repair_runtime_files(
+    instance_id: &str,
+    state: &State,
+) -> crate::Result<()> {
+    let job = crate::install::install_existing_instance(
+        instance_id.to_owned(),
+        false,
+    )
+    .await
+    .context("starting repair install")?;
+    let job_id = uuid::Uuid::parse_str(&job.job_id).context(
+        ErrorKind::LauncherError(format!(
+            "parsing repair install job id {}",
+            job.job_id
+        )),
+    )?;
+    crate::install::runner::wait_for_job(job_id, &state.pool)
+        .await
+        .context("repairing missing runtime files")?;
+    Ok(())
+}
+
 #[tracing::instrument(skip_all)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn launch_minecraft(
@@ -1172,30 +1194,25 @@ pub(crate) async fn launch_minecraft(
         )));
     }
 
-    if let Some(path) = download::missing_runtime_file(
+    let missing_path = download::missing_runtime_file(
         state,
         &version_info,
         &java_version.architecture,
         minecraft_updated,
-    )? {
-        tracing::info!(instance_id = %instance.id, path = %path.display(), "Restoring missing Minecraft runtime files before launch");
+    )?;
+    let stale_assets_index = missing_path.is_none()
+        && !download::assets_index_is_current(state, &version_info).await;
+    if missing_path.is_some() || stale_assets_index {
+        tracing::info!(instance_id = %instance.id, path = ?missing_path, stale_assets_index, "Restoring Minecraft runtime files before launch");
         drop(runtime_lease);
-        let job = crate::install::install_existing_instance(
-            instance.id.clone(),
-            false,
-        )
-        .await
-        .context("starting repair install")?;
-        let job_id = uuid::Uuid::parse_str(&job.job_id).context(
-            ErrorKind::LauncherError(format!(
-                "parsing repair install job id {}",
-                job.job_id
-            )),
-        )?;
-        crate::install::runner::wait_for_job(job_id, &state.pool)
-            .await
-            .context("repairing missing runtime files")?;
+        let repaired = repair_runtime_files(&instance.id, state).await;
         runtime_lease = state.content_store.runtime_cache_lock.read().await;
+        if let Err(error) = repaired {
+            if missing_path.is_some() {
+                return Err(error);
+            }
+            tracing::warn!(instance_id = %instance.id, ?error, "Could not refresh the assets index, launching with the cached copy");
+        }
     }
     let _runtime_lease = runtime_lease;
 

@@ -15,9 +15,11 @@ import {
 	provideLibrary,
 } from '@/components/ui/library/use-library'
 import { FAVORITES_GROUP_ID } from '@/helpers/instance-groups'
+import { invokePluginAction, pluginLibraryInstances } from '@/helpers/noctrinth-plugins'
 import type { GameInstance } from '@/helpers/types'
 
 import { libraryScrollTop } from './view-state'
+import InstanceCardView from './instance-group/instance-card-view.vue'
 
 const props = defineProps<{
 	instances: GameInstance[]
@@ -255,6 +257,29 @@ watch(selectedLibraryInstances, (selectedInstances) => {
 				{{ formatMessage(messages.library) }}
 			</h2>
 			<LibraryToolbar />
+			<div
+				v-if="pluginLibraryInstances.length && !isSearching && !hasActiveFilters"
+				class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3"
+			>
+				<button
+					v-for="instance in pluginLibraryInstances"
+					:key="`${instance.pluginId}:${instance.id}`"
+					type="button"
+					class="rounded-[20px] border-0 bg-transparent p-0 text-left hover:brightness-110"
+					@click="
+						invokePluginAction(instance.pluginId, instance.openAction, { instanceId: instance.id })
+					"
+				>
+					<InstanceCardView
+						:instance="{
+							id: instance.id,
+							name: instance.name,
+							loader: instance.engine,
+							game_version: instance.version ?? '',
+						}"
+					/>
+				</button>
+			</div>
 			<div
 				v-if="libraryGroupsLoaded && isSearching && visibleInstanceGroups.length === 0"
 				class="text-base text-primary"

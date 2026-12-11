@@ -20,6 +20,7 @@ import WelcomeScreen from '@/components/ui/WelcomeScreen.vue'
 import RecentWorldsList from '@/components/ui/world/RecentWorldsList.vue'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
+import { pluginLibraryInstances } from '@/helpers/noctrinth-plugins'
 import { prefetchSharedInstanceLibrary } from '@/features/library/shared-instances/queries'
 import { traceStartupStep } from '@/helpers/startup-debug'
 import { instanceListQueryOptions } from '@/pages/instance/query-options'
@@ -127,7 +128,10 @@ function openPageContextMenu(event: MouseEvent) {
 </script>
 
 <template>
-	<WelcomeScreen v-if="isReady && !hasCreatedInstance" @skip="skipWelcomeScreen" />
+	<WelcomeScreen
+		v-if="isReady && !hasCreatedInstance && !pluginLibraryInstances.length"
+		@skip="skipWelcomeScreen"
+	/>
 	<div
 		v-else-if="isReady"
 		data-library-page-background

@@ -34,6 +34,7 @@ const props = withDefaults(
 	defineProps<{
 		type?: FlowType
 		availableLoaders?: string[]
+		customInstanceActions?: CreationFlowContextValue['customInstanceActions']
 		showSnapshotToggle?: boolean
 		disableClose?: boolean
 		isInitialSetup?: boolean
@@ -91,6 +92,7 @@ const ctx = createCreationFlowContext(
 	},
 	{
 		availableLoaders: props.availableLoaders,
+		customInstanceActions: props.customInstanceActions,
 		showSnapshotToggle: props.showSnapshotToggle,
 		disableClose: props.disableClose,
 		isInitialSetup: props.isInitialSetup,

@@ -70,6 +70,7 @@ export interface RegisteredPluginContentSource {
 	pluginId: string
 	label: string
 	projectTypes: string[]
+	installAction?: string
 }
 
 export interface RegisteredPluginPage {

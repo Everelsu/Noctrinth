@@ -23,6 +23,7 @@ import {
 } from '@/helpers/install'
 import { list } from '@/helpers/instance'
 import { get_loader_versions as getLoaderManifest } from '@/helpers/metadata.js'
+import { invokePluginAction, pluginActions } from '@/helpers/noctrinth-plugins'
 import type { InstanceLoader } from '@/helpers/types'
 
 export function setupCreationModal(
@@ -48,6 +49,20 @@ export function setupCreationModal(
 	async function fetchExistingInstanceNames(): Promise<string[]> {
 		const instances = await list().catch(handleError)
 		return instances?.map((i) => i.name) ?? []
+	}
+
+	function customInstanceActions() {
+		return pluginActions.value
+			.filter(({ slot }) => slot === 'create-instance')
+			.map((action) => ({
+				id: `${action.pluginId}:${action.actionId}`,
+				label: action.label,
+				activate: () => {
+					const name = installationModal.value?.ctx.instanceName.value
+					installationModal.value?.hide()
+					invokePluginAction(action.pluginId, action.actionId, { name })
+				},
+			}))
 	}
 
 	provide('showCreationModal', async (options?: { importMode?: boolean }) => {
@@ -242,6 +257,7 @@ export function setupCreationModal(
 		installationModal,
 		unknownPackWarningModal,
 		fetchExistingInstanceNames,
+		customInstanceActions,
 		handleCreate,
 		handleBrowseModpacks,
 		searchProjects,

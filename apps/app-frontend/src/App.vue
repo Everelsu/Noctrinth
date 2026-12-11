@@ -178,6 +178,7 @@ import {
 	pluginActions,
 	pluginPages,
 	setPluginNotificationHandler,
+	setPluginLaunchAccountProvider,
 } from '@/helpers/noctrinth-plugins'
 import { prefetchRouteChunks, startProjectHoverPrefetch } from '@/helpers/noctrinth-prefetch'
 import { markSidebarMoving } from '@/helpers/noctrinth-sidebar-motion'
@@ -458,6 +459,7 @@ const {
 	installationModal,
 	unknownPackWarningModal,
 	fetchExistingInstanceNames,
+	customInstanceActions,
 	handleCreate,
 	handleBrowseModpacks,
 	searchProjects,
@@ -962,6 +964,11 @@ async function setupApp() {
 
 	const prefetchCoreRoutes = () => {
 		setPluginNotificationHandler(addNotification)
+		setPluginLaunchAccountProvider(() => {
+			const account = minecraftAccounts.value?.selectedAccount
+			if (!account) return undefined
+			return 'auth_provider' in account ? account.auth_provider : 'microsoft'
+		})
 		void initNoctrinthPlugins()
 		const loaders = [
 			() => import('@/platform/adapters/browse/browse-page.vue'),
@@ -2450,6 +2457,7 @@ registerGuideActions({
 			type="instance"
 			show-snapshot-toggle
 			:fetch-existing-instance-names="fetchExistingInstanceNames"
+			:custom-instance-actions="customInstanceActions"
 			:search-projects="searchProjects"
 			:prepare-project-install="prepareCreationProjectInstall"
 			:create-project-install="handleCreateAndInstall"

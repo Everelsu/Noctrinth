@@ -17,7 +17,20 @@ export type NoctrinthUiPermission =
 	| 'panel'
 	| 'page'
 	| 'clipboard'
-export type NoctrinthActionSlot = 'instance-header' | 'sidebar' | 'mod-menu'
+export type NoctrinthActionSlot =
+	| 'instance-header'
+	| 'sidebar'
+	| 'mod-menu'
+	| 'create-instance'
+	| 'provider'
+
+export interface NoctrinthPluginLibraryInstance {
+	id: string
+	name: string
+	engine: string
+	version?: string
+	openAction: string
+}
 
 export interface NoctrinthPluginSettingCondition {
 	key: string
@@ -211,7 +224,10 @@ export interface NoctrinthContentSourceHit {
 	categories?: string[]
 	loaders?: string[]
 	project_type?: string
+	date_created?: string
+	date_modified?: string
 	external_url?: string
+	installable?: boolean
 }
 
 export interface NoctrinthContentSourceSearchResult {
@@ -260,6 +276,7 @@ export interface NoctrinthPluginSdk {
 		getInfo(): Promise<NoctrinthPluginAppInfo>
 	}
 	ui: {
+		setLibraryInstances(instances: NoctrinthPluginLibraryInstance[]): Promise<void>
 		registerAction(
 			action: { id: string; slot: NoctrinthActionSlot; label: string; tooltip?: string },
 			handler: (context: Record<string, unknown>) => void | Promise<void>,
@@ -370,6 +387,7 @@ export interface NoctrinthPluginSdk {
 		register(def: {
 			label: string
 			projectTypes?: string[]
+			installAction?: string
 			search: (params: {
 				query: string
 				projectType: string

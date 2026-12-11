@@ -20,6 +20,7 @@ import type {
 	InstalledPlugin,
 	NoctrinthActionSlot,
 	NoctrinthContentSourceSearchResult,
+	NoctrinthPluginLibraryInstance,
 	NoctrinthPluginEvent,
 	NoctrinthPluginFsTarget,
 	NoctrinthPluginGrantedFolder,
@@ -50,6 +51,9 @@ export const catalogPlugins = ref<CatalogPluginEntry[]>([])
 export const pluginRuntimeErrors = ref<Record<string, string>>({})
 export const pluginLogs = ref<Record<string, PluginLogEntry[]>>({})
 export const pluginActions = ref<RegisteredPluginAction[]>([])
+export const pluginLibraryInstances = ref<
+	(NoctrinthPluginLibraryInstance & { pluginId: string })[]
+>([])
 export const pluginContentSources = ref<RegisteredPluginContentSource[]>([])
 export const pluginPages = ref<RegisteredPluginPage[]>([])
 export const activePluginModal = ref<ActivePluginModal | null>(null)
@@ -222,6 +226,11 @@ type NotifyFn = (opts: {
 }) => void
 
 let notificationHandler: NotifyFn | null = null
+let launchAccountProvider: (() => string | undefined) | undefined
+
+export function setPluginLaunchAccountProvider(provider: () => string | undefined) {
+	launchAccountProvider = provider
+}
 
 export function setPluginNotificationHandler(handler: NotifyFn) {
 	notificationHandler = handler
@@ -839,6 +848,7 @@ self.noctrinth = Object.freeze({
 		getInfo: () => __rpc('app:getInfo', {}),
 	}),
 	ui: Object.freeze({
+		setLibraryInstances: (instances) => __rpc('ui:setLibraryInstances', { instances }),
 		registerAction: async (action, handler) => {
 			__actions.set(action.id, handler);
 			await __rpc('ui:registerAction', action);
@@ -986,6 +996,7 @@ self.noctrinth = Object.freeze({
 			__contentSourceSearch = def.search;
 			await __rpc('contentSource:register', {
 				label: def.label,
+				installAction: def.installAction,
 				projectTypes: def.projectTypes || ['mod', 'modpack', 'resourcepack', 'shader', 'datapack'],
 			});
 		},
@@ -1194,7 +1205,11 @@ async function startPluginWorker(plugin: InstalledPlugin) {
 					case 'ui:registerAction': {
 						requireUiPerm('actions')
 						const slot = msg.payload?.slot as NoctrinthActionSlot
-						if (!['instance-header', 'sidebar', 'mod-menu'].includes(slot)) {
+						if (
+							!['instance-header', 'sidebar', 'mod-menu', 'create-instance', 'provider'].includes(
+								slot,
+							)
+						) {
 							throw new Error(`Invalid UI slot "${slot}"`)
 						}
 						const actionId = String(msg.payload?.id ?? '')
@@ -1210,6 +1225,38 @@ async function startPluginWorker(plugin: InstalledPlugin) {
 							tooltip: msg.payload?.tooltip ? String(msg.payload.tooltip) : undefined,
 						})
 						pluginActions.value = next
+						break
+					}
+					case 'ui:setLibraryInstances': {
+						requireUiPerm('actions')
+						const rows = msg.payload?.instances
+						if (!Array.isArray(rows) || rows.length > 1000)
+							throw new Error('Invalid plugin instance list')
+						const seen = new Set<string>()
+						const instances = rows.map((row) => {
+							if (
+								!row ||
+								typeof row.id !== 'string' ||
+								row.id !== sanitizeToken(row.id) ||
+								!row.id ||
+								seen.has(row.id)
+							) {
+								throw new Error('Invalid or duplicate plugin instance id')
+							}
+							seen.add(row.id)
+							return {
+								pluginId: id,
+								id: row.id,
+								name: String(row.name ?? row.id).slice(0, 128),
+								engine: String(row.engine ?? plugin.manifest.name).slice(0, 64),
+								version: row.version ? String(row.version).slice(0, 64) : undefined,
+								openAction: String(row.openAction ?? ''),
+							}
+						})
+						pluginLibraryInstances.value = [
+							...pluginLibraryInstances.value.filter((instance) => instance.pluginId !== id),
+							...instances,
+						]
 						break
 					}
 					case 'clipboard:writeText': {
@@ -1342,6 +1389,10 @@ async function startPluginWorker(plugin: InstalledPlugin) {
 						next.push({
 							pluginId: id,
 							label: String(msg.payload?.label ?? plugin.manifest.name),
+							installAction:
+								typeof msg.payload?.installAction === 'string'
+									? msg.payload.installAction
+									: undefined,
 							projectTypes: Array.isArray(msg.payload?.projectTypes)
 								? msg.payload.projectTypes.map(String)
 								: ['mod', 'modpack', 'resourcepack', 'shader', 'datapack'],
@@ -1581,10 +1632,14 @@ async function startPluginWorker(plugin: InstalledPlugin) {
 						break
 					}
 					case 'host:call': {
+						const method = String(msg.payload?.method ?? '')
 						result = await invoke('plugin:noctrinth-plugins|plugins_host_call', {
 							id,
-							method: String(msg.payload?.method ?? ''),
-							params: msg.payload?.params ?? null,
+							method,
+							params:
+								method === 'launch-with-account'
+									? { instance: msg.payload?.params?.instance, provider: launchAccountProvider?.() }
+									: (msg.payload?.params ?? null),
 							timeoutMs: msg.payload?.timeoutMs ? Number(msg.payload.timeoutMs) : null,
 						})
 						break
@@ -1649,6 +1704,9 @@ function stopPluginWorker(id: string) {
 		activePluginPanel.value = null
 	}
 	pluginActions.value = pluginActions.value.filter((a) => a.pluginId !== id)
+	pluginLibraryInstances.value = pluginLibraryInstances.value.filter(
+		(instance) => instance.pluginId !== id,
+	)
 	pluginContentSources.value = pluginContentSources.value.filter((s) => s.pluginId !== id)
 	pluginPages.value = pluginPages.value.filter((p) => p.pluginId !== id)
 }

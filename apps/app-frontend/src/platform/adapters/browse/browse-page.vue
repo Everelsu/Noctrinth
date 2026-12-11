@@ -86,7 +86,11 @@ import {
 } from '@/helpers/instance'
 import { get_loader_versions as getLoaderManifest } from '@/helpers/metadata'
 import { browseFiltersHidden } from '@/helpers/noctrinth-browse-ui'
-import { pluginContentSources, searchPluginContentSource } from '@/helpers/noctrinth-plugins'
+import {
+	invokePluginAction,
+	pluginContentSources,
+	searchPluginContentSource,
+} from '@/helpers/noctrinth-plugins'
 import { get as getSettings, set as setSettings } from '@/helpers/settings.ts'
 import { get_categories, get_game_versions, get_loaders } from '@/helpers/tags'
 import { get_instance_worlds } from '@/helpers/worlds'
@@ -744,7 +748,7 @@ const projectType = ref<ProjectType>(route.params.projectType as ProjectType)
 type EffectiveBrowseSource = BrowseSource | 'ftb' | `plugin:${string}`
 
 const availablePluginSources = computed(() =>
-	isServerContext.value
+	isServerContext.value || route.query.i
 		? []
 		: pluginContentSources.value.filter((s) => s.projectTypes.includes(projectType.value)),
 )
@@ -791,8 +795,11 @@ const curseforgeOffered = computed(
 		!isServerContext.value &&
 		(CURSEFORGE_PROJECT_TYPES as readonly string[]).includes(projectType.value),
 )
-const activePluginSourceId = computed(() =>
-	browseSource.value.startsWith('plugin:') ? browseSource.value.slice('plugin:'.length) : null,
+const activePluginSourceId = computed(
+	() =>
+		availablePluginSources.value.find(
+			(source) => browseSource.value === `plugin:${source.pluginId}`,
+		)?.pluginId ?? null,
 )
 const isFtb = computed(() => ftbOffered.value && browseSource.value === 'ftb')
 watch(ftbOffered, (available) => {
@@ -1156,6 +1163,26 @@ function getCardActions(
 	result: Labrinth.Search.v3.ResultSearchProject,
 	currentProjectType: string,
 ): CardAction[] {
+	if (result.project_id.startsWith('plugin:')) {
+		const item = (
+			result as typeof result & {
+				pluginItem?: { sourceId: string; projectId: string; installable: boolean }
+			}
+		).pluginItem
+		const source = availablePluginSources.value.find(({ pluginId }) => pluginId === item?.sourceId)
+		if (!item?.installable || !source?.installAction) return []
+		const { pluginId, installAction } = source
+		return [
+			{
+				key: 'install',
+				label: formatMessage(commonMessages.installButton),
+				icon: PlusIcon,
+				type: 'outlined',
+				color: 'brand',
+				onClick: () => invokePluginAction(pluginId, installAction, { projectId: item.projectId }),
+			},
+		]
+	}
 	if (currentProjectType === 'server') {
 		return getServerCardActions(result)
 	}
@@ -1621,7 +1648,9 @@ async function searchPluginSource(pluginId: string, requestParams: string) {
 		sort: sp.get('index') ?? undefined,
 	})
 	const hits = (result.hits ?? []).map((hit) => ({
-		project_id: hit.id,
+		project_id: `plugin:${pluginId}:${hit.id}`,
+		pluginItem: { sourceId: pluginId, projectId: hit.id, installable: hit.installable === true },
+		external_url: hit.external_url,
 		slug: hit.slug ?? hit.id,
 		project_type: hit.project_type ?? projectType.value,
 		name: hit.title,
@@ -1634,8 +1663,8 @@ async function searchPluginSource(pluginId: string, requestParams: string) {
 		display_categories: hit.categories ?? [],
 		loaders: hit.loaders ?? [],
 		versions: [],
-		date_created: new Date().toISOString(),
-		date_modified: new Date().toISOString(),
+		date_created: hit.date_created ?? '',
+		date_modified: hit.date_modified ?? '',
 		client_side: 'unknown',
 		server_side: 'unknown',
 	})) as unknown as (Labrinth.Search.v3.ResultSearchProject & { installed?: boolean })[]
@@ -1869,6 +1898,17 @@ watch(
 	{ immediate: true },
 )
 
+watch(
+	[availablePluginSources, () => route.query.src],
+	([sources, requestedSource]) => {
+		const match = sources.find((source) => requestedSource === `plugin:${source.pluginId}`)
+		if (match) browseSource.value = `plugin:${match.pluginId}`
+		else if (browseSource.value.startsWith('plugin:') && !activePluginSourceId.value)
+			browseSource.value = 'modrinth'
+	},
+	{ immediate: true },
+)
+
 void searchState.refreshSearch()
 
 useAppEvent('instance', async (event) => {
@@ -1934,6 +1974,10 @@ provideBrowseManager({
 	advancedFiltersCollapsed,
 	dismissedPhotosensitivityFilterWarning,
 	getProjectLink: (result: Labrinth.Search.v3.ResultSearchProject) => {
+		if (result.project_id.startsWith('plugin:')) {
+			const url = (result as typeof result & { external_url?: string }).external_url
+			return url?.startsWith('https://') ? url : undefined
+		}
 		const packId = ftbId(result.project_id)
 		if (packId !== null) return { path: ftbProjectPath(packId), query: getProjectBrowseQuery() }
 		return {
@@ -1966,7 +2010,8 @@ provideBrowseManager({
 	serverEnvironment,
 	showServerEnvironment,
 	hiddenFilterTypes: computed(() => {
-		if (isFtb.value) return searchState.filters.value.map(({ id }) => id)
+		if (isFtb.value || activePluginSourceId.value)
+			return searchState.filters.value.map(({ id }) => id)
 		if (isCurseforge.value)
 			return searchState.filters.value
 				.map(({ id }) => id)
@@ -1974,11 +2019,15 @@ provideBrowseManager({
 		return showServerEnvironment.value ? ['environment'] : []
 	}),
 	effectiveSortTypes: computed(() =>
-		isFtb.value
+		activePluginSourceId.value
 			? searchState.effectiveSortTypes.value.filter(({ name }) =>
-					['relevance', 'updated'].includes(name),
+					['relevance', 'updated', 'downloads', 'newest'].includes(name),
 				)
-			: searchState.effectiveSortTypes.value,
+			: isFtb.value
+				? searchState.effectiveSortTypes.value.filter(({ name }) =>
+						['relevance', 'updated'].includes(name),
+					)
+				: searchState.effectiveSortTypes.value,
 	),
 	hideInstalled: computed({
 		get: () => {
@@ -2004,6 +2053,7 @@ provideBrowseManager({
 	showHideInstalled: computed(
 		() =>
 			!isFtb.value &&
+			!activePluginSourceId.value &&
 			(projectType.value === 'modpack' ||
 				(isServerContext.value && projectType.value !== 'modpack') ||
 				!!instance.value),
@@ -2029,7 +2079,9 @@ provideBrowseManager({
 	serverPings,
 	getServerModpackContent,
 	onContextMenu: (event, result) => {
-		if (ftbId(result.project_id) === null) handleRightClick(event, result)
+		if (!result.project_id.startsWith('plugin:') && ftbId(result.project_id) === null) {
+			handleRightClick(event, result)
+		}
 	},
 	offline,
 	lockedFilterMessages,
@@ -2058,7 +2110,7 @@ provideBrowseManager({
 					/>
 				</div>
 			</template>
-			<template v-if="!isFtb" #toolbar-actions>
+			<template v-if="!isFtb && !activePluginSourceId" #toolbar-actions>
 				<Button
 					data-guide="browse-filter-toggle"
 					:type="browseFiltersHidden ? 'outlined' : 'base'"
@@ -2102,7 +2154,7 @@ provideBrowseManager({
 			@create="handleServerModpackFlowCreate"
 		/>
 		<Teleport v-if="browseRouteActive" to="#sidebar-teleport-target">
-			<div v-if="!isFtb" data-guide="browse-filters">
+			<div v-if="!isFtb && !activePluginSourceId" data-guide="browse-filters">
 				<BrowseSidebar />
 			</div>
 		</Teleport>

@@ -1835,6 +1835,39 @@ pub async fn plugins_host_call<R: tauri::Runtime>(
     params: Option<serde_json::Value>,
     timeout_ms: Option<u64>,
 ) -> Result<serde_json::Value> {
+    if method == "launch-with-account" {
+        if id != "noctrinth-horizon" {
+            return Err(theseus::ErrorKind::InputError(
+                "This plugin does not support native account handoff".into(),
+            )
+            .into());
+        }
+        require_full_access_plugin(&id).await?;
+        let instance = params
+            .as_ref()
+            .and_then(|params| params["instance"].as_str())
+            .ok_or_else(|| {
+                theseus::ErrorKind::InputError(
+                    "Missing native instance id".into(),
+                )
+            })?;
+        let provider = params
+            .as_ref()
+            .and_then(|params| params["provider"].as_str())
+            .ok_or(theseus::ErrorKind::NotLoggedIn)?;
+        let session =
+            theseus::minecraft_auth::native_launch_session(provider).await?;
+        return host::call_host(
+            &app,
+            &id,
+            method,
+            Some(
+                serde_json::json!({ "instance": instance, "session": session }),
+            ),
+            timeout_ms,
+        )
+        .await;
+    }
     host::call_host(&app, &id, method, params, timeout_ms).await
 }
 

@@ -111,6 +111,19 @@
 				:format-label="formatLoaderLabel"
 				:never-empty="false"
 			/>
+			<div
+				v-if="ctx.flowType === 'instance' && ctx.customInstanceActions?.().length"
+				class="flex flex-wrap gap-2"
+			>
+				<Button
+					v-for="action in ctx.customInstanceActions?.()"
+					:key="action.id"
+					type="outlined"
+					@click="action.activate"
+				>
+					{{ action.label }}
+				</Button>
+			</div>
 		</div>
 
 		<!-- Game version -->

@@ -383,11 +383,8 @@ pub async fn start_host<R: tauri::Runtime>(
         }
     }
 
-    let settings_dir = theseus::State::get()
-        .await?
-        .directories
-        .settings_dir
-        .clone();
+    let state = theseus::State::get().await?;
+    let settings_dir = state.directories.settings_dir.clone();
     let plugin_data_dir = settings_dir.join("plugin-data").join(plugin_id);
     tokio::fs::create_dir_all(&plugin_data_dir).await?;
 
@@ -407,6 +404,7 @@ pub async fn start_host<R: tauri::Runtime>(
         .env("NOCTRINTH_PLUGIN_DIR", &plugin_dir)
         .env("NOCTRINTH_PLUGIN_DATA_DIR", &plugin_data_dir)
         .env("NOCTRINTH_SETTINGS_DIR", &settings_dir)
+        .env("NOCTRINTH_MINECRAFT_DIR", state.directories.metadata_dir())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

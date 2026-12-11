@@ -49,7 +49,9 @@ export interface BrowseManagerContext {
 	linkOverridesAdvancedPrefs: Ref<boolean>
 	applySavedAdvancedPrefs: () => void
 
-	getProjectLink: (result: Labrinth.Search.v3.ResultSearchProject) => string | RouteLocationRaw
+	getProjectLink: (
+		result: Labrinth.Search.v3.ResultSearchProject,
+	) => string | RouteLocationRaw | undefined
 	getServerProjectLink: (
 		result: Labrinth.Search.v3.ResultSearchProject,
 	) => string | RouteLocationRaw

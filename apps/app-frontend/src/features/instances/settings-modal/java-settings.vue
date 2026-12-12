@@ -334,7 +334,7 @@ const messages = defineMessages({
 		</section>
 
 		<div
-			class="flex flex-col gap-6 transition-opacity"
+			class="flex flex-col gap-4 transition-opacity"
 			:class="{ 'opacity-60': source === 'app' }"
 			:inert="source === 'app'"
 		>

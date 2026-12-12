@@ -42,6 +42,24 @@ export interface NoctrinthVersionEntry {
 
 export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 	{
+		version: '0.24.2',
+		date: '2026-12-12T00:00:00+09:00',
+		body: `### Added
+- Added support for plugin-managed instances in the Library and plugin actions in the instance creation flow.
+- Added direct installation from Discover for content sources that provide an install action.
+- Added support for using the selected Minecraft account when a plugin launches a local native game.
+
+### Changed
+- Synced with Modrinth App 0.24.2, including expanded instance menus, customizable names and icons for duplicates, improved keyboard navigation, and updated light-theme styling.`,
+		body_ru: `### Добавлено
+- Плагины могут добавлять свои сборки в библиотеку и предлагать действия при создании сборки.
+- Контент из подключённых плагинами источников можно устанавливать прямо из каталога, если источник поддерживает установку.
+- При запуске локальной игры через плагин можно использовать выбранный аккаунт Minecraft.
+
+### Изменено
+- Перенесены изменения Modrinth App 0.24.2: расширенные меню сборок, выбор названия и значка копии, улучшенная навигация с клавиатуры и обновлённая светлая тема.`,
+	},
+	{
 		version: '0.24.1',
 		date: '2026-12-10T00:00:00+00:00',
 		body: `### Added

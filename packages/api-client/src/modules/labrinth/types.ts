@@ -141,7 +141,7 @@ export namespace Labrinth {
 				fingerprint: string | null
 				funding: string
 				generated_from: StripeObject | null
-				iin: string | null
+				iin: string | null // typos:ignore
 				issuer: string | null
 				last4: string
 				networks: { available: string[]; preferred: string | null } | null
@@ -2711,7 +2711,7 @@ export namespace Labrinth {
 			export type OutcomeSchedule = {
 				project_id: string
 				blocked: boolean
-				outcome: 'approved' | 'withheld' | null
+				outcome: 'approved' | 'withheld' | 'rejected' | null
 				deadline: string | null
 				phase: 'blocked' | 'unscheduled' | 'waiting' | 'due'
 			}

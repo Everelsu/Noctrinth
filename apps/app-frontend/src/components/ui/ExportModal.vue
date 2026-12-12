@@ -264,6 +264,7 @@ function normalizeExportPath(path) {
 				class="min-w-0"
 				:items="files"
 				lazy
+				no-shadow
 				@navigate="loadExportDirectory"
 			/>
 		</div>

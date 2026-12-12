@@ -73,7 +73,7 @@ const messages = defineMessages({
 			:key="`java-${majorVersion}`"
 			class="flex flex-col gap-2.5"
 		>
-			<h3 class="m-0 text-base font-semibold text-contrast">
+			<h3 class="m-0 text-lg font-semibold text-contrast">
 				{{ formatMessage(messages.javaLocation, { version: majorVersion }) }}
 			</h3>
 			<JavaSelector

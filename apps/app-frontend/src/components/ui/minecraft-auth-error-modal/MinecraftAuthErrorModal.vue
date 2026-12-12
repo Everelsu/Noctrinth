@@ -130,10 +130,10 @@ async function inspectDebugInfo(text: string) {
 <template>
 	<NewModal ref="modal" :header="formatMessage(messages.header)" :max-width="'548px'">
 		<div class="flex flex-col gap-6">
-			<Admonition type="warning" :body="formatMessage(messages.summary)"> </Admonition>
+			<Admonition class="shadow-none" type="warning" :body="formatMessage(messages.summary)" />
 
 			<!-- Matched error details -->
-			<div class="bg-surface-2 rounded-2xl p-4 px-5 flex flex-col gap-3">
+			<div class="card-surface border-0 shadow-none bg-surface-2 p-4 px-5 flex flex-col gap-3">
 				<template v-if="matchedError">
 					<div class="flex flex-col gap-1.5">
 						<h3 class="text-base font-bold m-0">{{ formatMessage(messages.whatHappened) }}</h3>
@@ -225,7 +225,9 @@ async function inspectDebugInfo(text: string) {
 						/>
 					</button>
 					<Collapsible :collapsed="debugCollapsed">
-						<div class="p-3 bg-surface-2 rounded-2xl text-xs flex flex-col gap-3 max-w-full">
+						<div
+							class="card-surface border-0 shadow-none p-3 bg-surface-2 text-xs flex flex-col gap-3 max-w-full"
+						>
 							<div
 								class="m-0 p-0 rounded-none bg-transparent text-sm font-mono break-words overflow-auto"
 							>

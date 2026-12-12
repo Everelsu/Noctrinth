@@ -139,7 +139,7 @@
 		max-width="500px"
 	>
 		<div class="flex flex-col gap-6">
-			<Admonition type="critical" :header="formatMessage(messages.irreversibleHeader)">
+			<Admonition class="shadow-none" type="critical" :header="formatMessage(messages.irreversibleHeader)">
 				{{ formatMessage(messages.deleteModalWarning) }}
 			</Admonition>
 		</div>

@@ -9,6 +9,7 @@ import SortMenu from '@/components/ui/library/library-toolbar/sort-menu.vue'
 import { useLibrary } from '@/components/ui/library/use-library'
 import QuickSearchResults from '@/components/ui/quick-search/QuickSearchResults.vue'
 import { registerInlineQuickSearch } from '@/composables/use-quick-search'
+import { libraryActionMessages } from '@/features/library/messages'
 
 const {
 	search,
@@ -35,8 +36,6 @@ const messages = defineMessages({
 		id: 'app.library.search.pending',
 		defaultMessage: 'Still reading what is installed…',
 	},
-	newGroup: { id: 'app.library.group.new', defaultMessage: 'New group' },
-	newInstance: { id: 'app.library.instance.new', defaultMessage: 'New instance' },
 })
 const selectedInstanceIds = computed(
 	() =>
@@ -194,11 +193,11 @@ function openNewGroup() {
 			</div>
 			<Button @click="openNewGroup">
 				<SquarePlusIcon />
-				{{ formatMessage(messages.newGroup) }}
+				{{ formatMessage(libraryActionMessages.newGroup) }}
 			</Button>
 			<Button type="colored" color="brand" @click="showCreationModal?.()">
 				<PlusIcon />
-				{{ formatMessage(messages.newInstance) }}
+				{{ formatMessage(libraryActionMessages.newInstance) }}
 			</Button>
 		</div>
 		<p v-if="searchPending" class="m-0 text-xs text-secondary">

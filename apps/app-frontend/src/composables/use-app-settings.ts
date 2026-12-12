@@ -12,6 +12,7 @@ export const DEFAULT_FEATURE_FLAGS = {
 	i18n_debug: false,
 	localhost_sign_in: false,
 	sandbox_install_ctas: false,
+	app_zoom: false,
 }
 
 export type FeatureFlag = keyof typeof DEFAULT_FEATURE_FLAGS
@@ -59,6 +60,7 @@ const appSettings = reactive({
 	showSidebarNews: useStorage('noctrinth:show-sidebar-news', true),
 	showModrinthHosting: useStorage('noctrinth:show-modrinth-hosting', true),
 	nativeDecorations: false,
+	appZoom: 100,
 	devMode: false,
 	featureFlags,
 	setBehaviorSyncAcrossDevices,

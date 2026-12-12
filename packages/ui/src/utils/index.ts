@@ -2,6 +2,7 @@ export { createAttributionGroupTitle } from '../components/external_files/extern
 export * from './advanced-filter-preferences'
 export * from './auto-icons'
 export * from './common-messages'
+export * from './context-menu-event'
 export * from './deep-link'
 export * from './disclosures'
 export * from './events'

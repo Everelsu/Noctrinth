@@ -180,10 +180,6 @@ import type { Labrinth, SharedInstances } from '@modrinth/api-client'
 import {
 	ClockIcon,
 	DownloadIcon,
-	ExternalIcon,
-	EyeIcon,
-	EyeOffIcon,
-	FolderOpenIcon,
 	LockIcon,
 	MoreVerticalIcon,
 	PackageIcon,
@@ -213,7 +209,8 @@ import {
 import { computed } from 'vue'
 
 import NoctrinthLaunchButton, { type LaunchState } from '@/components/ui/NoctrinthLaunchButton.vue'
-import { libraryInstanceMessages } from '@/features/library/messages'
+import { useInstanceMenu } from '@/features/instances/use-instance-menu'
+import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import { invokePluginAction, pluginActions } from '@/helpers/noctrinth-plugins'
 import type { GameInstance } from '@/helpers/types'
 
@@ -224,10 +221,6 @@ const headerPluginActions = computed(() =>
 )
 
 const messages = defineMessages({
-	createShortcut: {
-		id: 'instance.action.create-shortcut',
-		defaultMessage: 'Create shortcut',
-	},
 	exportModpack: {
 		id: 'instance.action.export-modpack',
 		defaultMessage: 'Export modpack',
@@ -251,10 +244,6 @@ const messages = defineMessages({
 	lastPlayed: {
 		id: 'instance.last-played',
 		defaultMessage: 'Last played',
-	},
-	openFolder: {
-		id: 'instance.action.open-folder',
-		defaultMessage: 'Open folder',
 	},
 	repair: {
 		id: 'instance.action.repair',
@@ -339,8 +328,6 @@ const props = withDefaults(
 		ping?: number
 		minecraftServer?: Labrinth.Projects.v3.Project['minecraft_server']
 		hideActions?: boolean
-		canHideFromLibrary?: boolean
-		hiddenFromLibrary?: boolean
 	}>(),
 	{
 		iconSrc: null,
@@ -356,8 +343,6 @@ const props = withDefaults(
 		hostingStatus: undefined,
 		ping: undefined,
 		minecraftServer: undefined,
-		canHideFromLibrary: false,
-		hiddenFromLibrary: false,
 	},
 )
 
@@ -370,14 +355,15 @@ const emit = defineEmits<{
 	settings: []
 	openFolder: []
 	export: []
-	createShortcut: []
-	toggleHidden: []
 	report: [event?: MouseEvent]
 }>()
 
 const installingStages = ['installing', 'pack_installing', 'minecraft_installing']
 
 const { formatMessage } = useVIntl()
+const { getDuplicateOption, getCreateShortcutOption, getOpenFolderOption, getEditIconOption } =
+	useInstanceMenu()
+const { getVisibilityOption } = useHiddenInstances()
 
 const isInstalling = computed(() => installingStages.includes(props.instance.install_stage))
 
@@ -444,12 +430,9 @@ const serverPlayOptions = computed<ButtonMenuOption[]>(() => [
 ])
 const moreActions = computed<ButtonMenuOption[]>(() => {
 	const actions: ButtonMenuOption[] = [
-		{
-			id: 'open-folder',
-			label: formatMessage(messages.openFolder),
-			icon: FolderOpenIcon,
-			action: () => emit('openFolder'),
-		},
+		getOpenFolderOption(props.instance.id, () => emit('openFolder')),
+		getEditIconOption(props.instance),
+		getDuplicateOption(props.instance),
 	]
 
 	if (!props.instance.launch_blocked) {
@@ -461,32 +444,7 @@ const moreActions = computed<ButtonMenuOption[]>(() => {
 		})
 	}
 
-	if (!props.instance.launch_blocked) {
-		actions.push({
-			id: 'create-shortcut',
-			label: formatMessage(messages.createShortcut),
-			icon: ExternalIcon,
-			action: () => emit('createShortcut'),
-		})
-	}
-
-	if (props.canHideFromLibrary) {
-		actions.push(
-			props.hiddenFromLibrary
-				? {
-						id: 'show-in-library',
-						label: formatMessage(libraryInstanceMessages.showInLibrary),
-						icon: EyeIcon,
-						action: () => emit('toggleHidden'),
-					}
-				: {
-						id: 'hide-from-library',
-						label: formatMessage(libraryInstanceMessages.hideFromLibrary),
-						icon: EyeOffIcon,
-						action: () => emit('toggleHidden'),
-					},
-		)
-	}
+	actions.push(getCreateShortcutOption(props.instance), getVisibilityOption(props.instance.id))
 
 	if (props.instance.shared_instance?.role === 'member') {
 		actions.push(

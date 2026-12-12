@@ -439,6 +439,7 @@ onUnmounted(() => {
 	<Accordion
 		v-if="loading || jumpBackInItems.length > 0"
 		open-by-default
+		overflow-visible
 		button-class="group mt-1 mb-3 flex w-fit cursor-pointer items-center border-0 bg-transparent p-0 text-left"
 	>
 		<template #title>
@@ -574,11 +575,11 @@ onUnmounted(() => {
 
 .jump-back-in-item {
 	height: 5rem;
-	overflow: hidden;
 }
 
 .jump-back-in-item-enter-active,
 .jump-back-in-item-leave-active {
+	overflow: hidden;
 	transition:
 		opacity 0.25s ease,
 		transform 0.25s ease,

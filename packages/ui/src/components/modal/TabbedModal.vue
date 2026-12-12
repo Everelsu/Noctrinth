@@ -1,5 +1,3 @@
-<script lang="ts"></script>
-
 <script setup lang="ts">
 import {
 	ArrowUpRightIcon,
@@ -97,8 +95,8 @@ const props = withDefaults(
 	}>(),
 	{
 		header: undefined,
-		maxWidth: '928px',
-		width: '928px',
+		maxWidth: '1200px',
+		width: '1200px',
 		closable: true,
 		onHide: undefined,
 		onAfterHide: undefined,
@@ -356,12 +354,12 @@ const gridClass = computed(() => {
 			return 'flex flex-1 flex-col'
 		case 'rail':
 			return [
-				'grid h-[min(65vh,640px)] transition-[grid-template-columns]',
+				'grid flex-1 transition-[grid-template-columns]',
 				RAIL_TRANSITION_CLASS,
 				railExpanded.value ? 'grid-cols-[250px_minmax(0,1fr)]' : 'grid-cols-[76px_minmax(0,1fr)]',
 			]
 		default:
-			return 'grid h-[min(65vh,640px)] grid-cols-[250px_minmax(0,1fr)]'
+			return 'grid flex-1 grid-cols-[250px_minmax(0,1fr)]'
 	}
 })
 
@@ -408,7 +406,19 @@ defineExpose({ show, hide, selectedTab, setTab, openTab, scrollContentTo })
 		:disable-close="disableClose"
 		:hide-header="isMobile"
 		v-bind="isMobile ? { 'aria-labelledby': mobileHeadingId } : {}"
-		:class="['!bg-surface-3', { '!rounded-[20px]': !isMobile }]"
+		:class="[
+			'!bg-surface-3 [&>[data-modal-content]]:flex [&>[data-modal-content]]:flex-1',
+			{ '!rounded-[20px]': !isMobile },
+		]"
+		:style="
+			!isMobile
+				? {
+						height: 'min(1024px, calc(100dvh - 6rem))',
+						maxHeight: 'calc(100dvh - 6rem)',
+						maxWidth: 'min(var(--modal-max-width), 1200px, calc(100vw - 6rem))',
+					}
+				: undefined
+		"
 		mobile-sheet
 		no-padding
 	>

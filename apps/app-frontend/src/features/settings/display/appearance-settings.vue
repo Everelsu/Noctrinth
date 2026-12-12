@@ -141,6 +141,7 @@ type AppearanceSettingsState = {
 	theme: ColorTheme
 	syncAcrossDevices: boolean
 	advancedRendering: boolean
+	zoom: number
 	nativeDecorations: boolean
 	accentPreset: string
 	accentTintBackground: boolean
@@ -153,6 +154,7 @@ function getAppearanceSettingsState(): AppearanceSettingsState {
 		theme: theme.preferred,
 		syncAcrossDevices: theme.syncAcrossDevices,
 		advancedRendering: theme.advancedRendering,
+		zoom: appSettings.appZoom,
 		nativeDecorations: appSettings.nativeDecorations,
 		accentPreset: savedAccent.value.preset,
 		accentTintBackground: savedAccent.value.tint,
@@ -181,6 +183,7 @@ const { saved, current, changes, saving, hasChanges, reset, save } = useSavable(
 			theme: value.theme,
 			sync_theme_across_devices: value.syncAcrossDevices,
 			advanced_rendering: value.advancedRendering,
+			app_zoom: value.zoom,
 			native_decorations: value.nativeDecorations,
 			accent_preset: value.accentPreset,
 			accent_tint_background: value.accentTintBackground,
@@ -196,6 +199,7 @@ const { saved, current, changes, saving, hasChanges, reset, save } = useSavable(
 		theme.advancedRendering = value.advancedRendering
 		theme.winterSnow = value.winterSnow
 		appSettings.nativeDecorations = value.nativeDecorations
+		appSettings.appZoom = value.zoom
 		savedAccent.value = { preset: value.accentPreset, tint: value.accentTintBackground }
 		savedFont.value = value.interfaceFont.trim()
 	},
@@ -340,6 +344,13 @@ provideAppearanceSettings({
 			set: setSyncAcrossDevices,
 		},
 		syncDisabled: computed(() => !auth.user.value),
+	},
+	zoom: {
+		value: computed(() => current.value.zoom),
+		set: (value) => {
+			current.value.zoom = value
+		},
+		enabled: computed(() => appSettings.getFeatureFlag('app_zoom')),
 	},
 	advancedRendering: {
 		value: computed(() => current.value.advancedRendering),

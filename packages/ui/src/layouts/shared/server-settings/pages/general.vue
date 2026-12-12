@@ -27,7 +27,7 @@
 						</div>
 
 						<!-- Hostname -->
-						<div class="flex flex-col gap-2.5">
+						<div v-if="!isLocalServer" class="flex flex-col gap-2.5">
 							<label for="server-subdomain" class="flex flex-col gap-2 self-start">
 								<span class="text-lg font-semibold text-contrast">Hostname</span>
 							</label>
@@ -213,6 +213,7 @@ const advancedActionTooltip = computed(() =>
 	canUseAdvancedSettings.value ? undefined : permissionDeniedMessage.value,
 )
 
+const isLocalServer = computed(() => serverId.startsWith('local-'))
 const serverName = ref(data.value?.name)
 const serverSubdomain = ref(data.value?.net?.domain ?? '')
 
@@ -226,7 +227,9 @@ const isValidLengthSubdomain = computed(() => serverSubdomain.value.length >= 5)
 const isValidCharsSubdomain = computed(
 	() => !serverSubdomain.value || /^[a-zA-Z0-9-]+$/.test(serverSubdomain.value),
 )
-const isValidSubdomain = computed(() => isValidLengthSubdomain.value && isValidCharsSubdomain.value)
+const isValidSubdomain = computed(
+	() => isLocalServer.value || (isValidLengthSubdomain.value && isValidCharsSubdomain.value),
+)
 const subdomainTouched = ref(false)
 const showSubdomainErrors = computed(
 	() => !isValidSubdomain.value && (subdomainTouched.value || !isValidCharsSubdomain.value),
@@ -462,9 +465,17 @@ const getServerSpecs = (product?: Labrinth.Billing.Internal.Product | null) => {
 	}
 }
 
-const serverHostname = computed(() =>
-	serverSubdomain.value ? `${serverSubdomain.value}.modrinth.gg` : 'Unknown',
-)
+const serverHostname = computed(() => {
+	if (!serverSubdomain.value) return 'Unknown'
+	if (
+		isLocalServer.value ||
+		serverSubdomain.value.includes('.') ||
+		serverSubdomain.value.includes(':')
+	) {
+		return serverSubdomain.value
+	}
+	return `${serverSubdomain.value}.modrinth.gg`
+})
 
 const serverSpecs = computed(() => getServerSpecs(serverProduct.value))
 
@@ -543,7 +554,7 @@ const saveGeneral = async () => {
 		if (serverName.value !== data.value?.name) {
 			await client.archon.servers_v0.updateName(serverId, serverName.value ?? '')
 		}
-		if (serverSubdomain.value !== data.value?.net?.domain) {
+		if (!isLocalServer.value && serverSubdomain.value !== data.value?.net?.domain) {
 			try {
 				const result = await client.archon.servers_v0.checkSubdomainAvailability(
 					serverSubdomain.value,

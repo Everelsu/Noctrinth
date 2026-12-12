@@ -15,7 +15,7 @@
 				:class="props.subdomain ? 'hover:underline' : ''"
 				@click="copySubdomain"
 			>
-				{{ subdomain }}.modrinth.gg
+				{{ formattedAddress }}
 			</div>
 		</div>
 	</div>
@@ -39,8 +39,14 @@ const props = defineProps<{
 	noSeparator?: boolean
 }>()
 
+const formattedAddress = computed(() =>
+	props.subdomain.includes('.') || props.subdomain.includes(':')
+		? props.subdomain
+		: `${props.subdomain}.modrinth.gg`,
+)
+
 const copySubdomain = () => {
-	navigator.clipboard.writeText(props.subdomain + '.modrinth.gg')
+	navigator.clipboard.writeText(formattedAddress.value)
 	addNotification({
 		title: 'Custom URL copied',
 		text: "Your server's URL has been copied to your clipboard.",

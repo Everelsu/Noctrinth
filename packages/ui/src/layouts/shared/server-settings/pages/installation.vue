@@ -17,12 +17,32 @@
 							:disabled="resetServerDisabled"
 							@click="showResetServerModal"
 						>
-							<RotateCounterClockwiseIcon class="size-5" />
+							<RotateCounterClockwiseIcon class="size-5" aria-hidden="true" />
 							{{ formatMessage(commonMessages.resetServerButton) }}
 						</Button>
 					</div>
 					<span class="text-primary">
 						{{ formatMessage(messages.resetServerDescription) }}
+					</span>
+				</div>
+
+				<div v-if="isLocalServer" class="flex flex-col gap-2.5">
+					<span class="text-lg font-semibold text-contrast">{{
+						formatMessage(messages.deleteServerTitle)
+					}}</span>
+					<div>
+						<Button
+							type="colored"
+							color="red"
+							:disabled="deletingLocalServer"
+							@click="deleteServerModal?.show($event)"
+						>
+							<TrashIcon class="size-5" aria-hidden="true" />
+							{{ formatMessage(messages.deleteServerButton) }}
+						</Button>
+					</div>
+					<span class="text-primary">
+						{{ formatMessage(messages.deleteServerDescription) }}
 					</span>
 				</div>
 			</template>
@@ -45,6 +65,38 @@
 							:upload-progress="modpackUploadProgress"
 							@confirm="uploadLocalModpackWithSoftOverride"
 						/>
+						<NewModal
+							v-if="isLocalServer"
+							ref="deleteServerModal"
+							:header="formatMessage(messages.deleteServerTitle)"
+							fade="danger"
+							width="min(28rem, calc(95vw - 10rem))"
+							:disable-close="deletingLocalServer"
+						>
+							<p class="m-0 text-primary">
+								{{ formatMessage(messages.deleteServerConfirm) }}
+							</p>
+							<template #actions>
+								<div class="flex items-center justify-end gap-2">
+									<Button
+										type="outlined"
+										:disabled="deletingLocalServer"
+										@click="deleteServerModal?.hide()"
+									>
+										{{ formatMessage(commonMessages.cancelButton) }}
+									</Button>
+									<Button
+										type="colored"
+										color="red"
+										:loading="deletingLocalServer"
+										@click="confirmDeleteLocalServer"
+									>
+										<TrashIcon aria-hidden="true" />
+										{{ formatMessage(messages.deleteServerButton) }}
+									</Button>
+								</div>
+							</template>
+						</NewModal>
 					</div>
 				</Teleport>
 			</template>
@@ -54,7 +106,7 @@
 
 <script setup lang="ts">
 import type { Archon, Labrinth, UploadProgress } from '@modrinth/api-client'
-import { ArrowLeftRightIcon, RotateCounterClockwiseIcon } from '@modrinth/assets'
+import { ArrowLeftRightIcon, RotateCounterClockwiseIcon, TrashIcon } from '@modrinth/assets'
 import {
 	commonMessages,
 	defineMessages,
@@ -67,6 +119,7 @@ import {
 	injectTags,
 	InstallationSettingsLayout,
 	type LoaderVersionEntry,
+	NewModal,
 	provideInstallationSettings,
 	ServerSetupModal,
 	useDebugLogger,
@@ -76,6 +129,7 @@ import {
 } from '@modrinth/ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
 import { Button } from '#ui/components/base/buttons'
 import ServerModpackUploadModal from '#ui/components/servers/ServerModpackUploadModal.vue'
@@ -92,7 +146,35 @@ const {
 	worldId,
 } = injectModrinthServerContext()
 const { addNotification } = injectNotificationManager()
+const router = useRouter()
 const queryClient = useQueryClient()
+const isLocalServer = computed(() => serverId.startsWith('local-'))
+const deleteServerModal = useTemplateRef<InstanceType<typeof NewModal>>('deleteServerModal')
+const deletingLocalServer = ref(false)
+
+async function confirmDeleteLocalServer() {
+	if (deletingLocalServer.value) return
+	deletingLocalServer.value = true
+	try {
+		const s0 = client.archon.servers_v0 as unknown as {
+			deleteLocal?: (id: string) => Promise<void>
+		}
+		if (!s0.deleteLocal) throw new Error('Local server deletion is not supported')
+		await s0.deleteLocal(serverId)
+		deleteServerModal.value?.hide()
+		serverSettings.closeModal()
+		await queryClient.invalidateQueries({ queryKey: ['servers'] })
+		await router.push('/hosting/manage')
+	} catch (error) {
+		addNotification({
+			type: 'error',
+			title: formatMessage(messages.deleteServerTitle),
+			text: error instanceof Error ? error.message : String(error),
+		})
+	} finally {
+		deletingLocalServer.value = false
+	}
+}
 const serverDetailQueryKey = ['servers', 'detail', serverId] as const
 const addonsQueryKey = ['content', 'list', 'v1', serverId] as const
 const tags = injectTags()
@@ -122,6 +204,24 @@ const messages = defineMessages({
 		id: 'hosting.loader.reset-server-description',
 		defaultMessage:
 			'Removes all data on your server, including your worlds, mods, and configuration files. Backups will remain and can be restored. Invited players will keep their access.',
+	},
+	deleteServerTitle: {
+		id: 'hosting.loader.delete-local-server',
+		defaultMessage: 'Delete server',
+	},
+	deleteServerButton: {
+		id: 'hosting.loader.delete-local-server.button',
+		defaultMessage: 'Delete server',
+	},
+	deleteServerDescription: {
+		id: 'hosting.loader.delete-local-server.description',
+		defaultMessage:
+			'Permanently deletes this local server, including its worlds, mods, configuration files, and local backups from your computer.',
+	},
+	deleteServerConfirm: {
+		id: 'hosting.loader.delete-local-server.confirm',
+		defaultMessage:
+			'Are you sure you want to permanently delete this local server from your computer? This action cannot be undone.',
 	},
 	loaderVersionLabel: {
 		id: 'hosting.loader.loader-version',

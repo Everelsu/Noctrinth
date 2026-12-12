@@ -1,5 +1,9 @@
 <template>
-	<div class="w-full pt-6" :class="isOverviewRoute ? 'flex min-h-full flex-col' : 'h-full'">
+	<div
+		v-if="authUser"
+		class="w-full pt-6"
+		:class="isOverviewRoute ? 'flex min-h-full flex-col' : 'h-full'"
+	>
 		<ServersManageRootLayout
 			:server-id="serverId"
 			:layout-mode="isOverviewRoute ? 'fill' : 'page'"
@@ -41,13 +45,24 @@
 			</template>
 		</ServersManageRootLayout>
 	</div>
+	<section v-else-if="authReady" class="grid h-full place-content-center p-6 text-center">
+		<h1 class="m-0 mb-4 text-3xl font-semibold text-contrast">
+			{{ formatMessage(messages.title) }}
+		</h1>
+		<Button type="colored" color="brand" @click="auth.requestSignIn(route.fullPath)">
+			<LogInIcon aria-hidden="true" />
+			{{ formatMessage(messages.signIn) }}
+		</Button>
+	</section>
 </template>
 
 <script setup lang="ts">
 import type { Archon, Labrinth } from '@modrinth/api-client'
-import { ServerStackIcon } from '@modrinth/assets'
+import { LogInIcon, ServerStackIcon } from '@modrinth/assets'
 import {
+	Button,
 	commonMessages,
+	defineMessages,
 	injectAuth,
 	injectModrinthClient,
 	ServersManageRootLayout,
@@ -62,16 +77,23 @@ import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { config } from '@/config'
 import { get_user } from '@/helpers/cache'
 import { get as getCreds } from '@/helpers/mr_auth'
+import { isLocalServerId } from '@/platform/app-lib/local-server/commands'
+import { LOCAL_OWNER_ID } from '@/platform/local-hosting/mappers'
 import { provideBreadcrumbParent, useBreadcrumb, useRootBreadcrumb } from '@/shared/breadcrumbs'
 import { useCachedServerIcon } from '@/shared/composables/use-cached-server-icon'
 
 const route = useRoute()
 const router = useRouter()
 const auth = injectAuth()
+const authReady = computed(() => auth.isReady?.value ?? true)
 const client = injectModrinthClient()
 const queryClient = useQueryClient()
 const appSettings = useAppSettings()
 const { formatMessage } = useVIntl()
+const messages = defineMessages({
+	title: { id: 'servers.list-empty.modrinth-hosting-label', defaultMessage: 'Modrinth Hosting' },
+	signIn: { id: 'servers.list-empty.sign-in-button', defaultMessage: 'Sign in to Modrinth' },
+})
 
 const serverRoute = shallowRef(router.currentRoute.value)
 watch(
@@ -90,6 +112,7 @@ const serverId = computed(() => {
 	const rawId = serverRoute.value.params.id
 	return Array.isArray(rawId) ? (rawId[0] ?? '') : (rawId ?? '')
 })
+const isLocalServer = computed(() => isLocalServerId(serverId.value))
 
 function getCachedServerName(id: string): string | undefined {
 	return queryClient
@@ -100,7 +123,7 @@ function getCachedServerName(id: string): string | undefined {
 const { data: serverData } = useQuery({
 	queryKey: computed(() => ['servers', 'detail', serverId.value]),
 	queryFn: () => client.archon.servers_v0.get(serverId.value),
-	enabled: computed(() => Boolean(serverId.value)),
+	enabled: computed(() => Boolean((auth.user.value || isLocalServer.value) && serverId.value)),
 	placeholderData: () =>
 		queryClient
 			.getQueryData<Archon.Servers.v0.ServerGetResponse>(['servers'])
@@ -130,7 +153,7 @@ watch(
 	{ immediate: true },
 )
 
-const serverIcon = useCachedServerIcon(breadcrumbServerId)
+const serverIcon = useCachedServerIcon(() => (auth.user.value ? breadcrumbServerId.value : ''))
 const hostingBreadcrumb = useRootBreadcrumb({
 	slot: 'root',
 	id: 'servers',
@@ -157,7 +180,7 @@ provideBreadcrumbParent(serverBreadcrumb)
 watch(
 	() => auth.user.value,
 	(user, previousUser) => {
-		if (user || !previousUser) return
+		if (user || !previousUser || isLocalServer.value) return
 		if (route.path === '/hosting/manage' || route.path === '/hosting/manage/') return
 		void router.replace('/hosting/manage')
 	},
@@ -165,18 +188,31 @@ watch(
 
 const authUser = computed(() => {
 	const user = auth.user.value
-	if (!user?.id) return undefined
-	return {
-		id: user.id,
-		username: user.username,
-		email: user.email ?? '',
-		created: user.created,
+	if (user?.id) {
+		return {
+			id: user.id,
+			username: user.username,
+			email: user.email ?? '',
+			created: user.created,
+		}
 	}
+	if (isLocalServer.value) {
+		return {
+			id: LOCAL_OWNER_ID,
+			username: 'This PC',
+			email: '',
+			created: new Date().toISOString(),
+		}
+	}
+	return undefined
 })
 
 async function resolveViewer(): Promise<{ userId: string | null; userRole: string | null }> {
 	const credentials = await getCreds().catch(() => null)
 	if (!credentials?.user_id) {
+		if (isLocalServer.value) {
+			return { userId: LOCAL_OWNER_ID, userRole: null }
+		}
 		return { userId: null, userRole: null }
 	}
 

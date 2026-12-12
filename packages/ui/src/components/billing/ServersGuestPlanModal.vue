@@ -114,6 +114,7 @@ defineExpose({
 					@choose-custom="chooseCustom"
 					@proceed="continueWithSelection"
 				/>
+				<slot name="local-server" :close="() => modal?.hide()" />
 			</div>
 
 			<Transition

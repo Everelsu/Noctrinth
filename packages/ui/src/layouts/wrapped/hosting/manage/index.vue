@@ -10,7 +10,11 @@
 			:currency="selectedCurrency"
 			:logged-in="loggedIn"
 			@continue="handleGuestPlanContinue"
-		/>
+		>
+			<template #local-server="{ close }">
+				<slot name="local-server" :close="close" />
+			</template>
+		</ServersGuestPlanModal>
 		<ModrinthServersPurchaseModal
 			v-if="customer && paymentMethods && regions"
 			ref="purchaseModal"
@@ -29,7 +33,11 @@
 			plan-stage
 			@purchase-success="handlePurchaseSuccess"
 			@hide="clearPurchaseIntent"
-		/>
+		>
+			<template #local-server="{ close }">
+				<slot name="local-server" :close="close" />
+			</template>
+		</ModrinthServersPurchaseModal>
 		<ServersUpgradeModalWrapper
 			v-if="loggedIn"
 			ref="medalUpgradeModal"
@@ -43,6 +51,42 @@
 			:regions="regions"
 			@resubscribe="handleResubscribeConfirm"
 		/>
+		<ContextMenu ref="serverContextMenu" :label="formatMessage(messages.serverActionsLabel)" />
+		<NewModal
+			ref="deleteLocalModal"
+			:header="formatMessage(messages.deleteLocalServerTitle)"
+			fade="danger"
+			width="min(28rem, calc(95vw - 10rem))"
+			:disable-close="deletingLocalServer"
+		>
+			<p class="m-0 text-primary">
+				{{
+					formatMessage(messages.deleteLocalServerConfirm, {
+						name: localServerToDelete?.name ?? '',
+					})
+				}}
+			</p>
+			<template #actions>
+				<div class="flex items-center justify-end gap-2">
+					<Button
+						type="outlined"
+						:disabled="deletingLocalServer"
+						@click="deleteLocalModal?.hide()"
+					>
+						{{ formatMessage(commonMessages.cancelButton) }}
+					</Button>
+					<Button
+						type="colored"
+						color="red"
+						:loading="deletingLocalServer"
+						@click="confirmDeleteLocalServer"
+					>
+						<TrashIcon aria-hidden="true" />
+						{{ formatMessage(messages.deleteLocalServerButton) }}
+					</Button>
+				</div>
+			</template>
+		</NewModal>
 
 		<div
 			v-if="hasError"
@@ -90,6 +134,7 @@
 				<Button size="xl" class="mt-3 !w-full" @click="() => router.go(0)">{{
 					formatMessage(messages.reloadButton)
 				}}</Button>
+				<slot name="local-server-unavailable-hosting" />
 			</div>
 		</div>
 
@@ -190,6 +235,7 @@
 								:is-provisioning="serverBillingMap.get(server.server_id)?.isProvisioning"
 								:on-resubscribe="serverBillingMap.get(server.server_id)?.onResubscribe"
 								:on-download-world="getWorldDownload(server.server_id, serverFullList)"
+								@contextmenu="handleServerContextMenu($event, server)"
 							/>
 						</TransitionGroup>
 						<div v-else class="text-secondary">
@@ -235,7 +281,13 @@
 
 <script setup lang="ts">
 import { type Archon, getApiErrorMessage, type Labrinth } from '@modrinth/api-client'
-import { HammerIcon, LoaderCircleIcon, PlusIcon, SearchIcon } from '@modrinth/assets'
+import {
+	HammerIcon,
+	LoaderCircleIcon,
+	PlusIcon,
+	SearchIcon,
+	TrashIcon,
+} from '@modrinth/assets'
 import {
 	CopyCode,
 	defineMessages,
@@ -261,7 +313,8 @@ import type Stripe from 'stripe'
 import { type ComponentPublicInstance, computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { Button, ButtonLink } from '#ui/components/base/buttons'
+import { Button, ButtonLink, ContextMenu } from '#ui/components/base/buttons'
+import NewModal from '#ui/components/modal/NewModal.vue'
 import ServersUpgradeModalWrapper from '#ui/components/billing/ServersUpgradeModalWrapper.vue'
 import type { ServerListingOwner } from '#ui/components/servers/access'
 import MedalServerListing from '#ui/components/servers/marketing/MedalServerListing.vue'
@@ -273,6 +326,7 @@ const props = defineProps<{
 	stripePublishableKey: string
 	siteUrl?: string
 	products: Labrinth.Billing.Internal.Product[]
+	allowOfflineServerList?: boolean
 }>()
 
 const router = useRouter()
@@ -280,10 +334,28 @@ const route = useRoute()
 const auth = injectAuth()
 const client = injectModrinthClient()
 const loggedIn = computed(() => !!auth.user.value)
+const canFetchServers = computed(() => loggedIn.value || Boolean(props.allowOfflineServerList))
 const { formatMessage } = useVIntl()
 
 const messages = defineMessages({
 	errorTitle: { id: 'servers.manage.error.title', defaultMessage: 'Servers could not be loaded' },
+	serverActionsLabel: {
+		id: 'servers.manage.local.actions-label',
+		defaultMessage: 'Server actions',
+	},
+	deleteLocalServerTitle: {
+		id: 'servers.manage.local.delete.title',
+		defaultMessage: 'Delete server',
+	},
+	deleteLocalServerButton: {
+		id: 'servers.manage.local.delete.button',
+		defaultMessage: 'Delete server',
+	},
+	deleteLocalServerConfirm: {
+		id: 'servers.manage.local.delete.confirm',
+		defaultMessage:
+			'Are you sure you want to permanently delete "{name}" and all its local files and backups from your computer?',
+	},
 	errorDescription: {
 		id: 'servers.manage.error.description',
 		defaultMessage: 'We may have temporary issues with our servers.',
@@ -416,6 +488,51 @@ const purchaseModal = ref<InstanceType<typeof ModrinthServersPurchaseModal> | nu
 type UpgradeModalRef = ComponentPublicInstance<{ open: (id?: string) => void | Promise<void> }>
 const medalUpgradeModal = ref<UpgradeModalRef | null>(null)
 const resubscribeModal = ref<InstanceType<typeof ResubscribeModal> | null>(null)
+const serverContextMenu = ref<InstanceType<typeof ContextMenu> | null>(null)
+const deleteLocalModal = ref<InstanceType<typeof NewModal> | null>(null)
+const localServerToDelete = ref<Archon.Servers.v0.Server | null>(null)
+const deletingLocalServer = ref(false)
+
+function handleServerContextMenu(event: MouseEvent, server: Archon.Servers.v0.Server) {
+	if (!server.server_id.startsWith('local-')) return
+	event.preventDefault()
+	event.stopPropagation()
+	void serverContextMenu.value?.open(event, [
+		{
+			id: 'delete-local-server',
+			label: formatMessage(messages.deleteLocalServerButton),
+			icon: TrashIcon,
+			color: 'red',
+			action: () => {
+				localServerToDelete.value = server
+				deleteLocalModal.value?.show(event)
+			},
+		},
+	])
+}
+
+async function confirmDeleteLocalServer() {
+	if (deletingLocalServer.value || !localServerToDelete.value) return
+	deletingLocalServer.value = true
+	try {
+		const s0 = client.archon.servers_v0 as unknown as {
+			deleteLocal?: (id: string) => Promise<void>
+		}
+		if (!s0.deleteLocal) throw new Error('Local server deletion is not supported')
+		await s0.deleteLocal(localServerToDelete.value.server_id)
+		deleteLocalModal.value?.hide()
+		localServerToDelete.value = null
+		await queryClient.invalidateQueries({ queryKey: ['servers'] })
+	} catch (error) {
+		addNotification({
+			title: formatMessage(messages.deleteLocalServerTitle),
+			text: error instanceof Error ? error.message : String(error),
+			type: 'error',
+		})
+	} finally {
+		deletingLocalServer.value = false
+	}
+}
 const selectedCurrency = ref<string>('USD')
 
 const pyroProducts = computed(() => {
@@ -496,16 +613,16 @@ const {
 		return response
 	},
 	refetchInterval: computed(() => (pollingState.value.enabled ? 5000 : false)),
-	enabled: loggedIn,
+	enabled: canFetchServers,
 })
 
 const hasError = computed(() => loggedIn.value && !!fetchError.value)
 
 /** Logged-in initial fetch: avoid treating "no data yet" as an empty server list. */
-const showServersListLoading = computed(() => loggedIn.value && serversQueryPending.value)
+const showServersListLoading = computed(() => canFetchServers.value && serversQueryPending.value)
 
 const serverList = computed<Archon.Servers.v0.Server[]>(() => {
-	if (!loggedIn.value || !serverResponse.value) return []
+	if (!canFetchServers.value || !serverResponse.value) return []
 	return serverResponse.value.servers
 })
 
@@ -557,7 +674,10 @@ function shouldShowServer(server: Archon.Servers.v0.Server): boolean {
 }
 
 function isServerOwnedByCurrentUser(server: Archon.Servers.v0.Server): boolean {
-	return server.owner_id === auth.user.value?.id
+	return (
+		server.owner_id === auth.user.value?.id ||
+		(Boolean(props.allowOfflineServerList) && server.server_id.startsWith('local-'))
+	)
 }
 
 function getServerOwner(server: Archon.Servers.v0.Server): ServerListingOwner | undefined {
@@ -753,7 +873,7 @@ watch(
 const { data: serverFullList } = useQuery({
 	queryKey: serverKeys.listV1(),
 	queryFn: () => client.archon.servers_v1.list(),
-	enabled: loggedIn,
+	enabled: canFetchServers,
 })
 
 type ServerBillingInfo = {

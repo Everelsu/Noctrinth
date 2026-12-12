@@ -181,7 +181,11 @@
 									tooltip="Copy server address"
 									:action="copyServerAddress"
 								>
-									{{ serverData.net.domain }}.modrinth.gg
+									{{
+										serverData.net.domain.includes('.') || serverData.net.domain.includes(':')
+											? serverData.net.domain
+											: `${serverData.net.domain}.modrinth.gg`
+									}}
 								</PageHeaderMetadataItem>
 								<PageHeaderMetadataItem v-if="showServerUptime" :icon="TimerIcon">
 									{{ formattedUptime }}
@@ -738,7 +742,9 @@ function copyServerAddress() {
 	const domain = serverData.value?.net?.domain
 	if (!domain) return
 
-	void navigator.clipboard.writeText(`${domain}.modrinth.gg`)
+	const fullAddress =
+		domain.includes('.') || domain.includes(':') ? domain : `${domain}.modrinth.gg`
+	void navigator.clipboard.writeText(fullAddress)
 	addNotification({
 		title: 'Server address copied',
 		text: "Your server's address has been copied to your clipboard.",

@@ -459,16 +459,18 @@ function goToBreadcrumbStep(id: string) {
 			</div>
 		</template>
 		<div :class="currentStep === 'plan' ? 'w-[56rem] max-w-full' : 'w-[40rem] max-w-full'">
-			<PlanSelector
-				v-if="currentStep === 'plan'"
-				v-model:plan="selectedPlan"
-				v-model:interval="selectedInterval"
-				:existing-plan="existingPlan"
-				:available-products="availableProducts"
-				:currency="currency"
-				@choose-custom="handleChooseCustom"
-				@proceed="handleProceed"
-			/>
+			<template v-if="currentStep === 'plan'">
+				<PlanSelector
+					v-model:plan="selectedPlan"
+					v-model:interval="selectedInterval"
+					:existing-plan="existingPlan"
+					:available-products="availableProducts"
+					:currency="currency"
+					@choose-custom="handleChooseCustom"
+					@proceed="handleProceed"
+				/>
+				<slot name="local-server" :close="() => modal?.hide()" />
+			</template>
 			<RegionSelector
 				v-else-if="currentStep === 'region'"
 				v-model:region="selectedRegion"

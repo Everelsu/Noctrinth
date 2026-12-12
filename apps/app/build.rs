@@ -684,6 +684,32 @@ fn main() {
                     ),
             )
             .plugin(
+                "noctrinth-local-server",
+                InlinedPlugin::new()
+                    .commands(&[
+                        "versions",
+                        "status",
+                        "create",
+                        "start",
+                        "stop",
+                        "send_command",
+                        "set_loader",
+                        "workspace",
+                        "list_servers",
+                        "get_server",
+                        "create_server_shell",
+                        "create_server_v2",
+                        "delete_server",
+                        "update_server_meta",
+                        "power",
+                        "send_command_v2",
+                        "clear_console",
+                        "change_loader_v2",
+                        "workspace_v2",
+                    ])
+                    .default_permission(DefaultPermissionRule::AllowAllCommands),
+            )
+            .plugin(
                 "noctrinth-clipboard",
                 InlinedPlugin::new()
                     .commands(&["clipboard_copy_files"])

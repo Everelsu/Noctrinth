@@ -503,6 +503,7 @@ fn main() {
         .plugin(api::noctrinth_crash::init())
         .plugin(api::noctrinth_curseforge::init())
         .plugin(api::noctrinth_fonts::init())
+        .plugin(api::noctrinth_local_server::init())
         .plugin(api::noctrinth_offline_auth::init())
         .plugin(api::yggdrasil_auth::init())
         .plugin(api::noctrinth_recovery::init())
@@ -561,6 +562,10 @@ fn main() {
                 }
 
                 if matches!(&event, tauri::RunEvent::ExitRequested { .. }) {
+                    tauri::async_runtime::block_on(
+                        api::noctrinth_local_server::shutdown(),
+                    );
+
                     // The timeout is built inside the block rather than passed
                     // into it: a Tokio timer can only be created from within a
                     // runtime, and this event arrives on the window event loop,

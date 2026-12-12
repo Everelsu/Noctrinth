@@ -17,6 +17,7 @@ pub mod noctrinth_clipboard;
 pub mod noctrinth_crash;
 pub mod noctrinth_curseforge;
 pub mod noctrinth_fonts;
+pub mod noctrinth_local_server;
 pub mod noctrinth_offline_auth;
 pub mod noctrinth_plugins;
 pub mod noctrinth_recovery;

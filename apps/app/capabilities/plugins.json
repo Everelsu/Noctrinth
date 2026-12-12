@@ -143,6 +143,7 @@
 		"noctrinth-plugins:default",
 		"noctrinth-clipboard:default",
 		"noctrinth-fonts:default",
+		"noctrinth-local-server:default",
 		"noctrinth-crash:default",
 		"noctrinth-recovery:default",
 		"noctrinth-curseforge:default"

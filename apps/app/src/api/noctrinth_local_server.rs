@@ -1,0 +1,608 @@
+use std::io::{ErrorKind, SeekFrom};
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use anyhow::{Context, ensure};
+use tauri::AppHandle;
+use tokio::fs::{self, File};
+use tokio::io::{AsyncReadExt, AsyncSeekExt};
+use tokio::sync::Mutex;
+
+use crate::api::Result;
+
+mod loaders;
+mod models;
+mod runtime;
+mod storage;
+
+pub use models::{
+    CreateServer, Loader, LocalServerSummary, ServerConfig, ServerMetaPatch,
+    ServerStatus,
+};
+
+const MAX_LOG_TAIL: u64 = 64 * 1024;
+static SETUP: Mutex<()> = Mutex::const_new(());
+
+pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new("noctrinth-local-server")
+        .invoke_handler(tauri::generate_handler![
+            versions,
+            status,
+            create,
+            start,
+            stop,
+            send_command,
+            set_loader,
+            storage::workspace,
+            list_servers,
+            get_server,
+            create_server_shell,
+            create_server_v2,
+            delete_server,
+            update_server_meta,
+            power,
+            send_command_v2,
+            clear_console,
+            change_loader_v2,
+            storage::workspace_v2,
+        ])
+        .build()
+}
+
+fn now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+fn validate_server_id(server_id: &str) -> anyhow::Result<()> {
+    let suffix = server_id
+        .strip_prefix("local-")
+        .context("invalid local server id")?;
+    ensure!(
+        !suffix.is_empty()
+            && suffix
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-'),
+        "invalid local server id"
+    );
+    Ok(())
+}
+
+async fn servers_root() -> anyhow::Result<PathBuf> {
+    let state = theseus::State::get().await?;
+    let root = state.directories.config_dir.join("local-servers");
+    let legacy = state.directories.config_dir.join("local-server");
+    if legacy.is_dir() && legacy.join("noctrinth-server.json").is_file() {
+        fs::create_dir_all(&root).await?;
+        let migrated_id = format!("local-{}", uuid::Uuid::new_v4());
+        let target = root.join(&migrated_id);
+        if fs::rename(&legacy, &target).await.is_ok()
+            && let Ok(Some(mut cfg)) = read_config(&target).await
+        {
+            if cfg.id.is_empty() {
+                cfg.id = migrated_id;
+            }
+            if cfg.created_at == 0 {
+                cfg.created_at = now_secs();
+            }
+            let _ = storage::replace_file(
+                &target.join("noctrinth-server.json"),
+                &serde_json::to_vec_pretty(&cfg).unwrap_or_default(),
+            );
+        }
+    }
+    Ok(root)
+}
+
+pub async fn server_directory(server_id: &str) -> anyhow::Result<PathBuf> {
+    validate_server_id(server_id)?;
+    let dir = servers_root().await?.join(server_id);
+    ensure!(dir.is_dir(), "local server not found");
+    Ok(dir)
+}
+
+pub async fn resolve_default_server() -> anyhow::Result<(String, PathBuf)> {
+    let root = servers_root().await?;
+    if !root.is_dir() {
+        anyhow::bail!("no local server has been created");
+    }
+    let mut entries = fs::read_dir(&root).await?;
+    while let Some(entry) = entries.next_entry().await? {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with("local-")
+            && entry.path().join("noctrinth-server.json").is_file()
+        {
+            return Ok((name, entry.path()));
+        }
+    }
+    anyhow::bail!("no local server has been created")
+}
+
+pub async fn read_config(directory: &Path) -> anyhow::Result<Option<ServerConfig>> {
+    match fs::read(directory.join("noctrinth-server.json")).await {
+        Ok(data) => {
+            let mut config: ServerConfig = serde_json::from_slice(&data)?;
+            if config.id.is_empty()
+                && let Some(dir_name) = directory.file_name()
+            {
+                config.id = dir_name.to_string_lossy().into_owned();
+            }
+            Ok(Some(config))
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error.into()),
+    }
+}
+
+async fn read_console_file(directory: &Path) -> anyhow::Result<String> {
+    let mut file = match File::open(directory.join("console.log")).await {
+        Ok(file) => file,
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            return Ok(String::new());
+        }
+        Err(error) => return Err(error.into()),
+    };
+    let size = file.metadata().await?.len();
+    file.seek(SeekFrom::Start(size.saturating_sub(MAX_LOG_TAIL)))
+        .await?;
+    let mut data = Vec::new();
+    file.take(MAX_LOG_TAIL).read_to_end(&mut data).await?;
+    Ok(String::from_utf8_lossy(&data).into_owned())
+}
+
+async fn build_summary(
+    server_id: &str,
+    directory: PathBuf,
+    config: ServerConfig,
+    max_memory_mib: u64,
+    lan_ip: Option<String>,
+) -> LocalServerSummary {
+    let (running, starting, stopping, exit_code, uptime_secs) = {
+        let runtimes = runtime::RUNTIMES.lock().await;
+        match runtimes.get(server_id) {
+            Some(entry) => (
+                entry.running,
+                entry.starting,
+                entry.stopping,
+                entry.exit_code,
+                entry.uptime_secs(),
+            ),
+            None => (false, false, false, None, 0),
+        }
+    };
+    let dir_for_size = directory.clone();
+    let (storage_bytes, total_disk_bytes) = tokio::task::spawn_blocking(move || {
+        (
+            runtime::compute_dir_size(&dir_for_size),
+            runtime::disk_total_bytes(&dir_for_size),
+        )
+    })
+    .await
+    .unwrap_or((0, 0));
+
+    LocalServerSummary {
+        id: server_id.to_string(),
+        config,
+        directory,
+        running,
+        starting,
+        stopping,
+        exit_code,
+        uptime_secs,
+        storage_bytes,
+        total_disk_bytes,
+        max_memory_mib,
+        lan_ip,
+    }
+}
+
+async fn build_status(server_id: &str, directory: PathBuf) -> anyhow::Result<ServerStatus> {
+    let config = read_config(&directory)
+        .await?
+        .context("local server configuration not found")?;
+    let max_memory_mib = theseus::jre::get_max_memory().await.unwrap_or(0) / 1024;
+    let lan_ip = runtime::detect_lan_ip();
+    let summary = build_summary(
+        server_id,
+        directory.clone(),
+        config,
+        max_memory_mib,
+        lan_ip,
+    )
+    .await;
+    let mem_console = {
+        let runtimes = runtime::RUNTIMES.lock().await;
+        runtimes
+            .get(server_id)
+            .map(runtime::ServerProcess::console_text)
+            .unwrap_or_default()
+    };
+    let console = if !mem_console.is_empty() {
+        mem_console
+    } else {
+        read_console_file(&directory).await.unwrap_or_default()
+    };
+
+    Ok(ServerStatus {
+        id: summary.id,
+        config: summary.config,
+        directory: summary.directory,
+        running: summary.running,
+        starting: summary.starting,
+        stopping: summary.stopping,
+        exit_code: summary.exit_code,
+        uptime_secs: summary.uptime_secs,
+        storage_bytes: summary.storage_bytes,
+        total_disk_bytes: summary.total_disk_bytes,
+        max_memory_mib: summary.max_memory_mib,
+        lan_ip: summary.lan_ip,
+        console,
+    })
+}
+
+async fn create_server_internal(settings: CreateServer) -> anyhow::Result<ServerStatus> {
+    ensure!(
+        settings.accepted_eula,
+        "accept the Minecraft EULA to create a server"
+    );
+    ensure!(settings.port != 0, "select a valid port");
+    let max_memory = theseus::jre::get_max_memory().await? / 1024;
+    ensure!(
+        settings.memory_mib >= 512 && u64::from(settings.memory_mib) <= max_memory,
+        "select an available amount of RAM"
+    );
+
+    let _setup = SETUP.lock().await;
+    let root = servers_root().await?;
+    fs::create_dir_all(&root).await?;
+
+    let server_id = format!("local-{}", uuid::Uuid::new_v4());
+    let directory = root.join(&server_id);
+    let staging = tempfile::Builder::new()
+        .prefix(".local-server-")
+        .tempdir_in(&root)?;
+
+    let java_major =
+        loaders::install_vanilla(staging.path(), &settings.version).await?;
+    let loader_version = loaders::install_loader(
+        staging.path(),
+        settings.loader,
+        &settings.version,
+        None,
+    )
+    .await?;
+
+    let name = settings
+        .name
+        .filter(|n| !n.trim().is_empty())
+        .unwrap_or_else(|| format!("Local Server ({})", settings.version));
+
+    let config = ServerConfig {
+        id: server_id.clone(),
+        name,
+        version: settings.version,
+        java_major,
+        memory_mib: settings.memory_mib,
+        port: settings.port,
+        allow_network: settings.allow_network,
+        loader: settings.loader,
+        loader_version,
+        startup_args: Vec::new(),
+        created_at: now_secs(),
+        intro_completed: true,
+    };
+
+    let address = if config.allow_network {
+        ""
+    } else {
+        "127.0.0.1"
+    };
+    fs::write(
+        staging.path().join("server.properties"),
+        format!(
+            "server-ip={address}\nserver-port={}\nonline-mode=true\nenable-rcon=false\nmotd={}\n",
+            config.port, config.name
+        ),
+    )
+    .await?;
+    fs::write(staging.path().join("eula.txt"), "eula=true\n").await?;
+    fs::write(
+        staging.path().join("noctrinth-server.json"),
+        serde_json::to_vec_pretty(&config)?,
+    )
+    .await?;
+    fs::rename(staging.path(), &directory).await?;
+
+    build_status(&server_id, directory).await
+}
+
+#[tauri::command]
+pub async fn versions() -> Result<Vec<String>> {
+    Ok(loaders::manifest(&loaders::client()?)
+        .await?
+        .versions
+        .into_iter()
+        .filter(|version| version.kind == "release")
+        .map(|version| version.id)
+        .collect())
+}
+
+#[tauri::command]
+pub async fn list_servers() -> Result<Vec<LocalServerSummary>> {
+    let root = servers_root().await?;
+    if !root.is_dir() {
+        return Ok(Vec::new());
+    }
+    let max_memory_mib = theseus::jre::get_max_memory().await.unwrap_or(0) / 1024;
+    let lan_ip = runtime::detect_lan_ip();
+    let mut list = Vec::new();
+    let mut entries = fs::read_dir(&root).await?;
+    while let Some(entry) = entries.next_entry().await? {
+        let id = entry.file_name().to_string_lossy().into_owned();
+        if !id.starts_with("local-") {
+            continue;
+        }
+        let path = entry.path();
+        if let Ok(Some(config)) = read_config(&path).await {
+            list.push(
+                build_summary(&id, path, config, max_memory_mib, lan_ip.clone())
+                    .await,
+            );
+        }
+    }
+    list.sort_by(|a, b| b.config.created_at.cmp(&a.config.created_at));
+    Ok(list)
+}
+
+#[tauri::command]
+pub async fn get_server(server_id: String) -> Result<ServerStatus> {
+    let directory = server_directory(&server_id).await?;
+    Ok(build_status(&server_id, directory).await?)
+}
+
+#[tauri::command]
+pub async fn create_server_shell(name: Option<String>) -> Result<ServerStatus> {
+    let _setup = SETUP.lock().await;
+    let root = servers_root().await?;
+    fs::create_dir_all(&root).await?;
+
+    let server_id = format!("local-{}", uuid::Uuid::new_v4());
+    let directory = root.join(&server_id);
+    fs::create_dir_all(&directory).await?;
+
+    let server_name = name
+        .filter(|n| !n.trim().is_empty())
+        .unwrap_or_else(|| "Local Minecraft Server".to_string());
+
+    let config = ServerConfig {
+        id: server_id.clone(),
+        name: server_name,
+        version: String::new(),
+        java_major: 21,
+        memory_mib: 2048,
+        port: 25565,
+        allow_network: true,
+        loader: Loader::Vanilla,
+        loader_version: None,
+        startup_args: Vec::new(),
+        created_at: now_secs(),
+        intro_completed: false,
+    };
+
+    fs::write(
+        directory.join("server.properties"),
+        format!(
+            "server-ip=\nserver-port={}\nonline-mode=true\nenable-rcon=false\nmotd={}\n",
+            config.port, config.name
+        ),
+    )
+    .await?;
+    fs::write(directory.join("eula.txt"), "eula=true\n").await?;
+    fs::write(
+        directory.join("noctrinth-server.json"),
+        serde_json::to_vec_pretty(&config)?,
+    )
+    .await?;
+
+    Ok(build_status(&server_id, directory).await?)
+}
+
+#[tauri::command]
+pub async fn create_server_v2(settings: CreateServer) -> Result<ServerStatus> {
+    Ok(create_server_internal(settings).await?)
+}
+
+#[tauri::command]
+pub async fn delete_server<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    server_id: String,
+) -> Result<()> {
+    let directory = server_directory(&server_id).await?;
+    if runtime::is_running(&server_id).await {
+        runtime::kill_server(&app, &server_id).await?;
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    }
+    fs::remove_dir_all(directory).await?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn update_server_meta(
+    server_id: String,
+    patch: ServerMetaPatch,
+) -> Result<ServerConfig> {
+    let directory = server_directory(&server_id).await?;
+    let mut config = read_config(&directory)
+        .await?
+        .context("local server configuration not found")?;
+    if let Some(name) = patch.name {
+        let trimmed = name.trim();
+        if !trimmed.is_empty() {
+            config.name = trimmed.to_string();
+        }
+    }
+    if let Some(intro_completed) = patch.intro_completed {
+        config.intro_completed = intro_completed;
+    }
+    if let Some(startup_args) = patch.startup_args {
+        config.startup_args = startup_args;
+    }
+    if let Some(memory_mib) = patch.memory_mib {
+        let max_memory = theseus::jre::get_max_memory().await? / 1024;
+        if memory_mib < 512 || u64::from(memory_mib) > max_memory {
+            return Err(anyhow::anyhow!("select an available amount of RAM").into());
+        }
+        config.memory_mib = memory_mib;
+    }
+    if let Some(port) = patch.port {
+        if port == 0 {
+            return Err(anyhow::anyhow!("select a valid port").into());
+        }
+        config.port = port;
+    }
+    if let Some(allow_network) = patch.allow_network {
+        config.allow_network = allow_network;
+    }
+    storage::replace_file(
+        &directory.join("noctrinth-server.json"),
+        &serde_json::to_vec_pretty(&config)?,
+    )?;
+    Ok(config)
+}
+
+#[tauri::command]
+pub async fn power<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    server_id: String,
+    action: String,
+) -> Result<()> {
+    let directory = server_directory(&server_id).await?;
+    let config = read_config(&directory)
+        .await?
+        .context("local server configuration not found")?;
+    match action.to_lowercase().as_str() {
+        "start" => {
+            runtime::start_server(app, server_id, directory, config).await?;
+        }
+        "stop" => {
+            runtime::stop_server(&app, &server_id).await?;
+        }
+        "kill" => {
+            runtime::kill_server(&app, &server_id).await?;
+        }
+        "restart" => {
+            if runtime::is_running(&server_id).await {
+                runtime::stop_server(&app, &server_id).await?;
+                for _ in 0..50 {
+                    if !runtime::is_running(&server_id).await {
+                        break;
+                    }
+                    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                }
+            }
+            runtime::start_server(app, server_id, directory, config).await?;
+        }
+        _ => return Err(anyhow::anyhow!("unknown power action: {action}").into()),
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn send_command_v2(server_id: String, text: String) -> Result<()> {
+    Ok(runtime::send_command(&server_id, &text).await?)
+}
+
+#[tauri::command]
+pub async fn clear_console(server_id: String) -> Result<()> {
+    let directory = server_directory(&server_id).await?;
+    {
+        let mut runtimes = runtime::RUNTIMES.lock().await;
+        if let Some(entry) = runtimes.get_mut(&server_id) {
+            entry.console_lines.clear();
+        }
+    }
+    let _ = fs::write(directory.join("console.log"), b"").await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn change_loader_v2(
+    server_id: String,
+    loader: Loader,
+    game_version: Option<String>,
+    loader_version: Option<String>,
+) -> Result<ServerConfig> {
+    if runtime::is_running(&server_id).await {
+        return Err(
+            anyhow::anyhow!("stop the server before changing its loader").into(),
+        );
+    }
+    let directory = server_directory(&server_id).await?;
+    let mut config = read_config(&directory)
+        .await?
+        .context("local server configuration not found")?;
+    let target_game = game_version.unwrap_or_else(|| config.version.clone());
+    if target_game != config.version {
+        config.java_major =
+            loaders::install_vanilla(&directory, &target_game).await?;
+        config.version = target_game;
+    }
+    let resolved_loader_version = loaders::install_loader(
+        &directory,
+        loader,
+        &config.version,
+        loader_version.as_deref(),
+    )
+    .await?;
+    config.loader = loader;
+    config.loader_version = resolved_loader_version;
+    storage::replace_file(
+        &directory.join("noctrinth-server.json"),
+        &serde_json::to_vec_pretty(&config)?,
+    )?;
+    Ok(config)
+}
+
+#[tauri::command]
+pub async fn status() -> Result<Option<ServerStatus>> {
+    match resolve_default_server().await {
+        Ok((id, dir)) => Ok(Some(build_status(&id, dir).await?)),
+        Err(_) => Ok(None),
+    }
+}
+
+#[tauri::command]
+pub async fn create(settings: CreateServer) -> Result<()> {
+    let _ = create_server_internal(settings).await?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn start<R: tauri::Runtime>(app: AppHandle<R>) -> Result<()> {
+    let (id, _) = resolve_default_server().await?;
+    power(app, id, "start".to_string()).await
+}
+
+#[tauri::command]
+pub async fn stop<R: tauri::Runtime>(app: AppHandle<R>) -> Result<()> {
+    let (id, _) = resolve_default_server().await?;
+    power(app, id, "stop".to_string()).await
+}
+
+#[tauri::command]
+pub async fn send_command(text: String) -> Result<()> {
+    let (id, _) = resolve_default_server().await?;
+    send_command_v2(id, text).await
+}
+
+#[tauri::command]
+pub async fn set_loader(loader: Loader) -> Result<()> {
+    let (id, _) = resolve_default_server().await?;
+    let _ = change_loader_v2(id, loader, None, None).await?;
+    Ok(())
+}
+
+pub async fn shutdown() {
+    runtime::shutdown_all().await;
+}

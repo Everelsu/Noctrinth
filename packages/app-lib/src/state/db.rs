@@ -22,6 +22,7 @@ pub(crate) async fn connect(
     crate::util::io::create_dir_all(&settings_dir).await?;
 
     let db_path = settings_dir.join("app.db");
+    tracing::debug!(path = %db_path.display(), "Opening app database");
 
     connect_app_db(&db_path).await
 }

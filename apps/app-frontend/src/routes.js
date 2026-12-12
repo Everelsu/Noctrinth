@@ -22,6 +22,11 @@ export default new createRouter({
 			component: () => import('@/platform/adapters/hosting/servers-page.vue'),
 		},
 		{
+			path: '/hosting/local',
+			name: 'LocalHosting',
+			component: () => import('@/features/hosting/local-server-page.vue'),
+		},
+		{
 			path: '/hosting/manage/:id',
 			name: 'ServerManage',
 			component: () => import('@/platform/adapters/hosting/manage/layout.vue'),

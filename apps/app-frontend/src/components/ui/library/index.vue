@@ -18,8 +18,8 @@ import { FAVORITES_GROUP_ID } from '@/helpers/instance-groups'
 import { invokePluginAction, pluginLibraryInstances } from '@/helpers/noctrinth-plugins'
 import type { GameInstance } from '@/helpers/types'
 
-import { libraryScrollTop } from './view-state'
 import InstanceCardView from './instance-group/instance-card-view.vue'
+import { libraryScrollTop } from './view-state'
 
 const props = defineProps<{
 	instances: GameInstance[]

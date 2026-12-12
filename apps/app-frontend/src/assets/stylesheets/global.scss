@@ -5,6 +5,14 @@
 @import '@modrinth/ui/src/styles/tailwind-utilities.css';
 
 @font-face {
+	font-family: 'noctrinth-montserrat';
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url('../fonts/montserrat/Montserrat.woff2') format('woff2');
+}
+
+@font-face {
 	font-family: 'bundled-minecraft-font-mrapp';
 	font-style: normal;
 	font-display: swap;

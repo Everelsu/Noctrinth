@@ -98,6 +98,7 @@ const messages = defineMessages({
 	fontDefault: { id: 'app.appearance-settings.font.default', defaultMessage: 'Inter' },
 	fontSystem: { id: 'app.appearance-settings.font.system', defaultMessage: 'System' },
 	fontMinecraft: { id: 'app.appearance-settings.font.minecraft', defaultMessage: 'Minecraft' },
+	fontMontserrat: { id: 'app.appearance-settings.font.montserrat', defaultMessage: 'Montserrat' },
 	fontCustom: { id: 'app.appearance-settings.font.custom', defaultMessage: 'Custom' },
 	fontDefaultBadge: { id: 'app.appearance-settings.font.default.badge', defaultMessage: 'Default' },
 	fontCustomPlaceholder: {
@@ -129,6 +130,8 @@ const presetNames = defineMessages({
 	lantern: { id: 'app.appearance-settings.accent.lantern', defaultMessage: 'Lantern' },
 	ember: { id: 'app.appearance-settings.accent.ember', defaultMessage: 'Ember' },
 	rose: { id: 'app.appearance-settings.accent.rose', defaultMessage: 'Rose' },
+	teal: { id: 'app.appearance-settings.accent.teal', defaultMessage: 'Teal' },
+	ruby: { id: 'app.appearance-settings.accent.ruby', defaultMessage: 'Ruby' },
 	custom: { id: 'app.appearance-settings.accent.custom', defaultMessage: 'Custom' },
 })
 
@@ -216,22 +219,22 @@ const preferredDarkTheme = computed(() =>
 )
 
 const customSelected = computed(() => isCustomAccent(current.value.accentPreset))
+const customAccentOpen = ref(customSelected.value)
 
-// The wheel opens on the colour last picked on it, or on whatever accent is on
-// screen, so choosing Custom never jumps to an unrelated colour.
-const lastCustom = ref(
-	isCustomAccent(savedAccent.value.preset)
-		? savedAccent.value.preset
-		: (accentColorOf(savedAccent.value.preset, theme.active) ?? '#8e32f3'),
-)
+function chooseAccentPreset(id: string): void {
+	customAccentOpen.value = false
+	current.value.accentPreset = id
+}
 
 const customColor = computed({
-	get: () => (customSelected.value ? current.value.accentPreset : lastCustom.value),
-	set: (color: string) => {
-		lastCustom.value = color
-		current.value.accentPreset = color
-	},
+	get: () => accentColorOf(current.value.accentPreset, theme.active) ?? '#8e32f3',
+	set: (color: string) => (current.value.accentPreset = color),
 })
+
+function toggleCustomAccent(): void {
+	if (!customSelected.value) current.value.accentPreset = customColor.value
+	customAccentOpen.value = !customAccentOpen.value
+}
 
 const fontOptions = computed(() => [
 	{ id: '', label: formatMessage(messages.fontDefault), family: 'Inter', isDefault: true },
@@ -240,6 +243,11 @@ const fontOptions = computed(() => [
 		id: 'minecraft',
 		label: formatMessage(messages.fontMinecraft),
 		family: fontFamilyCss('minecraft'),
+	},
+	{
+		id: 'montserrat',
+		label: formatMessage(messages.fontMontserrat),
+		family: fontFamilyCss('montserrat'),
 	},
 ])
 
@@ -283,8 +291,13 @@ function setNativeDecorations(enabled: boolean): void {
 // The accent is previewed the same way the theme is: the whole app recolours
 // while the slider moves, and closing the tab without saving puts back what was
 // saved — which `useSavable` has already restored into `saved` by then.
-watch([() => current.value.accentPreset, () => current.value.accentTintBackground], ([id, tint]) =>
-	setAccentPreset(id, tint),
+watch(
+	[() => current.value.accentPreset, () => current.value.accentTintBackground],
+	([id, tint], [previousId, previousTint]) => {
+		if (!isCustomAccent(id)) customAccentOpen.value = false
+		const animate = !isCustomAccent(id) || !isCustomAccent(previousId) || tint !== previousTint
+		setAccentPreset(id, tint, { animate })
+	},
 )
 
 watch(
@@ -322,7 +335,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
 	theme.preview = null
 	theme.winterSnowPreview = null
-	setAccentPreset(saved.value.accentPreset, saved.value.accentTintBackground)
+	setAccentPreset(saved.value.accentPreset, saved.value.accentTintBackground, { animate: true })
 	setInterfaceFont(saved.value.interfaceFont)
 	settingsModal.registerUnsavedChangesController(null)
 })
@@ -402,7 +415,7 @@ provideAppearanceSettings({
 				:class="{ 'accent-option--selected': current.accentPreset === preset.id }"
 				:style="{ '--accent-swatch': accentColorFor(preset, theme.active) }"
 				:aria-pressed="current.accentPreset === preset.id"
-				@click="current.accentPreset = preset.id"
+				@click="chooseAccentPreset(preset.id)"
 			>
 				<span class="accent-option__swatch" aria-hidden="true">
 					<CheckIcon v-if="current.accentPreset === preset.id" class="size-4 text-contrast" />
@@ -415,7 +428,8 @@ provideAppearanceSettings({
 				:class="{ 'accent-option--selected': customSelected }"
 				:style="{ '--accent-swatch': customColor }"
 				:aria-pressed="customSelected"
-				@click="current.accentPreset = customColor"
+				:aria-expanded="customAccentOpen"
+				@click="toggleCustomAccent"
 			>
 				<span class="accent-option__swatch accent-option__swatch--custom" aria-hidden="true">
 					<CheckIcon v-if="customSelected" class="size-4 text-contrast" />
@@ -425,14 +439,14 @@ provideAppearanceSettings({
 				}}</span>
 				<DropdownIcon
 					class="ml-auto size-4 shrink-0 text-secondary transition-transform"
-					:class="{ 'rotate-180': customSelected }"
+					:class="{ 'rotate-180': customAccentOpen }"
 					aria-hidden="true"
 				/>
 			</button>
 		</div>
 
-		<Collapsible :collapsed="!customSelected" overflow-visible>
-			<NoctrinthColorWheel v-model="customColor" class="mt-1" />
+		<Collapsible :collapsed="!customAccentOpen" base-class="custom-accent-panel" overflow-visible>
+			<NoctrinthColorWheel v-model="customColor" class="custom-accent-wheel mt-1" />
 		</Collapsible>
 
 		<div class="mt-3 flex items-center justify-between gap-4">
@@ -549,6 +563,25 @@ provideAppearanceSettings({
 </template>
 
 <style scoped>
+.custom-accent-wheel {
+	opacity: 0;
+	transform: translateY(-0.75rem);
+	transition:
+		opacity 240ms ease-out,
+		transform 300ms ease-out;
+}
+
+:deep(.custom-accent-panel.open) .custom-accent-wheel {
+	opacity: 1;
+	transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.custom-accent-wheel {
+		transition: none;
+	}
+}
+
 .accent-option {
 	transition:
 		border-color 150ms ease,

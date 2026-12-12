@@ -1,5 +1,6 @@
 <template>
 	<div
+		ref="accordion"
 		class="accordion-content"
 		:class="[
 			baseClass ?? '',
@@ -19,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 
 const props = defineProps<{
 	baseClass?: string
@@ -32,6 +33,7 @@ defineOptions({
 })
 
 const shouldAnimate = ref(false)
+const accordion = useTemplateRef<HTMLElement>('accordion')
 const isHidden = ref(props.collapsed)
 const isOpen = ref(!props.collapsed)
 const isFullyOpen = ref(!props.collapsed)
@@ -44,45 +46,33 @@ onMounted(() => {
 
 watch(
 	() => props.collapsed,
-	async (collapsed) => {
-		if (!collapsed) {
-			// Opening
-			isHidden.value = false
-			isFullyOpen.value = false
-
-			if (!shouldAnimate.value) {
-				isOpen.value = true
-				isFullyOpen.value = true
-				return
-			}
-
-			// Wait for display: none removal to take effect, then animate open
-			await nextTick()
-			requestAnimationFrame(() => {
-				isOpen.value = true
-			})
-		} else {
-			// Closing
-			// Remove overflow-visible so content is clipped during animation
-			isFullyOpen.value = false
-
-			if (!shouldAnimate.value) {
-				isOpen.value = false
-				isHidden.value = true
-				return
-			}
-
-			// Wait a frame for overflow: hidden to apply, THEN start closing
-			await nextTick()
-			requestAnimationFrame(() => {
-				isOpen.value = false
-			})
+	async (collapsed, _, onCleanup) => {
+		const open = !collapsed
+		const element = accordion.value
+		const view = element?.ownerDocument.defaultView
+		if (!shouldAnimate.value || view?.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			isOpen.value = isFullyOpen.value = open
+			isHidden.value = collapsed
+			return
 		}
+
+		let cancelled = false
+		onCleanup(() => {
+			cancelled = true
+		})
+		isHidden.value = false
+		isFullyOpen.value = false
+
+		await nextTick()
+		if (cancelled) return
+		// Commit the visible 0fr row before starting its transition to 1fr.
+		void element?.offsetHeight
+		isOpen.value = open
 	},
 )
 
 function onTransitionEnd(e: TransitionEvent) {
-	if (e.target !== e.currentTarget) return
+	if (e.target !== e.currentTarget || e.propertyName !== 'grid-template-rows') return
 	if (props.collapsed) {
 		isHidden.value = true
 	} else {

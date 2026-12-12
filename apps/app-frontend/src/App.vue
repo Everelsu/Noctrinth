@@ -178,8 +178,8 @@ import {
 	invokePluginAction,
 	pluginActions,
 	pluginPages,
-	setPluginNotificationHandler,
 	setPluginLaunchAccountProvider,
+	setPluginNotificationHandler,
 } from '@/helpers/noctrinth-plugins'
 import { prefetchRouteChunks, startProjectHoverPrefetch } from '@/helpers/noctrinth-prefetch'
 import { markSidebarMoving } from '@/helpers/noctrinth-sidebar-motion'
@@ -2541,6 +2541,7 @@ registerGuideActions({
 				:is-subpage="
 					(r) =>
 						(r.path.startsWith('/hosting/manage/') && r.path !== '/hosting/manage/') ||
+						r.name === 'LocalHosting' ||
 						((r.path.startsWith('/browse') || r.path.startsWith('/project')) && r.query.sid)
 				"
 			>

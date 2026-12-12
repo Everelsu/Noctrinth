@@ -61,6 +61,8 @@ export const ACCENT_PRESETS: AccentPreset[] = [
 	{ id: 'lantern', name: 'Lantern', light: '#a86a00', dark: '#ffc857' },
 	{ id: 'ember', name: 'Ember', light: '#c9510c', dark: '#ff8f4a' },
 	{ id: 'rose', name: 'Rose', light: '#cb2245', dark: '#ff6f95' },
+	{ id: 'teal', name: 'Teal', light: '#087b82', dark: '#38d6cf' },
+	{ id: 'ruby', name: 'Ruby', light: '#b52824', dark: '#ff6267' },
 ]
 
 /**
@@ -108,6 +110,7 @@ const SURFACE_VARIABLES = [
  * compete with the accent drawn on top of it.
  */
 const SURFACE_TINT = 0.016
+const ACCENT_TRANSITION_MS = 220
 
 /**
  * The gradients the fork paints its sidebar and promo cards with.
@@ -397,14 +400,17 @@ function readThemeValues(html: HTMLElement): Map<string, string> {
 	return values
 }
 
-function apply(id: string, tint: boolean): void {
-	const html = document.documentElement
+type Rgb = ParsedColor['rgb']
 
-	const color = id === DEFAULT_ACCENT_PRESET ? null : accentColorOf(id)
-	const rgb = color ? parseHex(color) : null
-	// The whole of the work for `theme`.
-	if (!rgb) return clear(html, ALL_VARIABLES)
+interface AccentPaint {
+	rgb: Rgb
+	tint: number
+}
 
+let painted: AccentPaint | null = null
+
+function paint(html: HTMLElement, { rgb, tint }: AccentPaint): void {
+	painted = { rgb, tint }
 	const [red, green, blue] = rgb
 	const values = readThemeValues(html)
 
@@ -436,31 +442,70 @@ function apply(id: string, tint: boolean): void {
 	// contrast — and are given the preset's hue at a fraction of its strength.
 	const hue = round(hueOf(rgb), 2)
 	for (const variable of SURFACE_VARIABLES) {
-		const surface = parseHex(values.get(variable) ?? '')
+		const original = values.get(variable)?.trim() ?? ''
+		const surface = parseHex(original)
 		if (!surface) continue
 
 		const lightness = lightnessOf(surface)
-		html.style.setProperty(variable, `oklch(${round(lightness, 4)} ${SURFACE_TINT} ${hue})`)
+		const tinted = `oklch(${round(lightness, 4)} ${SURFACE_TINT} ${hue})`
+		html.style.setProperty(
+			variable,
+			tint === 1 ? tinted : `color-mix(in oklab, ${tinted} ${tint * 100}%, ${original})`,
+		)
 	}
 }
 
 let iconTimer: ReturnType<typeof setTimeout> | undefined
-let settleTimer: ReturnType<typeof setTimeout> | undefined
 let frame = 0
+let animateNextChange = false
 
-/**
- * Holds every transition and animation off while the accent changes, the way a
- * theme change does, with the same class.
- *
- * Elements that fade their colours would otherwise start a fade on every step
- * of a drag across the wheel, each from wherever the last one had got to, so
- * the window trailed behind the pointer in a smear of half-finished fades.
- */
-function holdTransitions(): void {
+function applyAccent(id: string, tint: boolean, animate: boolean, immediately: boolean): void {
 	const html = document.documentElement
-	html.classList.add('theme-color-transitioning')
-	clearTimeout(settleTimer)
-	settleTimer = setTimeout(() => html.classList.remove('theme-color-transitioning'), 200)
+	const color = accentColorOf(id)
+	const rgb = color && parseHex(color)
+	const useThemeAccent = id === DEFAULT_ACCENT_PRESET || !rgb
+	const target: AccentPaint | null = rgb ? { rgb, tint: !useThemeAccent && tint ? 1 : 0 } : null
+	const previous = painted
+
+	function finish() {
+		if (!useThemeAccent && target) {
+			paint(html, target)
+		} else {
+			clear(html, ALL_VARIABLES)
+			painted = target
+		}
+	}
+
+	if (immediately) return finish()
+	if (
+		!animate ||
+		!previous ||
+		!target ||
+		html.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+		(previous.tint === target.tint && previous.rgb.every((channel, i) => channel === target.rgb[i]))
+	) {
+		frame = requestAnimationFrame(finish)
+		return
+	}
+
+	const start = performance.now()
+	const step = (now: number) => {
+		const elapsed = Math.max(0, now - start)
+		if (elapsed >= ACCENT_TRANSITION_MS) return finish()
+		const progress = elapsed / ACCENT_TRANSITION_MS
+		const eased = progress * progress * (3 - 2 * progress)
+		const mix = (from: number, to: number) => from + (to - from) * eased
+		paint(html, {
+			rgb: [
+				mix(previous.rgb[0], target.rgb[0]),
+				mix(previous.rgb[1], target.rgb[1]),
+				mix(previous.rgb[2], target.rgb[2]),
+			],
+			tint: mix(previous.tint, target.tint),
+		})
+		frame = requestAnimationFrame(step)
+	}
+	frame = requestAnimationFrame(step)
 }
 
 // Each theme carries its own alphas, and a preset is drawn differently on light
@@ -469,16 +514,8 @@ watch(
 	[presetId, tintBackground, () => theme.active],
 	([id, tint, active], previous) => {
 		cancelAnimationFrame(frame)
-		if (previous?.[2] === active) {
-			// A new colour, at most once a frame: the wheel can report more moves
-			// than the window can draw.
-			holdTransitions()
-			frame = requestAnimationFrame(() => apply(presetId.value, tintBackground.value))
-		} else {
-			// The first paint and a theme change are drawn at once, so the window
-			// never shows a frame in the theme's own colour.
-			apply(id, tint)
-		}
+		applyAccent(id, tint, animateNextChange, previous?.[2] !== active)
+		animateNextChange = false
 
 		// Remembering it, and the window's own icon, which is the last purple thing
 		// left when the app is not purple any more, wait until the colour settles:
@@ -510,7 +547,14 @@ export function useAccentPreset() {
 }
 
 /** Sets the accent without going through the settings tab — used at startup. */
-export function setAccentPreset(id: string | null | undefined, tint = true): void {
-	presetId.value = knownAccent(id) ?? DEFAULT_ACCENT_PRESET
+export function setAccentPreset(
+	id: string | null | undefined,
+	tint = true,
+	{ animate = false } = {},
+): void {
+	const preset = knownAccent(id) ?? DEFAULT_ACCENT_PRESET
+	if (presetId.value === preset && tintBackground.value === tint) return
+	animateNextChange = animate
+	presetId.value = preset
 	tintBackground.value = tint
 }

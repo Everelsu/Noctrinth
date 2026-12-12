@@ -14,19 +14,24 @@ import { invoke } from '@tauri-apps/api/core'
 import { ref, watch } from 'vue'
 
 /** Offered by name; anything else is the family name of an installed font. */
-export const FONT_PRESETS = ['', 'system', 'minecraft'] as const
+export const FONT_PRESETS = ['', 'system', 'minecraft', 'montserrat'] as const
 
 const PRESET_STACKS: Record<string, string> = {
 	system: 'system-ui',
 	// The Minecraft font has no Cyrillic; Monocraft's, bundled, stands in for it.
 	minecraft: "'bundled-minecraft-font-mrapp', 'noctrinth-minecraft-cyrillic'",
+	montserrat: "'noctrinth-montserrat'",
 }
 
 const CACHE_KEY = 'noctrinth-font'
 
+function normalizeFont(name: string | null | undefined): string {
+	return name === 'georgia' ? 'montserrat' : (name ?? '')
+}
+
 function readCache(): string {
 	try {
-		return localStorage.getItem(CACHE_KEY) ?? ''
+		return normalizeFont(localStorage.getItem(CACHE_KEY))
 	} catch {
 		return ''
 	}
@@ -68,7 +73,7 @@ export function useInterfaceFont() {
 
 /** Sets the font without going through the settings tab — used at startup. */
 export function setInterfaceFont(name: string | null | undefined): void {
-	font.value = name ?? ''
+	font.value = normalizeFont(name)
 }
 
 /** The font families installed on this computer, read by the backend. */

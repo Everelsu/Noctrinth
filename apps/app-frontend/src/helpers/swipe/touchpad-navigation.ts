@@ -112,7 +112,10 @@ export function startTouchpadNavigation(host: TouchpadNavigationHost): () => voi
 
 	/** A lifted hand leaves a fling of decaying deltas: the one hint of momentum. */
 	function classifyEvent(magnitude: number) {
-		if (inMomentum) return
+		if (inMomentum) {
+			lastMagnitude = magnitude
+			return
+		}
 		// Resting-finger jitter goes up and down one step; it counts as neither.
 		if (magnitude < config.MICRO_DELTA_PX) return
 		if (magnitude < lastMagnitude) decayCount++
@@ -146,16 +149,33 @@ export function startTouchpadNavigation(host: TouchpadNavigationHost): () => voi
 		resetGestureTracking()
 	}
 
+	function cancelGesture() {
+		clearGestureTimers()
+		controller.scrollBegin()
+		resetGestureTracking()
+		lastEventTime = 0
+	}
+
 	function onWheel(event: WheelEvent) {
-		if (event.ctrlKey || host.isBlocked()) return
+		const horizontal = Math.abs(event.deltaX)
+		const vertical = Math.abs(event.deltaY)
+		if (horizontal === 0 && vertical === 0) return
+		if (event.ctrlKey || vertical >= horizontal || host.isBlocked()) {
+			cancelGesture()
+			return
+		}
 		const now = event.timeStamp
+		const magnitude = Math.hypot(horizontal, vertical)
 		// A long enough gap is a new gesture — but only with nothing on screen:
 		// resting fingers send nothing either, and that pause must leave the
 		// gesture where it was.
 		const liveGesture = affordance && !affordance.isFinishing()
-		if (now - lastEventTime > config.GESTURE_GAP_MS && !liveGesture) {
-			controller.scrollBegin()
-			resetGestureTracking()
+		const accelerated =
+			inMomentum &&
+			magnitude >= lastMagnitude * 2 &&
+			magnitude - lastMagnitude >= config.MICRO_DELTA_PX
+		if (accelerated || (now - lastEventTime > config.GESTURE_GAP_MS && !liveGesture)) {
+			cancelGesture()
 		}
 
 		if (!isPreciseScroll(event)) return
@@ -165,7 +185,7 @@ export function startTouchpadNavigation(host: TouchpadNavigationHost): () => voi
 			controller.markContentConsuming()
 		}
 
-		classifyEvent(Math.hypot(event.deltaX, event.deltaY))
+		classifyEvent(magnitude)
 		const isInertial = isDecaying()
 		let consumed: boolean
 
@@ -184,7 +204,7 @@ export function startTouchpadNavigation(host: TouchpadNavigationHost): () => voi
 			consumed = controller.scrollUpdate(-event.deltaX, -event.deltaY, isInertial, now)
 		}
 
-		if (consumed && event.cancelable) event.preventDefault()
+		if (consumed && affordance && event.cancelable) event.preventDefault()
 
 		// Silence alone says nothing, except once a fling runs: its end is the
 		// gesture's end, caught on a timer because the stream simply stops.
@@ -206,20 +226,20 @@ export function startTouchpadNavigation(host: TouchpadNavigationHost): () => voi
 	/** A gesture cannot outlive the focus it started in. */
 	function onInterrupted() {
 		if (document.visibilityState === 'hidden' || !document.hasFocus()) {
-			clearGestureTimers()
-			controller.cancel()
-			resetGestureTracking()
+			cancelGesture()
 		}
 	}
 
 	window.addEventListener('wheel', onWheel, { passive: false, capture: true })
 	window.addEventListener('mousemove', onMouseMove, { capture: true })
+	window.addEventListener('pointerdown', cancelGesture, { passive: true, capture: true })
 	window.addEventListener('blur', onInterrupted)
 	document.addEventListener('visibilitychange', onInterrupted)
 
 	return () => {
 		window.removeEventListener('wheel', onWheel, { capture: true })
 		window.removeEventListener('mousemove', onMouseMove, { capture: true })
+		window.removeEventListener('pointerdown', cancelGesture, { capture: true })
 		window.removeEventListener('blur', onInterrupted)
 		document.removeEventListener('visibilitychange', onInterrupted)
 		clearGestureTimers()

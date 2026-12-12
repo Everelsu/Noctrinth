@@ -218,6 +218,12 @@
   "app.appearance-settings.accent.rose": {
     "message": "Rose"
   },
+  "app.appearance-settings.accent.ruby": {
+    "message": "Ruby"
+  },
+  "app.appearance-settings.accent.teal": {
+    "message": "Teal"
+  },
   "app.appearance-settings.accent.theme": {
     "message": "Theme"
   },
@@ -262,6 +268,9 @@
   },
   "app.appearance-settings.font.minecraft": {
     "message": "Minecraft"
+  },
+  "app.appearance-settings.font.montserrat": {
+    "message": "Montserrat"
   },
   "app.appearance-settings.font.system": {
     "message": "System"
@@ -7430,6 +7439,195 @@
   "noctrinth.instance.stop-copy": {
     "message": "Stop {name} · {time}"
   },
+  "noctrinth.local-server.access": {
+    "message": "Access"
+  },
+  "noctrinth.local-server.add-player": {
+    "message": "Add player"
+  },
+  "noctrinth.local-server.address": {
+    "message": "Connect from this PC"
+  },
+  "noctrinth.local-server.backups": {
+    "message": "Backups"
+  },
+  "noctrinth.local-server.banned": {
+    "message": "Banned players"
+  },
+  "noctrinth.local-server.browse": {
+    "message": "Browse Modrinth"
+  },
+  "noctrinth.local-server.console": {
+    "message": "Server console"
+  },
+  "noctrinth.local-server.content": {
+    "message": "Content"
+  },
+  "noctrinth.local-server.content-error": {
+    "message": "Could not change server content"
+  },
+  "noctrinth.local-server.content-stop-first": {
+    "message": "Stop the server before installing or changing content."
+  },
+  "noctrinth.local-server.content-versions": {
+    "message": "Compatible versions"
+  },
+  "noctrinth.local-server.create": {
+    "message": "Download and create server"
+  },
+  "noctrinth.local-server.create-backup": {
+    "message": "Create backup"
+  },
+  "noctrinth.local-server.datapacks": {
+    "message": "Data packs"
+  },
+  "noctrinth.local-server.description": {
+    "message": "Run a Minecraft Java server on your computer without a hosting subscription."
+  },
+  "noctrinth.local-server.downloading": {
+    "message": "Downloading the server from Mojang…"
+  },
+  "noctrinth.local-server.eula": {
+    "message": "I accept the Minecraft EULA"
+  },
+  "noctrinth.local-server.exit-code": {
+    "message": "Server exited with code {code}."
+  },
+  "noctrinth.local-server.files": {
+    "message": "Files"
+  },
+  "noctrinth.local-server.files-error": {
+    "message": "Could not change server files"
+  },
+  "noctrinth.local-server.files-read-only": {
+    "message": "Stop the server to change its files."
+  },
+  "noctrinth.local-server.install": {
+    "message": "Install on server"
+  },
+  "noctrinth.local-server.launch": {
+    "message": "Launch"
+  },
+  "noctrinth.local-server.loader": {
+    "message": "Server software"
+  },
+  "noctrinth.local-server.memory": {
+    "message": "Memory limit (MiB)"
+  },
+  "noctrinth.local-server.missing": {
+    "message": "Create a local server from Hosting → New server."
+  },
+  "noctrinth.local-server.mods": {
+    "message": "Mods"
+  },
+  "noctrinth.local-server.name": {
+    "message": "Server name"
+  },
+  "noctrinth.local-server.name-placeholder": {
+    "message": "My Local Server"
+  },
+  "noctrinth.local-server.network": {
+    "message": "Allow connections over the network"
+  },
+  "noctrinth.local-server.no-backups": {
+    "message": "No local backups yet."
+  },
+  "noctrinth.local-server.no-results": {
+    "message": "No compatible projects found."
+  },
+  "noctrinth.local-server.no-version": {
+    "message": "No compatible version was found for {name}."
+  },
+  "noctrinth.local-server.open-folder": {
+    "message": "Open server folder"
+  },
+  "noctrinth.local-server.operators": {
+    "message": "Operators"
+  },
+  "noctrinth.local-server.overview": {
+    "message": "Overview"
+  },
+  "noctrinth.local-server.panel-error": {
+    "message": "Local server operation failed"
+  },
+  "noctrinth.local-server.panel-title": {
+    "message": "Local server"
+  },
+  "noctrinth.local-server.player": {
+    "message": "Minecraft username"
+  },
+  "noctrinth.local-server.port": {
+    "message": "Server port"
+  },
+  "noctrinth.local-server.properties": {
+    "message": "Edit server.properties"
+  },
+  "noctrinth.local-server.read-eula": {
+    "message": "Read the Minecraft EULA"
+  },
+  "noctrinth.local-server.remove-player": {
+    "message": "Remove player"
+  },
+  "noctrinth.local-server.restart": {
+    "message": "Restart server"
+  },
+  "noctrinth.local-server.restore": {
+    "message": "Restore backup"
+  },
+  "noctrinth.local-server.restore-warning": {
+    "message": "Restore the world and settings from this backup? The current server will be saved as a separate backup."
+  },
+  "noctrinth.local-server.retry": {
+    "message": "Try again"
+  },
+  "noctrinth.local-server.running": {
+    "message": "Server process running"
+  },
+  "noctrinth.local-server.search": {
+    "message": "Search on Modrinth"
+  },
+  "noctrinth.local-server.settings": {
+    "message": "Settings"
+  },
+  "noctrinth.local-server.setup": {
+    "message": "Setup"
+  },
+  "noctrinth.local-server.start": {
+    "message": "Start server"
+  },
+  "noctrinth.local-server.start-for-access": {
+    "message": "Start the server to change player access."
+  },
+  "noctrinth.local-server.starting": {
+    "message": "Preparing Java and starting the server…"
+  },
+  "noctrinth.local-server.stop": {
+    "message": "Stop server"
+  },
+  "noctrinth.local-server.stop-to-edit": {
+    "message": "Stop the server to change these settings or manage backups."
+  },
+  "noctrinth.local-server.stopped": {
+    "message": "Server stopped"
+  },
+  "noctrinth.local-server.stopping": {
+    "message": "Saving world and stopping…"
+  },
+  "noctrinth.local-server.title": {
+    "message": "Host on this PC"
+  },
+  "noctrinth.local-server.version": {
+    "message": "Minecraft version"
+  },
+  "noctrinth.local-server.whitelist": {
+    "message": "Allowlist"
+  },
+  "noctrinth.local-server.whitelist-off": {
+    "message": "Disable allowlist"
+  },
+  "noctrinth.local-server.whitelist-on": {
+    "message": "Enable allowlist"
+  },
   "noctrinth.news.modrinth-news": {
     "message": "Modrinth News"
   },
@@ -7873,6 +8071,12 @@
   },
   "search.filter.locked.server.sync": {
     "message": "Sync with server"
+  },
+  "servers.list-empty.modrinth-hosting-label": {
+    "message": "Modrinth Hosting"
+  },
+  "servers.list-empty.sign-in-button": {
+    "message": "Sign in to Modrinth"
   },
   "settings.language.coverage.app-tooltip": {
     "message": "About {percentage}% of the Modrinth App is available in this language."

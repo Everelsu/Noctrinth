@@ -74,6 +74,12 @@
 	"app.appearance-settings.accent.rose": {
 		"message": "Rosa"
 	},
+	"app.appearance-settings.accent.ruby": {
+		"message": "Rubi"
+	},
+	"app.appearance-settings.accent.teal": {
+		"message": "Turquesa"
+	},
 	"app.appearance-settings.accent.theme": {
 		"message": "Tema"
 	},
@@ -103,6 +109,9 @@
 	},
 	"app.appearance-settings.font.description": {
 		"message": "A fonte usada pelo aplicativo. Qualquer caractere que a fonte escolhida não tiver será exibido em Inter."
+	},
+	"app.appearance-settings.font.montserrat": {
+		"message": "Montserrat"
 	},
 	"app.appearance-settings.font.minecraft": {
 		"message": "Minecraft"

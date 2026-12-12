@@ -59,6 +59,12 @@
 	"app.appearance-settings.accent.rose": {
 		"message": "Rose"
 	},
+	"app.appearance-settings.accent.ruby": {
+		"message": "Ruby"
+	},
+	"app.appearance-settings.accent.teal": {
+		"message": "Teal"
+	},
 	"app.appearance-settings.accent.theme": {
 		"message": "Theme"
 	},
@@ -88,6 +94,9 @@
 	},
 	"app.appearance-settings.font.description": {
 		"message": "The typeface the app is set in. A letter the chosen font does not have is drawn in Inter."
+	},
+	"app.appearance-settings.font.montserrat": {
+		"message": "Montserrat"
 	},
 	"app.appearance-settings.font.minecraft": {
 		"message": "Minecraft"

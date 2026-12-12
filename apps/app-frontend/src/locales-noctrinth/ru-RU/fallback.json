@@ -2699,9 +2699,6 @@
 	"app.settings.sandbox.title": {
 		"message": "Запускать сборки в песочнице"
 	},
-	"app.settings.sandbox.unavailable": {
-		"message": "На этой системе песочница недоступна. Сборки, которым она нужна, не запустятся. Причина: {reason}"
-	},
 	"app.settings.sidebar.label.instance-defaults": {
 		"message": "Сборки по умолчанию"
 	},
@@ -2923,9 +2920,6 @@
 	},
 	"app.settings.tabs.resources": {
 		"message": "Ресурсы"
-	},
-	"app.settings.tabs.sandbox": {
-		"message": "Песочница"
 	},
 	"app.settings.tabs.synced-options": {
 		"message": "Синхронизация"
@@ -3988,9 +3982,6 @@
 	},
 	"instance.settings.tabs.java.settings-heading": {
 		"message": "Настройки Java и памяти"
-	},
-	"instance.settings.tabs.sandbox": {
-		"message": "Песочница"
 	},
 	"instance.settings.tabs.sandbox.settings-heading": {
 		"message": "Настройки песочницы"

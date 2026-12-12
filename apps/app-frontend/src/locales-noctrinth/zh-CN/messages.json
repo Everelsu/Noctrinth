@@ -74,6 +74,12 @@
 	"app.appearance-settings.accent.rose": {
 		"message": "玫瑰"
 	},
+	"app.appearance-settings.accent.ruby": {
+		"message": "宝石红"
+	},
+	"app.appearance-settings.accent.teal": {
+		"message": "蓝绿"
+	},
 	"app.appearance-settings.accent.theme": {
 		"message": "跟随主题"
 	},
@@ -103,6 +109,9 @@
 	},
 	"app.appearance-settings.font.description": {
 		"message": "应用界面所使用的字体。所选字体缺少的字符将回退使用 Inter 显示。"
+	},
+	"app.appearance-settings.font.montserrat": {
+		"message": "Montserrat"
 	},
 	"app.appearance-settings.font.minecraft": {
 		"message": "Minecraft"

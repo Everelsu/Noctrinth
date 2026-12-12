@@ -74,6 +74,12 @@
 	"app.appearance-settings.accent.rose": {
 		"message": "Троянда"
 	},
+	"app.appearance-settings.accent.ruby": {
+		"message": "Рубін"
+	},
+	"app.appearance-settings.accent.teal": {
+		"message": "Бірюза"
+	},
 	"app.appearance-settings.accent.theme": {
 		"message": "Тема"
 	},
@@ -103,6 +109,9 @@
 	},
 	"app.appearance-settings.font.description": {
 		"message": "Шрифт інтерфейсу застосунку. Символи, яких немає в обраному шрифті, відображатимуться шрифтом Inter."
+	},
+	"app.appearance-settings.font.montserrat": {
+		"message": "Montserrat"
 	},
 	"app.appearance-settings.font.minecraft": {
 		"message": "Minecraft"

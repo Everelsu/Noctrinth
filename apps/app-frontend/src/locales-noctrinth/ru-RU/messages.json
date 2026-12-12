@@ -74,6 +74,12 @@
 	"app.appearance-settings.accent.rose": {
 		"message": "Роза"
 	},
+	"app.appearance-settings.accent.ruby": {
+		"message": "Рубин"
+	},
+	"app.appearance-settings.accent.teal": {
+		"message": "Бирюза"
+	},
 	"app.appearance-settings.accent.theme": {
 		"message": "Тема"
 	},
@@ -103,6 +109,9 @@
 	},
 	"app.appearance-settings.font.description": {
 		"message": "Шрифт, которым написан весь лаунчер. Буквы, которых в выбранном шрифте нет, рисуются шрифтом Inter."
+	},
+	"app.appearance-settings.font.montserrat": {
+		"message": "Montserrat"
 	},
 	"app.appearance-settings.font.minecraft": {
 		"message": "Minecraft"
@@ -1817,6 +1826,9 @@
 	"app.settings.synced-options.game-settings.custom-empty": {
 		"message": "Настройки, добавленные модами, появятся здесь после того, как Noctrinth найдёт их в одной из сборок."
 	},
+	"app.settings.sandbox.unavailable": {
+		"message": "На этой системе песочница недоступна. Сборки, которым она нужна, не запустятся. Причина: {reason}"
+	},
 	"app.settings.tabs.changelog": {
 		"message": "Список изменений"
 	},
@@ -1825,6 +1837,9 @@
 	},
 	"app.settings.tabs.plugins": {
 		"message": "Плагины"
+	},
+	"app.settings.tabs.sandbox": {
+		"message": "Песочница"
 	},
 	"app.skins.cape-from": {
 		"message": "Плащ из {source}"
@@ -2363,6 +2378,9 @@
 	"instance.settings.tabs.java.modern-java-version-hint": {
 		"message": "Выбранная версия Java загрузится и будет применена к этой сборке. Самая ранняя версия лучше всего протестирована. Совместимость с модами на более новых версиях может отличаться."
 	},
+	"instance.settings.tabs.sandbox": {
+		"message": "Песочница"
+	},
 	"instance.settings.tabs.synced-options.shared-settings.description": {
 		"message": "Переопределите параметр, чтобы отключить его синхронизацию для этой сборки."
 	},
@@ -2461,6 +2479,75 @@
 	},
 	"noctrinth.instance.stop-copy": {
 		"message": "Остановить {name} · {time}"
+	},
+	"noctrinth.local-server.address": {
+		"message": "Адрес для подключения с этого ПК"
+	},
+	"noctrinth.local-server.console": {
+		"message": "Консоль сервера"
+	},
+	"noctrinth.local-server.create": {
+		"message": "Скачать и создать сервер"
+	},
+	"noctrinth.local-server.description": {
+		"message": "Запустите сервер Minecraft Java на своём компьютере без подписки на хостинг."
+	},
+	"noctrinth.local-server.downloading": {
+		"message": "Скачиваем сервер с Mojang…"
+	},
+	"noctrinth.local-server.eula": {
+		"message": "Я принимаю лицензионное соглашение Minecraft"
+	},
+	"noctrinth.local-server.exit-code": {
+		"message": "Сервер завершился с кодом {code}."
+	},
+	"noctrinth.local-server.launch": {
+		"message": "Запуск"
+	},
+	"noctrinth.local-server.memory": {
+		"message": "Лимит памяти (МиБ)"
+	},
+	"noctrinth.local-server.network": {
+		"message": "Разрешить подключения по сети"
+	},
+	"noctrinth.local-server.open-folder": {
+		"message": "Открыть папку сервера"
+	},
+	"noctrinth.local-server.port": {
+		"message": "Порт сервера"
+	},
+	"noctrinth.local-server.read-eula": {
+		"message": "Прочитать соглашение Minecraft"
+	},
+	"noctrinth.local-server.retry": {
+		"message": "Повторить"
+	},
+	"noctrinth.local-server.running": {
+		"message": "Процесс сервера запущен"
+	},
+	"noctrinth.local-server.setup": {
+		"message": "Настройка"
+	},
+	"noctrinth.local-server.start": {
+		"message": "Запустить сервер"
+	},
+	"noctrinth.local-server.starting": {
+		"message": "Готовим Java и запускаем сервер…"
+	},
+	"noctrinth.local-server.stop": {
+		"message": "Остановить сервер"
+	},
+	"noctrinth.local-server.stopped": {
+		"message": "Сервер остановлен"
+	},
+	"noctrinth.local-server.stopping": {
+		"message": "Сохраняем мир и останавливаем сервер…"
+	},
+	"noctrinth.local-server.title": {
+		"message": "Разместить на своём ПК"
+	},
+	"noctrinth.local-server.version": {
+		"message": "Версия Minecraft"
 	},
 	"noctrinth.news.modrinth-news": {
 		"message": "Новости Modrinth"

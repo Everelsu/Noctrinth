@@ -29,9 +29,6 @@
   "app.account-provider.yggdrasil-hint": {
     "message": "Use an account from Drasl or another compatible server."
   },
-  "app.account.collections": {
-    "message": "Collections"
-  },
   "app.account.notifications": {
     "message": "Notifications"
   },
@@ -541,6 +538,9 @@
   },
   "app.collection.save-button.sign-in": {
     "message": "Sign in to Modrinth to save projects."
+  },
+  "app.collection.unavailable": {
+    "message": "This collection is unavailable. It may be private or deleted."
   },
   "app.collection.visibility.listed": {
     "message": "Public"
@@ -3410,6 +3410,42 @@
   "app.notifications.version-for": {
     "message": "for"
   },
+  "app.organization.badge": {
+    "message": "Organization"
+  },
+  "app.organization.copy-id": {
+    "message": "Copy ID"
+  },
+  "app.organization.downloads.count": {
+    "message": "{count} downloads"
+  },
+  "app.organization.id-copied": {
+    "message": "Organization ID copied to clipboard."
+  },
+  "app.organization.members.count": {
+    "message": "{count, plural, one {# member} other {# members}}"
+  },
+  "app.organization.members.heading": {
+    "message": "Members"
+  },
+  "app.organization.more-options": {
+    "message": "More options"
+  },
+  "app.organization.not-found.description": {
+    "message": "The requested organization could not be loaded."
+  },
+  "app.organization.not-found.title": {
+    "message": "Organization not found"
+  },
+  "app.organization.open-website": {
+    "message": "Open on Modrinth"
+  },
+  "app.organization.projects.count": {
+    "message": "{count, plural, one {# project} other {# projects}}"
+  },
+  "app.organization.projects.empty": {
+    "message": "This organization has no projects in this category."
+  },
   "app.plugins.action.browse-catalog": {
     "message": "Browse catalog"
   },
@@ -6188,17 +6224,20 @@
   "collection.edit": {
     "message": "Edit"
   },
-  "collection.filter.all": {
-    "message": "All"
-  },
   "collection.following.description": {
     "message": "Auto-generated collection of all the projects you're following."
   },
   "collection.following.name": {
     "message": "Followed projects"
   },
-  "collection.loading": {
-    "message": "Loading..."
+  "collection.label.created-at": {
+    "message": "Created {ago}"
+  },
+  "collection.label.curated-by": {
+    "message": "Curated by"
+  },
+  "collection.label.updated-at": {
+    "message": "Updated {ago}"
   },
   "collection.no-followed": {
     "message": "You haven't followed any projects yet"
@@ -6212,20 +6251,8 @@
   "collection.open-on-web": {
     "message": "Open on web"
   },
-  "collection.projects-count.one": {
-    "message": "project"
-  },
-  "collection.projects-count.other": {
-    "message": "projects"
-  },
   "collection.remove-project": {
     "message": "Remove project"
-  },
-  "collection.remove-tooltip": {
-    "message": "Remove from collection"
-  },
-  "collection.removing": {
-    "message": "Removing..."
   },
   "collection.search-placeholder": {
     "message": "Search projects..."
@@ -6248,110 +6275,8 @@
   "collection.sort.updated": {
     "message": "Recently updated"
   },
-  "collection.status.private": {
-    "message": "Private"
-  },
-  "collection.status.public": {
-    "message": "Public"
-  },
-  "collection.status.rejected": {
-    "message": "Rejected"
-  },
-  "collection.status.unlisted": {
-    "message": "Unlisted"
-  },
-  "collection.type.datapack": {
-    "message": "Data packs"
-  },
-  "collection.type.mod": {
-    "message": "Mods"
-  },
-  "collection.type.modpack": {
-    "message": "Modpacks"
-  },
-  "collection.type.plugin": {
-    "message": "Plugins"
-  },
-  "collection.type.resourcepack": {
-    "message": "Resource packs"
-  },
-  "collection.type.shader": {
-    "message": "Shaders"
-  },
   "collection.unfollow-project": {
     "message": "Unfollow project"
-  },
-  "collection.unfollowing": {
-    "message": "Unfollowing..."
-  },
-  "collection.updated-ago": {
-    "message": "Updated {time}"
-  },
-  "collections.create-new": {
-    "message": "Create new"
-  },
-  "collections.followed-projects": {
-    "message": "Followed projects"
-  },
-  "collections.followed-projects-desc": {
-    "message": "Auto-generated collection of all the projects you're following."
-  },
-  "collections.loading": {
-    "message": "Loading collections..."
-  },
-  "collections.no-collections": {
-    "message": "You don't have any collections yet"
-  },
-  "collections.no-collections-body": {
-    "message": "Create your first collection on modrinth.com to get started!"
-  },
-  "collections.no-match": {
-    "message": "No collections match your search"
-  },
-  "collections.no-match-body": {
-    "message": "Try adjusting your filters or search terms."
-  },
-  "collections.projects-count.one": {
-    "message": "project"
-  },
-  "collections.projects-count.other": {
-    "message": "projects"
-  },
-  "collections.search-placeholder": {
-    "message": "Search collections..."
-  },
-  "collections.sign-in-prompt": {
-    "message": "Sign in to view your collections"
-  },
-  "collections.sign-in-prompt-body": {
-    "message": "Sign in to your Modrinth account to see your collections here."
-  },
-  "collections.sort-by": {
-    "message": "Sort by: "
-  },
-  "collections.sort-by-name": {
-    "message": "Sort by"
-  },
-  "collections.sort.created": {
-    "message": "Recently Created"
-  },
-  "collections.sort.name": {
-    "message": "Name (A-Z)"
-  },
-  "collections.sort.updated": {
-    "message": "Recently Updated"
-  },
-  "collections.status.private": {
-    "message": "Private"
-  },
-  "collections.status.public": {
-    "message": "Public"
-  },
-  "collections.status.rejected": {
-    "message": "Rejected"
-  },
-  "collections.status.unlisted": {
-    "message": "Unlisted"
   },
   "content.page-layout.share.label": {
     "message": "Share"
@@ -7439,194 +7364,14 @@
   "noctrinth.instance.stop-copy": {
     "message": "Stop {name} · {time}"
   },
-  "noctrinth.local-server.access": {
-    "message": "Access"
-  },
-  "noctrinth.local-server.add-player": {
-    "message": "Add player"
-  },
-  "noctrinth.local-server.address": {
-    "message": "Connect from this PC"
-  },
-  "noctrinth.local-server.backups": {
-    "message": "Backups"
-  },
-  "noctrinth.local-server.banned": {
-    "message": "Banned players"
-  },
-  "noctrinth.local-server.browse": {
-    "message": "Browse Modrinth"
-  },
-  "noctrinth.local-server.console": {
-    "message": "Server console"
-  },
-  "noctrinth.local-server.content": {
-    "message": "Content"
-  },
-  "noctrinth.local-server.content-error": {
-    "message": "Could not change server content"
-  },
-  "noctrinth.local-server.content-stop-first": {
-    "message": "Stop the server before installing or changing content."
-  },
-  "noctrinth.local-server.content-versions": {
-    "message": "Compatible versions"
-  },
-  "noctrinth.local-server.create": {
-    "message": "Download and create server"
-  },
-  "noctrinth.local-server.create-backup": {
-    "message": "Create backup"
-  },
-  "noctrinth.local-server.datapacks": {
-    "message": "Data packs"
-  },
   "noctrinth.local-server.description": {
     "message": "Run a Minecraft Java server on your computer without a hosting subscription."
-  },
-  "noctrinth.local-server.downloading": {
-    "message": "Downloading the server from Mojang…"
-  },
-  "noctrinth.local-server.eula": {
-    "message": "I accept the Minecraft EULA"
-  },
-  "noctrinth.local-server.exit-code": {
-    "message": "Server exited with code {code}."
-  },
-  "noctrinth.local-server.files": {
-    "message": "Files"
-  },
-  "noctrinth.local-server.files-error": {
-    "message": "Could not change server files"
-  },
-  "noctrinth.local-server.files-read-only": {
-    "message": "Stop the server to change its files."
-  },
-  "noctrinth.local-server.install": {
-    "message": "Install on server"
-  },
-  "noctrinth.local-server.launch": {
-    "message": "Launch"
-  },
-  "noctrinth.local-server.loader": {
-    "message": "Server software"
-  },
-  "noctrinth.local-server.memory": {
-    "message": "Memory limit (MiB)"
-  },
-  "noctrinth.local-server.missing": {
-    "message": "Create a local server from Hosting → New server."
-  },
-  "noctrinth.local-server.mods": {
-    "message": "Mods"
-  },
-  "noctrinth.local-server.name": {
-    "message": "Server name"
-  },
-  "noctrinth.local-server.name-placeholder": {
-    "message": "My Local Server"
-  },
-  "noctrinth.local-server.network": {
-    "message": "Allow connections over the network"
-  },
-  "noctrinth.local-server.no-backups": {
-    "message": "No local backups yet."
-  },
-  "noctrinth.local-server.no-results": {
-    "message": "No compatible projects found."
-  },
-  "noctrinth.local-server.no-version": {
-    "message": "No compatible version was found for {name}."
-  },
-  "noctrinth.local-server.open-folder": {
-    "message": "Open server folder"
-  },
-  "noctrinth.local-server.operators": {
-    "message": "Operators"
-  },
-  "noctrinth.local-server.overview": {
-    "message": "Overview"
-  },
-  "noctrinth.local-server.panel-error": {
-    "message": "Local server operation failed"
-  },
-  "noctrinth.local-server.panel-title": {
-    "message": "Local server"
-  },
-  "noctrinth.local-server.player": {
-    "message": "Minecraft username"
-  },
-  "noctrinth.local-server.port": {
-    "message": "Server port"
-  },
-  "noctrinth.local-server.properties": {
-    "message": "Edit server.properties"
-  },
-  "noctrinth.local-server.read-eula": {
-    "message": "Read the Minecraft EULA"
-  },
-  "noctrinth.local-server.remove-player": {
-    "message": "Remove player"
-  },
-  "noctrinth.local-server.restart": {
-    "message": "Restart server"
-  },
-  "noctrinth.local-server.restore": {
-    "message": "Restore backup"
-  },
-  "noctrinth.local-server.restore-warning": {
-    "message": "Restore the world and settings from this backup? The current server will be saved as a separate backup."
-  },
-  "noctrinth.local-server.retry": {
-    "message": "Try again"
-  },
-  "noctrinth.local-server.running": {
-    "message": "Server process running"
-  },
-  "noctrinth.local-server.search": {
-    "message": "Search on Modrinth"
-  },
-  "noctrinth.local-server.settings": {
-    "message": "Settings"
-  },
-  "noctrinth.local-server.setup": {
-    "message": "Setup"
-  },
-  "noctrinth.local-server.start": {
-    "message": "Start server"
-  },
-  "noctrinth.local-server.start-for-access": {
-    "message": "Start the server to change player access."
-  },
-  "noctrinth.local-server.starting": {
-    "message": "Preparing Java and starting the server…"
-  },
-  "noctrinth.local-server.stop": {
-    "message": "Stop server"
-  },
-  "noctrinth.local-server.stop-to-edit": {
-    "message": "Stop the server to change these settings or manage backups."
-  },
-  "noctrinth.local-server.stopped": {
-    "message": "Server stopped"
-  },
-  "noctrinth.local-server.stopping": {
-    "message": "Saving world and stopping…"
   },
   "noctrinth.local-server.title": {
     "message": "Host on this PC"
   },
-  "noctrinth.local-server.version": {
-    "message": "Minecraft version"
-  },
-  "noctrinth.local-server.whitelist": {
-    "message": "Allowlist"
-  },
-  "noctrinth.local-server.whitelist-off": {
-    "message": "Disable allowlist"
-  },
-  "noctrinth.local-server.whitelist-on": {
-    "message": "Enable allowlist"
+  "noctrinth.local-server.wip": {
+    "message": "Self-hosting is still in development. Some features are unavailable."
   },
   "noctrinth.news.modrinth-news": {
     "message": "Modrinth News"
@@ -8077,6 +7822,9 @@
   },
   "servers.list-empty.sign-in-button": {
     "message": "Sign in to Modrinth"
+  },
+  "servers.settings.network.local.addresses.this-pc": {
+    "message": "This PC"
   },
   "settings.language.coverage.app-tooltip": {
     "message": "About {percentage}% of the Modrinth App is available in this language."

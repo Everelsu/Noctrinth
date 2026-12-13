@@ -1,4 +1,19 @@
 {
+	"noctrinth.local-server.wip": {
+		"message": "Самохостинг ещё в разработке. Часть функций пока недоступна."
+	},
+	"app.collection.unavailable": {
+		"message": "Коллекция недоступна. Возможно, она приватная или удалена."
+	},
+	"collection.label.curated-by": {
+		"message": "Куратор"
+	},
+	"collection.label.updated-at": {
+		"message": "Обновлена {ago}"
+	},
+	"collection.label.created-at": {
+		"message": "Создана {ago}"
+	},
 	"app.account-provider.description": {
 		"message": "С какого аккаунта вы играете?"
 	},
@@ -2493,13 +2508,13 @@
 		"message": "Запустите сервер Minecraft Java на своём компьютере без подписки на хостинг."
 	},
 	"noctrinth.local-server.downloading": {
-		"message": "Скачиваем сервер с Mojang…"
+		"message": "Загружаем сервер Minecraft…"
 	},
 	"noctrinth.local-server.eula": {
 		"message": "Я принимаю лицензионное соглашение Minecraft"
 	},
 	"noctrinth.local-server.exit-code": {
-		"message": "Сервер завершился с кодом {code}."
+		"message": "Сервер завершил работу с кодом {code}."
 	},
 	"noctrinth.local-server.launch": {
 		"message": "Запуск"
@@ -2544,7 +2559,7 @@
 		"message": "Сохраняем мир и останавливаем сервер…"
 	},
 	"noctrinth.local-server.title": {
-		"message": "Разместить на своём ПК"
+		"message": "Запустить на своём ПК"
 	},
 	"noctrinth.local-server.version": {
 		"message": "Версия Minecraft"
@@ -3031,5 +3046,884 @@
 	},
 	"skin.preview.scroll-to-zoom": {
 		"message": "Колёсико — масштаб"
+	},
+	"app.organization.badge": {
+		"message": "Организация"
+	},
+	"app.organization.copy-id": {
+		"message": "Скопировать ID"
+	},
+	"app.organization.downloads.count": {
+		"message": "{count} скачиваний"
+	},
+	"app.organization.id-copied": {
+		"message": "ID организации скопирован в буфер обмена."
+	},
+	"app.organization.members.count": {
+		"message": "{count, plural, one {# участник} few {# участника} many {# участников} other {# участника}}"
+	},
+	"app.organization.members.heading": {
+		"message": "Участники"
+	},
+	"app.organization.more-options": {
+		"message": "Ещё"
+	},
+	"app.organization.not-found.description": {
+		"message": "Не удалось загрузить выбранную организацию."
+	},
+	"app.organization.not-found.title": {
+		"message": "Организация не найдена"
+	},
+	"app.organization.open-website": {
+		"message": "Открыть на Modrinth"
+	},
+	"app.organization.projects.count": {
+		"message": "{count, plural, one {# проект} few {# проекта} many {# проектов} other {# проекта}}"
+	},
+	"app.organization.projects.empty": {
+		"message": "У этой организации нет проектов в этой категории."
+	},
+	"hosting.loader.delete-local-server": {
+		"message": "Удалить сервер"
+	},
+	"hosting.loader.delete-local-server.button": {
+		"message": "Удалить сервер"
+	},
+	"hosting.loader.delete-local-server.confirm": {
+		"message": "Удалить этот локальный сервер с компьютера навсегда? Это действие нельзя отменить."
+	},
+	"hosting.loader.delete-local-server.description": {
+		"message": "С компьютера будут безвозвратно удалены локальный сервер, его миры, моды, файлы настроек и локальные резервные копии."
+	},
+	"servers.manage.local.actions-label": {
+		"message": "Действия с сервером"
+	},
+	"servers.manage.local.delete.button": {
+		"message": "Удалить сервер"
+	},
+	"servers.manage.local.delete.confirm": {
+		"message": "Вы уверены, что хотите навсегда удалить «{name}» вместе со всеми файлами и резервными копиями с компьютера?"
+	},
+	"servers.manage.local.delete.title": {
+		"message": "Удалить сервер"
+	},
+	"servers.manage.local.open-folder.button": {
+		"message": "Открыть папку"
+	},
+	"servers.settings.advanced.local.folder.open": {
+		"message": "Открыть папку"
+	},
+	"servers.settings.advanced.local.folder.title": {
+		"message": "Папка сервера"
+	},
+	"servers.settings.advanced.local.memory.description": {
+		"message": "Максимальный объём оперативной памяти для локального сервера (до {max} МиБ). После изменения перезапустите сервер."
+	},
+	"servers.settings.advanced.local.memory.save": {
+		"message": "Сохранить"
+	},
+	"servers.settings.advanced.local.memory.saved-title": {
+		"message": "Лимит памяти обновлён"
+	},
+	"servers.settings.advanced.local.memory.title": {
+		"message": "Выделенная оперативная память"
+	},
+	"servers.settings.network.local.addresses.lan": {
+		"message": "Локальная сеть (LAN)"
+	},
+	"servers.settings.network.local.addresses.this-pc": {
+		"message": "Этот компьютер"
+	},
+	"servers.settings.network.local.addresses.title": {
+		"message": "Адреса для подключения"
+	},
+	"servers.settings.network.local.lan.description": {
+		"message": "Сервер будет принимать подключения на всех сетевых интерфейсах (0.0.0.0), чтобы игроки из локальной сети могли подключиться."
+	},
+	"servers.settings.network.local.lan.title": {
+		"message": "Разрешить подключения по сети"
+	},
+	"servers.settings.network.local.port.description": {
+		"message": "TCP-порт сервера Minecraft (по умолчанию 25565). После изменения перезапустите сервер."
+	},
+	"servers.settings.network.local.port.title": {
+		"message": "Порт сервера"
+	},
+	"servers.settings.network.local.save": {
+		"message": "Сохранить"
+	},
+	"servers.settings.network.local.saved-title": {
+		"message": "Настройки сети сохранены"
+	},
+	"app.sidebar.playing-as": {
+		"message": "Аккаунт Minecraft"
+	},
+	"servers.backups.rotation-modal.admonition-body": {
+		"message": "{count, plural, one {При уменьшении числа слотов будет безвозвратно удалена # самая старая автоматическая резервная копия.} few {При уменьшении числа слотов будут безвозвратно удалены # самые старые автоматические резервные копии.} other {При уменьшении числа слотов будут безвозвратно удалены # самых старых автоматических резервных копий.}}"
+	},
+	"servers.backups.create.slots-full": {
+		"message": "{limit, plural, one {Занят # слот} few {Заняты все # слота} other {Заняты все # слотов}} для ручного резервного копирования."
+	},
+	"servers.purchase.step.plan.title": {
+		"message": "Тариф"
+	},
+	"servers.purchase.step.plan.select": {
+		"message": "Выбрать тариф"
+	},
+	"servers.purchase.step.plan.get-started": {
+		"message": "Настроить тариф"
+	},
+	"servers.purchase.step.plan.billed": {
+		"message": "{interval, select, monthly {оплата раз в месяц} quarterly {оплата раз в 3 месяца} yearly {оплата раз в год} other {оплата за период}}"
+	},
+	"servers.backups.bulk-bar.selected-count": {
+		"message": "{count, plural, one {Выбрана # резервная копия} few {Выбраны # резервные копии} other {Выбрано # резервных копий}}"
+	},
+	"servers.backups.deleted.bulk-bar.selected-count": {
+		"message": "{count, plural, one {Выбрана # резервная копия} few {Выбраны # резервные копии} other {Выбрано # резервных копий}}"
+	},
+	"servers.backups.delete-modal.header": {
+		"message": "Удалить {count, plural, =1 {резервную копию} one {# резервную копию} few {# резервные копии} other {# резервных копий}}"
+	},
+	"servers.backups.delete-modal.confirm": {
+		"message": "Удалить {count, plural, =1 {резервную копию} one {# резервную копию} few {# резервные копии} other {# резервных копий}}"
+	},
+	"servers.hosting.plan": {
+		"message": "Тариф"
+	},
+	"servers.hosting.region": {
+		"message": "Регион"
+	},
+	"servers.hosting.payment": {
+		"message": "Способ оплаты"
+	},
+	"servers.hosting.review": {
+		"message": "Подтверждение"
+	},
+	"servers.hosting.close": {
+		"message": "Закрыть окно входа"
+	},
+	"servers.hosting.signIn": {
+		"message": "Войдите, чтобы продолжить покупку"
+	},
+	"servers.hosting.account": {
+		"message": "Чтобы добавить платёжные данные, войдите в аккаунт Modrinth."
+	},
+	"servers.hosting.register": {
+		"message": "Войти или зарегистрироваться"
+	},
+	"servers.hosting.monthly": {
+		"message": "Ежемесячно"
+	},
+	"servers.hosting.quarterly": {
+		"message": "Ежеквартально"
+	},
+	"servers.hosting.discount": {
+		"message": "Скидка 16%"
+	},
+	"servers.hosting.different": {
+		"message": "Этот тариф уже действует на сервере. Выберите другой тариф."
+	},
+	"servers.hosting.perMonth": {
+		"message": "в месяц"
+	},
+	"servers.hosting.starting": {
+		"message": "От {price} в месяц"
+	},
+	"servers.hosting.checking": {
+		"message": "Проверяем доступность…"
+	},
+	"servers.hosting.noRam": {
+		"message": "В этом регионе нет тарифов с {ram} ГБ оперативной памяти."
+	},
+	"servers.hosting.resources": {
+		"message": "Объём диска и число общих ядер зависят от выбранного объёма оперативной памяти. Настроить их отдельно нельзя."
+	},
+	"servers.hosting.failure": {
+		"message": "Что-то пошло не так"
+	},
+	"servers.hosting.stripe": {
+		"message": "Не удалось загрузить форму оплаты Stripe."
+	},
+	"servers.hosting.confirm": {
+		"message": "Подтвердить изменение"
+	},
+	"servers.hosting.subscribe": {
+		"message": "Оформить подписку"
+	},
+	"servers.hosting.loading": {
+		"message": "Загрузка…"
+	},
+	"servers.hosting.accept": {
+		"message": "Чтобы продолжить, примите лицензионное соглашение Minecraft."
+	},
+	"servers.hosting.unknown": {
+		"message": "Неизвестный тариф"
+	},
+	"servers.hosting.small": {
+		"message": "Малый"
+	},
+	"servers.hosting.medium": {
+		"message": "Средний"
+	},
+	"servers.hosting.large": {
+		"message": "Большой"
+	},
+	"servers.hosting.custom": {
+		"message": "Свой тариф"
+	},
+	"servers.hosting.month": {
+		"message": "месяц"
+	},
+	"servers.hosting.quarter": {
+		"message": "3 месяца"
+	},
+	"servers.hosting.year": {
+		"message": "год"
+	},
+	"servers.hosting.tax": {
+		"message": "Налог"
+	},
+	"servers.hosting.payMonthly": {
+		"message": "Платить ежемесячно"
+	},
+	"servers.hosting.payQuarterly": {
+		"message": "Платить раз в 3 месяца"
+	},
+	"servers.hosting.downgrade": {
+		"message": "Оплата не требуется. Переход на более дешёвый тариф произойдёт в конце текущего расчётного периода."
+	},
+	"servers.hosting.newMethod": {
+		"message": "Новый способ оплаты"
+	},
+	"servers.hosting.noMethod": {
+		"message": "Способ оплаты не выбран"
+	},
+	"servers.hosting.change": {
+		"message": "Изменить"
+	},
+	"servers.hosting.selectPayment": {
+		"message": "Выбрать способ оплаты"
+	},
+	"servers.hosting.recurring": {
+		"message": "Нажимая «Оформить подписку», вы соглашаетесь на регулярные списания."
+	},
+	"servers.hosting.agree": {
+		"message": "Я прочитал и принимаю"
+	},
+	"servers.hosting.agreeFull": {
+		"message": "Я прочитал и принимаю лицензионное соглашение Minecraft"
+	},
+	"servers.hosting.eula": {
+		"message": "лицензионное соглашение Minecraft"
+	},
+	"servers.hosting.upgrade": {
+		"message": "Сегодня спишется доплата за оставшуюся часть расчётного периода. Затем подписка будет продлеваться по цене {price} за {period} плюс применимые налоги. Отменить подписку можно в любой момент в настройках."
+	},
+	"servers.hosting.renew": {
+		"message": "Начиная с сегодняшнего дня с вас будет списываться {price} за {period} до отмены подписки. Отменить её можно в любой момент в настройках."
+	},
+	"servers.hosting.prorated": {
+		"message": "Modrinth Hosting ({plan}) — доплата за {days, plural, one {# день} few {# дня} other {# дней}}"
+	},
+	"servers.hosting.console": {
+		"message": "Консоль"
+	},
+	"servers.hosting.connection": {
+		"message": "Не удалось подключиться к серверу."
+	},
+	"servers.hosting.debug": {
+		"message": "Скачать журнал WebSocket в формате JSON"
+	},
+	"servers.hosting.wsAuth": {
+		"message": "Ошибка авторизации WebSocket. Попробуйте обновить страницу."
+	},
+	"servers.hosting.all": {
+		"message": "Все серверы"
+	},
+	"servers.hosting.folder": {
+		"message": "Открыть папку"
+	},
+	"servers.hosting.copy": {
+		"message": "Скопировать ID"
+	},
+	"servers.hosting.overview": {
+		"message": "Обзор"
+	},
+	"servers.hosting.play": {
+		"message": "Играть"
+	},
+	"servers.hosting.content": {
+		"message": "Содержимое"
+	},
+	"servers.hosting.files": {
+		"message": "Файлы"
+	},
+	"servers.hosting.backups": {
+		"message": "Резервные копии"
+	},
+	"servers.hosting.access": {
+		"message": "Доступ"
+	},
+	"servers.hosting.id": {
+		"message": "ID сервера"
+	},
+	"servers.hosting.node": {
+		"message": "Узел"
+	},
+	"servers.hosting.message": {
+		"message": "Сообщение об ошибке"
+	},
+	"servers.hosting.timestamp": {
+		"message": "Время"
+	},
+	"servers.hosting.errorName": {
+		"message": "Название ошибки"
+	},
+	"servers.hosting.errorMessage": {
+		"message": "Описание ошибки"
+	},
+	"servers.hosting.original": {
+		"message": "Исходная ошибка"
+	},
+	"servers.hosting.stack": {
+		"message": "Стек вызовов"
+	},
+	"servers.hosting.billing": {
+		"message": "Настройки оплаты"
+	},
+	"servers.hosting.back": {
+		"message": "Вернуться к списку серверов"
+	},
+	"servers.hosting.reload": {
+		"message": "Обновить"
+	},
+	"servers.hosting.address": {
+		"message": "Скопировать адрес сервера"
+	},
+	"servers.hosting.settings": {
+		"message": "Настройки сервера"
+	},
+	"servers.hosting.more": {
+		"message": "Другие действия"
+	},
+	"servers.hosting.preparing": {
+		"message": "Подготовка сервера"
+	},
+	"servers.hosting.prepareDesc": {
+		"message": "Подготавливаем оборудование. Сервер скоро будет доступен."
+	},
+	"servers.hosting.upgrading": {
+		"message": "Обновление сервера"
+	},
+	"servers.hosting.upgradeDesc": {
+		"message": "Обновляем оборудование. Сервер скоро вернётся в сеть."
+	},
+	"servers.hosting.suspended": {
+		"message": "Работа сервера приостановлена"
+	},
+	"servers.hosting.error": {
+		"message": "Произошла ошибка."
+	},
+	"servers.hosting.contact": {
+		"message": "Обратитесь в поддержку Modrinth."
+	},
+	"servers.hosting.unavailable": {
+		"message": "Узел сервера недоступен"
+	},
+	"servers.hosting.copied": {
+		"message": "Адрес сервера скопирован"
+	},
+	"servers.hosting.dismiss": {
+		"message": "Не удалось скрыть уведомление"
+	},
+	"servers.hosting.data": {
+		"message": "Данные сервера"
+	},
+	"servers.hosting.copiedText": {
+		"message": "Адрес сервера скопирован в буфер обмена."
+	},
+	"servers.hosting.nodeIssue": {
+		"message": "Узел, на котором размещён сервер, временно недоступен. Мы уже работаем над устранением неполадки."
+	},
+	"servers.hosting.safe": {
+		"message": "Ваши данные в безопасности. Сервер вернётся в сеть после устранения неполадки."
+	},
+	"servers.hosting.support": {
+		"message": "Если обновление страницы не помогло, обратитесь в поддержку Modrinth."
+	},
+	"servers.hosting.total": {
+		"message": "Итого"
+	},
+	"servers.hosting.storage": {
+		"message": "Диск"
+	},
+	"servers.hosting.memory": {
+		"message": "Память"
+	},
+	"servers.hosting.launchSftp": {
+		"message": "Открыть SFTP"
+	},
+	"servers.hosting.serverAddress": {
+		"message": "Адрес сервера"
+	},
+	"servers.hosting.username": {
+		"message": "Имя пользователя"
+	},
+	"servers.hosting.password": {
+		"message": "Пароль"
+	},
+	"servers.hosting.command": {
+		"message": "Команда запуска"
+	},
+	"servers.hosting.defaultValue": {
+		"message": "По умолчанию"
+	},
+	"servers.hosting.commandDescription": {
+		"message": "Эта команда выполняется при запуске сервера."
+	},
+	"servers.hosting.java": {
+		"message": "Версия Java"
+	},
+	"servers.hosting.javaDescription": {
+		"message": "Версия Java для запуска сервера."
+	},
+	"servers.hosting.runtime": {
+		"message": "Среда выполнения Java"
+	},
+	"servers.hosting.runtimeDescription": {
+		"message": "Среда Java, которую будет использовать сервер."
+	},
+	"servers.hosting.showAll": {
+		"message": "Показать все версии"
+	},
+	"servers.hosting.hideExtra": {
+		"message": "Скрыть дополнительные версии"
+	},
+	"servers.hosting.hidePassword": {
+		"message": "Скрыть пароль"
+	},
+	"servers.hosting.showPassword": {
+		"message": "Показать пароль"
+	},
+	"servers.hosting.serverName": {
+		"message": "Название сервера"
+	},
+	"servers.hosting.nameScope": {
+		"message": "Это название видно только на Modrinth."
+	},
+	"servers.hosting.emptyName": {
+		"message": "Введите название сервера."
+	},
+	"servers.hosting.hostname": {
+		"message": "Имя хоста"
+	},
+	"servers.hosting.connect": {
+		"message": "По этому адресу друзья смогут подключиться к серверу."
+	},
+	"servers.hosting.subdomainLength": {
+		"message": "В поддомене должно быть не менее 5 символов."
+	},
+	"servers.hosting.subdomainChars": {
+		"message": "В поддомене можно использовать только латинские буквы, цифры и дефисы."
+	},
+	"servers.hosting.free": {
+		"message": "Этот поддомен свободен."
+	},
+	"servers.hosting.taken": {
+		"message": "Этот поддомен уже занят."
+	},
+	"servers.hosting.soon": {
+		"message": "Скоро"
+	},
+	"servers.hosting.info": {
+		"message": "Сведения"
+	},
+	"servers.hosting.configuring": {
+		"message": "Настраиваем сервер…"
+	},
+	"servers.hosting.linked": {
+		"message": "Связан с"
+	},
+	"servers.hosting.failureShort": {
+		"message": "Что-то пошло не так…"
+	},
+	"servers.hosting.reconnect": {
+		"message": "Восстанавливаем подключение к серверу…"
+	},
+	"servers.hosting.drop": {
+		"message": "Удалять клиентские моды"
+	},
+	"servers.hosting.dropDescription": {
+		"message": "При установке сборок удалять клиентские файлы с сервера вместо их отключения. Изменение вступит в силу при следующей установке."
+	},
+	"servers.hosting.search": {
+		"message": "Поиск параметров сервера"
+	},
+	"servers.hosting.searchHint": {
+		"message": "Поиск параметров сервера…"
+	},
+	"servers.hosting.gamemode": {
+		"message": "Режим игры"
+	},
+	"servers.hosting.difficulty": {
+		"message": "Сложность"
+	},
+	"servers.hosting.maxPlayers": {
+		"message": "Максимум игроков"
+	},
+	"servers.hosting.motd": {
+		"message": "Описание сервера"
+	},
+	"servers.hosting.example": {
+		"message": "Сервер Minecraft"
+	},
+	"servers.hosting.flight": {
+		"message": "Разрешить полёты"
+	},
+	"servers.hosting.cheats": {
+		"message": "Разрешить читы"
+	},
+	"servers.hosting.whitelist": {
+		"message": "Включить белый список"
+	},
+	"servers.hosting.spawn": {
+		"message": "Защитить точку появления"
+	},
+	"servers.hosting.radius": {
+		"message": "Радиус защиты"
+	},
+	"servers.hosting.advanced": {
+		"message": "Дополнительные параметры"
+	},
+	"servers.hosting.typeHere": {
+		"message": "Введите значение…"
+	},
+	"servers.hosting.noProperties": {
+		"message": "Параметры не найдены"
+	},
+	"servers.hosting.name": {
+		"message": "Название"
+	},
+	"servers.hosting.allocationExample": {
+		"message": "Например, дополнительный порт"
+	},
+	"servers.hosting.cancel": {
+		"message": "Отмена"
+	},
+	"servers.hosting.updatePort": {
+		"message": "Обновить порт"
+	},
+	"servers.hosting.deletePort": {
+		"message": "Удаление порта"
+	},
+	"servers.hosting.networkError": {
+		"message": "Не удалось загрузить настройки сети"
+	},
+	"servers.hosting.networkDetails": {
+		"message": "При загрузке сетевых настроек сервера произошла ошибка."
+	},
+	"servers.hosting.retry": {
+		"message": "Повторить"
+	},
+	"servers.hosting.ports": {
+		"message": "Выделенные порты"
+	},
+	"servers.hosting.createPort": {
+		"message": "Добавить порт"
+	},
+	"servers.hosting.primary": {
+		"message": "Основной"
+	},
+	"servers.hosting.copyValue": {
+		"message": "Скопировать"
+	},
+	"servers.hosting.port": {
+		"message": "Порт"
+	},
+	"servers.hosting.extraPorts": {
+		"message": "Добавьте порты для сетевых функций, например веб-карты или голосового чата."
+	},
+	"servers.hosting.dns": {
+		"message": "Записи DNS"
+	},
+	"servers.hosting.exportDns": {
+		"message": "Экспорт"
+	},
+	"servers.hosting.domain": {
+		"message": "Настройте записи DNS для подключения к серверу через собственный домен."
+	},
+	"servers.hosting.unsaved": {
+		"message": "Есть несохранённые изменения."
+	},
+	"servers.hosting.reset": {
+		"message": "Сбросить"
+	},
+	"servers.hosting.platform": {
+		"message": "Платформа"
+	},
+	"servers.hosting.versions": {
+		"message": "Версии игры"
+	},
+	"servers.hosting.icon": {
+		"message": "Значок"
+	},
+	"servers.hosting.uploadIcon": {
+		"message": "Загрузить значок"
+	},
+	"servers.hosting.resetIcon": {
+		"message": "Сбросить значок"
+	},
+	"servers.hosting.stopFirst": {
+		"message": "Перед восстановлением резервной копии остановите сервер."
+	},
+	"servers.hosting.restoreWarning": {
+		"message": "При восстановлении текущий мир и файлы сервера будут заменены. Все изменения после создания резервной копии будут безвозвратно потеряны."
+	},
+	"servers.hosting.backup": {
+		"message": "Резервная копия"
+	},
+	"servers.hosting.renaming": {
+		"message": "Переименовываем…"
+	},
+	"servers.hosting.save": {
+		"message": "Сохранить изменения"
+	},
+	"servers.hosting.tooFast": {
+		"message": "Вы создаёте резервные копии слишком часто. Немного подождите и повторите попытку."
+	},
+	"servers.hosting.createBackup": {
+		"message": "Создать резервную копию"
+	},
+	"servers.hosting.players": {
+		"message": "Игроки"
+	},
+	"servers.hosting.startingServer": {
+		"message": "Запуск сервера…"
+	},
+	"servers.hosting.installing": {
+		"message": "Установка…"
+	},
+	"servers.hosting.stopping": {
+		"message": "Остановка"
+	},
+	"servers.hosting.actions": {
+		"message": "Действия"
+	},
+	"servers.hosting.type": {
+		"message": "Тип"
+	},
+	"servers.hosting.propertiesUpdated": {
+		"message": "Параметры сервера обновлены"
+	},
+	"servers.hosting.propertiesSaved": {
+		"message": "Новые параметры сервера сохранены."
+	},
+	"servers.hosting.propertiesFailed": {
+		"message": "Не удалось изменить параметры сервера"
+	},
+	"servers.hosting.settingsUpdated": {
+		"message": "Настройки сервера обновлены"
+	},
+	"servers.hosting.settingsSaved": {
+		"message": "Новые настройки сервера сохранены."
+	},
+	"servers.hosting.settingsFailed": {
+		"message": "Не удалось сохранить настройки сервера"
+	},
+	"servers.hosting.performance": {
+		"message": "Производительность"
+	},
+	"servers.hosting.resourcePack": {
+		"message": "Набор ресурсов"
+	},
+	"servers.hosting.backupExists": {
+		"message": "Резервная копия «{name}» уже существует."
+	},
+	"servers.hosting.searchEmpty": {
+		"message": "По запросу «{query}» ничего не найдено."
+	},
+	"servers.hosting.propertiesHelp": {
+		"message": "Измените параметры здесь или откройте вкладку <files>«Файлы»</files>, чтобы отредактировать весь файл. Описание параметров есть в <wiki>Minecraft Wiki</wiki>."
+	},
+	"servers.hosting.otherProperties": {
+		"message": "Остальные параметры можно изменить в server.properties на вкладке <files>«Файлы»</files>."
+	},
+	"servers.hosting.missingProperties": {
+		"message": "В server.properties не хватает некоторых параметров. Обычно это означает, что первый запуск сервера ещё не завершён."
+	},
+	"servers.hosting.backupWarning": {
+		"message": "Рекомендуем сначала <backup>создать резервную копию</backup>. Операцию нельзя отменить. Она может навсегда изменить мир или файлы сервера."
+	},
+	"servers.hosting.promo": {
+		"message": "Хотите поиграть <friends>с друзьями?</friends>"
+	},
+	"servers.hosting.promoDesc": {
+		"message": "Создайте сервер на Modrinth за несколько кликов."
+	},
+	"servers.hosting.plans": {
+		"message": "Посмотреть тарифы"
+	},
+	"servers.hosting.repository": {
+		"message": "Восстановление хранилища резервных копий"
+	},
+	"servers.hosting.repoCheck": {
+		"message": "Проверьте хранилище резервных копий и устраните повреждения. На время операции создание копий приостанавливается."
+	},
+	"servers.hosting.repoLoading": {
+		"message": "Загружаем хранилища резервных копий…"
+	},
+	"servers.hosting.noRepo": {
+		"message": "У этого сервера нет хранилищ резервных копий."
+	},
+	"servers.hosting.queue": {
+		"message": "Остальные операции можно запустить после завершения текущей. Страница обновляется автоматически."
+	},
+	"servers.hosting.check": {
+		"message": "Проверить"
+	},
+	"servers.hosting.packs": {
+		"message": "Прочитать все данные пакетов (очень медленно)"
+	},
+	"servers.hosting.slow": {
+		"message": "Не рекомендуется. Загрузка и проверка каждого пакета в большом хранилище может занять несколько часов. Используйте этот вариант, только если обычная проверка не выявила ошибок, а восстановление не работает."
+	},
+	"servers.hosting.results": {
+		"message": "Результаты проверки"
+	},
+	"servers.hosting.errors": {
+		"message": "Ошибки"
+	},
+	"servers.hosting.broken": {
+		"message": "Повреждённые пакеты"
+	},
+	"servers.hosting.missing": {
+		"message": "Ошибки отсутствующих пакетов"
+	},
+	"servers.hosting.recommendation": {
+		"message": "Рекомендуемое действие"
+	},
+	"servers.hosting.repairs": {
+		"message": "Восстановление"
+	},
+	"servers.hosting.run": {
+		"message": "Запустить"
+	},
+	"servers.hosting.started": {
+		"message": ", начало"
+	},
+	"servers.hosting.raw": {
+		"message": "Исходные данные"
+	},
+	"servers.hosting.upgradePlan": {
+		"message": "Улучшить тариф"
+	},
+	"servers.hosting.server": {
+		"message": "Сервер"
+	},
+	"servers.hosting.medalExpiry": {
+		"message": "Срок действия сервера Modrinth от Medal истекает через {days} дн. {hours} ч {minutes} мин {seconds} с."
+	},
+	"servers.hosting.subdomainTaken": {
+		"message": "Поддомен недоступен"
+	},
+	"servers.hosting.domainUsed": {
+		"message": "Этот поддомен уже занят."
+	},
+	"servers.hosting.domainError": {
+		"message": "Ошибка проверки доступности"
+	},
+	"servers.hosting.verifyDomain": {
+		"message": "Не удалось проверить доступность поддомена."
+	},
+	"servers.hosting.updateError": {
+		"message": "При сохранении настроек сервера произошла ошибка."
+	},
+	"servers.hosting.reserve": {
+		"message": "Порт зарезервирован"
+	},
+	"servers.hosting.reserved": {
+		"message": "Порт успешно зарезервирован."
+	},
+	"servers.hosting.remove": {
+		"message": "Порт удалён"
+	},
+	"servers.hosting.removed": {
+		"message": "Выделенный порт удалён."
+	},
+	"servers.hosting.update": {
+		"message": "Порт обновлён"
+	},
+	"servers.hosting.updated": {
+		"message": "Настройки порта сохранены."
+	},
+	"servers.hosting.textCopied": {
+		"message": "Текст скопирован"
+	},
+	"servers.hosting.dropError": {
+		"message": "Не удалось изменить настройку удаления клиентских модов"
+	},
+	"servers.hosting.renameError": {
+		"message": "Не удалось переименовать резервную копию"
+	},
+	"servers.hosting.backupError": {
+		"message": "Не удалось создать резервную копию"
+	},
+	"servers.hosting.noBackup": {
+		"message": "Резервная копия не выбрана"
+	},
+	"servers.hosting.restoreError": {
+		"message": "Не удалось восстановить резервную копию"
+	},
+	"servers.hosting.deleted": {
+		"message": "Файл удалён"
+	},
+	"servers.hosting.fileDeleted": {
+		"message": "Файл успешно удалён."
+	},
+	"servers.hosting.renamed": {
+		"message": "Файл переименован"
+	},
+	"servers.hosting.moved": {
+		"message": "Файл перемещён"
+	},
+	"servers.hosting.renamedTo": {
+		"message": "Новое имя файла — {name}"
+	},
+	"servers.hosting.movedTo": {
+		"message": "Новое расположение — {path}"
+	},
+	"servers.hosting.mode": {
+		"message": "{value, select, survival {Выживание} creative {Творческий} hardcore {Хардкор} peaceful {Мирная} easy {Лёгкая} normal {Нормальная} hard {Сложная} other {{value}}}"
+	},
+	"server.settings.tabs.general": {
+		"message": "Основные"
+	},
+	"server.settings.tabs.installation": {
+		"message": "Установка"
+	},
+	"server.settings.tabs.sharing": {
+		"message": "Общий доступ"
+	},
+	"server.settings.tabs.network": {
+		"message": "Сеть"
+	},
+	"server.settings.tabs.backups": {
+		"message": "Резервные копии"
+	},
+	"server.settings.tabs.properties": {
+		"message": "Параметры"
+	},
+	"server.settings.tabs.advanced": {
+		"message": "Дополнительно"
+	},
+	"server.settings.tabs.billing": {
+		"message": "Оплата"
+	},
+	"server.settings.tabs.admin-billing": {
+		"message": "Управление оплатой"
+	},
+	"server.settings.tabs.support": {
+		"message": "Поддержка"
 	}
 }

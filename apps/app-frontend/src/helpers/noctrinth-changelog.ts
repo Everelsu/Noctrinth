@@ -43,21 +43,43 @@ export interface NoctrinthVersionEntry {
 export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 	{
 		version: '0.24.2',
-		date: '2026-12-12T00:00:00+09:00',
+		date: '2026-12-13T00:00:00+09:00',
 		body: `### Added
+- Added local Minecraft server hosting inside the launcher using the native Modrinth Hosting interface, supporting multiple servers with live console, CPU/RAM/storage metrics, files, backups, \`server.properties\`, and mod/plugin management. (WIP)
+- Added support for Vanilla, Fabric, Quilt, Paper, Purpur, and Modrinth \`.mrpack\` modpack installation on local servers with live download progress in the launcher's downloads bar.
+- Added local server management controls: RAM allocation, port and LAN binding settings, Java version and startup flags, auto-restart on crash, opening the server folder, and deleting servers from settings or the right-click menu.
+- Added native Organization pages inside the desktop app with project filtering, one-click installation, and clickable member profiles.
+- Added the Montserrat font option and updated accent/appearance customization.
 - Added support for plugin-managed instances in the Library and plugin actions in the instance creation flow.
 - Added direct installation from Discover for content sources that provide an install action.
 - Added support for using the selected Minecraft account when a plugin launches a local native game.
 
 ### Changed
-- Synced with Modrinth App 0.24.2, including expanded instance menus, customizable names and icons for duplicates, improved keyboard navigation, and updated light-theme styling.`,
+- Synced with Modrinth App 0.24.2, including expanded instance menus, customizable names and icons for duplicates, improved keyboard navigation, and updated light-theme styling.
+- Automatically assign free ports when creating multiple local servers and hide cloud-only hosting settings (billing, SFTP, \`.modrinth.gg\` subdomains) for local servers.
+- Updated translations.
+
+### Fixed
+- Fixed project-type pluralization on author profile tabs and browse search headers across languages with complex plural rules (such as Russian, Ukrainian, Polish, and Czech).
+- Fixed the \`app-zoom\` database migration timestamp ordering.`,
 		body_ru: `### Добавлено
+- Добавлен локальный хостинг Minecraft-серверов прямо в лаунчере на базе родного интерфейса Modrinth Hosting: поддержка нескольких серверов, живая консоль, графики CPU/RAM/диска, файлы, резервные копии, \`server.properties\` и управление модами/плагинами. (WIP)
+- Добавлена установка ядер Vanilla, Fabric, Quilt, Paper, Purpur и модпаков \`.mrpack\` с Modrinth с отображением прогресса в стандартных процессах загрузки лаунчера.
+- Добавлены настройки локального сервера: выделение ОЗУ, порт и доступ по локальной сети (LAN), выбор Java и аргументов запуска, автоперезапуск при падении, открытие папки сервера и удаление сервера из настроек или по ПКМ.
+- Страницы организаций перенесены внутрь приложения с фильтрацией проектов, установкой в один клик и переходом в профили участников.
+- Добавлен шрифт Montserrat и обновлённые настройки акцента и внешнего вида.
 - Плагины могут добавлять свои сборки в библиотеку и предлагать действия при создании сборки.
 - Контент из подключённых плагинами источников можно устанавливать прямо из каталога, если источник поддерживает установку.
 - При запуске локальной игры через плагин можно использовать выбранный аккаунт Minecraft.
 
 ### Изменено
-- Перенесены изменения Modrinth App 0.24.2: расширенные меню сборок, выбор названия и значка копии, улучшенная навигация с клавиатуры и обновлённая светлая тема.`,
+- Перенесены изменения Modrinth App 0.24.2: расширенные меню сборок, выбор названия и значка копии, улучшенная навигация с клавиатуры и обновлённая светлая тема.
+- Для новых локальных серверов автоматически подбирается свободный порт, а облачные разделы (биллинг, SFTP, поддомены \`.modrinth.gg\`) скрыты.
+- Обновлены переводы.
+
+### Исправлено
+- Исправлены склонения и формы множественного числа типов проектов на вкладках профилей авторов и в поиске для русского, украинского и других языков.
+- Исправлен порядок миграции базы данных \`app-zoom\`.`,
 	},
 	{
 		version: '0.24.1',

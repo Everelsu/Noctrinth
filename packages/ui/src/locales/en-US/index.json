@@ -2237,6 +2237,18 @@
   "hosting.content.managed-content.modpack-header": {
     "defaultMessage": "Modpack content"
   },
+  "hosting.loader.delete-local-server": {
+    "defaultMessage": "Delete server"
+  },
+  "hosting.loader.delete-local-server.button": {
+    "defaultMessage": "Delete server"
+  },
+  "hosting.loader.delete-local-server.confirm": {
+    "defaultMessage": "Are you sure you want to permanently delete this local server from your computer? This action cannot be undone."
+  },
+  "hosting.loader.delete-local-server.description": {
+    "defaultMessage": "Permanently deletes this local server, including its worlds, mods, configuration files, and local backups from your computer."
+  },
   "hosting.loader.failed-to-change-version": {
     "defaultMessage": "Failed to change modpack version"
   },
@@ -5414,6 +5426,36 @@
   "server.settings.sharing.unpublish-description": {
     "defaultMessage": "Remove the shared instance for this server from Modrinth and stop sending content updates to players. Your server and its content will not be affected."
   },
+  "server.settings.tabs.admin-billing": {
+    "defaultMessage": "Admin Billing"
+  },
+  "server.settings.tabs.advanced": {
+    "defaultMessage": "Advanced"
+  },
+  "server.settings.tabs.backups": {
+    "defaultMessage": "Backups"
+  },
+  "server.settings.tabs.billing": {
+    "defaultMessage": "Billing"
+  },
+  "server.settings.tabs.general": {
+    "defaultMessage": "General"
+  },
+  "server.settings.tabs.installation": {
+    "defaultMessage": "Installation"
+  },
+  "server.settings.tabs.network": {
+    "defaultMessage": "Network"
+  },
+  "server.settings.tabs.properties": {
+    "defaultMessage": "Properties"
+  },
+  "server.settings.tabs.sharing": {
+    "defaultMessage": "Sharing"
+  },
+  "server.settings.tabs.support": {
+    "defaultMessage": "Support"
+  },
   "servers.access-page.activity-log-filter.action-group.backups": {
     "defaultMessage": "Backups"
   },
@@ -6509,6 +6551,714 @@
   "servers.grant-access-modal.target.searching": {
     "defaultMessage": "Searching..."
   },
+  "servers.hosting.accept": {
+    "defaultMessage": "You must accept the Minecraft EULA to proceed."
+  },
+  "servers.hosting.access": {
+    "defaultMessage": "Access"
+  },
+  "servers.hosting.account": {
+    "defaultMessage": "You need a Modrinth account to add your billing details."
+  },
+  "servers.hosting.actions": {
+    "defaultMessage": "Actions"
+  },
+  "servers.hosting.address": {
+    "defaultMessage": "Copy server address"
+  },
+  "servers.hosting.advanced": {
+    "defaultMessage": "Advanced properties"
+  },
+  "servers.hosting.agree": {
+    "defaultMessage": "I acknowledge that I have read and agree to the"
+  },
+  "servers.hosting.agreeFull": {
+    "defaultMessage": "I acknowledge that I have read and agree to the Minecraft EULA"
+  },
+  "servers.hosting.all": {
+    "defaultMessage": "All servers"
+  },
+  "servers.hosting.allocationExample": {
+    "defaultMessage": "e.g. Secondary allocation"
+  },
+  "servers.hosting.back": {
+    "defaultMessage": "Go back to all servers"
+  },
+  "servers.hosting.backup": {
+    "defaultMessage": "Backup"
+  },
+  "servers.hosting.backupError": {
+    "defaultMessage": "Error creating backup"
+  },
+  "servers.hosting.backupExists": {
+    "defaultMessage": "You already have a backup named {name}."
+  },
+  "servers.hosting.backupWarning": {
+    "defaultMessage": "Consider making a <backup>backup</backup> first. This operation is irreversible and can permanently change your world or server files."
+  },
+  "servers.hosting.backups": {
+    "defaultMessage": "Backups"
+  },
+  "servers.hosting.billing": {
+    "defaultMessage": "Go to billing settings"
+  },
+  "servers.hosting.broken": {
+    "defaultMessage": "Broken packs"
+  },
+  "servers.hosting.cancel": {
+    "defaultMessage": "Cancel"
+  },
+  "servers.hosting.change": {
+    "defaultMessage": "Change"
+  },
+  "servers.hosting.cheats": {
+    "defaultMessage": "Allow cheats"
+  },
+  "servers.hosting.check": {
+    "defaultMessage": "Check"
+  },
+  "servers.hosting.checking": {
+    "defaultMessage": "Checking availability..."
+  },
+  "servers.hosting.close": {
+    "defaultMessage": "Close sign in prompt"
+  },
+  "servers.hosting.command": {
+    "defaultMessage": "Startup command"
+  },
+  "servers.hosting.commandDescription": {
+    "defaultMessage": "The command that runs when your server is started."
+  },
+  "servers.hosting.configuring": {
+    "defaultMessage": "Configuring server..."
+  },
+  "servers.hosting.confirm": {
+    "defaultMessage": "Confirm Change"
+  },
+  "servers.hosting.connect": {
+    "defaultMessage": "Your friends can connect to your server using this address."
+  },
+  "servers.hosting.connection": {
+    "defaultMessage": "Could not connect to the server."
+  },
+  "servers.hosting.console": {
+    "defaultMessage": "Console"
+  },
+  "servers.hosting.contact": {
+    "defaultMessage": "Please contact Modrinth Support."
+  },
+  "servers.hosting.content": {
+    "defaultMessage": "Content"
+  },
+  "servers.hosting.copied": {
+    "defaultMessage": "Server address copied"
+  },
+  "servers.hosting.copiedText": {
+    "defaultMessage": "Your server's address has been copied to your clipboard."
+  },
+  "servers.hosting.copy": {
+    "defaultMessage": "Copy ID"
+  },
+  "servers.hosting.copyValue": {
+    "defaultMessage": "Copy"
+  },
+  "servers.hosting.createBackup": {
+    "defaultMessage": "Create backup"
+  },
+  "servers.hosting.createPort": {
+    "defaultMessage": "Create allocation"
+  },
+  "servers.hosting.custom": {
+    "defaultMessage": "Custom"
+  },
+  "servers.hosting.data": {
+    "defaultMessage": "Server data"
+  },
+  "servers.hosting.debug": {
+    "defaultMessage": "Download WS debug JSON"
+  },
+  "servers.hosting.defaultValue": {
+    "defaultMessage": "Default"
+  },
+  "servers.hosting.deletePort": {
+    "defaultMessage": "Deleting allocation"
+  },
+  "servers.hosting.deleted": {
+    "defaultMessage": "File deleted"
+  },
+  "servers.hosting.different": {
+    "defaultMessage": "Your server is already on this plan, choose a different plan."
+  },
+  "servers.hosting.difficulty": {
+    "defaultMessage": "Difficulty"
+  },
+  "servers.hosting.discount": {
+    "defaultMessage": "Save 16%"
+  },
+  "servers.hosting.dismiss": {
+    "defaultMessage": "Error dismissing notice"
+  },
+  "servers.hosting.dns": {
+    "defaultMessage": "DNS records"
+  },
+  "servers.hosting.domain": {
+    "defaultMessage": "Set up your personal domain to connect to your server via custom DNS records."
+  },
+  "servers.hosting.domainError": {
+    "defaultMessage": "Error checking availability"
+  },
+  "servers.hosting.domainUsed": {
+    "defaultMessage": "The subdomain you entered is already in use."
+  },
+  "servers.hosting.downgrade": {
+    "defaultMessage": "No payment required. Your downgrade will apply at the end of the current billing period."
+  },
+  "servers.hosting.drop": {
+    "defaultMessage": "Drop client mods"
+  },
+  "servers.hosting.dropDescription": {
+    "defaultMessage": "Remove client-only files when installing modpacks instead of keeping them disabled on the server. Applies from the next installation."
+  },
+  "servers.hosting.dropError": {
+    "defaultMessage": "Failed to update drop client mods"
+  },
+  "servers.hosting.emptyName": {
+    "defaultMessage": "Server name cannot be empty."
+  },
+  "servers.hosting.error": {
+    "defaultMessage": "An error occured."
+  },
+  "servers.hosting.errorMessage": {
+    "defaultMessage": "Error Message"
+  },
+  "servers.hosting.errorName": {
+    "defaultMessage": "Error Name"
+  },
+  "servers.hosting.errors": {
+    "defaultMessage": "Errors"
+  },
+  "servers.hosting.eula": {
+    "defaultMessage": "Minecraft EULA"
+  },
+  "servers.hosting.example": {
+    "defaultMessage": "A Minecraft Server"
+  },
+  "servers.hosting.exportDns": {
+    "defaultMessage": "Export"
+  },
+  "servers.hosting.extraPorts": {
+    "defaultMessage": "Create additional ports for internet-facing features like map viewers or voice chat mods."
+  },
+  "servers.hosting.failure": {
+    "defaultMessage": "Something went wrong"
+  },
+  "servers.hosting.failureShort": {
+    "defaultMessage": "Something went wrong..."
+  },
+  "servers.hosting.fileDeleted": {
+    "defaultMessage": "Your file has been deleted."
+  },
+  "servers.hosting.files": {
+    "defaultMessage": "Files"
+  },
+  "servers.hosting.flight": {
+    "defaultMessage": "Allow flight"
+  },
+  "servers.hosting.folder": {
+    "defaultMessage": "Open folder"
+  },
+  "servers.hosting.free": {
+    "defaultMessage": "This subdomain is available."
+  },
+  "servers.hosting.gamemode": {
+    "defaultMessage": "Gamemode"
+  },
+  "servers.hosting.hideExtra": {
+    "defaultMessage": "Hide extra versions"
+  },
+  "servers.hosting.hidePassword": {
+    "defaultMessage": "Hide password"
+  },
+  "servers.hosting.hostname": {
+    "defaultMessage": "Hostname"
+  },
+  "servers.hosting.icon": {
+    "defaultMessage": "Icon"
+  },
+  "servers.hosting.id": {
+    "defaultMessage": "Server ID"
+  },
+  "servers.hosting.info": {
+    "defaultMessage": "Info"
+  },
+  "servers.hosting.installing": {
+    "defaultMessage": "Installing..."
+  },
+  "servers.hosting.java": {
+    "defaultMessage": "Java version"
+  },
+  "servers.hosting.javaDescription": {
+    "defaultMessage": "The Java version your server runs on."
+  },
+  "servers.hosting.large": {
+    "defaultMessage": "Large"
+  },
+  "servers.hosting.launchSftp": {
+    "defaultMessage": "Launch SFTP"
+  },
+  "servers.hosting.linked": {
+    "defaultMessage": "Linked to"
+  },
+  "servers.hosting.loading": {
+    "defaultMessage": "Loading..."
+  },
+  "servers.hosting.maxPlayers": {
+    "defaultMessage": "Max players"
+  },
+  "servers.hosting.medalExpiry": {
+    "defaultMessage": "Your Medal-powered Modrinth Server expires in {days}d {hours}h {minutes}m {seconds}s."
+  },
+  "servers.hosting.medium": {
+    "defaultMessage": "Medium"
+  },
+  "servers.hosting.memory": {
+    "defaultMessage": "Memory"
+  },
+  "servers.hosting.message": {
+    "defaultMessage": "Error message"
+  },
+  "servers.hosting.missing": {
+    "defaultMessage": "Missing pack errors"
+  },
+  "servers.hosting.missingProperties": {
+    "defaultMessage": "Some expected properties are missing from your server.properties - this usually means the server hasn't completed its first startup yet."
+  },
+  "servers.hosting.mode": {
+    "defaultMessage": "{value, select, survival {Survival} creative {Creative} hardcore {Hardcore} peaceful {Peaceful} easy {Easy} normal {Normal} hard {Hard} other {{value}}}"
+  },
+  "servers.hosting.month": {
+    "defaultMessage": "month"
+  },
+  "servers.hosting.monthly": {
+    "defaultMessage": "Monthly"
+  },
+  "servers.hosting.more": {
+    "defaultMessage": "More server options"
+  },
+  "servers.hosting.motd": {
+    "defaultMessage": "MOTD"
+  },
+  "servers.hosting.moved": {
+    "defaultMessage": "Moved"
+  },
+  "servers.hosting.movedTo": {
+    "defaultMessage": "Moved to {path}"
+  },
+  "servers.hosting.name": {
+    "defaultMessage": "Name"
+  },
+  "servers.hosting.nameScope": {
+    "defaultMessage": "This name is only visible on Modrinth."
+  },
+  "servers.hosting.networkDetails": {
+    "defaultMessage": "We couldn't load your server's network settings. Here's what we know:"
+  },
+  "servers.hosting.networkError": {
+    "defaultMessage": "Failed to load network settings"
+  },
+  "servers.hosting.newMethod": {
+    "defaultMessage": "Using new payment method"
+  },
+  "servers.hosting.noBackup": {
+    "defaultMessage": "Current backup is null"
+  },
+  "servers.hosting.noMethod": {
+    "defaultMessage": "No payment method selected"
+  },
+  "servers.hosting.noProperties": {
+    "defaultMessage": "No properties found"
+  },
+  "servers.hosting.noRam": {
+    "defaultMessage": "No plans with {ram} GB RAM are available in this region."
+  },
+  "servers.hosting.noRepo": {
+    "defaultMessage": "This server has no backup repositories."
+  },
+  "servers.hosting.node": {
+    "defaultMessage": "Node"
+  },
+  "servers.hosting.nodeIssue": {
+    "defaultMessage": "The node hosting your server is temporarily unavailable. We are working to resolve the issue."
+  },
+  "servers.hosting.original": {
+    "defaultMessage": "Original Error"
+  },
+  "servers.hosting.otherProperties": {
+    "defaultMessage": "Edit other properties in server.properties on the <files>Files tab</files>."
+  },
+  "servers.hosting.overview": {
+    "defaultMessage": "Overview"
+  },
+  "servers.hosting.packs": {
+    "defaultMessage": "Read all pack data (very slow)"
+  },
+  "servers.hosting.password": {
+    "defaultMessage": "Password"
+  },
+  "servers.hosting.payMonthly": {
+    "defaultMessage": "Pay monthly"
+  },
+  "servers.hosting.payQuarterly": {
+    "defaultMessage": "Pay quarterly"
+  },
+  "servers.hosting.payment": {
+    "defaultMessage": "Payment method"
+  },
+  "servers.hosting.perMonth": {
+    "defaultMessage": "/ month"
+  },
+  "servers.hosting.performance": {
+    "defaultMessage": "Performance"
+  },
+  "servers.hosting.plan": {
+    "defaultMessage": "Plan"
+  },
+  "servers.hosting.plans": {
+    "defaultMessage": "View plans"
+  },
+  "servers.hosting.platform": {
+    "defaultMessage": "Platform"
+  },
+  "servers.hosting.play": {
+    "defaultMessage": "Play"
+  },
+  "servers.hosting.players": {
+    "defaultMessage": "Players"
+  },
+  "servers.hosting.port": {
+    "defaultMessage": "Port"
+  },
+  "servers.hosting.ports": {
+    "defaultMessage": "Allocations"
+  },
+  "servers.hosting.prepareDesc": {
+    "defaultMessage": "Your server's hardware is being prepared and will be available shortly!"
+  },
+  "servers.hosting.preparing": {
+    "defaultMessage": "We're getting your server ready"
+  },
+  "servers.hosting.primary": {
+    "defaultMessage": "Primary"
+  },
+  "servers.hosting.promo": {
+    "defaultMessage": "Want to play with <friends>your friends?</friends>"
+  },
+  "servers.hosting.promoDesc": {
+    "defaultMessage": "Create a server with Modrinth in just a few clicks."
+  },
+  "servers.hosting.propertiesFailed": {
+    "defaultMessage": "Failed to update server properties"
+  },
+  "servers.hosting.propertiesHelp": {
+    "defaultMessage": "Edit server settings here. Open <files>Files</files> to edit the full file. See <wiki>Minecraft Wiki</wiki> for details."
+  },
+  "servers.hosting.propertiesSaved": {
+    "defaultMessage": "Your server properties were successfully changed."
+  },
+  "servers.hosting.propertiesUpdated": {
+    "defaultMessage": "Server properties updated"
+  },
+  "servers.hosting.prorated": {
+    "defaultMessage": "Modrinth Hosting ({plan}) — prorated for {days, plural, one {# day} other {# days}}"
+  },
+  "servers.hosting.quarter": {
+    "defaultMessage": "3 months"
+  },
+  "servers.hosting.quarterly": {
+    "defaultMessage": "Quarterly"
+  },
+  "servers.hosting.queue": {
+    "defaultMessage": "Other operations can start once it finishes. This page refreshes automatically."
+  },
+  "servers.hosting.radius": {
+    "defaultMessage": "Protection radius"
+  },
+  "servers.hosting.raw": {
+    "defaultMessage": "Raw results"
+  },
+  "servers.hosting.recommendation": {
+    "defaultMessage": "Recommended action"
+  },
+  "servers.hosting.reconnect": {
+    "defaultMessage": "Hang on, we're reconnecting to your server."
+  },
+  "servers.hosting.recurring": {
+    "defaultMessage": "By clicking \"Subscribe\", you are purchasing a recurring subscription."
+  },
+  "servers.hosting.region": {
+    "defaultMessage": "Region"
+  },
+  "servers.hosting.register": {
+    "defaultMessage": "Sign in or create an account"
+  },
+  "servers.hosting.reload": {
+    "defaultMessage": "Reload"
+  },
+  "servers.hosting.remove": {
+    "defaultMessage": "Allocation removed"
+  },
+  "servers.hosting.removed": {
+    "defaultMessage": "Your allocation has been removed."
+  },
+  "servers.hosting.renameError": {
+    "defaultMessage": "Error renaming backup"
+  },
+  "servers.hosting.renamed": {
+    "defaultMessage": "Renamed"
+  },
+  "servers.hosting.renamedTo": {
+    "defaultMessage": "Renamed to {name}"
+  },
+  "servers.hosting.renaming": {
+    "defaultMessage": "Renaming..."
+  },
+  "servers.hosting.renew": {
+    "defaultMessage": "Starting today you will be charged {price} every {period} until you cancel. Cancel anytime in settings."
+  },
+  "servers.hosting.repairs": {
+    "defaultMessage": "Repairs"
+  },
+  "servers.hosting.repoCheck": {
+    "defaultMessage": "Check a backup repository for damage and repair it. Backups of the repository are paused while an operation runs."
+  },
+  "servers.hosting.repoLoading": {
+    "defaultMessage": "Loading backup repositories…"
+  },
+  "servers.hosting.repository": {
+    "defaultMessage": "Backup repository reparation"
+  },
+  "servers.hosting.reserve": {
+    "defaultMessage": "Allocation reserved"
+  },
+  "servers.hosting.reserved": {
+    "defaultMessage": "Your allocation has been reserved."
+  },
+  "servers.hosting.reset": {
+    "defaultMessage": "Reset"
+  },
+  "servers.hosting.resetIcon": {
+    "defaultMessage": "Reset icon"
+  },
+  "servers.hosting.resourcePack": {
+    "defaultMessage": "Resource Pack"
+  },
+  "servers.hosting.resources": {
+    "defaultMessage": "Storage and shared CPU count depend on the amount of RAM you select and cannot be configured separately."
+  },
+  "servers.hosting.restoreError": {
+    "defaultMessage": "Failed to restore backup"
+  },
+  "servers.hosting.restoreWarning": {
+    "defaultMessage": "Restoring your server will replace the current world and server files. Any changes made since that backup will be permanently lost."
+  },
+  "servers.hosting.results": {
+    "defaultMessage": "Check results"
+  },
+  "servers.hosting.retry": {
+    "defaultMessage": "Retry"
+  },
+  "servers.hosting.review": {
+    "defaultMessage": "Review"
+  },
+  "servers.hosting.run": {
+    "defaultMessage": "Run"
+  },
+  "servers.hosting.runtime": {
+    "defaultMessage": "Java runtime"
+  },
+  "servers.hosting.runtimeDescription": {
+    "defaultMessage": "The Java runtime your server will use."
+  },
+  "servers.hosting.safe": {
+    "defaultMessage": "Your data is safe. Your server will be back online as soon as the issue is resolved."
+  },
+  "servers.hosting.save": {
+    "defaultMessage": "Save changes"
+  },
+  "servers.hosting.search": {
+    "defaultMessage": "Search server properties"
+  },
+  "servers.hosting.searchEmpty": {
+    "defaultMessage": "No properties match \"{query}\"."
+  },
+  "servers.hosting.searchHint": {
+    "defaultMessage": "Search server properties..."
+  },
+  "servers.hosting.selectPayment": {
+    "defaultMessage": "Select payment method"
+  },
+  "servers.hosting.server": {
+    "defaultMessage": "Server"
+  },
+  "servers.hosting.serverAddress": {
+    "defaultMessage": "Server Address"
+  },
+  "servers.hosting.serverName": {
+    "defaultMessage": "Server name"
+  },
+  "servers.hosting.settings": {
+    "defaultMessage": "Server settings"
+  },
+  "servers.hosting.settingsFailed": {
+    "defaultMessage": "Failed to update server settings"
+  },
+  "servers.hosting.settingsSaved": {
+    "defaultMessage": "Your server settings were successfully changed."
+  },
+  "servers.hosting.settingsUpdated": {
+    "defaultMessage": "Server settings updated"
+  },
+  "servers.hosting.showAll": {
+    "defaultMessage": "Show all versions"
+  },
+  "servers.hosting.showPassword": {
+    "defaultMessage": "Show password"
+  },
+  "servers.hosting.signIn": {
+    "defaultMessage": "Sign in to continue your purchase"
+  },
+  "servers.hosting.slow": {
+    "defaultMessage": "Not recommended. Downloads and verifies every pack, which can take hours on large repositories. Only use it when a regular check passes but restores still fail."
+  },
+  "servers.hosting.small": {
+    "defaultMessage": "Small"
+  },
+  "servers.hosting.soon": {
+    "defaultMessage": "Coming Soon"
+  },
+  "servers.hosting.spawn": {
+    "defaultMessage": "Enable spawn protection"
+  },
+  "servers.hosting.stack": {
+    "defaultMessage": "Stack Trace"
+  },
+  "servers.hosting.started": {
+    "defaultMessage": ", started"
+  },
+  "servers.hosting.starting": {
+    "defaultMessage": "Starting at {price}/mo"
+  },
+  "servers.hosting.startingServer": {
+    "defaultMessage": "Starting server..."
+  },
+  "servers.hosting.stopFirst": {
+    "defaultMessage": "Stop the server before restoring a backup."
+  },
+  "servers.hosting.stopping": {
+    "defaultMessage": "Stopping"
+  },
+  "servers.hosting.storage": {
+    "defaultMessage": "Storage"
+  },
+  "servers.hosting.stripe": {
+    "defaultMessage": "Error loading Stripe payment UI."
+  },
+  "servers.hosting.subdomainChars": {
+    "defaultMessage": "Subdomain can only contain alphanumeric characters and dashes."
+  },
+  "servers.hosting.subdomainLength": {
+    "defaultMessage": "Subdomain must be at least 5 characters long."
+  },
+  "servers.hosting.subdomainTaken": {
+    "defaultMessage": "Subdomain not available"
+  },
+  "servers.hosting.subscribe": {
+    "defaultMessage": "Subscribe"
+  },
+  "servers.hosting.support": {
+    "defaultMessage": "If reloading does not help, contact Modrinth Support."
+  },
+  "servers.hosting.suspended": {
+    "defaultMessage": "Server suspended"
+  },
+  "servers.hosting.taken": {
+    "defaultMessage": "This subdomain is already in use."
+  },
+  "servers.hosting.tax": {
+    "defaultMessage": "Tax"
+  },
+  "servers.hosting.textCopied": {
+    "defaultMessage": "Text copied"
+  },
+  "servers.hosting.timestamp": {
+    "defaultMessage": "Timestamp"
+  },
+  "servers.hosting.tooFast": {
+    "defaultMessage": "You're creating backups too fast. Please wait a moment before trying again."
+  },
+  "servers.hosting.total": {
+    "defaultMessage": "Total"
+  },
+  "servers.hosting.type": {
+    "defaultMessage": "Type"
+  },
+  "servers.hosting.typeHere": {
+    "defaultMessage": "Type here..."
+  },
+  "servers.hosting.unavailable": {
+    "defaultMessage": "Server Node Unavailable"
+  },
+  "servers.hosting.unknown": {
+    "defaultMessage": "Unknown"
+  },
+  "servers.hosting.unsaved": {
+    "defaultMessage": "You have unsaved changes."
+  },
+  "servers.hosting.update": {
+    "defaultMessage": "Allocation updated"
+  },
+  "servers.hosting.updateError": {
+    "defaultMessage": "An error occurred while attempting to update your server settings."
+  },
+  "servers.hosting.updatePort": {
+    "defaultMessage": "Update allocation"
+  },
+  "servers.hosting.updated": {
+    "defaultMessage": "Your allocation has been updated."
+  },
+  "servers.hosting.upgrade": {
+    "defaultMessage": "Today you will be charged for the remainder of this billing period. At the end of the period your subscription renews at {price} per {period} plus applicable taxes until you cancel. Cancel anytime in settings."
+  },
+  "servers.hosting.upgradeDesc": {
+    "defaultMessage": "Your server's hardware is currently being upgraded and will be back online shortly!"
+  },
+  "servers.hosting.upgradePlan": {
+    "defaultMessage": "Upgrade"
+  },
+  "servers.hosting.upgrading": {
+    "defaultMessage": "Server upgrading"
+  },
+  "servers.hosting.uploadIcon": {
+    "defaultMessage": "Upload icon"
+  },
+  "servers.hosting.username": {
+    "defaultMessage": "Username"
+  },
+  "servers.hosting.verifyDomain": {
+    "defaultMessage": "Failed to verify if the subdomain is available."
+  },
+  "servers.hosting.versions": {
+    "defaultMessage": "Game versions"
+  },
+  "servers.hosting.whitelist": {
+    "defaultMessage": "Enable whitelist"
+  },
+  "servers.hosting.wsAuth": {
+    "defaultMessage": "WebSocket authentication failed. Try refreshing the page."
+  },
+  "servers.hosting.year": {
+    "defaultMessage": "year"
+  },
   "servers.installing-banner.description.applying": {
     "defaultMessage": "Applying your installation changes..."
   },
@@ -6790,6 +7540,21 @@
   },
   "servers.manage.handle-error.title": {
     "defaultMessage": "An error occurred"
+  },
+  "servers.manage.local.actions-label": {
+    "defaultMessage": "Server actions"
+  },
+  "servers.manage.local.delete.button": {
+    "defaultMessage": "Delete server"
+  },
+  "servers.manage.local.delete.confirm": {
+    "defaultMessage": "Are you sure you want to permanently delete \"{name}\" and all its local files and backups from your computer?"
+  },
+  "servers.manage.local.delete.title": {
+    "defaultMessage": "Delete server"
+  },
+  "servers.manage.local.open-folder.button": {
+    "defaultMessage": "Open folder"
   },
   "servers.manage.lock-server": {
     "defaultMessage": "Lock server"
@@ -7292,6 +8057,24 @@
   "servers.remove-access-modal.what-happens-label": {
     "defaultMessage": "What happens?"
   },
+  "servers.settings.advanced.local.folder.open": {
+    "defaultMessage": "Open folder"
+  },
+  "servers.settings.advanced.local.folder.title": {
+    "defaultMessage": "Server folder"
+  },
+  "servers.settings.advanced.local.memory.description": {
+    "defaultMessage": "Maximum RAM allocated to this local server (up to {max} MiB). Restart the server after changing."
+  },
+  "servers.settings.advanced.local.memory.save": {
+    "defaultMessage": "Save"
+  },
+  "servers.settings.advanced.local.memory.saved-title": {
+    "defaultMessage": "Memory limit updated"
+  },
+  "servers.settings.advanced.local.memory.title": {
+    "defaultMessage": "Memory allocation (RAM)"
+  },
   "servers.settings.advanced.sftp.roll-credentials": {
     "defaultMessage": "Rotate credentials"
   },
@@ -7330,6 +8113,33 @@
   },
   "servers.settings.backups.save.error-title": {
     "defaultMessage": "Failed to update backup settings"
+  },
+  "servers.settings.network.local.addresses.lan": {
+    "defaultMessage": "Local network (LAN)"
+  },
+  "servers.settings.network.local.addresses.this-pc": {
+    "defaultMessage": "This PC"
+  },
+  "servers.settings.network.local.addresses.title": {
+    "defaultMessage": "Connection addresses"
+  },
+  "servers.settings.network.local.lan.description": {
+    "defaultMessage": "Bind to all network interfaces (0.0.0.0) so players on your LAN can join."
+  },
+  "servers.settings.network.local.lan.title": {
+    "defaultMessage": "Allow connections over the network"
+  },
+  "servers.settings.network.local.port.description": {
+    "defaultMessage": "TCP port used by the Minecraft server (default: 25565). Restart after changing."
+  },
+  "servers.settings.network.local.port.title": {
+    "defaultMessage": "Server port"
+  },
+  "servers.settings.network.local.save": {
+    "defaultMessage": "Save"
+  },
+  "servers.settings.network.local.saved-title": {
+    "defaultMessage": "Network settings saved"
   },
   "servers.settings.support.action-log-title": {
     "defaultMessage": "Action log"

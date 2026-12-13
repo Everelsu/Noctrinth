@@ -7,8 +7,10 @@ import {
 	TeleportPopoutMenu,
 	useVIntl,
 } from '@modrinth/ui'
+import { useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
 
+import { invalidateCollectionLists } from '@/features/projects/collections'
 import CollectionCreateModal from '@/components/ui/modal/CollectionCreateModal.vue'
 import {
 	addProjectToCollection,
@@ -18,6 +20,7 @@ import {
 } from '@/helpers/modrinth-api'
 import { get as getCreds } from '@/helpers/mr_auth.ts'
 
+const cache = useQueryClient()
 const props = defineProps<{
 	projectId: string
 }>()
@@ -97,6 +100,8 @@ async function toggle(c: Collection) {
 			await addProjectToCollection(c.id, props.projectId, c.projects)
 			c.projects = [...c.projects, props.projectId]
 		}
+		invalidateCollectionLists(cache)
+		void cache.invalidateQueries({ queryKey: ['collection', c.user, c.id], exact: true })
 	} catch (e) {
 		handleError(e)
 	} finally {
@@ -112,7 +117,9 @@ function onCreated(collection: Collection) {
 	// Auto-add the current project to the just-created collection.
 	collection.projects = [...(collection.projects || []), props.projectId]
 	collections.value = [collection, ...collections.value]
-	addProjectToCollection(collection.id, props.projectId, []).catch(handleError)
+	addProjectToCollection(collection.id, props.projectId, [])
+		.catch(handleError)
+		.finally(() => invalidateCollectionLists(cache))
 }
 
 watch(

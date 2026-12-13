@@ -11,7 +11,8 @@
  */
 import type { Router } from 'vue-router'
 
-import { get_project, get_project_v3, get_team, get_version_many } from '@/helpers/cache.js'
+import type { QueryClient } from '@tanstack/vue-query'
+import { projectOptions, teamOptions } from '@/features/projects/catalog-queries'
 
 /** Long enough to mean "about to click", short enough to beat the click. */
 const HOVER_INTENT_MS = 90
@@ -36,29 +37,17 @@ export function prefetchRouteChunks(router: Router) {
 	})
 }
 
-const warmed = new Set<string>()
-
-async function warmProject(id: string) {
-	if (warmed.has(id)) return
-	warmed.add(id)
+async function warmProject(cache: QueryClient, id: string, stillHovered: () => boolean) {
 	try {
-		const [project] = await Promise.all([
-			get_project(id, 'must_revalidate'),
-			get_project_v3(id, 'must_revalidate'),
-		])
-		if (!project) return
-		await Promise.all([
-			get_version_many(project.versions, 'must_revalidate'),
-			get_team(project.team),
-		])
+		const { project } = await cache.fetchQuery(projectOptions(cache, id))
+		if (stillHovered() && project.team) await cache.prefetchQuery(teamOptions(project.team))
 	} catch {
-		// A warm-up that fails changes nothing: the page asks again on its own.
-		warmed.delete(id)
+		// The page retries failed speculative loads on navigation.
 	}
 }
 
 /** Warms a project page's data while the pointer rests on a link to it. */
-export function startProjectHoverPrefetch(): () => void {
+export function startProjectHoverPrefetch(cache: QueryClient): () => void {
 	let timer: ReturnType<typeof setTimeout> | undefined
 	let pendingId: string | null = null
 
@@ -68,8 +57,11 @@ export function startProjectHoverPrefetch(): () => void {
 		if (id === pendingId) return
 		clearTimeout(timer)
 		pendingId = id
-		if (id && !warmed.has(id)) {
-			timer = setTimeout(() => void warmProject(decodeURIComponent(id)), HOVER_INTENT_MS)
+		if (id) {
+			timer = setTimeout(
+				() => void warmProject(cache, decodeURIComponent(id), () => pendingId === id),
+				HOVER_INTENT_MS,
+			)
 		}
 	}
 

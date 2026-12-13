@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { defineMessages, useScrollIndicator, useVIntl } from '@modrinth/ui'
+import { LogInIcon } from '@modrinth/assets'
+import { Button, defineMessages, useScrollIndicator, useVIntl } from '@modrinth/ui'
 import { OverlayScrollbars } from 'overlayscrollbars'
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
+
+import { useRoute } from 'vue-router'
 
 import { useAppSettings } from '@/composables/use-app-settings'
 import { useTheme } from '@/composables/use-theme'
@@ -52,8 +55,22 @@ const emit = defineEmits<{
 const { formatMessage } = useVIntl()
 const appTheme = useTheme()
 const appSettings = useAppSettings()
+const route = useRoute()
+const showDefaultContent = computed(
+	() =>
+		contentVisible.value &&
+		!route.matched.some(
+			({ name }) =>
+				name === 'Discover content' ||
+				name === 'Collection' ||
+				name === 'Organization' ||
+				name === 'User' ||
+				name === 'Project',
+		),
+)
 const { hasLoggedIntoMinecraft, hasLoggedIntoModrinth, showChecklist } = injectOnboardingChecklist()
-const showFriendsList = computed(() => !showChecklist.value || hasLoggedIntoModrinth.value)
+const checklistVisible = computed(() => appSettings.showGettingStarted && showChecklist.value)
+const showFriendsList = computed(() => !checklistVisible.value || hasLoggedIntoModrinth.value)
 const accounts = ref<InstanceType<typeof AccountsCard> | null>(null)
 const friends = ref<InstanceType<typeof FriendsList> | null>(null)
 const scrollContainer = ref<HTMLElement | null>(null)
@@ -104,6 +121,10 @@ const scrollbarOptions = Object.freeze({
 })
 
 const messages = defineMessages({
+	signIn: {
+		id: 'minecraft-account.sign-in',
+		defaultMessage: 'Sign in to Minecraft',
+	},
 	playingAs: {
 		id: 'app.sidebar.playing-as',
 		defaultMessage: 'Playing as',
@@ -126,14 +147,36 @@ const messages = defineMessages({
 				data-overlayscrollbars-initialize
 			>
 				<OnboardingChecklist
+					v-if="appSettings.showGettingStarted"
+					@dismiss="appSettings.showGettingStarted = false"
 					@create-instance="emit('create-instance')"
 					@login-minecraft="emit('add-minecraft-account')"
 					@login-modrinth="emit('login-modrinth')"
 				/>
 				<div id="sidebar-teleport-target" class="sidebar-teleport-content contents"></div>
-				<div class="sidebar-default-content hidden" :class="{ 'sidebar-enabled': contentVisible }">
+				<div
+					class="sidebar-default-content hidden"
+					:class="{ 'sidebar-enabled': showDefaultContent }"
+				>
 					<div
-						v-show="hasLoggedIntoMinecraft"
+						v-if="
+							accounts && !accounts.hasAccounts && (!checklistVisible || hasLoggedIntoMinecraft)
+						"
+						class="border-0 border-b border-solid border-[--brand-gradient-border] p-4"
+					>
+						<Button
+							type="colored"
+							color="brand"
+							class="w-full"
+							:disabled="accounts.loginDisabled"
+							@click="emit('add-minecraft-account')"
+						>
+							<LogInIcon />
+							{{ formatMessage(messages.signIn) }}
+						</Button>
+					</div>
+					<div
+						v-show="accounts?.hasAccounts"
 						data-guide="minecraft-account"
 						class="p-4 border-0 border-b-[1px] border-[--brand-gradient-border] border-solid"
 					>

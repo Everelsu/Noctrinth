@@ -57,6 +57,7 @@ const appSettings = reactive({
 	showWorldsTabInInstances: true,
 	showScreenshotsTabInInstances: false,
 	showSkinSelectorInSidebar: true,
+	showGettingStarted: useStorage('noctrinth:show-getting-started', true),
 	showSidebarNews: useStorage('noctrinth:show-sidebar-news', true),
 	showModrinthHosting: useStorage('noctrinth:show-modrinth-hosting', true),
 	nativeDecorations: false,

@@ -89,6 +89,10 @@ const messages = defineMessages({
 		id: 'app.features-settings.show-skin-selector.description',
 		defaultMessage: 'Show a button in the left sidebar to open the skin selector.',
 	},
+	gettingStarted: {
+		id: 'onboarding-checklist.title',
+		defaultMessage: 'Getting started',
+	},
 	showSidebarNews: {
 		id: 'noctrinth.settings.appearance.show-sidebar-news',
 		defaultMessage: 'Show news in the sidebar',
@@ -411,6 +415,17 @@ onBeforeUnmount(() => {
 					id="show-sidebar-news"
 					v-model="current.showSidebarNews"
 					:aria-label="formatMessage(messages.showSidebarNews)"
+				/>
+			</div>
+
+			<div class="flex items-center justify-between gap-4">
+				<label for="show-getting-started" class="text-lg font-semibold text-contrast">
+					{{ formatMessage(messages.gettingStarted) }}
+				</label>
+				<Toggle
+					id="show-getting-started"
+					v-model="appSettings.showGettingStarted"
+					:aria-label="formatMessage(messages.gettingStarted)"
 				/>
 			</div>
 

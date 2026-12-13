@@ -30,13 +30,12 @@ export function useAppBusy() {
 	const busy = computed(() => bars.value.size > 0 || jobs.value.size > 0)
 
 	function track(set: typeof bars, id: string, active: boolean): void {
-		const next = new Set(set.value)
+		const ids = set.value
 		if (active) {
-			next.add(id)
+			ids.add(id)
 		} else {
-			next.delete(id)
+			ids.delete(id)
 		}
-		set.value = next
 	}
 
 	async function reconcile(): Promise<void> {

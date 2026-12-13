@@ -295,94 +295,87 @@ function reset() {
 		</p>
 
 		<div class="discord-body mt-4" :inert="!enabled" :class="{ 'opacity-50': !enabled }">
-			<div class="discord-preview-area min-w-0">
-				<div
-					role="tablist"
-					:aria-label="formatMessage(messages.discordEditorPreview)"
-					class="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-surface-3 p-1"
-					@keydown="handleTabKey"
+			<div
+				role="tablist"
+				:aria-label="formatMessage(messages.discordEditorPreview)"
+				class="col-span-full grid w-fit max-w-full grid-cols-2 gap-1 rounded-full bg-surface-3 p-1"
+				@keydown="handleTabKey"
+			>
+				<Button
+					v-for="item in modes"
+					:id="`${uid}-tab-${item}`"
+					:key="item"
+					role="tab"
+					size="sm"
+					:type="mode === item ? 'base' : 'quiet'"
+					:aria-selected="mode === item"
+					:aria-controls="`${uid}-panel`"
+					:tabindex="mode === item ? 0 : -1"
+					class="min-w-0 !rounded-full px-4"
+					:class="{ '!bg-brand-highlight !text-brand': mode === item }"
+					@click="setMode(item)"
 				>
-					<Button
-						v-for="item in modes"
-						:id="`${uid}-tab-${item}`"
-						:key="item"
-						role="tab"
-						size="sm"
-						:type="mode === item ? 'base' : 'quiet'"
-						:aria-selected="mode === item"
-						:aria-controls="`${uid}-panel`"
-						:tabindex="mode === item ? 0 : -1"
-						class="min-w-0"
-						@click="setMode(item)"
-					>
-						{{
-							formatMessage(
-								item === 'playing'
-									? messages.discordEditorPreviewPlaying
-									: messages.discordEditorPreviewIdle,
-							)
-						}}
-					</Button>
-				</div>
+					{{
+						formatMessage(
+							item === 'playing'
+								? messages.discordEditorPreviewPlaying
+								: messages.discordEditorPreviewIdle,
+						)
+					}}
+				</Button>
+			</div>
 
-				<div
-					class="rounded-2xl border border-solid border-surface-5 bg-surface-3 p-4 text-contrast"
-				>
-					<template v-if="!hidden">
-						<p class="m-0 mb-2 text-xs font-semibold text-contrast">
-							{{ formatMessage(messages.playingTitle) }}
-						</p>
-						<div class="flex items-center gap-3">
-							<div class="grid size-20 shrink-0 place-items-center text-brand" :title="tooltip">
-								<NoctrinthIcon class="size-full" aria-hidden="true" />
-							</div>
-							<div class="min-w-0 flex-1 text-sm leading-snug">
-								<strong class="block text-contrast">Noctrinth</strong>
-								<div class="relative break-words">
-									<Transition name="nm-swap">
-										<span
-											v-if="previewDetails"
-											:key="previewDetails"
-											class="block w-full text-contrast"
-										>
-											{{ previewDetails }}
-										</span>
-									</Transition>
-								</div>
-								<div class="relative break-words">
-									<Transition name="nm-swap">
-										<span
-											v-if="previewState"
-											:key="previewState"
-											class="block w-full text-secondary"
-										>
-											{{ previewState }}
-										</span>
-									</Transition>
-								</div>
-								<div
-									class="mt-1 flex items-center gap-1 text-xs tabular-nums text-green"
-									:title="formatMessage(messages.discordEditorPreviewElapsed, { time })"
-								>
-									<TagCategoryGamepad2Icon class="size-3.5 shrink-0" aria-hidden="true" />
-									<span>{{ time }}</span>
-								</div>
-								<Button
-									v-if="previewButton"
-									size="sm"
-									aria-disabled="true"
-									tabindex="-1"
-									class="pointer-events-none mt-2 w-full !opacity-100"
-								>
-									<span class="min-w-0 break-words">{{ previewButton }}</span>
-								</Button>
-							</div>
+			<div class="card-surface min-w-0 bg-surface-3 p-4 text-contrast">
+				<template v-if="!hidden">
+					<p class="m-0 mb-2 text-xs font-semibold text-contrast">
+						{{ formatMessage(messages.playingTitle) }}
+					</p>
+					<div class="flex items-center gap-3">
+						<div class="grid size-20 shrink-0 place-items-center text-brand" :title="tooltip">
+							<NoctrinthIcon class="size-full" aria-hidden="true" />
 						</div>
-					</template>
-					<div v-else class="flex min-h-16 items-center gap-3 text-secondary">
-						<EyeOffIcon class="size-5 shrink-0" aria-hidden="true" />
-						<p class="m-0 text-sm">{{ formatMessage(messages.discordEditorPreviewHidden) }}</p>
+						<div class="min-w-0 flex-1 text-sm leading-snug">
+							<strong class="block text-contrast">Noctrinth</strong>
+							<div class="relative break-words">
+								<Transition name="nm-swap">
+									<span
+										v-if="previewDetails"
+										:key="previewDetails"
+										class="block w-full text-contrast"
+									>
+										{{ previewDetails }}
+									</span>
+								</Transition>
+							</div>
+							<div class="relative break-words">
+								<Transition name="nm-swap">
+									<span v-if="previewState" :key="previewState" class="block w-full text-secondary">
+										{{ previewState }}
+									</span>
+								</Transition>
+							</div>
+							<div
+								class="mt-1 flex items-center gap-1 text-xs tabular-nums text-green"
+								:title="formatMessage(messages.discordEditorPreviewElapsed, { time })"
+							>
+								<TagCategoryGamepad2Icon class="size-3.5 shrink-0" aria-hidden="true" />
+								<span>{{ time }}</span>
+							</div>
+							<Button
+								v-if="previewButton"
+								size="sm"
+								aria-disabled="true"
+								tabindex="-1"
+								class="pointer-events-none mt-2 w-full !opacity-100"
+							>
+								<span class="min-w-0 break-words">{{ previewButton }}</span>
+							</Button>
+						</div>
 					</div>
+				</template>
+				<div v-else class="flex min-h-16 items-center gap-3 text-secondary">
+					<EyeOffIcon class="size-5 shrink-0" aria-hidden="true" />
+					<p class="m-0 text-sm">{{ formatMessage(messages.discordEditorPreviewHidden) }}</p>
 				</div>
 			</div>
 
@@ -459,67 +452,66 @@ function reset() {
 						:aria-labelledby="`${uid}-idle-label`"
 					/>
 				</div>
-
-				<details
-					:open="advancedOpen"
-					class="discord-advanced"
-					@toggle="advancedOpen = ($event.currentTarget as HTMLDetailsElement).open"
-				>
-					<summary
-						class="flex cursor-pointer list-none items-center gap-2 rounded-lg text-lg font-semibold text-contrast"
-					>
-						<span class="flex-1">{{ formatMessage(messages.advancedGroup) }}</span>
-						<span
-							v-if="previewButton && !advancedOpen"
-							class="max-w-[45%] truncate rounded-md bg-surface-4 px-2 py-1 text-sm font-medium text-secondary"
-							:title="previewButton || undefined"
-						>
-							{{ previewButton }}
-						</span>
-						<ChevronDownIcon class="size-4 shrink-0 text-secondary" aria-hidden="true" />
-					</summary>
-					<div class="mt-3 flex flex-col gap-4">
-						<DiscordTemplateField
-							ref="tooltipField"
-							v-model="config.large_image_text"
-							:label="formatMessage(messages.discordEditorTooltipLabel)"
-							:placeholder="DEFAULT_DISCORD_RPC_CONFIG.large_image_text"
-							:clear-label="formatMessage(messages.clearField)"
-							@activate="activeField = 'tooltip'"
-						/>
-						<fieldset class="m-0 min-w-0 border-0 p-0">
-							<legend class="mb-3 p-0 text-lg font-semibold text-contrast">
-								{{ formatMessage(messages.discordEditorButtonSection) }}
-							</legend>
-							<div class="discord-fields grid gap-4">
-								<div class="flex min-w-0 flex-col gap-2">
-									<label :for="`${uid}-link-label`" class="text-base font-medium text-contrast">{{
-										formatMessage(messages.discordEditorButtonLabel)
-									}}</label>
-									<Input :id="`${uid}-link-label`" v-model="config.button_label" :maxlength="32" />
-								</div>
-								<div class="flex min-w-0 flex-col gap-2">
-									<label :for="`${uid}-link-url`" class="text-base font-medium text-contrast">{{
-										formatMessage(messages.discordEditorButtonUrl)
-									}}</label>
-									<Input
-										:id="`${uid}-link-url`"
-										v-model="config.button_url"
-										type="url"
-										:maxlength="512"
-										:error="buttonUrlInvalid"
-										:aria-invalid="buttonUrlInvalid"
-										:aria-describedby="buttonUrlInvalid ? `${uid}-url-error` : undefined"
-									/>
-									<p v-if="buttonUrlInvalid" :id="`${uid}-url-error`" class="m-0 text-sm text-red">
-										{{ formatMessage(messages.discordEditorButtonUrlInvalid) }}
-									</p>
-								</div>
-							</div>
-						</fieldset>
-					</div>
-				</details>
 			</div>
+			<details
+				:open="advancedOpen"
+				class="discord-advanced col-span-full min-w-0 border-0 border-t border-solid border-divider pt-4"
+				@toggle="advancedOpen = ($event.currentTarget as HTMLDetailsElement).open"
+			>
+				<summary
+					class="flex cursor-pointer list-none items-center gap-2 rounded-lg text-lg font-semibold text-contrast"
+				>
+					<span class="flex-1">{{ formatMessage(messages.advancedGroup) }}</span>
+					<span
+						v-if="previewButton && !advancedOpen"
+						class="max-w-[45%] truncate rounded-md bg-surface-4 px-2 py-1 text-sm font-medium text-secondary"
+						:title="previewButton || undefined"
+					>
+						{{ previewButton }}
+					</span>
+					<ChevronDownIcon class="size-4 shrink-0 text-secondary" aria-hidden="true" />
+				</summary>
+				<div class="mt-3 flex flex-col gap-4">
+					<DiscordTemplateField
+						ref="tooltipField"
+						v-model="config.large_image_text"
+						:label="formatMessage(messages.discordEditorTooltipLabel)"
+						:placeholder="DEFAULT_DISCORD_RPC_CONFIG.large_image_text"
+						:clear-label="formatMessage(messages.clearField)"
+						@activate="activeField = 'tooltip'"
+					/>
+					<fieldset class="m-0 min-w-0 border-0 p-0">
+						<legend class="mb-3 p-0 text-lg font-semibold text-contrast">
+							{{ formatMessage(messages.discordEditorButtonSection) }}
+						</legend>
+						<div class="discord-fields grid gap-4">
+							<div class="flex min-w-0 flex-col gap-2">
+								<label :for="`${uid}-link-label`" class="text-base font-medium text-contrast">{{
+									formatMessage(messages.discordEditorButtonLabel)
+								}}</label>
+								<Input :id="`${uid}-link-label`" v-model="config.button_label" :maxlength="32" />
+							</div>
+							<div class="flex min-w-0 flex-col gap-2">
+								<label :for="`${uid}-link-url`" class="text-base font-medium text-contrast">{{
+									formatMessage(messages.discordEditorButtonUrl)
+								}}</label>
+								<Input
+									:id="`${uid}-link-url`"
+									v-model="config.button_url"
+									type="url"
+									:maxlength="512"
+									:error="buttonUrlInvalid"
+									:aria-invalid="buttonUrlInvalid"
+									:aria-describedby="buttonUrlInvalid ? `${uid}-url-error` : undefined"
+								/>
+								<p v-if="buttonUrlInvalid" :id="`${uid}-url-error`" class="m-0 text-sm text-red">
+									{{ formatMessage(messages.discordEditorButtonUrlInvalid) }}
+								</p>
+							</div>
+						</div>
+					</fieldset>
+				</div>
+			</details>
 		</div>
 
 		<div class="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -566,7 +558,7 @@ function reset() {
 .discord-body {
 	display: grid;
 	align-items: start;
-	gap: 0.875rem;
+	gap: 1rem;
 	transition: opacity 160ms ease-out;
 }
 
@@ -593,14 +585,9 @@ function reset() {
 	}
 }
 
-@container (min-width: 56.25rem) {
+@container (min-width: 48rem) {
 	.discord-body {
-		grid-template-columns: minmax(17rem, 0.85fr) minmax(0, 1.15fr);
-	}
-
-	.discord-preview-area {
-		position: sticky;
-		top: 0;
+		grid-template-columns: minmax(16rem, 0.7fr) minmax(0, 1.3fr);
 	}
 }
 

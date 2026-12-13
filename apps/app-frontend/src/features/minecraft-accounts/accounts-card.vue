@@ -406,6 +406,7 @@ const selectedAccount = computed<AnyCredential | undefined>(() => {
 })
 
 defineExpose({
+	hasAccounts: computed(() => allAccounts.value.length > 0),
 	refreshValues,
 	setEquippedSkin,
 	setLoginDisabled,

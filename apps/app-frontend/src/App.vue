@@ -6,7 +6,6 @@ import {
 	BookOpenIcon,
 	CompassIcon,
 	ImageIcon,
-	LibraryIcon,
 	LogInIcon,
 	LogOutIcon,
 	PlayIcon,
@@ -205,7 +204,7 @@ import {
 import { syncedPackQueryOptions } from '@/helpers/synced-packs'
 import { hasActivePride26Midas, hasMidasBadge } from '@/helpers/user-campaigns.ts'
 import { get_user_preferences } from '@/helpers/user-preferences.ts'
-import { parse_modrinth_user_link } from '@/helpers/users'
+import { parseModrinthProfileLink } from '@/helpers/users'
 import {
 	areUpdatesEnabled,
 	enqueueUpdateForInstallation,
@@ -299,7 +298,9 @@ const forceSidebar = computed(
 		route.path.startsWith('/project') ||
 		// Noctrinth's own: a CurseForge project's page has the same sidebar.
 		route.path.startsWith('/curseforge') ||
-		route.path.startsWith('/user'),
+		route.path.startsWith('/user') ||
+		route.name === 'Collection' ||
+		route.name === 'Organization',
 )
 const sidebarVisible = computed(() =>
 	isBrowseRoute.value ? !browseFiltersHidden.value : sidebarToggled.value || forceSidebar.value,
@@ -786,10 +787,6 @@ const messages = defineMessages({
 	upgradeToModrinthPlus: {
 		id: 'app.nav.upgrade-to-modrinth-plus',
 		defaultMessage: 'Upgrade to Modrinth+',
-	},
-	accountCollections: {
-		id: 'app.account.collections',
-		defaultMessage: 'Collections',
 	},
 	accountNotifications: {
 		id: 'app.account.notifications',
@@ -1527,12 +1524,6 @@ const modrinthAccountMenuOptions = computed(() => [
 		action: () => sidebar.value?.showAddFriendModal(),
 	},
 	{
-		id: 'collections',
-		label: formatMessage(messages.accountCollections),
-		icon: LibraryIcon,
-		action: () => router.push('/dashboard/collections'),
-	},
-	{
 		id: 'notifications',
 		label: formatMessage(messages.accountNotifications),
 		icon: BellIcon,
@@ -1610,7 +1601,7 @@ watch(
 
 onMounted(() => {
 	void revealMainWindow()
-	startProjectHoverPrefetch()
+	startProjectHoverPrefetch(queryClient)
 
 	error.setErrorModal(errorModal.value)
 	error.setMinecraftAuthErrorModal(minecraftAuthErrorModal.value)
@@ -2329,10 +2320,10 @@ function handleClick(e) {
 				!target.href.startsWith('https://tauri.localhost') &&
 				!target.href.startsWith('http://tauri.localhost')
 			) {
-				const userPath = parse_modrinth_user_link(target.href)
+				const profilePath = parseModrinthProfileLink(target.href)
 				const parsed = parseModrinthLink(target.href)
-				if (userPath) {
-					void router.push(userPath)
+				if (profilePath) {
+					void router.push(profilePath)
 				} else if (target.target !== '_blank' && parsed) {
 					void openModrinthProjectLinkInApp(parsed)
 				} else {

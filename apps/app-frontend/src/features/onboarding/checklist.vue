@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { BookOpenIcon, CheckIcon, RadioButtonIcon } from '@modrinth/assets'
-import { Accordion, defineMessages, useVIntl } from '@modrinth/ui'
+import { BookOpenIcon, CheckIcon, RadioButtonIcon, XIcon } from '@modrinth/assets'
+import { Accordion, commonMessages, defineMessages, useVIntl } from '@modrinth/ui'
 import { computed, onUnmounted, ref } from 'vue'
 
 import { guideMessages } from '@/features/guides/guide-messages'
@@ -8,6 +8,7 @@ import { useInteractiveGuide } from '@/features/guides/use-interactive-guide'
 import { injectOnboardingChecklist } from '@/providers/onboarding-checklist'
 
 const emit = defineEmits<{
+	dismiss: []
 	'create-instance': []
 	'login-minecraft': []
 	'login-modrinth': []
@@ -67,7 +68,7 @@ const steps = computed(() => [
 
 const accordionButtonClass = computed(
 	() =>
-		`flex w-full cursor-pointer items-center justify-between rounded-t-2xl border border-solid border-button-border bg-button-bg p-3 text-left text-contrast transition-[filter] hover:brightness-110${collapsedCornersVisible.value ? ' rounded-b-2xl' : ''}`,
+		`flex w-full cursor-pointer items-center justify-between !pr-12 rounded-t-2xl border border-solid border-button-border bg-button-bg p-3 text-left text-contrast transition-[filter] hover:brightness-110${collapsedCornersVisible.value ? ' rounded-b-2xl' : ''}`,
 )
 
 function handleAccordionOpen() {
@@ -89,7 +90,7 @@ onUnmounted(() => clearTimeout(collapseTimer))
 	<div
 		v-if="isReady && showChecklist"
 		data-guide="onboarding-checklist"
-		class="border-0 border-b-[1px] border-solid border-[--brand-gradient-border] px-3 p-4"
+		class="border-0 border-b-[1px] border-solid border-[--brand-gradient-border] relative px-3 p-4"
 	>
 		<Accordion
 			open-by-default
@@ -141,5 +142,14 @@ onUnmounted(() => clearTimeout(collapseTimer))
 				</span>
 			</button>
 		</Accordion>
+		<button
+			type="button"
+			class="absolute right-5 top-6 flex size-8 items-center justify-center rounded-full border-0 bg-transparent text-secondary hover:bg-button-bg hover:text-contrast"
+			:aria-label="formatMessage(commonMessages.closeButton)"
+			v-tooltip="formatMessage(commonMessages.closeButton)"
+			@click="emit('dismiss')"
+		>
+			<XIcon class="size-4" />
+		</button>
 	</div>
 </template>

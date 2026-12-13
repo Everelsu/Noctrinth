@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+use std::io::{Cursor, Read};
 use std::path::Path;
 use std::time::Duration;
 
@@ -14,6 +16,7 @@ pub const VERSION_MANIFEST: &str =
     "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 pub const MAX_METADATA: u64 = 8 * 1024 * 1024;
 pub const MAX_JAR: u64 = 256 * 1024 * 1024;
+pub const MAX_MRPACK: u64 = 512 * 1024 * 1024;
 
 #[derive(Deserialize)]
 pub struct Manifest {
@@ -67,8 +70,21 @@ pub async fn download(
     client: &Client,
     url: &str,
     limit: u64,
-    mut file: Option<&mut File>,
+    file: Option<&mut File>,
 ) -> anyhow::Result<(Vec<u8>, u64, String)> {
+    download_with_progress(client, url, limit, file, |_, _| {}).await
+}
+
+pub async fn download_with_progress<F>(
+    client: &Client,
+    url: &str,
+    limit: u64,
+    mut file: Option<&mut File>,
+    mut on_chunk: F,
+) -> anyhow::Result<(Vec<u8>, u64, String)>
+where
+    F: FnMut(u64, Option<u64>),
+{
     let url = Url::parse(url)?;
     ensure!(
         url.scheme() == "https"
@@ -90,6 +106,7 @@ pub async fn download(
         url.host_str()
     );
     let mut response = client.get(url).send().await?.error_for_status()?;
+    let total = response.content_length();
     let mut data = Vec::new();
     let mut size = 0;
     let mut digest = sha1_smol::Sha1::new();
@@ -105,6 +122,7 @@ pub async fn download(
         } else {
             data.extend_from_slice(&chunk);
         }
+        on_chunk(size, total);
     }
     Ok((data, size, digest.digest().to_string()))
 }
@@ -119,6 +137,17 @@ pub async fn install_vanilla(
     directory: &Path,
     game_version: &str,
 ) -> anyhow::Result<u32> {
+    install_vanilla_with_progress(directory, game_version, |_| {}).await
+}
+
+pub async fn install_vanilla_with_progress<F>(
+    directory: &Path,
+    game_version: &str,
+    mut on_progress: F,
+) -> anyhow::Result<u32>
+where
+    F: FnMut(f64),
+{
     let http = client()?;
     let release = manifest(&http)
         .await?
@@ -143,13 +172,24 @@ pub async fn install_vanilla(
     );
 
     let mut jar = File::create(directory.join("server.jar")).await?;
-    let (_, size, sha1) =
-        download(&http, &asset.url, asset.size, Some(&mut jar)).await?;
+    let expected = asset.size;
+    let (_, size, sha1) = download_with_progress(
+        &http,
+        &asset.url,
+        asset.size,
+        Some(&mut jar),
+        |downloaded, total| {
+            let denom = total.unwrap_or(expected).max(1) as f64;
+            on_progress((downloaded as f64 / denom).clamp(0.0, 1.0));
+        },
+    )
+    .await?;
     ensure!(
         size == asset.size && sha1 == asset.sha1,
         "Minecraft server download checksum mismatch"
     );
     jar.sync_all().await?;
+    on_progress(1.0);
     Ok(metadata.java_version.map_or(21, |java| java.major_version))
 }
 
@@ -164,14 +204,18 @@ struct FabricLoader {
     loader: FabricVersion,
 }
 
-async fn install_fabric(
+async fn install_fabric<F>(
     directory: &Path,
     game_version: &str,
     preferred_loader: Option<&str>,
-) -> anyhow::Result<String> {
+    mut on_progress: F,
+) -> anyhow::Result<String>
+where
+    F: FnMut(f64),
+{
     let http = client()?;
     let version = urlencoding::encode(game_version);
-    let loader = if let Some(v) = preferred_loader {
+    let loader = if let Some(v) = preferred_loader.filter(|v| !v.is_empty()) {
         v.to_string()
     } else {
         let loaders =
@@ -203,9 +247,16 @@ async fn install_fabric(
         urlencoding::encode(&loader),
         urlencoding::encode(&installer)
     );
-    let (data, _, _) = download(&http, &jar_url, MAX_JAR, None).await?;
+    let (data, _, _) =
+        download_with_progress(&http, &jar_url, MAX_JAR, None, |downloaded, total| {
+            if let Some(t) = total.filter(|&t| t > 0) {
+                on_progress((downloaded as f64 / t as f64).clamp(0.0, 1.0));
+            }
+        })
+        .await?;
     ensure!(data.starts_with(b"PK\x03\x04"), "invalid Fabric server launcher");
     storage::replace_file(&directory.join(Loader::Fabric.jar_name()), &data)?;
+    on_progress(1.0);
     Ok(loader)
 }
 
@@ -219,14 +270,18 @@ struct QuiltLoaderMeta {
     version: String,
 }
 
-async fn install_quilt(
+async fn install_quilt<F>(
     directory: &Path,
     game_version: &str,
     preferred_loader: Option<&str>,
-) -> anyhow::Result<String> {
+    mut on_progress: F,
+) -> anyhow::Result<String>
+where
+    F: FnMut(f64),
+{
     let http = client()?;
     let version = urlencoding::encode(game_version);
-    let loader = if let Some(v) = preferred_loader {
+    let loader = if let Some(v) = preferred_loader.filter(|v| !v.is_empty()) {
         v.to_string()
     } else {
         let loaders =
@@ -244,9 +299,16 @@ async fn install_quilt(
         "https://meta.quiltmc.org/v3/versions/loader/{version}/{}/server/jar",
         urlencoding::encode(&loader)
     );
-    let (data, _, _) = download(&http, &jar_url, MAX_JAR, None).await?;
+    let (data, _, _) =
+        download_with_progress(&http, &jar_url, MAX_JAR, None, |downloaded, total| {
+            if let Some(t) = total.filter(|&t| t > 0) {
+                on_progress((downloaded as f64 / t as f64).clamp(0.0, 1.0));
+            }
+        })
+        .await?;
     ensure!(data.starts_with(b"PK\x03\x04"), "invalid Quilt server launcher");
     storage::replace_file(&directory.join(Loader::Quilt.jar_name()), &data)?;
+    on_progress(1.0);
     Ok(loader)
 }
 
@@ -270,10 +332,14 @@ struct PaperApplicationDownload {
     name: String,
 }
 
-async fn install_paper(
+async fn install_paper<F>(
     directory: &Path,
     game_version: &str,
-) -> anyhow::Result<String> {
+    mut on_progress: F,
+) -> anyhow::Result<String>
+where
+    F: FnMut(f64),
+{
     let http = client()?;
     let version = urlencoding::encode(game_version);
     let builds_url = format!(
@@ -295,9 +361,16 @@ async fn install_paper(
         "https://api.papermc.io/v2/projects/paper/versions/{version}/builds/{latest_build}/downloads/{}",
         urlencoding::encode(&detail.downloads.application.name)
     );
-    let (data, _, _) = download(&http, &download_url, MAX_JAR, None).await?;
+    let (data, _, _) =
+        download_with_progress(&http, &download_url, MAX_JAR, None, |downloaded, total| {
+            if let Some(t) = total.filter(|&t| t > 0) {
+                on_progress((downloaded as f64 / t as f64).clamp(0.0, 1.0));
+            }
+        })
+        .await?;
     ensure!(data.starts_with(b"PK\x03\x04"), "invalid Paper server jar");
     storage::replace_file(&directory.join(Loader::Paper.jar_name()), &data)?;
+    on_progress(1.0);
     Ok(latest_build.to_string())
 }
 
@@ -311,10 +384,14 @@ struct PurpurBuilds {
     latest: String,
 }
 
-async fn install_purpur(
+async fn install_purpur<F>(
     directory: &Path,
     game_version: &str,
-) -> anyhow::Result<String> {
+    mut on_progress: F,
+) -> anyhow::Result<String>
+where
+    F: FnMut(f64),
+{
     let http = client()?;
     let version = urlencoding::encode(game_version);
     let info_url = format!("https://api.purpurmc.org/v2/purpur/{version}");
@@ -325,9 +402,16 @@ async fn install_purpur(
         "https://api.purpurmc.org/v2/purpur/{version}/{}/download",
         urlencoding::encode(&build)
     );
-    let (data, _, _) = download(&http, &download_url, MAX_JAR, None).await?;
+    let (data, _, _) =
+        download_with_progress(&http, &download_url, MAX_JAR, None, |downloaded, total| {
+            if let Some(t) = total.filter(|&t| t > 0) {
+                on_progress((downloaded as f64 / t as f64).clamp(0.0, 1.0));
+            }
+        })
+        .await?;
     ensure!(data.starts_with(b"PK\x03\x04"), "invalid Purpur server jar");
     storage::replace_file(&directory.join(Loader::Purpur.jar_name()), &data)?;
+    on_progress(1.0);
     Ok(build)
 }
 
@@ -337,15 +421,212 @@ pub async fn install_loader(
     game_version: &str,
     preferred_loader: Option<&str>,
 ) -> anyhow::Result<Option<String>> {
+    install_loader_with_progress(directory, loader, game_version, preferred_loader, |_| {}).await
+}
+
+pub async fn install_loader_with_progress<F>(
+    directory: &Path,
+    loader: Loader,
+    game_version: &str,
+    preferred_loader: Option<&str>,
+    on_progress: F,
+) -> anyhow::Result<Option<String>>
+where
+    F: FnMut(f64),
+{
     match loader {
         Loader::Vanilla => Ok(None),
         Loader::Fabric => {
-            Ok(Some(install_fabric(directory, game_version, preferred_loader).await?))
+            Ok(Some(install_fabric(directory, game_version, preferred_loader, on_progress).await?))
         }
         Loader::Quilt => {
-            Ok(Some(install_quilt(directory, game_version, preferred_loader).await?))
+            Ok(Some(install_quilt(directory, game_version, preferred_loader, on_progress).await?))
         }
-        Loader::Paper => Ok(Some(install_paper(directory, game_version).await?)),
-        Loader::Purpur => Ok(Some(install_purpur(directory, game_version).await?)),
+        Loader::Paper => Ok(Some(install_paper(directory, game_version, on_progress).await?)),
+        Loader::Purpur => Ok(Some(install_purpur(directory, game_version, on_progress).await?)),
     }
+}
+
+#[derive(Deserialize)]
+pub struct MrpackIndex {
+    pub name: Option<String>,
+    pub files: Vec<MrpackFile>,
+    pub dependencies: HashMap<String, String>,
+}
+
+#[derive(Deserialize)]
+pub struct MrpackFile {
+    pub path: String,
+    pub hashes: HashMap<String, String>,
+    pub env: Option<MrpackEnv>,
+    pub downloads: Vec<String>,
+}
+
+#[derive(Deserialize)]
+pub struct MrpackEnv {
+    pub server: Option<String>,
+}
+
+pub struct InstalledMrpackInfo {
+    pub name: Option<String>,
+    pub game_version: String,
+    pub loader: Loader,
+    pub loader_version: Option<String>,
+    pub java_major: u32,
+}
+
+pub async fn install_mrpack<F>(
+    directory: &Path,
+    mrpack_url: &str,
+    mut on_progress: F,
+) -> anyhow::Result<InstalledMrpackInfo>
+where
+    F: FnMut(f64, &str),
+{
+    let http = client()?;
+    on_progress(0.02, "Downloading modpack archive...");
+    let (mrpack_bytes, _, _) =
+        download_with_progress(&http, mrpack_url, MAX_MRPACK, None, |downloaded, total| {
+            if let Some(t) = total.filter(|&t| t > 0) {
+                let frac = (downloaded as f64 / t as f64).clamp(0.0, 1.0);
+                on_progress(0.02 + frac * 0.13, "Downloading modpack archive...");
+            }
+        })
+        .await?;
+
+    let (index, overrides) = tokio::task::spawn_blocking(move || -> anyhow::Result<(MrpackIndex, Vec<(String, Vec<u8>)>)> {
+        let mut archive = zip::ZipArchive::new(Cursor::new(mrpack_bytes))?;
+        let mut index_raw = Vec::new();
+        archive
+            .by_name("modrinth.index.json")
+            .context("modrinth.index.json missing in .mrpack")?
+            .read_to_end(&mut index_raw)?;
+        let index: MrpackIndex = serde_json::from_slice(&index_raw)?;
+
+        let mut override_files = Vec::new();
+        for i in 0..archive.len() {
+            let mut entry = archive.by_index(i)?;
+            if entry.is_dir() {
+                continue;
+            }
+            let Some(enclosed) = entry.enclosed_name().map(|p| p.to_path_buf()) else {
+                continue;
+            };
+            let normalized = enclosed.to_string_lossy().replace('\\', "/");
+            let rel = normalized
+                .strip_prefix("server-overrides/")
+                .or_else(|| normalized.strip_prefix("overrides/"));
+            if let Some(rel) = rel.filter(|r| !r.is_empty()) {
+                let mut buf = Vec::new();
+                entry.read_to_end(&mut buf)?;
+                override_files.push((rel.to_string(), buf));
+            }
+        }
+        Ok((index, override_files))
+    })
+    .await??;
+
+    let game_version = index
+        .dependencies
+        .get("minecraft")
+        .cloned()
+        .context("modpack is missing minecraft version dependency")?;
+
+    let (loader, preferred_loader_version) = if let Some(v) = index.dependencies.get("fabric-loader")
+    {
+        (Loader::Fabric, Some(v.as_str()))
+    } else if let Some(v) = index.dependencies.get("quilt-loader") {
+        (Loader::Quilt, Some(v.as_str()))
+    } else if index.dependencies.contains_key("paper") {
+        (Loader::Paper, None)
+    } else if index.dependencies.contains_key("purpur") {
+        (Loader::Purpur, None)
+    } else if index.dependencies.contains_key("forge")
+        || index.dependencies.contains_key("neoforge")
+    {
+        anyhow::bail!("Forge and NeoForge modpacks are not yet supported for local servers; use Fabric, Quilt, Paper, or Purpur")
+    } else {
+        (Loader::Vanilla, None)
+    };
+
+    on_progress(0.16, &format!("Downloading Minecraft {game_version}..."));
+    let java_major = install_vanilla_with_progress(directory, &game_version, |frac| {
+        on_progress(0.16 + frac * 0.24, &format!("Downloading Minecraft {game_version}..."));
+    })
+    .await?;
+
+    on_progress(0.42, "Installing modloader...");
+    let loader_version = install_loader_with_progress(
+        directory,
+        loader,
+        &game_version,
+        preferred_loader_version,
+        |frac| {
+            on_progress(0.42 + frac * 0.13, "Installing modloader...");
+        },
+    )
+    .await?;
+
+    let server_files: Vec<&MrpackFile> = index
+        .files
+        .iter()
+        .filter(|file| {
+            file.env
+                .as_ref()
+                .and_then(|env| env.server.as_deref())
+                != Some("unsupported")
+        })
+        .collect();
+
+    let total_files = server_files.len().max(1);
+    for (idx, entry) in server_files.iter().enumerate() {
+        let Some(url) = entry
+            .downloads
+            .iter()
+            .find(|u| u.starts_with("https://cdn.modrinth.com/"))
+            .or_else(|| entry.downloads.first())
+        else {
+            continue;
+        };
+        let normalized = entry.path.replace('\\', "/");
+        let vpath = format!("/{}", normalized.trim_start_matches('/'));
+        let Ok(target) = storage::resolve(directory, &vpath, true) else {
+            continue;
+        };
+        let frac = 0.55 + (idx as f64 / total_files as f64) * 0.35;
+        on_progress(
+            frac,
+            &format!("Downloading mods ({}/{total_files})...", idx + 1),
+        );
+        if let Ok((bytes, _, sha1)) = download(&http, url, MAX_JAR, None).await {
+            if let Some(expected_sha1) = entry.hashes.get("sha1")
+                && !expected_sha1.is_empty()
+                && sha1 != *expected_sha1
+            {
+                continue;
+            }
+            let _ = storage::replace_file(&target, &bytes);
+        }
+    }
+
+    on_progress(0.92, "Extracting modpack overrides...");
+    let dir_owned = directory.to_path_buf();
+    tokio::task::spawn_blocking(move || {
+        for (rel, data) in overrides {
+            let vpath = format!("/{}", rel.trim_start_matches('/'));
+            if let Ok(target) = storage::resolve(&dir_owned, &vpath, true) {
+                let _ = storage::replace_file(&target, &data);
+            }
+        }
+    })
+    .await?;
+
+    on_progress(1.0, "Modpack installed");
+    Ok(InstalledMrpackInfo {
+        name: index.name,
+        game_version,
+        loader,
+        loader_version,
+        java_major,
+    })
 }

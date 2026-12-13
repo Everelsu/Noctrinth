@@ -277,6 +277,13 @@ fn read_properties(root: &Path) -> anyhow::Result<BTreeMap<String, String>> {
     Ok(map)
 }
 
+pub fn write_properties_pub(
+    root: &Path,
+    updates: &BTreeMap<String, String>,
+) -> anyhow::Result<()> {
+    write_properties(root, updates)
+}
+
 fn write_properties(
     root: &Path,
     updates: &BTreeMap<String, String>,

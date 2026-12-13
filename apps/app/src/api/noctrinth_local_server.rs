@@ -44,6 +44,7 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             send_command_v2,
             clear_console,
             change_loader_v2,
+            install_modpack_v2,
             storage::workspace_v2,
         ])
         .build()
@@ -171,15 +172,7 @@ async fn build_summary(
             None => (false, false, false, None, 0),
         }
     };
-    let dir_for_size = directory.clone();
-    let (storage_bytes, total_disk_bytes) = tokio::task::spawn_blocking(move || {
-        (
-            runtime::compute_dir_size(&dir_for_size),
-            runtime::disk_total_bytes(&dir_for_size),
-        )
-    })
-    .await
-    .unwrap_or((0, 0));
+    let (storage_bytes, total_disk_bytes) = runtime::storage_stats(&directory).await;
 
     LocalServerSummary {
         id: server_id.to_string(),
@@ -291,6 +284,7 @@ async fn create_server_internal(settings: CreateServer) -> anyhow::Result<Server
         startup_args: Vec::new(),
         created_at: now_secs(),
         intro_completed: true,
+        auto_restart_on_crash: false,
     };
 
     let address = if config.allow_network {
@@ -361,6 +355,23 @@ pub async fn get_server(server_id: String) -> Result<ServerStatus> {
     Ok(build_status(&server_id, directory).await?)
 }
 
+async fn next_available_port(root: &Path) -> u16 {
+    let mut used = std::collections::HashSet::new();
+    if let Ok(mut entries) = fs::read_dir(root).await {
+        while let Ok(Some(entry)) = entries.next_entry().await {
+            if let Ok(Some(cfg)) = read_config(&entry.path()).await {
+                used.insert(cfg.port);
+            }
+        }
+    }
+    for port in 25565u16..=26565u16 {
+        if !used.contains(&port) {
+            return port;
+        }
+    }
+    25565
+}
+
 #[tauri::command]
 pub async fn create_server_shell(name: Option<String>) -> Result<ServerStatus> {
     let _setup = SETUP.lock().await;
@@ -371,6 +382,7 @@ pub async fn create_server_shell(name: Option<String>) -> Result<ServerStatus> {
     let directory = root.join(&server_id);
     fs::create_dir_all(&directory).await?;
 
+    let port = next_available_port(&root).await;
     let server_name = name
         .filter(|n| !n.trim().is_empty())
         .unwrap_or_else(|| "Local Minecraft Server".to_string());
@@ -381,13 +393,14 @@ pub async fn create_server_shell(name: Option<String>) -> Result<ServerStatus> {
         version: String::new(),
         java_major: 21,
         memory_mib: 2048,
-        port: 25565,
+        port,
         allow_network: true,
         loader: Loader::Vanilla,
         loader_version: None,
         startup_args: Vec::new(),
         created_at: now_secs(),
         intro_completed: false,
+        auto_restart_on_crash: false,
     };
 
     fs::write(
@@ -419,11 +432,23 @@ pub async fn delete_server<R: tauri::Runtime>(
     server_id: String,
 ) -> Result<()> {
     let directory = server_directory(&server_id).await?;
-    if runtime::is_running(&server_id).await {
-        runtime::kill_server(&app, &server_id).await?;
-        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    runtime::kill_and_wait(&app, &server_id).await?;
+    let mut last_err = None;
+    for _ in 0..6 {
+        match fs::remove_dir_all(&directory).await {
+            Ok(()) => {
+                last_err = None;
+                break;
+            }
+            Err(error) => {
+                last_err = Some(error);
+                tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+            }
+        }
     }
-    fs::remove_dir_all(directory).await?;
+    if let Some(error) = last_err {
+        return Err(anyhow::Error::from(error).into());
+    }
     Ok(())
 }
 
@@ -455,14 +480,32 @@ pub async fn update_server_meta(
         }
         config.memory_mib = memory_mib;
     }
+    let mut sync_network_props = false;
     if let Some(port) = patch.port {
         if port == 0 {
             return Err(anyhow::anyhow!("select a valid port").into());
         }
         config.port = port;
+        sync_network_props = true;
     }
     if let Some(allow_network) = patch.allow_network {
         config.allow_network = allow_network;
+        sync_network_props = true;
+    }
+    if let Some(java_major) = patch.java_major {
+        if java_major >= 8 && java_major <= 30 {
+            config.java_major = java_major;
+        }
+    }
+    if let Some(auto_restart) = patch.auto_restart_on_crash {
+        config.auto_restart_on_crash = auto_restart;
+    }
+    if sync_network_props {
+        let mut updates = std::collections::BTreeMap::new();
+        let address = if config.allow_network { "" } else { "127.0.0.1" };
+        updates.insert("server-ip".to_string(), address.to_string());
+        updates.insert("server-port".to_string(), config.port.to_string());
+        let _ = storage::write_properties_pub(&directory, &updates);
     }
     storage::replace_file(
         &directory.join("noctrinth-server.json"),
@@ -494,11 +537,14 @@ pub async fn power<R: tauri::Runtime>(
         "restart" => {
             if runtime::is_running(&server_id).await {
                 runtime::stop_server(&app, &server_id).await?;
-                for _ in 0..50 {
+                for _ in 0..75 {
                     if !runtime::is_running(&server_id).await {
                         break;
                     }
                     tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                }
+                if runtime::is_running(&server_id).await {
+                    runtime::kill_and_wait(&app, &server_id).await?;
                 }
             }
             runtime::start_server(app, server_id, directory, config).await?;
@@ -527,7 +573,8 @@ pub async fn clear_console(server_id: String) -> Result<()> {
 }
 
 #[tauri::command]
-pub async fn change_loader_v2(
+pub async fn change_loader_v2<R: tauri::Runtime>(
+    app: AppHandle<R>,
     server_id: String,
     loader: Loader,
     game_version: Option<String>,
@@ -543,24 +590,161 @@ pub async fn change_loader_v2(
         .await?
         .context("local server configuration not found")?;
     let target_game = game_version.unwrap_or_else(|| config.version.clone());
-    if target_game != config.version {
-        config.java_major =
-            loaders::install_vanilla(&directory, &target_game).await?;
-        config.version = target_game;
+
+    let loading_bar = theseus::init_loading(
+        theseus::LoadingBarType::MinecraftDownload {
+            instance_id: server_id.clone(),
+            instance_name: config.name.clone(),
+        },
+        100.0,
+        &format!("Installing Minecraft {target_game}"),
+    )
+    .await
+    .ok();
+
+    let mut last_percent = 0.0f64;
+    let mut advance_bar = |target_percent: f64, msg: &str| {
+        let clamped = target_percent.clamp(last_percent, 100.0);
+        let delta = clamped - last_percent;
+        if delta >= 0.5 || clamped >= 100.0 {
+            if let Some(bar) = &loading_bar {
+                let _ = theseus::emit_loading(bar, delta, Some(msg));
+            }
+            last_percent = clamped;
+            runtime::emit_ws(
+                &app,
+                &server_id,
+                serde_json::json!({
+                    "event": "install-progress",
+                    "items": [{
+                        "world_id": "local-world",
+                        "id": "local-platform-install",
+                        "key": {
+                            "type": "platform",
+                            "platform": loader,
+                            "platform_version": loader_version.as_deref().unwrap_or(""),
+                            "game_version": target_game,
+                        },
+                        "progress": (clamped / 100.0).min(0.99),
+                        "error": null,
+                    }]
+                }),
+            );
+        }
+    };
+
+    advance_bar(2.0, &format!("Downloading Minecraft {target_game}..."));
+    if target_game != config.version || !directory.join("server.jar").is_file() {
+        let game_msg = format!("Downloading Minecraft {target_game}...");
+        config.java_major = loaders::install_vanilla_with_progress(
+            &directory,
+            &target_game,
+            |frac| advance_bar(2.0 + frac * 53.0, &game_msg),
+        )
+        .await?;
+        config.version = target_game.clone();
+    } else {
+        advance_bar(55.0, "Installing server loader...");
     }
-    let resolved_loader_version = loaders::install_loader(
+    let resolved_loader_version = loaders::install_loader_with_progress(
         &directory,
         loader,
         &config.version,
         loader_version.as_deref(),
+        |frac| advance_bar(55.0 + frac * 40.0, "Installing server loader..."),
     )
     .await?;
+    advance_bar(98.0, "Finalizing server configuration...");
     config.loader = loader;
     config.loader_version = resolved_loader_version;
+    config.intro_completed = true;
     storage::replace_file(
         &directory.join("noctrinth-server.json"),
         &serde_json::to_vec_pretty(&config)?,
     )?;
+    if let Some(bar) = &loading_bar {
+        let _ = theseus::emit_loading(bar, (100.0 - last_percent).max(0.0), Some("Server ready"));
+    }
+    Ok(config)
+}
+
+#[tauri::command]
+pub async fn install_modpack_v2<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    server_id: String,
+    mrpack_url: String,
+    project_id: Option<String>,
+    version_id: Option<String>,
+) -> Result<ServerConfig> {
+    if runtime::is_running(&server_id).await {
+        return Err(
+            anyhow::anyhow!("stop the server before installing a modpack").into(),
+        );
+    }
+    let directory = server_directory(&server_id).await?;
+    let mut config = read_config(&directory)
+        .await?
+        .context("local server configuration not found")?;
+
+    let loading_bar = theseus::init_loading(
+        theseus::LoadingBarType::MinecraftDownload {
+            instance_id: server_id.clone(),
+            instance_name: config.name.clone(),
+        },
+        100.0,
+        "Installing modpack...",
+    )
+    .await
+    .ok();
+
+    let mut last_percent = 0.0f64;
+    let info = loaders::install_mrpack(&directory, &mrpack_url, |frac, msg| {
+        let target = (frac * 100.0).clamp(last_percent, 100.0);
+        let delta = target - last_percent;
+        if delta >= 0.5 || target >= 100.0 {
+            if let Some(bar) = &loading_bar {
+                let _ = theseus::emit_loading(bar, delta, Some(msg));
+            }
+            last_percent = target;
+            runtime::emit_ws(
+                &app,
+                &server_id,
+                serde_json::json!({
+                    "event": "install-progress",
+                    "items": [{
+                        "world_id": "local-world",
+                        "id": "local-modpack-install",
+                        "key": {
+                            "type": "modrinth_modpack",
+                            "project_id": project_id.as_deref().unwrap_or(""),
+                            "version_id": version_id.as_deref().unwrap_or(""),
+                        },
+                        "progress": (target / 100.0).min(0.99),
+                        "error": null,
+                    }]
+                }),
+            );
+        }
+    })
+    .await?;
+
+    if let Some(pack_name) = info.name.filter(|n| !n.trim().is_empty())
+        && config.name == "Local Minecraft Server"
+    {
+        config.name = pack_name;
+    }
+    config.version = info.game_version;
+    config.loader = info.loader;
+    config.loader_version = info.loader_version;
+    config.java_major = info.java_major;
+    config.intro_completed = true;
+    storage::replace_file(
+        &directory.join("noctrinth-server.json"),
+        &serde_json::to_vec_pretty(&config)?,
+    )?;
+    if let Some(bar) = &loading_bar {
+        let _ = theseus::emit_loading(bar, (100.0 - last_percent).max(0.0), Some("Modpack ready"));
+    }
     Ok(config)
 }
 
@@ -597,9 +781,12 @@ pub async fn send_command(text: String) -> Result<()> {
 }
 
 #[tauri::command]
-pub async fn set_loader(loader: Loader) -> Result<()> {
+pub async fn set_loader<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    loader: Loader,
+) -> Result<()> {
     let (id, _) = resolve_default_server().await?;
-    let _ = change_loader_v2(id, loader, None, None).await?;
+    let _ = change_loader_v2(app, id, loader, None, None).await?;
     Ok(())
 }
 

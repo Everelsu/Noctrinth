@@ -56,6 +56,8 @@ pub struct ServerConfig {
     pub created_at: u64,
     #[serde(default)]
     pub intro_completed: bool,
+    #[serde(default)]
+    pub auto_restart_on_crash: bool,
 }
 
 fn default_server_name() -> String {
@@ -85,6 +87,8 @@ pub struct ServerMetaPatch {
     pub memory_mib: Option<u32>,
     pub port: Option<u16>,
     pub allow_network: Option<bool>,
+    pub java_major: Option<u32>,
+    pub auto_restart_on_crash: Option<bool>,
 }
 
 #[derive(Clone, Serialize)]

@@ -1,7 +1,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, ensure};
@@ -155,7 +155,45 @@ pub fn compute_dir_size(path: &Path) -> u64 {
     total
 }
 
-pub fn disk_total_bytes(path: &Path) -> u64 {
+const STORAGE_REFRESH: Duration = Duration::from_secs(30);
+
+#[derive(Default)]
+struct StorageSample {
+    measured: tokio::sync::OnceCell<(Instant, u64, u64)>,
+}
+
+impl StorageSample {
+    fn fresh(&self) -> bool {
+        self.measured
+            .get()
+            .is_none_or(|(time, _, _)| time.elapsed() < STORAGE_REFRESH)
+    }
+}
+
+pub async fn storage_stats(directory: &Path) -> (u64, u64) {
+    static SAMPLES: LazyLock<Mutex<HashMap<PathBuf, Arc<StorageSample>>>> =
+        LazyLock::new(|| Mutex::new(HashMap::new()));
+    let sample = {
+        let mut samples = SAMPLES.lock().await;
+        if let Some(sample) = samples.get(directory).filter(|sample| sample.fresh()) {
+            Arc::clone(sample)
+        } else {
+            samples.retain(|_, sample| sample.fresh());
+            samples.entry(directory.to_owned()).or_default().clone()
+        }
+    };
+    let result = sample.measured.get_or_try_init(|| async {
+        let path = directory.to_owned();
+        tokio::task::spawn_blocking(move || {
+            let size = compute_dir_size(&path);
+            let total = disk_total_bytes(&path);
+            (Instant::now(), size, total)
+        }).await
+    }).await;
+    result.map_or((0, 0), |&(_, size, total)| (size, total))
+}
+
+fn disk_total_bytes(path: &Path) -> u64 {
     let disks = Disks::new_with_refreshed_list();
     let canonical = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     disks
@@ -194,12 +232,13 @@ async fn resolve_java(major_version: u32) -> anyhow::Result<PathBuf> {
     }
 }
 
-pub async fn start_server<R: tauri::Runtime>(
+pub fn start_server<R: tauri::Runtime>(
     app: AppHandle<R>,
     server_id: String,
     directory: PathBuf,
     config: ServerConfig,
-) -> anyhow::Result<()> {
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = anyhow::Result<()>> + Send>> {
+    Box::pin(async move {
     {
         let mut runtimes = RUNTIMES.lock().await;
         let entry = runtimes.entry(server_id.clone()).or_default();
@@ -297,7 +336,7 @@ pub async fn start_server<R: tauri::Runtime>(
         );
     }
 
-    spawn_stats_poller(
+    let stats = spawn_stats_poller(
         app.clone(),
         server_id.clone(),
         directory.clone(),
@@ -306,13 +345,17 @@ pub async fn start_server<R: tauri::Runtime>(
 
     let wait_app = app.clone();
     let wait_id = server_id.clone();
+    let wait_dir = directory.clone();
+    let wait_config = config.clone();
     tokio::spawn(async move {
         let status = child.wait().await;
+        stats.abort();
         let exit_code = status.ok().and_then(|s| s.code());
-        let was_stopping = {
+        let (was_stopping, uptime_before_exit) = {
             let mut runtimes = RUNTIMES.lock().await;
             if let Some(entry) = runtimes.get_mut(&wait_id) {
                 let stopping = entry.stopping;
+                let uptime = entry.uptime_secs();
                 entry.pid = None;
                 entry.stdin = None;
                 entry.running = false;
@@ -320,20 +363,23 @@ pub async fn start_server<R: tauri::Runtime>(
                 entry.stopping = false;
                 entry.started_at = None;
                 entry.exit_code = exit_code;
-                stopping
+                (stopping, uptime)
             } else {
-                true
+                (true, 0)
             }
         };
-        let state = if !was_stopping && exit_code.unwrap_or(0) != 0 {
-            "crashed"
-        } else {
-            "stopped"
-        };
+        let crashed = !was_stopping && exit_code.unwrap_or(0) != 0;
+        let state = if crashed { "crashed" } else { "stopped" };
         emit_power_state(&wait_app, &wait_id, state, exit_code, 0);
+
+        if crashed && wait_config.auto_restart_on_crash && uptime_before_exit >= 15 {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            let _ = start_server(wait_app, wait_id, wait_dir, wait_config).await;
+        }
     });
 
     Ok(())
+    })
 }
 
 fn spawn_log_reader<R, S>(
@@ -401,14 +447,10 @@ fn spawn_stats_poller<R: tauri::Runtime>(
     server_id: String,
     directory: PathBuf,
     memory_mib: u32,
-) {
+) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
         let mut system = System::new();
         let ram_total_bytes = u64::from(memory_mib) * 1024 * 1024;
-        let storage_total_bytes = disk_total_bytes(&directory);
-        let mut tick: u64 = 0;
-        let mut cached_storage_bytes = compute_dir_size(&directory);
-
         loop {
             tokio::time::sleep(Duration::from_secs(2)).await;
             let (pid, running, uptime) = {
@@ -424,16 +466,7 @@ fn spawn_stats_poller<R: tauri::Runtime>(
                 break;
             }
 
-            tick += 1;
-            if tick.is_multiple_of(15) {
-                let dir_clone = directory.clone();
-                if let Ok(size) =
-                    tokio::task::spawn_blocking(move || compute_dir_size(&dir_clone))
-                        .await
-                {
-                    cached_storage_bytes = size;
-                }
-            }
+            let (cached_storage_bytes, storage_total_bytes) = storage_stats(&directory).await;
 
             let (cpu_percent, ram_usage_bytes) = if let Some(raw_pid) = pid {
                 let sys_pid = Pid::from_u32(raw_pid);
@@ -472,7 +505,7 @@ fn spawn_stats_poller<R: tauri::Runtime>(
                 }),
             );
         }
-    });
+    })
 }
 
 pub async fn stop_server<R: tauri::Runtime>(
@@ -541,6 +574,23 @@ pub async fn send_command(server_id: &str, command: &str) -> anyhow::Result<()> 
     ensure!(!entry.stopping, "the server is stopping");
     let stdin = entry.stdin.as_mut().context("the server is stopped")?;
     stdin.write_all(format!("{command}\n").as_bytes()).await?;
+    Ok(())
+}
+
+pub async fn kill_and_wait<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    server_id: &str,
+) -> anyhow::Result<()> {
+    if is_running(server_id).await {
+        kill_server(app, server_id).await?;
+        for _ in 0..40 {
+            if !is_running(server_id).await {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    }
+    RUNTIMES.lock().await.remove(server_id);
     Ok(())
 }
 

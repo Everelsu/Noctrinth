@@ -705,6 +705,7 @@ fn main() {
                         "send_command_v2",
                         "clear_console",
                         "change_loader_v2",
+                        "install_modpack_v2",
                         "workspace_v2",
                     ])
                     .default_permission(DefaultPermissionRule::AllowAllCommands),

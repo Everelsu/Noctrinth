@@ -1,71 +1,71 @@
 {
-  "version": "0.24.1",
+  "version": "0.24.2",
   "notes": "noctrinth-patch:0",
-  "pub_date": "2026-12-11T05:51:01.025Z",
+  "pub_date": "2026-12-13T11:23:04.830Z",
   "platforms": {
-    "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y090UkZDbW5jZkc5aXdLZ3pXbEluNHJDWUwxbmR3U0pEcUlsc0ZWNU5od2JLTHhUMnQ5QVF1RU9WeHdnQWFuT1NiZ3FVRVZHd2VuV0U5QmhDa3dhREFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTIyMzkwCWZpbGU6Tm9jdHJpbnRoXzAuMjQuMV94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4yNC4xClRuNkxGWDloTHlrc3pvSVc1NnlXUUNnelBLYmRaQnVpRStubUFBYnFlWWo2UmlSWnRIL2pIaFJpeUtJR2VWaXorMWlaQStVcGExSHZvWk9mVXRvNkJ3PT0K",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_0.24.1_x64-setup.exe"
-    },
-    "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y090UkZDbW5jZkc5aXdLZ3pXbEluNHJDWUwxbmR3U0pEcUlsc0ZWNU5od2JLTHhUMnQ5QVF1RU9WeHdnQWFuT1NiZ3FVRVZHd2VuV0U5QmhDa3dhREFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTIyMzkwCWZpbGU6Tm9jdHJpbnRoXzAuMjQuMV94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4yNC4xClRuNkxGWDloTHlrc3pvSVc1NnlXUUNnelBLYmRaQnVpRStubUFBYnFlWWo2UmlSWnRIL2pIaFJpeUtJR2VWaXorMWlaQStVcGExSHZvWk9mVXRvNkJ3PT0K",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_0.24.1_x64-setup.exe"
-    },
     "linux-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0sycG0vclk4MXU0ZmJiVnBmcG9aRE01NHdkSmVlZXJndzB1KzhLaDJmR0R6Q251L3BQU3NsL1JKdnp3UUJtVzJXamRZLzVib0xuQW9PUFhXdVRGaHc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTIxOTU3CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMV9hYXJjaDY0LkFwcEltYWdlCXZlcnNpb246MC4yNC4xCktyVlFIekRmR1Y5M0FJUUlKUUhDVEQ1eEt3OGxVNk1QZ0JIVkR1Mlh2TEZQRkJVeVhEeG9YaGFPcVVlb2U3allNcys1ZGlTeFhoc0V0ZE5ibFJxeUJ3PT0K",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_0.24.1_aarch64.AppImage"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y09CWHF4WnMreUg4WlEyTjVIdHk3b3dZZFY4Wm8ra2tmVGJjRjVqM041ZWs2bUVmeXc4d3RQR1J2NGlxdHY4cG5uN2NzbGZhWXdZRzNGZk0vTzdXTHdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUwODkyCWZpbGU6Tm9jdHJpbnRoXzAuMjQuMl9hYXJjaDY0LkFwcEltYWdlCXZlcnNpb246MC4yNC4yCmpTZlFlUkhKZWZITU9ZK1BEZmY0Q0VhY1ptRkp3a05LZnpVRmc5VGxDL2xrelhoTm52YjMxSzdQSG5XNWtpdTRVV0huZUEzM1l1cE1Wck1PRTlPbEFnPT0K",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_0.24.2_aarch64.AppImage"
     },
     "linux-aarch64-appimage": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0sycG0vclk4MXU0ZmJiVnBmcG9aRE01NHdkSmVlZXJndzB1KzhLaDJmR0R6Q251L3BQU3NsL1JKdnp3UUJtVzJXamRZLzVib0xuQW9PUFhXdVRGaHc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTIxOTU3CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMV9hYXJjaDY0LkFwcEltYWdlCXZlcnNpb246MC4yNC4xCktyVlFIekRmR1Y5M0FJUUlKUUhDVEQ1eEt3OGxVNk1QZ0JIVkR1Mlh2TEZQRkJVeVhEeG9YaGFPcVVlb2U3allNcys1ZGlTeFhoc0V0ZE5ibFJxeUJ3PT0K",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_0.24.1_aarch64.AppImage"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y09CWHF4WnMreUg4WlEyTjVIdHk3b3dZZFY4Wm8ra2tmVGJjRjVqM041ZWs2bUVmeXc4d3RQR1J2NGlxdHY4cG5uN2NzbGZhWXdZRzNGZk0vTzdXTHdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUwODkyCWZpbGU6Tm9jdHJpbnRoXzAuMjQuMl9hYXJjaDY0LkFwcEltYWdlCXZlcnNpb246MC4yNC4yCmpTZlFlUkhKZWZITU9ZK1BEZmY0Q0VhY1ptRkp3a05LZnpVRmc5VGxDL2xrelhoTm52YjMxSzdQSG5XNWtpdTRVV0huZUEzM1l1cE1Wck1PRTlPbEFnPT0K",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_0.24.2_aarch64.AppImage"
     },
     "linux-aarch64-deb": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0FRQW1XYzVLd2tWZXJPbmYvQlhhaXhyMU4ya3FRdE83UitoZDFCMUVVRnVSNGtIZ2hQN0lsZDFTLzQrZlBoTFFGUnFXYWllS3lTZjJyS1ZRVDNXN3dZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTIxOTg0CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMV9hcm02NC5kZWIJdmVyc2lvbjowLjI0LjEKeFdsNDA2aGtqQisrU0VzbWtLRzdCUVRrQTI2MG5HcTBWdHdNZ0l5Wkw4eVEzajJtK2l6cmJVVzBzbEZjUjZZWmtPUVZRSlhSNFErS1cxUk1SayttRFE9PQo=",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_0.24.1_arm64.deb"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0p0LzhYRk81d3RkQ1k3a3hqdmpRNG12b3FSZ0MwSmtyaXllNFJqUGxhSVZtTk9CVEZTbHZrMEFSWDVHSHo3SXBIT2Z1eUJvdUJvV0lwTG54akh1T2drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUwOTA3CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMl9hcm02NC5kZWIJdmVyc2lvbjowLjI0LjIKTmxuWlZWR0NtWUt3MkpZZDdWNlN5NytXUGpha1NmNWxwM2hGZmFXQ3FMZmw4Vk0rcUl2enZXYzMvWlAyQXBXd2NIejBmc3pWOGgwRWZNdDNhWklFRFE9PQo=",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_0.24.2_arm64.deb"
     },
     "windows-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0NwNFBVT0ZLU25VTzdOV0YvckdHUnF5SG10ZmN1M0tvNFhtc2RrdGh5aFA4SzhXMW1wNGFsb1U0N21ETVVNekNXcTVXM0Y4MElKZ3dJZjIrVWtGSXd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTIyNDQ3CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMV9hcm02NC1zZXR1cC5leGUJdmVyc2lvbjowLjI0LjEKTXFQSjlyVWJLc1g2cFkxNzJOeTM0am1qNjFqNkl6VnhBRTkvZXBjMlpmeTZMeUdpZDR2a0xSZXNhYVNLT1BBMUd1TkhnOXo1U1ZJdzdNbFFXMkFIQ0E9PQo=",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_0.24.1_arm64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0pHQytHQWJGUTdIL3M2ZHltRUlSKzlud2ZaUVJOWGF4d2FZazYyOXB2WGZOdlhNTzIzRWRnYnNXZTR4RE42S015blpSekEwOE1udk8vb1MrS1dDYWcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUxMjI3CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMl9hcm02NC1zZXR1cC5leGUJdmVyc2lvbjowLjI0LjIKQzhtUVBISHc2ZGt0QTc0eWQwdlZYVmNmV0FPNmFIS1FZYjZHVEVBM2tGOU1YdkpNVzNUR0RWbHE2aWI0WElYTWRpOEw5VjhnMjRHeUdkZkNSMWYwQ3c9PQo=",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_0.24.2_arm64-setup.exe"
     },
     "windows-aarch64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0NwNFBVT0ZLU25VTzdOV0YvckdHUnF5SG10ZmN1M0tvNFhtc2RrdGh5aFA4SzhXMW1wNGFsb1U0N21ETVVNekNXcTVXM0Y4MElKZ3dJZjIrVWtGSXd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTIyNDQ3CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMV9hcm02NC1zZXR1cC5leGUJdmVyc2lvbjowLjI0LjEKTXFQSjlyVWJLc1g2cFkxNzJOeTM0am1qNjFqNkl6VnhBRTkvZXBjMlpmeTZMeUdpZDR2a0xSZXNhYVNLT1BBMUd1TkhnOXo1U1ZJdzdNbFFXMkFIQ0E9PQo=",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_0.24.1_arm64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0pHQytHQWJGUTdIL3M2ZHltRUlSKzlud2ZaUVJOWGF4d2FZazYyOXB2WGZOdlhNTzIzRWRnYnNXZTR4RE42S015blpSekEwOE1udk8vb1MrS1dDYWcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUxMjI3CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMl9hcm02NC1zZXR1cC5leGUJdmVyc2lvbjowLjI0LjIKQzhtUVBISHc2ZGt0QTc0eWQwdlZYVmNmV0FPNmFIS1FZYjZHVEVBM2tGOU1YdkpNVzNUR0RWbHE2aWI0WElYTWRpOEw5VjhnMjRHeUdkZkNSMWYwQ3c9PQo=",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_0.24.2_arm64-setup.exe"
     },
-    "linux-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0l3QUZkR3g5K092cTVjcWUxbFMzVGdlNDcwb1dDRXVWcCtBdDZINmpVa21ScDBuZVhuNWVJc3JDMUZwVi8wMWRRbFpsYnRDcHFoaEtrb3V4YUJXa0FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTIxOTg1CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMV9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjAuMjQuMQo4THRBZnJXWHlpVkNpV0lrTTJGcFVIS2s3TXExVXN2Y2gzYzZzdUtFbktLKzYyb0ZMbXg2VlExQk44anY5blQ1QVBCd05EYlJ6Y1M1RjlTSDRuK2hBUT09Cg==",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_0.24.1_amd64.AppImage"
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0ZSSTJ2MEVqTWVrVDNiMkJxN09wbHgrYmtmejFaMk5ieG1PbXh6NXc3clZhWmgwYnNEUjMwMVlDZHl2dU0yUmMvMmcrWTkwK3ZiZzdjTlZlYWhoNXdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUxNzU5CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMl94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4yNC4yCldVQlNRa3J6d0E4a0ZiVytON3hlVk5lcjZrdXlTUng3Zko5Z1ZNLy9QNG0zeXNyMGZXVUNlUUFjY3BFTjdJNk1OLzk5VE03WEpiRWNEV2xsSnJweEFnPT0K",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_0.24.2_x64-setup.exe"
     },
-    "linux-x86_64-appimage": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0l3QUZkR3g5K092cTVjcWUxbFMzVGdlNDcwb1dDRXVWcCtBdDZINmpVa21ScDBuZVhuNWVJc3JDMUZwVi8wMWRRbFpsYnRDcHFoaEtrb3V4YUJXa0FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTIxOTg1CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMV9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjAuMjQuMQo4THRBZnJXWHlpVkNpV0lrTTJGcFVIS2s3TXExVXN2Y2gzYzZzdUtFbktLKzYyb0ZMbXg2VlExQk44anY5blQ1QVBCd05EYlJ6Y1M1RjlTSDRuK2hBUT09Cg==",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_0.24.1_amd64.AppImage"
-    },
-    "linux-x86_64-deb": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0pBVWJhS0Q3VUhnVGhKNm5QRjU0V0wvV1Z2Q0xzNjRoK1VRb2lBRktRcWFCbjRrYkxiUThKNlA2RmhJMWwzM2NXaytLSFFROGpKaUZYRVBDUFlsUUE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTIxOTk5CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMV9hbWQ2NC5kZWIJdmVyc2lvbjowLjI0LjEKMHVnN1hudTNpTFRmUXMrVUF5UHJkWmVSMUFWSmRiZ09FbDRYaHF5V0VvY2taMXJqQVpnbHlMNVdON0pqOElYdlYzK293WWlCL01UUHdpRUI2d0JTQVE9PQo=",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_0.24.1_amd64.deb"
-    },
-    "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0tHM1dtU3U4Vk9NY3dGWTV2b0E0VThwQitxMHJkOFdFNUhmajExZEVjcGlHOCtVdkdqV0hLem5kZVhUamFLTTJUK2I1MUlEckxFblhxNGUxbFFuZlE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTY4MjUxCWZpbGU6Tm9jdHJpbnRoLmFwcC50YXIuZ3oJdmVyc2lvbjowLjI0LjEKdjFkc2tCWjJmcTRXMVllMWQvb0ZrdVZlQnR2bEtvcUN0UzRpK0pQNjlGMk9jTDUweUd1WVZKUlVER3hjWHUwWFgzYVVlWDQzdFd2WjRTZlQ5aGhBQnc9PQo=",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_universal.app.tar.gz"
-    },
-    "darwin-x86_64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0tHM1dtU3U4Vk9NY3dGWTV2b0E0VThwQitxMHJkOFdFNUhmajExZEVjcGlHOCtVdkdqV0hLem5kZVhUamFLTTJUK2I1MUlEckxFblhxNGUxbFFuZlE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTY4MjUxCWZpbGU6Tm9jdHJpbnRoLmFwcC50YXIuZ3oJdmVyc2lvbjowLjI0LjEKdjFkc2tCWjJmcTRXMVllMWQvb0ZrdVZlQnR2bEtvcUN0UzRpK0pQNjlGMk9jTDUweUd1WVZKUlVER3hjWHUwWFgzYVVlWDQzdFd2WjRTZlQ5aGhBQnc9PQo=",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_universal.app.tar.gz"
+    "windows-x86_64-nsis": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0ZSSTJ2MEVqTWVrVDNiMkJxN09wbHgrYmtmejFaMk5ieG1PbXh6NXc3clZhWmgwYnNEUjMwMVlDZHl2dU0yUmMvMmcrWTkwK3ZiZzdjTlZlYWhoNXdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUxNzU5CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMl94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4yNC4yCldVQlNRa3J6d0E4a0ZiVytON3hlVk5lcjZrdXlTUng3Zko5Z1ZNLy9QNG0zeXNyMGZXVUNlUUFjY3BFTjdJNk1OLzk5VE03WEpiRWNEV2xsSnJweEFnPT0K",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_0.24.2_x64-setup.exe"
     },
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0tHM1dtU3U4Vk9NY3dGWTV2b0E0VThwQitxMHJkOFdFNUhmajExZEVjcGlHOCtVdkdqV0hLem5kZVhUamFLTTJUK2I1MUlEckxFblhxNGUxbFFuZlE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTY4MjUxCWZpbGU6Tm9jdHJpbnRoLmFwcC50YXIuZ3oJdmVyc2lvbjowLjI0LjEKdjFkc2tCWjJmcTRXMVllMWQvb0ZrdVZlQnR2bEtvcUN0UzRpK0pQNjlGMk9jTDUweUd1WVZKUlVER3hjWHUwWFgzYVVlWDQzdFd2WjRTZlQ5aGhBQnc9PQo=",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0cwTlFra2RDbTQ2ay9lMThQUnZWRGN0VEpXc3BRZ0V4RUpvNHZYOGROKzYyQmo2dzY2eStIaGE5VStNeFNUdlRTS0xzSkJyWFVPT1VmQk5BSjZPUGdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUxOTg0CWZpbGU6Tm9jdHJpbnRoLmFwcC50YXIuZ3oJdmVyc2lvbjowLjI0LjIKTGxEdU5ZbFhHUkw2cHM0S3RBdkFhOUFCcUkxTXcwZVFWaVkyTlpPZjMyR2tNN2I1b0N2S3YxWmZ5OU1VenNNWEYvYVJwME4vQWN0L1d2cTlpREtwQ3c9PQo=",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_universal.app.tar.gz"
+    },
+    "darwin-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0cwTlFra2RDbTQ2ay9lMThQUnZWRGN0VEpXc3BRZ0V4RUpvNHZYOGROKzYyQmo2dzY2eStIaGE5VStNeFNUdlRTS0xzSkJyWFVPT1VmQk5BSjZPUGdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUxOTg0CWZpbGU6Tm9jdHJpbnRoLmFwcC50YXIuZ3oJdmVyc2lvbjowLjI0LjIKTGxEdU5ZbFhHUkw2cHM0S3RBdkFhOUFCcUkxTXcwZVFWaVkyTlpPZjMyR2tNN2I1b0N2S3YxWmZ5OU1VenNNWEYvYVJwME4vQWN0L1d2cTlpREtwQ3c9PQo=",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_universal.app.tar.gz"
     },
     "darwin-universal": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0tHM1dtU3U4Vk9NY3dGWTV2b0E0VThwQitxMHJkOFdFNUhmajExZEVjcGlHOCtVdkdqV0hLem5kZVhUamFLTTJUK2I1MUlEckxFblhxNGUxbFFuZlE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTY4MjUxCWZpbGU6Tm9jdHJpbnRoLmFwcC50YXIuZ3oJdmVyc2lvbjowLjI0LjEKdjFkc2tCWjJmcTRXMVllMWQvb0ZrdVZlQnR2bEtvcUN0UzRpK0pQNjlGMk9jTDUweUd1WVZKUlVER3hjWHUwWFgzYVVlWDQzdFd2WjRTZlQ5aGhBQnc9PQo=",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0cwTlFra2RDbTQ2ay9lMThQUnZWRGN0VEpXc3BRZ0V4RUpvNHZYOGROKzYyQmo2dzY2eStIaGE5VStNeFNUdlRTS0xzSkJyWFVPT1VmQk5BSjZPUGdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUxOTg0CWZpbGU6Tm9jdHJpbnRoLmFwcC50YXIuZ3oJdmVyc2lvbjowLjI0LjIKTGxEdU5ZbFhHUkw2cHM0S3RBdkFhOUFCcUkxTXcwZVFWaVkyTlpPZjMyR2tNN2I1b0N2S3YxWmZ5OU1VenNNWEYvYVJwME4vQWN0L1d2cTlpREtwQ3c9PQo=",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_universal.app.tar.gz"
     },
     "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0tHM1dtU3U4Vk9NY3dGWTV2b0E0VThwQitxMHJkOFdFNUhmajExZEVjcGlHOCtVdkdqV0hLem5kZVhUamFLTTJUK2I1MUlEckxFblhxNGUxbFFuZlE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTY4MjUxCWZpbGU6Tm9jdHJpbnRoLmFwcC50YXIuZ3oJdmVyc2lvbjowLjI0LjEKdjFkc2tCWjJmcTRXMVllMWQvb0ZrdVZlQnR2bEtvcUN0UzRpK0pQNjlGMk9jTDUweUd1WVZKUlVER3hjWHUwWFgzYVVlWDQzdFd2WjRTZlQ5aGhBQnc9PQo=",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0cwTlFra2RDbTQ2ay9lMThQUnZWRGN0VEpXc3BRZ0V4RUpvNHZYOGROKzYyQmo2dzY2eStIaGE5VStNeFNUdlRTS0xzSkJyWFVPT1VmQk5BSjZPUGdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUxOTg0CWZpbGU6Tm9jdHJpbnRoLmFwcC50YXIuZ3oJdmVyc2lvbjowLjI0LjIKTGxEdU5ZbFhHUkw2cHM0S3RBdkFhOUFCcUkxTXcwZVFWaVkyTlpPZjMyR2tNN2I1b0N2S3YxWmZ5OU1VenNNWEYvYVJwME4vQWN0L1d2cTlpREtwQ3c9PQo=",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_universal.app.tar.gz"
+    },
+    "darwin-x86_64-app": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0cwTlFra2RDbTQ2ay9lMThQUnZWRGN0VEpXc3BRZ0V4RUpvNHZYOGROKzYyQmo2dzY2eStIaGE5VStNeFNUdlRTS0xzSkJyWFVPT1VmQk5BSjZPUGdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUxOTg0CWZpbGU6Tm9jdHJpbnRoLmFwcC50YXIuZ3oJdmVyc2lvbjowLjI0LjIKTGxEdU5ZbFhHUkw2cHM0S3RBdkFhOUFCcUkxTXcwZVFWaVkyTlpPZjMyR2tNN2I1b0N2S3YxWmZ5OU1VenNNWEYvYVJwME4vQWN0L1d2cTlpREtwQ3c9PQo=",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_universal.app.tar.gz"
     },
     "darwin-universal-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0tHM1dtU3U4Vk9NY3dGWTV2b0E0VThwQitxMHJkOFdFNUhmajExZEVjcGlHOCtVdkdqV0hLem5kZVhUamFLTTJUK2I1MUlEckxFblhxNGUxbFFuZlE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTY4MjUxCWZpbGU6Tm9jdHJpbnRoLmFwcC50YXIuZ3oJdmVyc2lvbjowLjI0LjEKdjFkc2tCWjJmcTRXMVllMWQvb0ZrdVZlQnR2bEtvcUN0UzRpK0pQNjlGMk9jTDUweUd1WVZKUlVER3hjWHUwWFgzYVVlWDQzdFd2WjRTZlQ5aGhBQnc9PQo=",
-      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.1/Noctrinth_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0cwTlFra2RDbTQ2ay9lMThQUnZWRGN0VEpXc3BRZ0V4RUpvNHZYOGROKzYyQmo2dzY2eStIaGE5VStNeFNUdlRTS0xzSkJyWFVPT1VmQk5BSjZPUGdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTUxOTg0CWZpbGU6Tm9jdHJpbnRoLmFwcC50YXIuZ3oJdmVyc2lvbjowLjI0LjIKTGxEdU5ZbFhHUkw2cHM0S3RBdkFhOUFCcUkxTXcwZVFWaVkyTlpPZjMyR2tNN2I1b0N2S3YxWmZ5OU1VenNNWEYvYVJwME4vQWN0L1d2cTlpREtwQ3c9PQo=",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_universal.app.tar.gz"
+    },
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y1Bac3MyZVY2VU1ZZmtLMU5TNkNmYm5kdUFtZEJKak42UGt1bkFZSkZrb04yR3AvNHYyeS8vL2tuNElFa2lFK0M5UVBLMHZPa2ZnVVpmU3JHT1JyMkFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTYwOTUzCWZpbGU6Tm9jdHJpbnRoXzAuMjQuMl9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjAuMjQuMgpIZ1drcThkeUM0SUlrRkJqcExIWittbDR0bVE4d2Jmd1ZQOXBqOTN0QVF6ZHVoVnZCWWVXV25KUWh1RHZhVjlvY1hJcGs0M1FnazN0UEVmZFkvLzZEZz09Cg==",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_0.24.2_amd64.AppImage"
+    },
+    "linux-x86_64-appimage": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y1Bac3MyZVY2VU1ZZmtLMU5TNkNmYm5kdUFtZEJKak42UGt1bkFZSkZrb04yR3AvNHYyeS8vL2tuNElFa2lFK0M5UVBLMHZPa2ZnVVpmU3JHT1JyMkFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTYwOTUzCWZpbGU6Tm9jdHJpbnRoXzAuMjQuMl9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjAuMjQuMgpIZ1drcThkeUM0SUlrRkJqcExIWittbDR0bVE4d2Jmd1ZQOXBqOTN0QVF6ZHVoVnZCWWVXV25KUWh1RHZhVjlvY1hJcGs0M1FnazN0UEVmZFkvLzZEZz09Cg==",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_0.24.2_amd64.AppImage"
+    },
+    "linux-x86_64-deb": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRRlZhNHpvK054Y0Z6Tk5YclJoMGpwTWdWY1dFV3RLai9ranJxa3BEREd4Wm5Md2hMNlJWTVlKS3ZrRVdXR3FwejkwMjhwejhCQXU5UDRhVVBGdkJpckxTTk5FUlpUNkFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTYwOTc1CWZpbGU6Tm9jdHJpbnRoXzAuMjQuMl9hbWQ2NC5kZWIJdmVyc2lvbjowLjI0LjIKeHNkaG5EUmttRFVsM3M2Kys4aW9SNHFld1B0RDg1UGY5Vlk1MjVBSHZqME84NVZ3SnRobHd4VUZQWThaa0ZyMWNXOVU4NWhONTQrcEgrMXNKQWh0Qmc9PQo=",
+      "url": "https://github.com/Everelsu/Noctrinth/releases/download/v0.24.2/Noctrinth_0.24.2_amd64.deb"
     }
   }
 }

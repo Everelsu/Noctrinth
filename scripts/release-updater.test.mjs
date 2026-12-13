@@ -138,7 +138,10 @@ test('verification builds five targets without attaching to a release', () => {
 		publish.if,
 		"always() && !cancelled() && inputs.mode != 'verify' && needs.prepare.result == 'success' && (needs.release.result == 'success' || (inputs.mode == 'micropatch' && inputs.source_run_id != '' && needs.release.result == 'skipped'))",
 	)
-	assert.equal(build.if, "inputs.mode != 'micropatch' || inputs.source_run_id == ''")
+	const preflight = workflow.jobs['production-frontend']
+	assert.equal(preflight.if, "inputs.mode != 'micropatch' || inputs.source_run_id == ''")
+	assert.equal(preflight.needs, 'prepare')
+	assert.deepEqual(build.needs, ['prepare', 'production-frontend'])
 })
 
 test('the release stage waits for all builds and only stable versions reach the updater', () => {
@@ -387,20 +390,40 @@ test('Windows ARM installs frontend dependencies with Node x64 and matching Core
 	assert.match(build.steps[bindIndex].run, /corepack enable --install-directory/)
 })
 
-test('ARM build preflight uses the same frontend preparation as Tauri packaging', () => {
-	const ci = parse(
-		readFileSync(new URL('../.github/workflows/noctrinth-ci.yml', import.meta.url), 'utf8'),
-	).jobs['windows-arm-build-tools']
+test('CI and release preflight build the production frontend just like Tauri', () => {
+	const readWorkflow = (name) =>
+		parse(readFileSync(new URL('../.github/workflows/' + name, import.meta.url), 'utf8'))
+	const ci = readWorkflow('noctrinth-ci.yml').jobs
+	const shared = 'noctrinth-frontend.yml'
+	for (const jobs of [ci, workflow.jobs]) {
+		assert.equal(jobs['production-frontend'].uses, './.github/workflows/' + shared)
+	}
 	const tauri = JSON.parse(
 		readFileSync(new URL('../apps/app/tauri.conf.json', import.meta.url), 'utf8'),
 	)
-	assert.equal(
-		ci.steps.find((step) => step.name === 'Build app frontend').run,
-		tauri.build.beforeBuildCommand,
+	const frontend = readWorkflow(shared).jobs.build
+	for (const job of [frontend, ci['windows-arm-build-tools']]) {
+		const steps = job.steps.map((step) => step.run)
+		const sync = steps.indexOf('node scripts/sync-version.mjs')
+		const install = steps.findIndex((run) => run?.startsWith('pnpm install --frozen-lockfile'))
+		assert.ok(
+			sync >= 0 && sync < install && install < steps.indexOf(tauri.build.beforeBuildCommand),
+		)
+	}
+	assert.match(
+		build.steps.find((step) => step.name === 'Install dependencies').run,
+		/--frozen-lockfile/,
 	)
+	assert.ok(ci.rust.steps.some((step) => step.run?.includes('--features theseus_gui/updater')))
+})
+
+test('ARM build preflight uses x64 tooling', () => {
+	const ci = parse(
+		readFileSync(new URL('../.github/workflows/noctrinth-ci.yml', import.meta.url), 'utf8'),
+	).jobs['windows-arm-build-tools']
 	assert.equal(
 		ci.steps.find((step) => step.name === 'Install dependencies').run,
-		'pnpm install --cpu=x64',
+		'pnpm install --frozen-lockfile --cpu=x64',
 	)
 	assert.equal(
 		ci.steps.find((step) => step.uses?.startsWith('actions/setup-node@')).with.architecture,

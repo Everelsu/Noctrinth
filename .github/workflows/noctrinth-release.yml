@@ -116,10 +116,14 @@ jobs:
             echo "prerelease=$prerelease"
           } >> "$GITHUB_OUTPUT"
 
-  release:
-    name: Build (${{ matrix.platform }})
+  production-frontend:
     needs: prepare
     if: inputs.mode != 'micropatch' || inputs.source_run_id == ''
+    uses: ./.github/workflows/noctrinth-frontend.yml
+
+  release:
+    name: Build (${{ matrix.platform }})
+    needs: [prepare, production-frontend]
     permissions:
       contents: write
 
@@ -259,7 +263,7 @@ jobs:
           node scripts/sync-version.mjs
 
       - name: Install dependencies
-        run: pnpm install ${{ matrix.platform == 'windows-11-arm' && '--cpu=x64' || '' }}
+        run: pnpm install --frozen-lockfile ${{ matrix.platform == 'windows-11-arm' && '--cpu=x64' || '' }}
 
       - name: Build and sign installers
         id: tauri
@@ -616,7 +620,7 @@ jobs:
 
   summary:
     name: Release summary
-    needs: [prepare, release, publish]
+    needs: [prepare, production-frontend, release, publish]
     if: always() && !cancelled()
     runs-on: ubuntu-24.04
     permissions:
@@ -627,6 +631,7 @@ jobs:
       TAG: ${{ needs.prepare.outputs.tag }}
       MODE: ${{ inputs.mode }}
       PREFLIGHT: ${{ needs.prepare.result }}
+      FRONTEND: ${{ needs.production-frontend.result }}
       BUILD: ${{ needs.release.result }}
       PUBLISH: ${{ needs.publish.result }}
     steps:
@@ -642,7 +647,7 @@ jobs:
             if [[ -n "$TAG" ]]; then
               printf -- '- Release: [%s](%s/%s/releases/tag/%s)\n' "$TAG" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$TAG"
             fi
-            printf -- '- Preflight: %s\n- Build matrix: %s\n- Publication: %s\n\n' "$PREFLIGHT" "$BUILD" "$PUBLISH"
+            printf -- '- Preflight: %s\n- Production frontend: %s\n- Build matrix: %s\n- Publication: %s\n\n' "$PREFLIGHT" "$FRONTEND" "$BUILD" "$PUBLISH"
           } >> "$GITHUB_STEP_SUMMARY"
 
           for delay in 1 3 0; do

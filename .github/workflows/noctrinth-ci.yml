@@ -8,8 +8,7 @@ name: Noctrinth CI
 #   • Manually, via the "Run workflow" button (workflow_dispatch)
 #
 # WHAT IT CHECKS — only what the Noctrinth desktop app actually ships:
-#   • frontend : lint + typecheck of the app frontend and the shared UI/libs
-#                it depends on (`pnpm prepr`)
+#   • frontend : production bundle, installer tests, lint and type checks
 #   • rust     : the app-lib crate (`theseus`) and the Tauri app crate
 #                (`theseus_gui`) compile, plus app-lib unit tests
 #
@@ -44,6 +43,9 @@ permissions:
   contents: read
 
 jobs:
+  production-frontend:
+    uses: ./.github/workflows/noctrinth-frontend.yml
+
   frontend:
     name: Frontend lint & typecheck
     runs-on: ubuntu-24.04
@@ -61,10 +63,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install
-
-      - name: Check installer selection and updater publication
-        run: node --test scripts/lib/site-home.test.mjs scripts/release-updater.test.mjs
+        run: pnpm install --frozen-lockfile
 
       # prepr = the project's own lint + typecheck pass (see root CLAUDE.md).
       # Libs first because the app frontend type-checks against them.
@@ -76,7 +75,7 @@ jobs:
 
   rust:
     name: App Rust check
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -92,6 +91,15 @@ jobs:
             libseccomp-dev \
             build-essential \
             libssl-dev
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            packages/app-lib/java/*.gradle*
+            packages/app-lib/java/gradle/wrapper/gradle-wrapper.properties
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -117,16 +125,16 @@ jobs:
           printf '<!doctype html><title>ci</title>' > apps/app-frontend/dist/index.html
 
       - name: Check app-lib and app crates
-        run: cargo check -p theseus -p theseus_gui --all-targets
+        run: cargo check --locked -p theseus -p theseus_gui --all-targets --features theseus_gui/updater
 
       - name: Run app-lib unit tests
-        run: cargo test -p theseus
+        run: cargo test --locked -p theseus
 
       # The app crate carries a few of its own — how an error is classified on
       # its way to the interface, for one — and the check above already builds
       # its test target, so running them costs a link and nothing else.
       - name: Run app unit tests
-        run: cargo test -p theseus_gui
+        run: cargo test --locked -p theseus_gui --features updater
 
   windows-arm-build-tools:
     name: Windows ARM build tools
@@ -161,8 +169,10 @@ jobs:
             packages/app-lib/java/*.gradle*
             packages/app-lib/java/gradle/wrapper/gradle-wrapper.properties
 
+      - run: node scripts/sync-version.mjs
+
       - name: Install dependencies
-        run: pnpm install --cpu=x64
+        run: pnpm install --frozen-lockfile --cpu=x64
 
       - name: Build app frontend
         run: pnpm turbo run build --filter=@modrinth/app-frontend

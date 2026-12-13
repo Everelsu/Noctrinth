@@ -1,0 +1,27 @@
+name: Noctrinth frontend build
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Production frontend
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: node scripts/sync-version.mjs
+      - run: pnpm install --frozen-lockfile
+      - name: Build app frontend
+        run: pnpm turbo run build --filter=@modrinth/app-frontend
+      - name: Check installer selection and updater publication
+        run: node --test scripts/lib/site-home.test.mjs scripts/release-updater.test.mjs

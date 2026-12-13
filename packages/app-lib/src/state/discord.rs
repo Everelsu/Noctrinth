@@ -231,10 +231,7 @@ fn render_template(template: &str, ctx: &TemplateContext<'_>) -> String {
         .replace("{loader_version}", ctx.loader_version)
         .replace("{loader}", ctx.loader)
         .replace("{account}", ctx.account);
-    replaced
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    replaced.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// Discord IPC rejects `details` / `state` values shorter than 2 bytes and
@@ -405,14 +402,13 @@ mod tests {
         let (frame_tx, frame_rx) = mpsc::channel();
         let worker =
             std::thread::spawn(move || run(RecordingIpc(frame_tx), command_rx));
-        let send = |show_elapsed_time| {
-            let config = DiscordRpcConfig {
-                show_elapsed_time,
-                ..DiscordRpcConfig::default()
-            };
+        let send = |started_at| {
+            let mut payload =
+                build_idle_payload(&DiscordRpcConfig::default(), 1_700_000_000);
+            payload.started_at = started_at;
             command_tx
                 .send(Presence::Activity {
-                    payload: build_idle_payload(&config, 1_700_000_000),
+                    payload,
                     reconnect_if_fail: true,
                 })
                 .unwrap();
@@ -423,15 +419,15 @@ mod tests {
             frame["args"]["activity"].clone()
         };
 
-        send(true);
+        send(Some(1_700_000_000));
         assert_eq!(activity()["timestamps"]["start"], 1_700_000_000);
-        send(false);
+        send(None);
         let without_timer = activity();
         assert!(without_timer.is_object());
         assert!(without_timer.get("timestamps").is_none());
-        send(false);
+        send(None);
         assert_eq!(activity(), without_timer);
-        send(true);
+        send(Some(1_700_000_000));
         assert_eq!(activity()["timestamps"]["start"], 1_700_000_000);
 
         drop(command_tx);

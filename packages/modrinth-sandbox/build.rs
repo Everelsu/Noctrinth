@@ -1,5 +1,6 @@
 use std::ffi::OsString;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, exit};
 use std::{env, fs, io};
@@ -118,17 +119,32 @@ fn build_agent(out_dir: &Path) {
 
     let mut build_dir_str = OsString::from("-Dorg.gradle.project.buildDir=");
     build_dir_str.push(out_dir.join("agent"));
-    let exit_status = Command::new(gradle_path)
+    let mut gradle = Command::new(gradle_path);
+    gradle
         .arg(build_dir_str)
         .arg("shadowJar")
         .arg("--no-daemon")
-        .arg("--console=rich")
-        .current_dir(dunce::canonicalize("agent").unwrap())
-        .status()
-        .expect("Failed to wait on Gradle build");
+        .arg("--console=plain")
+        .current_dir(dunce::canonicalize("agent").unwrap());
 
-    if !exit_status.success() {
-        println!("cargo::error=Gradle build failed with {exit_status}");
-        exit(exit_status.code().unwrap_or(1));
+    for attempt in 1..=2 {
+        let output = gradle.output().expect("Failed to run Gradle build");
+        io::stderr().write_all(&output.stdout).unwrap();
+        io::stderr().write_all(&output.stderr).unwrap();
+        if output.status.success() {
+            return;
+        }
+        let timed_out = [&output.stdout, &output.stderr].iter().any(|log| {
+            String::from_utf8_lossy(log)
+                .contains("Timeout waiting to connect to the Gradle daemon")
+        });
+        if attempt == 1 && timed_out {
+            println!(
+                "cargo::warning=Sandbox agent Gradle daemon timed out, retrying once"
+            );
+            continue;
+        }
+        println!("cargo::error=Gradle build failed with {}", output.status);
+        exit(output.status.code().unwrap_or(1));
     }
 }

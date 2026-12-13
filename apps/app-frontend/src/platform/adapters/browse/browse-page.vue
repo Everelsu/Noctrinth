@@ -147,7 +147,7 @@ const breadcrumbLabel = computed(() => {
 		projectType: formatProjectTypeSentence(
 			formatMessage,
 			String(browseRoute.params.projectType ?? ''),
-			2,
+			5,
 		),
 	})
 })

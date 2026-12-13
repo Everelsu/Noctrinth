@@ -197,7 +197,7 @@ function getProjectCardTags(result: Labrinth.Search.v3.ResultSearchProject, disp
 		autocomplete="off"
 		:placeholder="
 			formatMessage(messages.searchPlaceholder, {
-				projectType: formatProjectTypeSentence(formatMessage, ctx.projectType.value, 2),
+				projectType: formatProjectTypeSentence(formatMessage, ctx.projectType.value, 5),
 			})
 		"
 		clearable
@@ -442,9 +442,7 @@ function getProjectCardTags(result: Labrinth.Search.v3.ResultSearchProject, disp
 						link:
 							result.organization_id == null
 								? `/user/${encodeURIComponent(result.author_id ?? result.author)}`
-								: ctx.variant === 'web'
-									? `/organization/${result.organization_id}`
-									: `https://modrinth.com/organization/${result.organization_id}`,
+								: `/organization/${encodeURIComponent(result.organization_id)}`,
 					}"
 					:date-updated="result.date_modified"
 					:date-published="result.date_created"

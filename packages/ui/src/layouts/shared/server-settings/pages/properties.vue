@@ -6,32 +6,31 @@
 					v-if="hasNoProperties"
 					:class="{ 'shadow-none': serverSettings?.isApp.value }"
 					type="warning"
-					body="Some expected properties are missing from your server.properties - this usually means the server hasn't completed its first startup yet."
+					:body="formatMessage(hostingMessages.missingProperties)"
 				/>
 				<div class="flex flex-col gap-2">
 					<div class="m-0">
-						Edit the Minecraft server properties file here, or use the
-						<AutoLink
-							class="goto-link !inline-block"
-							:to="filesTabLink"
-							@click="onFilesTabLinkClick"
-						>
-							Files tab
-						</AutoLink>
-						to edit the full file. If you're unsure about a setting, the
-						<AutoLink
-							class="goto-link !inline-block"
-							to="https://minecraft.wiki/w/Server.properties"
-							target="_blank"
-						>
-							Minecraft Wiki
-						</AutoLink>
-						has more details.
+						<IntlFormatted :message-id="hostingMessages.propertiesHelp"
+							><template #files="{ children }"
+								><AutoLink
+									class="goto-link !inline-block"
+									:to="filesTabLink"
+									@click="onFilesTabLinkClick"
+									><component :is="() => children" /></AutoLink></template
+							><template #wiki="{ children }"
+								><AutoLink
+									class="goto-link !inline-block"
+									to="https://minecraft.wiki/w/Server.properties"
+									target="_blank"
+									><component :is="() => children" /></AutoLink></template
+						></IntlFormatted>
 					</div>
 				</div>
 
 				<div class="w-full text-sm">
-					<label for="search-server-properties" class="sr-only"> Search server properties </label>
+					<label for="search-server-properties" class="sr-only">
+						{{ formatMessage(hostingMessages.search) }}
+					</label>
 					<Input
 						id="search-server-properties"
 						v-model="searchInput"
@@ -40,7 +39,7 @@
 						:icon="SearchIcon"
 						name="search"
 						autocomplete="off"
-						placeholder="Search server properties..."
+						:placeholder="formatMessage(hostingMessages.searchHint)"
 					/>
 				</div>
 				<div class="flex flex-col gap-3 pb-2">
@@ -53,11 +52,13 @@
 						>
 							<div class="flex w-full flex-col gap-1.5">
 								<div v-if="isPropertyVisible('gamemode')" class="flex flex-col gap-2.5 my-1">
-									<span class="font-semibold text-contrast">Gamemode</span>
+									<span class="font-semibold text-contrast">{{
+										formatMessage(hostingMessages.gamemode)
+									}}</span>
 									<Chips
 										v-model="combinedGamemode"
 										:items="gamemodeItems"
-										:format-label="capitalize"
+										:format-label="(value) => formatMessage(hostingMessages.mode, { value })"
 										:disabled-items="canUseAdvancedSettings ? [] : gamemodeItems"
 										:disabled-tooltip="permissionDeniedMessage"
 									/>
@@ -67,18 +68,22 @@
 									v-if="combinedGamemode !== 'hardcore' && isPropertyVisible('difficulty')"
 									class="flex flex-col gap-2.5 my-1"
 								>
-									<span class="font-semibold text-contrast">Difficulty</span>
+									<span class="font-semibold text-contrast">{{
+										formatMessage(hostingMessages.difficulty)
+									}}</span>
 									<Chips
 										v-model="selectedDifficulty"
 										:items="difficultyItems"
-										:format-label="capitalize"
+										:format-label="(value) => formatMessage(hostingMessages.mode, { value })"
 										:disabled-items="canUseAdvancedSettings ? [] : difficultyItems"
 										:disabled-tooltip="permissionDeniedMessage"
 									/>
 								</div>
 
 								<div v-if="isPropertyVisible('max_players')" class="flex flex-col gap-2.5 my-1">
-									<span class="font-semibold text-contrast">Max players</span>
+									<span class="font-semibold text-contrast">{{
+										formatMessage(hostingMessages.maxPlayers)
+									}}</span>
 									<Input
 										id="server-property-max-players"
 										v-tooltip="advancedActionTooltip"
@@ -92,12 +97,14 @@
 								</div>
 
 								<div v-if="isPropertyVisible('motd')" class="flex flex-col gap-2.5 my-1">
-									<span class="font-semibold text-contrast">MOTD</span>
+									<span class="font-semibold text-contrast">{{
+										formatMessage(hostingMessages.motd)
+									}}</span>
 									<Input
 										id="server-property-motd"
 										v-model="liveProperties.motd"
 										v-tooltip="advancedActionTooltip"
-										placeholder="A Minecraft Server"
+										:placeholder="formatMessage(hostingMessages.example)"
 										wrapper-class="w-full max-w-[450px]"
 										:disabled="!canUseAdvancedSettings"
 									/>
@@ -108,7 +115,9 @@
 									v-if="isPropertyVisible('allow_flight')"
 									class="flex flex-row items-center justify-between gap-4 h-10"
 								>
-									<span class="font-semibold text-contrast">Allow flight</span>
+									<span class="font-semibold text-contrast">{{
+										formatMessage(hostingMessages.flight)
+									}}</span>
 									<Toggle
 										id="server-property-allow-flight"
 										v-tooltip="advancedActionTooltip"
@@ -122,7 +131,9 @@
 									v-if="isPropertyVisible('allow_cheats')"
 									class="flex flex-row items-center justify-between gap-4 h-10"
 								>
-									<span class="font-semibold text-contrast">Allow cheats</span>
+									<span class="font-semibold text-contrast">{{
+										formatMessage(hostingMessages.cheats)
+									}}</span>
 									<Toggle
 										id="server-property-allow-cheats"
 										v-tooltip="advancedActionTooltip"
@@ -136,7 +147,9 @@
 									v-if="isPropertyVisible('white_list')"
 									class="flex flex-row items-center justify-between gap-4 h-10"
 								>
-									<span class="font-semibold text-contrast">Enable whitelist</span>
+									<span class="font-semibold text-contrast">{{
+										formatMessage(hostingMessages.whitelist)
+									}}</span>
 									<Toggle
 										id="server-property-whitelist"
 										v-model="whitelistEnabled"
@@ -149,7 +162,9 @@
 									v-if="isPropertyVisible('spawn_protection')"
 									class="flex flex-row items-center justify-between gap-4 h-10"
 								>
-									<span class="font-semibold text-contrast">Enable spawn protection</span>
+									<span class="font-semibold text-contrast">{{
+										formatMessage(hostingMessages.spawn)
+									}}</span>
 									<Toggle
 										id="server-property-spawn-protection-toggle"
 										v-model="spawnProtectionEnabled"
@@ -162,7 +177,9 @@
 									v-if="spawnProtectionEnabled && isPropertyVisible('spawn_protection')"
 									class="flex h-10 items-center justify-between gap-4"
 								>
-									<span class="font-semibold text-contrast">Protection radius</span>
+									<span class="font-semibold text-contrast">{{
+										formatMessage(hostingMessages.radius)
+									}}</span>
 									<Input
 										id="server-property-spawn-protection-radius"
 										v-tooltip="advancedActionTooltip"
@@ -185,7 +202,9 @@
 						button-class="flex w-full flex-col gap-2 bg-transparent m-0 p-0 border-none"
 					>
 						<template #title>
-							<span class="text-lg font-semibold text-contrast">Advanced properties</span>
+							<span class="text-lg font-semibold text-contrast">{{
+								formatMessage(hostingMessages.advanced)
+							}}</span>
 						</template>
 
 						<div class="flex flex-col gap-6 pt-4">
@@ -234,7 +253,7 @@
 														v-tooltip="advancedActionTooltip"
 														:model-value="liveProperties[key]"
 														type="number"
-														placeholder="Type here..."
+														:placeholder="formatMessage(hostingMessages.typeHere)"
 														wrapper-class="w-full"
 														:aria-labelledby="`property-label-${key}`"
 														:disabled="!canUseAdvancedSettings"
@@ -246,7 +265,7 @@
 														:id="`server-property-${key}`"
 														v-model="liveProperties[key]"
 														v-tooltip="advancedActionTooltip"
-														placeholder="Type here..."
+														:placeholder="formatMessage(hostingMessages.typeHere)"
 														wrapper-class="w-full"
 														:aria-labelledby="`property-label-${key}`"
 														:disabled="!canUseAdvancedSettings"
@@ -258,14 +277,14 @@
 								</div>
 							</template>
 							<div>
-								All other properties can be edited in server.properties via the
-								<AutoLink
-									class="goto-link !inline-block"
-									:to="filesTabLink"
-									@click="onFilesTabLinkClick"
-								>
-									Files tab </AutoLink
-								>.
+								<IntlFormatted :message-id="hostingMessages.otherProperties"
+									><template #files="{ children }"
+										><AutoLink
+											class="goto-link !inline-block"
+											:to="filesTabLink"
+											@click="onFilesTabLinkClick"
+											><component :is="() => children" /></AutoLink></template
+								></IntlFormatted>
 							</div>
 						</div>
 					</Accordion>
@@ -275,8 +294,10 @@
 						class="flex flex-col items-center gap-2 py-8 text-center text-secondary"
 					>
 						<SearchIcon class="size-10" />
-						<span class="text-lg font-semibold text-contrast">No properties found</span>
-						<span>No properties match "{{ searchInput }}".</span>
+						<span class="text-lg font-semibold text-contrast">{{
+							formatMessage(hostingMessages.noProperties)
+						}}</span>
+						<span>{{ formatMessage(hostingMessages.searchEmpty, { query: searchInput }) }}</span>
 					</div>
 				</div>
 			</div>
@@ -298,6 +319,9 @@
 </template>
 
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+import IntlFormatted from '#ui/components/base/IntlFormatted.vue'
+
 import type { Archon } from '@modrinth/api-client'
 import { SearchIcon, SpinnerIcon } from '@modrinth/assets'
 import { isStaff } from '@modrinth/utils'
@@ -398,7 +422,7 @@ function getPropertyDef(key: string): PropertyDef {
 
 const ADVANCED_GROUPS = [
 	{
-		label: 'Performance',
+		label: formatMessage(hostingMessages.performance),
 		keys: [
 			'view_distance',
 			'simulation_distance',
@@ -409,7 +433,7 @@ const ADVANCED_GROUPS = [
 		],
 	},
 	{
-		label: 'Resource Pack',
+		label: formatMessage(hostingMessages.resourcePack),
 		keys: ['resource_pack', 'resource_pack_id', 'resource_pack_sha1', 'require_resource_pack'],
 	},
 ]
@@ -417,10 +441,6 @@ const ADVANCED_GROUPS = [
 type CombinedGamemode = 'survival' | 'creative' | 'hardcore'
 const gamemodeItems: CombinedGamemode[] = ['survival', 'creative', 'hardcore']
 const difficultyItems = ['peaceful', 'easy', 'normal', 'hard']
-
-function capitalize(str: string): string {
-	return str.charAt(0).toUpperCase() + str.slice(1)
-}
 
 const queryKey = computed(() => ['servers', 'properties', 'v1', serverId, worldId.value])
 
@@ -574,14 +594,14 @@ const { mutateAsync: savePropertiesMutation, isPending: isUpdating } = useMutati
 		syncFormFromData()
 		addNotification({
 			type: 'success',
-			title: 'Server properties updated',
-			text: 'Your server properties were successfully changed.',
+			title: formatMessage(hostingMessages.propertiesUpdated),
+			text: formatMessage(hostingMessages.propertiesSaved),
 		})
 	},
 	onError: (error) => {
 		addNotification({
 			type: 'error',
-			title: 'Failed to update server properties',
+			title: formatMessage(hostingMessages.propertiesFailed),
 			text: error instanceof Error ? error.message : 'An error occurred.',
 		})
 	},

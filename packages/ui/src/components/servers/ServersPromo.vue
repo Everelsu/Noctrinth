@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+import IntlFormatted from '#ui/components/base/IntlFormatted.vue'
+import { useVIntl } from '#ui/composables/i18n'
+
 import { ModrinthIcon, RightArrowIcon, XIcon } from '@modrinth/assets'
 
 import { ButtonLink, IconButton } from '#ui/components/base/buttons'
+
+const { formatMessage } = useVIntl()
 
 const emit = defineEmits<{
 	(e: 'close'): void
@@ -29,14 +35,16 @@ withDefaults(
 		/>
 		<div class="flex flex-col gap-2">
 			<span class="text-lg leading-tight font-extrabold text-contrast"
-				>Want to play with <br />
-				<span class="text-brand">your friends?</span></span
-			>
-			<span class="text-sm font-medium">Create a server with Modrinth in just a few clicks.</span>
+				><IntlFormatted :message-id="hostingMessages.promo"
+					><template #friends="{ children }"
+						><br /><span class="text-brand"
+							><component :is="() => children" /></span></template></IntlFormatted
+			></span>
+			<span class="text-sm font-medium">{{ formatMessage(hostingMessages.promoDesc) }}</span>
 		</div>
 		<div class="flex flex-col items-end justify-end z-10">
 			<ButtonLink type="colored" color="brand" :to="link">
-				View plans <RightArrowIcon />
+				{{ formatMessage(hostingMessages.plans) }} <RightArrowIcon />
 			</ButtonLink>
 		</div>
 		<div class="absolute top-2 right-2 z-10">

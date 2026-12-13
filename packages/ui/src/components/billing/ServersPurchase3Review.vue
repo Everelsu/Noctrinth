@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import type { Archon, Labrinth } from '@modrinth/api-client'
 import {
 	EditIcon,
@@ -130,12 +131,13 @@ const prorationDays = computed<number | undefined>(
 )
 
 const planName = computed(() => {
-	if (!props.plan || !props.plan.metadata || props.plan.metadata.type !== 'pyro') return 'Unknown'
+	if (!props.plan || !props.plan.metadata || props.plan.metadata.type !== 'pyro')
+		return formatMessage(hostingMessages.unknown)
 	const ram = props.plan.metadata.ram
-	if (ram === 4096) return 'Small'
-	if (ram === 6144) return 'Medium'
-	if (ram === 8192) return 'Large'
-	return 'Custom'
+	if (ram === 4096) return formatMessage(hostingMessages.small)
+	if (ram === 6144) return formatMessage(hostingMessages.medium)
+	if (ram === 8192) return formatMessage(hostingMessages.large)
+	return formatMessage(hostingMessages.custom)
 })
 
 const planSpecs = computed(() => {
@@ -164,9 +166,9 @@ const locationSubtitle = computed(() =>
 )
 
 const period = computed(() => {
-	if (interval.value === 'monthly') return 'month'
-	if (interval.value === 'quarterly') return '3 months'
-	if (interval.value === 'yearly') return 'year'
+	if (interval.value === 'monthly') return formatMessage(hostingMessages.month)
+	if (interval.value === 'quarterly') return formatMessage(hostingMessages.quarter)
+	if (interval.value === 'yearly') return formatMessage(hostingMessages.year)
 	return '???'
 })
 
@@ -231,11 +233,14 @@ function setInterval(newInterval: ServerBillingInterval) {
 			<RadioButtonCheckedIcon v-if="interval === 'monthly'" class="size-6 text-brand" />
 			<RadioButtonIcon v-else class="size-6 text-secondary" />
 			<div class="flex flex-col items-start gap-1 font-medium text-primary">
-				<span class="flex items-center gap-1" :class="{ 'text-contrast': interval === 'monthly' }"
-					>Pay monthly</span
+				<span
+					class="flex items-center gap-1"
+					:class="{ 'text-contrast': interval === 'monthly' }"
+					>{{ formatMessage(hostingMessages.payMonthly) }}</span
 				>
 				<span class="text-sm text-secondary flex items-center gap-1"
-					>{{ formatPrice(monthlyPrice, currency, true) }} / month</span
+					>{{ formatPrice(monthlyPrice, currency, true) }}
+					{{ formatMessage(hostingMessages.perMonth) }}</span
 				>
 			</div>
 		</button>
@@ -252,14 +257,15 @@ function setInterval(newInterval: ServerBillingInterval) {
 			<RadioButtonIcon v-else class="size-6 text-secondary" />
 			<div class="flex flex-col items-start gap-1 font-medium text-primary">
 				<span class="flex items-center gap-1" :class="{ 'text-contrast': interval === 'quarterly' }"
-					>Pay quarterly
-					<span class="text-xs font-bold text-brand px-1.5 py-0.5 rounded-full bg-brand-highlight"
-						>{{ interval === 'quarterly' ? 'Saving' : 'Save' }} 16%</span
+					>{{ formatMessage(hostingMessages.payQuarterly) }}
+					<span
+						class="text-xs font-bold text-brand px-1.5 py-0.5 rounded-full bg-brand-highlight"
+						>{{ formatMessage(hostingMessages.discount) }}</span
 					></span
 				>
 				<span class="text-sm text-secondary flex items-center gap-1">
-					{{ formatPrice((quarterlyPrice ?? 0) / monthsInInterval['quarterly'], currency, true) }} /
-					month
+					{{ formatPrice((quarterlyPrice ?? 0) / monthsInInterval['quarterly'], currency, true) }}
+					{{ formatMessage(hostingMessages.perMonth) }}
 				</span>
 			</div>
 		</button>
@@ -278,14 +284,15 @@ function setInterval(newInterval: ServerBillingInterval) {
 								{
 									title:
 										isProratedCharge && prorationDays
-											? `Modrinth Hosting (${planName}) — prorated for ${prorationDays} day${
-													prorationDays === 1 ? '' : 's'
-												}`
+											? formatMessage(hostingMessages.prorated, {
+													plan: planName,
+													days: prorationDays,
+												})
 											: `Modrinth Hosting (${planName})`,
 									amount: total - tax,
 								},
 								{
-									title: 'Tax',
+									title: formatMessage(hostingMessages.tax),
 									amount: tax,
 								},
 							]
@@ -297,7 +304,7 @@ function setInterval(newInterval: ServerBillingInterval) {
 			v-else
 			class="card-surface shadow-none border-0 p-4 bg-surface-2 text-sm text-secondary leading-relaxed"
 		>
-			No payment required. Your downgrade will apply at the end of the current billing period.
+			{{ formatMessage(hostingMessages.downgrade) }}
 		</div>
 	</div>
 	<div
@@ -310,52 +317,50 @@ function setInterval(newInterval: ServerBillingInterval) {
 		<template v-else>
 			<div v-if="hasPaymentMethod" class="flex items-center gap-2 text-secondary">
 				<RadioButtonCheckedIcon class="text-brand" />
-				Using new payment method
+				{{ formatMessage(hostingMessages.newMethod) }}
 			</div>
 			<div v-else class="flex items-center gap-2 text-red">
 				<XIcon />
-				No payment method selected
+				{{ formatMessage(hostingMessages.noMethod) }}
 			</div>
 		</template>
 		<Button type="quiet" size="xs" class="ml-auto !h-6" @click="emit('changePaymentMethod')">
-			<template v-if="selectedPaymentMethod || hasPaymentMethod"> <EditIcon /> Change </template>
-			<template v-else> Select payment method <RightArrowIcon /> </template>
+			<template v-if="selectedPaymentMethod || hasPaymentMethod">
+				<EditIcon /> {{ formatMessage(hostingMessages.change) }}
+			</template>
+			<template v-else>
+				{{ formatMessage(hostingMessages.selectPayment) }} <RightArrowIcon />
+			</template>
 		</Button>
 	</div>
 	<p v-if="!noPaymentRequired" class="m-0 mt-4 text-sm text-secondary">
 		<template v-if="isUpgrade && (total ?? 0) > 0">
-			Today, you will be charged a prorated amount for the remainder of your current billing cycle.
-			<br />
-			Your subscription will renew at
-			{{ formatPrice(selectedPlanPriceForInterval, currency) }} / {{ period }} plus applicable taxes
-			at the end of your current billing interval, until you cancel. You can cancel anytime from
-			your settings page.
+			{{
+				formatMessage(hostingMessages.upgrade, {
+					price: formatPrice(selectedPlanPriceForInterval, currency),
+					period,
+				})
+			}}
 		</template>
-		<template v-else>
-			You'll be charged
-			<SpinnerIcon v-if="loading" class="animate-spin relative top-0.5 mx-2" /><template v-else>{{
-				formatPrice(total, currency)
-			}}</template>
-			every {{ period }} starting today, until you cancel. You can cancel anytime from your settings
-			page.
-		</template>
+		<SpinnerIcon v-else-if="loading" class="animate-spin relative top-0.5 mx-2" />
+		<template v-else>{{
+			formatMessage(hostingMessages.renew, { price: formatPrice(total, currency), period })
+		}}</template>
 		<br />
-		<span class="font-semibold"
-			>By clicking "Subscribe", you are purchasing a recurring subscription.</span
-		>
+		<span class="font-semibold">{{ formatMessage(hostingMessages.recurring) }}</span>
 		<br />
 	</p>
 	<div v-if="!noPaymentRequired" class="mt-2 flex items-center gap-1 text-sm">
 		<Checkbox
 			v-model="acceptedEula"
-			label="I acknowledge that I have read and agree to the"
-			description="I acknowledge that I have read and agree to the Minecraft EULA"
+			:label="formatMessage(hostingMessages.agree)"
+			:description="formatMessage(hostingMessages.agreeFull)"
 		/>
 		<a
 			href="https://www.minecraft.net/en-us/eula"
 			target="_blank"
 			class="text-brand underline hover:brightness-[--hover-brightness]"
-			>Minecraft EULA<ExternalIcon class="size-3 shrink-0 ml-0.5 mb-0.5"
+			>{{ formatMessage(hostingMessages.eula) }}<ExternalIcon class="size-3 shrink-0 ml-0.5 mb-0.5"
 		/></a>
 	</div>
 </template>

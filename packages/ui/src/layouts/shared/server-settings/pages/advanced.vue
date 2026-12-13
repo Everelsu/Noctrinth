@@ -12,8 +12,70 @@
 
 		<div class="flex h-full w-full flex-col gap-4">
 			<div class="flex flex-col gap-6">
+				<!-- Local server hardware & folder section -->
+				<div v-if="isLocalServer" class="flex flex-col gap-6">
+					<div class="flex flex-col gap-2.5">
+						<span class="text-lg font-semibold text-contrast">
+							{{ formatMessage(messages.localFolderTitle) }}
+						</span>
+						<div
+							class="card-surface shadow-none bg-surface-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border-surface-4 p-4"
+						>
+							<span class="min-w-0 flex-1 truncate font-mono text-sm text-secondary">
+								{{ localConfig?.directory ?? '' }}
+							</span>
+							<Button type="outlined" @click="openLocalFolder">
+								<FolderOpenIcon class="size-5" aria-hidden="true" />
+								{{ formatMessage(messages.openFolderButton) }}
+							</Button>
+						</div>
+					</div>
+
+					<div class="flex flex-col gap-2.5">
+						<label for="local-server-memory-mib" class="text-lg font-semibold text-contrast">
+							{{ formatMessage(messages.localMemoryTitle) }}
+						</label>
+						<div class="flex flex-wrap items-center gap-3">
+							<Slider
+								v-model="localMemoryMib"
+								:min="512"
+								:max="localMaxMemoryMib"
+								:step="256"
+								unit="MiB"
+								class="min-w-[200px] flex-1"
+							/>
+							<Input
+								id="local-server-memory-mib"
+								v-model="localMemoryMib"
+								type="number"
+								:min="512"
+								:max="localMaxMemoryMib"
+								:step="256"
+								wrapper-class="w-32"
+							/>
+							<Button
+								type="colored"
+								color="brand"
+								:loading="savingLocalMemory"
+								:disabled="!localMemoryChanged || localMemoryInvalid"
+								@click="saveLocalMemory"
+							>
+								<SaveIcon aria-hidden="true" />
+								{{ formatMessage(messages.saveMemoryButton) }}
+							</Button>
+						</div>
+						<span class="text-sm text-secondary">
+							{{
+								formatMessage(messages.localMemoryDescription, {
+									max: localMaxMemoryMib,
+								})
+							}}
+						</span>
+					</div>
+				</div>
+
 				<!-- SFTP section -->
-				<div class="flex flex-col gap-2">
+				<div v-else class="flex flex-col gap-2">
 					<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 						<span class="text-lg font-semibold text-contrast">SFTP</span>
 						<div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
@@ -37,7 +99,7 @@
 								@click="handleSftpLaunchClick"
 							>
 								<ExternalIcon class="h-5 w-5" />
-								Launch SFTP
+								{{ formatMessage(hostingMessages.launchSftp) }}
 							</ButtonLink>
 						</div>
 					</div>
@@ -46,7 +108,9 @@
 						class="card-surface flex flex-col gap-2.5 border-surface-5 p-4"
 						:class="{ 'bg-surface-2': !isApp, 'shadow-none': isApp }"
 					>
-						<span class="text-lg font-semibold text-contrast">Server Address</span>
+						<span class="text-lg font-semibold text-contrast">{{
+							formatMessage(hostingMessages.serverAddress)
+						}}</span>
 						<Button
 							v-tooltip="sftpCopyTooltip('Copy SFTP server address')"
 							native-type="button"
@@ -62,7 +126,9 @@
 						</Button>
 						<div class="flex flex-col gap-2 sm:mt-0 sm:flex-row">
 							<div class="flex w-full flex-col justify-center gap-2">
-								<span class="text-lg font-semibold text-contrast">Username</span>
+								<span class="text-lg font-semibold text-contrast">{{
+									formatMessage(hostingMessages.username)
+								}}</span>
 								<Button
 									v-tooltip="sftpCopyTooltip('Copy SFTP username')"
 									native-type="button"
@@ -78,7 +144,9 @@
 								</Button>
 							</div>
 							<div class="flex w-full flex-col justify-center gap-2">
-								<span class="text-lg font-semibold text-contrast">Password</span>
+								<span class="text-lg font-semibold text-contrast">{{
+									formatMessage(hostingMessages.password)
+								}}</span>
 								<div class="flex items-center gap-1.5">
 									<Button
 										v-tooltip="sftpCopyTooltip('Copy SFTP password')"
@@ -117,7 +185,9 @@
 				<div class="flex flex-col gap-2.5">
 					<div class="flex min-h-10 items-center justify-between gap-4">
 						<label for="startup-command-field" class="mb-0.5 flex flex-col gap-2">
-							<span class="text-lg font-semibold text-contrast">Startup command</span>
+							<span class="text-lg font-semibold text-contrast">{{
+								formatMessage(hostingMessages.command)
+							}}</span>
 						</label>
 						<Button
 							v-if="startupCommand !== defaultStartupCommand"
@@ -132,7 +202,7 @@
 							@click="resetToDefault"
 						>
 							<UpdatedIcon class="h-5 w-5" />
-							Default
+							{{ formatMessage(hostingMessages.defaultValue) }}
 						</Button>
 					</div>
 					<div class="relative">
@@ -151,13 +221,15 @@
 							<SpinnerIcon class="h-6 w-6 animate-spin text-secondary" />
 						</div>
 					</div>
-					<span> The command that runs when your server is started. </span>
+					<span> {{ formatMessage(hostingMessages.commandDescription) }} </span>
 				</div>
 
 				<!-- Java version section -->
 				<div class="flex flex-col gap-2.5">
 					<div class="flex flex-col gap-2">
-						<span class="text-lg font-semibold text-contrast">Java version</span>
+						<span class="text-lg font-semibold text-contrast">{{
+							formatMessage(hostingMessages.java)
+						}}</span>
 					</div>
 					<div class="relative max-w-xs">
 						<Combobox
@@ -178,7 +250,11 @@
 								>
 									<EyeOffIcon v-if="showAllVersions" class="size-4" />
 									<EyeIcon v-else class="size-4" />
-									{{ showAllVersions ? 'Hide extra versions' : 'Show all versions' }}
+									{{
+										showAllVersions
+											? formatMessage(hostingMessages.hideExtra)
+											: formatMessage(hostingMessages.showAll)
+									}}
 								</button>
 							</template>
 						</Combobox>
@@ -189,13 +265,15 @@
 							<SpinnerIcon class="h-5 w-5 animate-spin text-secondary" />
 						</div>
 					</div>
-					<span> The Java version your server runs on. </span>
+					<span> {{ formatMessage(hostingMessages.javaDescription) }} </span>
 				</div>
 
 				<!-- Java runtime section -->
 				<div class="flex flex-col gap-2.5">
 					<div class="flex flex-col gap-2">
-						<span class="text-lg font-semibold text-contrast">Java runtime</span>
+						<span class="text-lg font-semibold text-contrast">{{
+							formatMessage(hostingMessages.runtime)
+						}}</span>
 					</div>
 					<div class="relative max-w-xs">
 						<Combobox
@@ -215,7 +293,7 @@
 							<SpinnerIcon class="h-5 w-5 animate-spin text-secondary" />
 						</div>
 					</div>
-					<span> The Java runtime your server will use. </span>
+					<span> {{ formatMessage(hostingMessages.runtimeDescription) }} </span>
 				</div>
 			</div>
 		</div>
@@ -230,13 +308,17 @@
 </template>
 
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+
 import type { Archon } from '@modrinth/api-client'
 import {
 	ClipboardCopyIcon,
 	ExternalIcon,
 	EyeIcon,
 	EyeOffIcon,
+	FolderOpenIcon,
 	RefreshCwIcon,
+	SaveIcon,
 	SpinnerIcon,
 	UpdatedIcon,
 } from '@modrinth/assets'
@@ -245,6 +327,8 @@ import { computed, ref, watch } from 'vue'
 
 import { Combobox, ConfirmModal, Textarea } from '#ui/components'
 import { Button, ButtonLink, IconButton } from '#ui/components/base/buttons'
+import { Input } from '#ui/components/base/inputs'
+import Slider from '#ui/components/base/Slider.vue'
 import SaveBanner from '#ui/components/servers/SaveBanner.vue'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useServerPermissions } from '#ui/composables/server-permissions'
@@ -292,7 +376,107 @@ const messages = defineMessages({
 		id: 'servers.settings.advanced.sftp.roll-credentials-error-text',
 		defaultMessage: 'Please try again later.',
 	},
+	localFolderTitle: {
+		id: 'servers.settings.advanced.local.folder.title',
+		defaultMessage: 'Server folder',
+	},
+	openFolderButton: {
+		id: 'servers.settings.advanced.local.folder.open',
+		defaultMessage: 'Open folder',
+	},
+	localMemoryTitle: {
+		id: 'servers.settings.advanced.local.memory.title',
+		defaultMessage: 'Memory allocation (RAM)',
+	},
+	localMemoryDescription: {
+		id: 'servers.settings.advanced.local.memory.description',
+		defaultMessage:
+			'Maximum RAM allocated to this local server (up to {max} MiB). Restart the server after changing.',
+	},
+	saveMemoryButton: {
+		id: 'servers.settings.advanced.local.memory.save',
+		defaultMessage: 'Save',
+	},
+	saveMemorySuccessTitle: {
+		id: 'servers.settings.advanced.local.memory.saved-title',
+		defaultMessage: 'Memory limit updated',
+	},
 })
+
+const isLocalServer = computed(() => serverId.startsWith('local-'))
+const localHelper = client.archon.servers_v0 as unknown as {
+	openLocalFolder?: (id: string) => Promise<void>
+	getLocalConfig?: (id: string) => Promise<{
+		directory: string
+		memoryMib: number
+		maxMemoryMib: number
+		port: number
+		allowNetwork: boolean
+		javaMajor: number
+		lanIp: string | null
+		running: boolean
+	}>
+	updateLocalConfig?: (id: string, patch: { memoryMib?: number }) => Promise<void>
+}
+
+const { data: localConfig, refetch: refetchLocalConfig } = useQuery({
+	queryKey: ['servers', 'local-config', serverId] as const,
+	queryFn: () => localHelper.getLocalConfig!(serverId),
+	enabled: computed(() => isLocalServer.value && Boolean(localHelper.getLocalConfig)),
+})
+
+const localMemoryMib = ref<number>(2048)
+const savingLocalMemory = ref(false)
+const localMaxMemoryMib = computed(() => Math.max(2048, localConfig.value?.maxMemoryMib ?? 8192))
+
+watch(
+	localConfig,
+	(cfg) => {
+		if (cfg) {
+			localMemoryMib.value = cfg.memoryMib
+		}
+	},
+	{ immediate: true },
+)
+
+const localMemoryChanged = computed(
+	() => localConfig.value !== undefined && localMemoryMib.value !== localConfig.value.memoryMib,
+)
+const localMemoryInvalid = computed(
+	() =>
+		!Number.isInteger(localMemoryMib.value) ||
+		localMemoryMib.value < 512 ||
+		localMemoryMib.value > localMaxMemoryMib.value,
+)
+
+function openLocalFolder() {
+	void localHelper.openLocalFolder?.(serverId)
+}
+
+async function saveLocalMemory() {
+	if (savingLocalMemory.value || localMemoryInvalid.value) return
+	savingLocalMemory.value = true
+	try {
+		await localHelper.updateLocalConfig?.(serverId, { memoryMib: localMemoryMib.value })
+		await Promise.all([
+			refetchLocalConfig(),
+			queryClient.invalidateQueries({ queryKey: ['servers', 'detail', serverId] }),
+			queryClient.invalidateQueries({ queryKey: ['servers', 'v1', 'detail', serverId] }),
+		])
+		addNotification({
+			type: 'success',
+			title: formatMessage(messages.saveMemorySuccessTitle),
+		})
+	} catch (error) {
+		addNotification({
+			type: 'error',
+			title: formatMessage(messages.localMemoryTitle),
+			text: error instanceof Error ? error.message : String(error),
+		})
+	} finally {
+		savingLocalMemory.value = false
+	}
+}
 
 const showPassword = ref(false)
 const rollSftpModal = ref<InstanceType<typeof ConfirmModal>>()
@@ -313,8 +497,8 @@ const sftpCopyTooltip = (label: string) =>
 const passwordVisibilityTooltip = computed(() =>
 	canWriteFiles.value
 		? showPassword.value
-			? 'Hide password'
-			: 'Show password'
+			? formatMessage(hostingMessages.hidePassword)
+			: formatMessage(hostingMessages.showPassword)
 		: permissionDeniedMessage.value,
 )
 
@@ -499,8 +683,8 @@ const { mutate: saveStartupMutation, isPending } = useMutation({
 		syncFormFromData()
 		addNotification({
 			type: 'success',
-			title: 'Server settings updated',
-			text: 'Your server settings were successfully changed.',
+			title: formatMessage(hostingMessages.settingsUpdated),
+			text: formatMessage(hostingMessages.settingsSaved),
 		})
 	},
 	onError: (error) => {

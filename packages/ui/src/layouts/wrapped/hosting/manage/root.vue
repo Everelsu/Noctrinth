@@ -22,8 +22,8 @@
 		class="flex min-h-[calc(100vh-4rem)] items-center justify-center text-contrast"
 	>
 		<ErrorInformationCard
-			title="We're getting your server ready"
-			description="Your server's hardware is being prepared and will be available shortly!"
+			:title="formatMessage(hostingMessages.preparing)"
+			:description="formatMessage(hostingMessages.prepareDesc)"
 			:icon="TransferIcon"
 			icon-color="blue"
 			:action="generalErrorAction"
@@ -34,8 +34,8 @@
 		class="flex min-h-[calc(100vh-4rem)] items-center justify-center text-contrast"
 	>
 		<ErrorInformationCard
-			title="Server upgrading"
-			description="Your server's hardware is currently being upgraded and will be back online shortly!"
+			:title="formatMessage(hostingMessages.upgrading)"
+			:description="formatMessage(hostingMessages.upgradeDesc)"
 			:icon="TransferIcon"
 			icon-color="blue"
 			:action="generalErrorAction"
@@ -46,7 +46,7 @@
 		class="flex min-h-[calc(100vh-4rem)] items-center justify-center text-contrast"
 	>
 		<ErrorInformationCard
-			title="Server suspended"
+			:title="formatMessage(hostingMessages.suspended)"
 			:description="suspendedDescription"
 			:icon="LockIcon"
 			icon-color="orange"
@@ -71,8 +71,8 @@
 		class="flex min-h-[calc(100vh-4rem)] items-center justify-center text-contrast"
 	>
 		<ErrorInformationCard
-			title="An error occured."
-			description="Please contact Modrinth Support."
+			:title="formatMessage(hostingMessages.error)"
+			:description="formatMessage(hostingMessages.contact)"
 			:icon="TransferIcon"
 			icon-color="orange"
 			:error-details="generalErrorDetails"
@@ -84,7 +84,7 @@
 		class="flex min-h-[calc(100vh-4rem)] items-center justify-center text-contrast"
 	>
 		<ErrorInformationCard
-			title="Server Node Unavailable"
+			:title="formatMessage(hostingMessages.unavailable)"
 			:icon="TriangleAlertIcon"
 			icon-color="red"
 			:action="nodeUnavailableAction"
@@ -93,16 +93,13 @@
 			<template #description>
 				<div class="text-md space-y-4">
 					<p class="leading-[170%] text-secondary">
-						Your server's node, where your Modrinth Server is physically hosted, is not accessible
-						at the moment. We are working to resolve the issue as quickly as possible.
+						{{ formatMessage(hostingMessages.nodeIssue) }}
 					</p>
 					<p class="leading-[170%] text-secondary">
-						Your data is safe and will not be lost, and your server will be back online as soon as
-						the issue is resolved.
+						{{ formatMessage(hostingMessages.safe) }}
 					</p>
 					<p class="leading-[170%] text-secondary">
-						If reloading does not work initially, please contact Modrinth Support via the chat
-						bubble in the bottom right corner and we'll be happy to help.
+						{{ formatMessage(hostingMessages.support) }}
 					</p>
 				</div>
 			</template>
@@ -134,7 +131,7 @@
 				:class="['server-stagger-item', fillLayout ? 'shrink-0' : '', { 'mt-4': isNuxt }]"
 				:style="{ '--si': 0 }"
 			>
-				<PageHeader :title="serverData?.name || 'Server'">
+				<PageHeader :title="serverData?.name || formatMessage(hostingMessages.server)">
 					<template #leading>
 						<ServerIcon
 							:image="serverHeaderImage"
@@ -164,7 +161,7 @@
 								:icon="SettingsIcon"
 								class="font-semibold"
 							>
-								Configuring server...
+								{{ formatMessage(hostingMessages.configuring) }}
 							</PageHeaderMetadataItem>
 
 							<template v-else>
@@ -178,7 +175,7 @@
 								<PageHeaderMetadataItem
 									v-if="serverData.net?.domain && !serverPreferences.hideSubdomainLabel"
 									:icon="LinkIcon"
-									tooltip="Copy server address"
+									:tooltip="formatMessage(hostingMessages.address)"
 									:action="copyServerAddress"
 								>
 									{{
@@ -195,7 +192,7 @@
 									:to="serverProjectLink"
 									class="!text-primary"
 								>
-									Linked to
+									{{ formatMessage(hostingMessages.linked) }}
 									<Avatar :src="serverProject.icon_url" :alt="serverProject.title" size="24px" />
 									{{ serverProject.title }}
 								</PageHeaderMetadataItem>
@@ -207,9 +204,9 @@
 						<PageHeaderActions>
 							<PanelServerActionButton />
 							<IconButton
-								v-tooltip="'Server settings'"
+								v-tooltip="formatMessage(hostingMessages.settings)"
 								size="xl"
-								label="Server settings"
+								:label="formatMessage(hostingMessages.settings)"
 								native-type="button"
 								@click="openServerSettingsModal()"
 							>
@@ -219,7 +216,7 @@
 								v-if="isNuxt"
 								type="quiet"
 								size="xl"
-								label="More server options"
+								:label="formatMessage(hostingMessages.more)"
 								:options="serverMenuOptions"
 							>
 								<MoreVerticalIcon aria-hidden="true" />
@@ -261,7 +258,7 @@
 						class="mb-4 flex w-full flex-row items-center gap-4 rounded-2xl bg-bg-red p-4 text-contrast"
 					>
 						<IssuesIcon class="size-5 text-red" />
-						Something went wrong...
+						{{ formatMessage(hostingMessages.failureShort) }}
 					</div>
 
 					<div
@@ -270,7 +267,7 @@
 						class="mb-4 flex w-full flex-row items-center gap-4 rounded-2xl bg-bg-orange p-4 text-sm text-contrast"
 					>
 						<LoaderCircleIcon class="h-5 w-5 animate-spin" />
-						Hang on, we're reconnecting to your server.
+						{{ formatMessage(hostingMessages.reconnect) }}
 					</div>
 
 					<Admonition
@@ -306,7 +303,9 @@
 		v-if="showAdvancedDebugInfo"
 		class="relative mx-auto mt-6 box-border w-full min-w-0 max-w-[1280px] px-6"
 	>
-		<h2 class="m-0 text-lg font-extrabold text-contrast">Server data</h2>
+		<h2 class="m-0 text-lg font-extrabold text-contrast">
+			{{ formatMessage(hostingMessages.data) }}
+		</h2>
 		<pre class="markdown-body w-full overflow-auto rounded-2xl bg-bg-raised p-4 text-sm">{{
 			safeStringify(serverData)
 		}}</pre>
@@ -406,6 +405,7 @@ import {
 	useServerIcon,
 	useServerProject,
 } from '#ui/composables'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useServerBackupsQueue } from '#ui/composables/server-backups-queue'
 import type {
@@ -709,16 +709,30 @@ const serverProjectLink = computed(() => {
 	return `/project/${serverProject.value.slug ?? serverProject.value.id}`
 })
 
+const isLocalServer = computed(() => props.serverId.startsWith('local-'))
+
 const serverMenuOptions = computed(() => [
 	{
 		id: 'all-servers',
-		label: 'All servers',
+		label: formatMessage(hostingMessages.all),
 		icon: ServerAssetIcon,
 		action: () => void router.push('/hosting/manage'),
 	},
 	{
+		id: 'open-local-folder',
+		label: formatMessage(hostingMessages.folder),
+		icon: FolderOpenIcon,
+		action: () => {
+			const s0 = client.archon.servers_v0 as unknown as {
+				openLocalFolder?: (id: string) => Promise<void>
+			}
+			void s0.openLocalFolder?.(props.serverId)
+		},
+		shown: isLocalServer.value,
+	},
+	{
 		id: 'copy-id',
-		label: 'Copy ID',
+		label: formatMessage(hostingMessages.copy),
 		icon: CopyIcon,
 		action: copyServerId,
 		shown: props.showCopyIdAction,
@@ -746,8 +760,8 @@ function copyServerAddress() {
 		domain.includes('.') || domain.includes(':') ? domain : `${domain}.modrinth.gg`
 	void navigator.clipboard.writeText(fullAddress)
 	addNotification({
-		title: 'Server address copied',
-		text: "Your server's address has been copied to your clipboard.",
+		title: formatMessage(hostingMessages.copied),
+		text: formatMessage(hostingMessages.copiedText),
 		type: 'success',
 	})
 }
@@ -885,37 +899,37 @@ watch(
 
 const navLinks = computed<Tab[]>(() => [
 	{
-		label: 'Overview',
+		label: formatMessage(hostingMessages.overview),
 		href: `/hosting/manage/${props.serverId}`,
 		icon: LayoutTemplateIcon,
 		subpages: [],
 	},
 	{
-		label: 'Play',
+		label: formatMessage(hostingMessages.play),
 		href: `/hosting/manage/${props.serverId}/play`,
 		icon: PlayIcon,
 		subpages: [],
 	},
 	{
-		label: 'Content',
+		label: formatMessage(hostingMessages.content),
 		href: `/hosting/manage/${props.serverId}/content`,
 		icon: BoxesIcon,
 		subpages: ['mods', 'datapacks'],
 	},
 	{
-		label: 'Files',
+		label: formatMessage(hostingMessages.files),
 		href: `/hosting/manage/${props.serverId}/files`,
 		icon: FolderOpenIcon,
 		subpages: [],
 	},
 	{
-		label: 'Backups',
+		label: formatMessage(hostingMessages.backups),
 		href: `/hosting/manage/${props.serverId}/backups`,
 		icon: DatabaseBackupIcon,
 		subpages: [],
 	},
 	{
-		label: 'Access',
+		label: formatMessage(hostingMessages.access),
 		href: `/hosting/manage/${props.serverId}/access`,
 		icon: UsersIcon,
 		subpages: [],
@@ -931,7 +945,7 @@ const surveyNotice = computed(() => serverData.value?.notices?.find((n) => n.lev
 async function dismissNotice(noticeId: number) {
 	await client.archon.servers_v0.dismissNotice(props.serverId, noticeId).catch((err) => {
 		addNotification({
-			title: 'Error dismissing notice',
+			title: formatMessage(hostingMessages.dismiss),
 			text: err,
 			type: 'error',
 		})
@@ -1258,12 +1272,12 @@ const nodeAccessible = ref(true)
 
 const nodeUnavailableDetails = computed(() => [
 	{
-		label: 'Server ID',
+		label: formatMessage(hostingMessages.id),
 		value: props.serverId,
 		type: 'inline' as const,
 	},
 	{
-		label: 'Node',
+		label: formatMessage(hostingMessages.node),
 		value:
 			(serverError.value?.responseData as { hostname?: string } | undefined)?.hostname ??
 			serverData.value?.datacenter ??
@@ -1271,7 +1285,7 @@ const nodeUnavailableDetails = computed(() => [
 		type: 'inline' as const,
 	},
 	{
-		label: 'Error message',
+		label: formatMessage(hostingMessages.message),
 		value: nodeAccessible.value
 			? (serverError.value?.message ?? 'Unknown')
 			: 'Unable to establish the node WebSocket connection.',
@@ -1291,29 +1305,29 @@ const suspendedDescription = computed(() => {
 
 const generalErrorDetails = computed(() => [
 	{
-		label: 'Server ID',
+		label: formatMessage(hostingMessages.id),
 		value: props.serverId,
 		type: 'inline' as const,
 	},
 	{
-		label: 'Timestamp',
+		label: formatMessage(hostingMessages.timestamp),
 		value: String(new Date().toISOString()),
 		type: 'inline' as const,
 	},
 	{
-		label: 'Error Name',
+		label: formatMessage(hostingMessages.errorName),
 		value: serverError.value?.name,
 		type: 'inline' as const,
 	},
 	{
-		label: 'Error Message',
+		label: formatMessage(hostingMessages.errorMessage),
 		value: serverError.value?.message,
 		type: 'block' as const,
 	},
 	...(serverError.value?.originalError
 		? [
 				{
-					label: 'Original Error',
+					label: formatMessage(hostingMessages.original),
 					value: String(serverError.value.originalError),
 					type: 'hidden' as const,
 				},
@@ -1322,7 +1336,7 @@ const generalErrorDetails = computed(() => [
 	...(serverError.value?.stack
 		? [
 				{
-					label: 'Stack Trace',
+					label: formatMessage(hostingMessages.stack),
 					value: serverError.value.stack,
 					type: 'hidden' as const,
 				},
@@ -1340,20 +1354,20 @@ const suspendedAction = computed(() => {
 		}
 	}
 	return {
-		label: 'Go to billing settings',
+		label: formatMessage(hostingMessages.billing),
 		onClick: () => props.navigateToBilling?.(),
 		color: 'brand' as const,
 	}
 })
 
 const generalErrorAction = computed(() => ({
-	label: 'Go back to all servers',
+	label: formatMessage(hostingMessages.back),
 	onClick: () => props.navigateToServers?.(),
 	color: 'brand' as const,
 }))
 
 const nodeUnavailableAction = computed(() => ({
-	label: 'Reload',
+	label: formatMessage(hostingMessages.reload),
 	onClick: () => props.reloadPage(),
 	color: 'brand' as const,
 	disabled: false,

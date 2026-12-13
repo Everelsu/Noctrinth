@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import type { Labrinth } from '@modrinth/api-client'
 import { RightArrowIcon } from '@modrinth/assets'
 import { computed } from 'vue'
@@ -172,9 +173,10 @@ function selectCustom() {
 			class="!bg-button-bg !shadow-none"
 			:options="availableBillingIntervals"
 		>
-			<template v-if="option === 'monthly'">Monthly</template>
+			<template v-if="option === 'monthly'">{{ formatMessage(hostingMessages.monthly) }}</template>
 			<span v-else-if="option === 'quarterly'">
-				Quarterly <span class="text-brand">(Save 16%)</span>
+				{{ formatMessage(hostingMessages.quarterly) }}
+				<span class="text-brand">({{ formatMessage(hostingMessages.discount) }})</span>
 			</span>
 		</OptionGroup>
 		<div class="text-sm text-secondary text-center">
@@ -190,7 +192,7 @@ function selectCustom() {
 		leave-to-class="opacity-0 max-h-0"
 	>
 		<div v-if="isSameAsExistingPlan" class="text-orange mb-5 text-center" role="alert">
-			Your server is already on this plan, choose a different plan.
+			{{ formatMessage(hostingMessages.different) }}
 		</div>
 	</Transition>
 	<div class="grid grid-cols-3 gap-4 items-start">
@@ -208,7 +210,8 @@ function selectCustom() {
 						{{ formatPrice(smallPrice, currency, true) }}
 					</span>
 					<span class="text-sm">
-						/ month<template v-if="selectedInterval !== 'monthly'"
+						{{ formatMessage(hostingMessages.perMonth)
+						}}<template v-if="selectedInterval !== 'monthly'"
 							>,
 							{{ formatMessage(messages.billedInterval, { interval: selectedInterval }) }}</template
 						>
@@ -267,7 +270,8 @@ function selectCustom() {
 							{{ formatPrice(mediumPrice, currency, true) }}
 						</span>
 						<span class="text-sm">
-							/ month<template v-if="selectedInterval !== 'monthly'"
+							{{ formatMessage(hostingMessages.perMonth)
+							}}<template v-if="selectedInterval !== 'monthly'"
 								>,
 								{{
 									formatMessage(messages.billedInterval, { interval: selectedInterval })
@@ -317,7 +321,8 @@ function selectCustom() {
 						{{ formatPrice(largePrice, currency, true) }}
 					</span>
 					<span class="text-sm">
-						/ month<template v-if="selectedInterval !== 'monthly'"
+						{{ formatMessage(hostingMessages.perMonth)
+						}}<template v-if="selectedInterval !== 'monthly'"
 							>,
 							{{ formatMessage(messages.billedInterval, { interval: selectedInterval }) }}</template
 						>
@@ -369,7 +374,11 @@ function selectCustom() {
 				{{ formatMessage(messages.getStarted) }} <RightArrowIcon class="h-4 w-4" />
 			</Button>
 			<div class="text-sm text-secondary whitespace-nowrap">
-				Starting at {{ formatPrice(customStartingPrice, currency, true) }}/mo
+				{{
+					formatMessage(hostingMessages.starting, {
+						price: formatPrice(customStartingPrice, currency, true),
+					})
+				}}
 			</div>
 		</div>
 	</div>

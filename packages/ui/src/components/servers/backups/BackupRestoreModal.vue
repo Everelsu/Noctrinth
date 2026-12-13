@@ -7,7 +7,7 @@
 				type="critical"
 				header="Server is running"
 			>
-				Stop the server before restoring a backup.
+				{{ formatMessage(hostingMessages.stopFirst) }}
 			</Admonition>
 			<Admonition
 				v-else
@@ -15,12 +15,11 @@
 				type="critical"
 				header="Your server files will be replaced"
 			>
-				Restoring your server will replace the current world and server files. Any changes made
-				since that backup will be permanently lost.
+				{{ formatMessage(hostingMessages.restoreWarning) }}
 			</Admonition>
 
 			<div v-if="currentBackup" class="flex flex-col gap-2">
-				<span class="font-semibold text-contrast">Backup</span>
+				<span class="font-semibold text-contrast">{{ formatMessage(hostingMessages.backup) }}</span>
 				<BackupItem class="shadow-none" :backup="currentBackup" />
 			</div>
 		</div>
@@ -29,7 +28,7 @@
 			<div class="flex gap-2 justify-end">
 				<Button type="outlined" @click="modal?.hide()">
 					<XIcon />
-					Cancel
+					{{ formatMessage(hostingMessages.cancel) }}
 				</Button>
 				<Button
 					v-tooltip="restoreDisabledTooltip"
@@ -48,6 +47,8 @@
 </template>
 
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+
 import type { Archon } from '@modrinth/api-client'
 import { RotateCounterClockwiseIcon, SpinnerIcon, XIcon } from '@modrinth/assets'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -118,8 +119,8 @@ const restoreBackup = () => {
 		if (!currentBackup.value) {
 			addNotification({
 				type: 'error',
-				title: 'Failed to restore backup',
-				text: 'Current backup is null',
+				title: formatMessage(hostingMessages.restoreError),
+				text: formatMessage(hostingMessages.noBackup),
 			})
 		}
 		return
@@ -137,7 +138,11 @@ const restoreBackup = () => {
 			},
 			onError: (error) => {
 				const message = error instanceof Error ? error.message : String(error)
-				addNotification({ type: 'error', title: 'Failed to restore backup', text: message })
+				addNotification({
+					type: 'error',
+					title: formatMessage(hostingMessages.restoreError),
+					text: message,
+				})
 			},
 			onSettled: () => {
 				isRestoring.value = false

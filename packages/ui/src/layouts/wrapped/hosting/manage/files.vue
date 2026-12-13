@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import type { Kyros } from '@modrinth/api-client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -271,8 +272,8 @@ const deleteMutation = useMutation({
 	},
 	onSuccess: () => {
 		addNotification({
-			title: 'File deleted',
-			text: 'Your file has been deleted.',
+			title: formatMessage(hostingMessages.deleted),
+			text: formatMessage(hostingMessages.fileDeleted),
 			type: 'success',
 		})
 	},
@@ -314,7 +315,11 @@ const renameMutation = useMutation({
 		})
 	},
 	onSuccess: (_, { newName }) => {
-		addNotification({ title: 'Renamed', text: `Renamed to ${newName}`, type: 'success' })
+		addNotification({
+			title: formatMessage(hostingMessages.renamed),
+			text: formatMessage(hostingMessages.renamedTo, { name: newName }),
+			type: 'success',
+		})
 	},
 	onSettled: () => {
 		queryClient.invalidateQueries({ queryKey: ['files', serverId] })
@@ -343,7 +348,11 @@ const moveMutation = useMutation({
 		})
 	},
 	onSuccess: (_, { destination }) => {
-		addNotification({ title: 'Moved', text: `Moved to ${destination}`, type: 'success' })
+		addNotification({
+			title: formatMessage(hostingMessages.moved),
+			text: formatMessage(hostingMessages.movedTo, { path: destination }),
+			type: 'success',
+		})
 	},
 	onSettled: () => {
 		queryClient.invalidateQueries({ queryKey: ['files', serverId] })

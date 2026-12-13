@@ -1,10 +1,12 @@
 <template>
 	<Teleport v-if="!saveBanner || saveBanner.target.value" :to="saveBanner?.target.value ?? 'body'">
 		<FloatingActionBar :shown="props.isVisible" :inline="!!saveBanner">
-			<p class="m-0 font-semibold text-sm md:text-base">You have unsaved changes.</p>
+			<p class="m-0 font-semibold text-sm md:text-base">
+				{{ formatMessage(hostingMessages.unsaved) }}
+			</p>
 			<div class="ml-auto flex gap-2">
 				<Button type="quiet" :disabled="props.isUpdating || saved" @click="handleReset"
-					><HistoryIcon /> Reset</Button
+					><HistoryIcon /> {{ formatMessage(hostingMessages.reset) }}</Button
 				>
 				<span v-tooltip="saveDisabledTooltip" class="flex">
 					<Button
@@ -36,6 +38,8 @@
 </template>
 
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+
 import { CheckIcon, HistoryIcon, SaveIcon, SpinnerIcon } from '@modrinth/assets'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 

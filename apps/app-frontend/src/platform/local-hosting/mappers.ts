@@ -121,7 +121,7 @@ export function toArchonServerV1(
 		sftp_password: '',
 		tags: ['local'],
 		drop_client_mods: false,
-		auto_restart_on_crash: false,
+		auto_restart_on_crash: Boolean(summary.config.autoRestartOnCrash),
 		location: {
 			status: 'assigned',
 			location_metadata: {

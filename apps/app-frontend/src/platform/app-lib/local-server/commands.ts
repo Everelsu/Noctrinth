@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import { revealItemInDir } from '@tauri-apps/plugin-opener'
+import { openPath, revealItemInDir } from '@tauri-apps/plugin-opener'
 
 export type LocalServerLoader = 'vanilla' | 'fabric' | 'quilt' | 'paper' | 'purpur'
 
@@ -29,6 +29,7 @@ export interface LocalServerConfig {
 	startupArgs: string[]
 	createdAt: number
 	introCompleted: boolean
+	autoRestartOnCrash: boolean
 }
 
 export interface LocalServerSummary {
@@ -57,6 +58,8 @@ export interface LocalServerMetaPatch {
 	memoryMib?: number
 	port?: number
 	allowNetwork?: boolean
+	javaMajor?: number
+	autoRestartOnCrash?: boolean
 }
 
 export interface LocalServerWsEnvelope {
@@ -107,8 +110,16 @@ export function isLocalServerId(serverId: string | null | undefined): serverId i
 export const listLocalServerVersions = () =>
 	invoke<string[]>('plugin:noctrinth-local-server|versions')
 
-export const listLocalServers = () =>
+const readLocalServers = () =>
 	invoke<LocalServerSummary[]>('plugin:noctrinth-local-server|list_servers')
+
+let pendingList: ReturnType<typeof readLocalServers> | undefined
+
+export function listLocalServers() {
+	return (pendingList ??= readLocalServers().finally(() => {
+		pendingList = undefined
+	}))
+}
 
 export const getLocalServer = (serverId: string) =>
 	invoke<LocalServerStatus>('plugin:noctrinth-local-server|get_server', { serverId })
@@ -150,6 +161,19 @@ export const changeLocalServerLoaderV2 = (
 		loader,
 		gameVersion: gameVersion ?? null,
 		loaderVersion: loaderVersion ?? null,
+	})
+
+export const installLocalServerModpackV2 = (
+	serverId: string,
+	mrpackUrl: string,
+	projectId?: string | null,
+	versionId?: string | null,
+) =>
+	invoke<LocalServerConfig>('plugin:noctrinth-local-server|install_modpack_v2', {
+		serverId,
+		mrpackUrl,
+		projectId: projectId ?? null,
+		versionId: versionId ?? null,
 	})
 
 export function listenLocalServerWs(
@@ -200,6 +224,7 @@ export const setLocalServerLoader = (loader: LocalServerLoader) =>
 	invoke<void>('plugin:noctrinth-local-server|set_loader', { loader })
 export const openLocalServerDirectory = (directory: string) =>
 	revealItemInDir(`${directory}/server.jar`)
+export const openLocalServerFolder = (directory: string) => openPath(directory)
 
 function workspace<T>(operation: { type: string } & Record<string, unknown>) {
 	return invoke<T>('plugin:noctrinth-local-server|workspace', { operation })

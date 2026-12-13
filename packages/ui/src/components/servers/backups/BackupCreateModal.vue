@@ -2,7 +2,9 @@
 	<NewModal ref="modal" header="Create backup" width="500px" @show="focusInput">
 		<div class="flex flex-col gap-2">
 			<label for="backup-name-input">
-				<span class="text-lg font-semibold text-contrast">Name</span>
+				<span class="text-lg font-semibold text-contrast">{{
+					formatMessage(hostingMessages.name)
+				}}</span>
 			</label>
 			<Input
 				id="backup-name-input"
@@ -26,8 +28,7 @@
 				>
 					<IssuesIcon class="hidden text-orange sm:block" />
 					<span class="text-sm text-orange">
-						You already have a backup named '<span class="font-semibold">{{ trimmedName }}</span
-						>'
+						{{ formatMessage(hostingMessages.backupExists, { name: trimmedName }) }}
 					</span>
 				</div>
 			</Transition>
@@ -40,7 +41,7 @@
 				leave-to-class="opacity-0 max-h-0"
 			>
 				<div v-if="isRateLimited" class="overflow-hidden text-sm text-red">
-					You're creating backups too fast. Please wait a moment before trying again.
+					{{ formatMessage(hostingMessages.tooFast) }}
 				</div>
 			</Transition>
 		</div>
@@ -48,7 +49,7 @@
 			<div class="flex gap-2 justify-end">
 				<Button type="outlined" @click="hideModal">
 					<XIcon />
-					Cancel
+					{{ formatMessage(hostingMessages.cancel) }}
 				</Button>
 				<Button
 					v-tooltip="createDisabledTooltip"
@@ -58,7 +59,7 @@
 					@click="createBackup"
 				>
 					<PlusIcon />
-					Create backup
+					{{ formatMessage(hostingMessages.createBackup) }}
 				</Button>
 			</div>
 		</template>
@@ -66,6 +67,8 @@
 </template>
 
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+
 import type { Archon } from '@modrinth/api-client'
 import { IssuesIcon, PlusIcon, XIcon } from '@modrinth/assets'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -165,12 +168,16 @@ const createBackup = () => {
 				isRateLimited.value = true
 				addNotification({
 					type: 'error',
-					title: 'Error creating backup',
-					text: "You're creating backups too fast.",
+					title: formatMessage(hostingMessages.backupError),
+					text: formatMessage(hostingMessages.tooFast),
 				})
 			} else {
 				const message = error instanceof Error ? error.message : String(error)
-				addNotification({ type: 'error', title: 'Error creating backup', text: message })
+				addNotification({
+					type: 'error',
+					title: formatMessage(hostingMessages.backupError),
+					text: message,
+				})
 			}
 		},
 	})

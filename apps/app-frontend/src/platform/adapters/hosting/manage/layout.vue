@@ -4,6 +4,13 @@
 		class="w-full pt-6"
 		:class="isOverviewRoute ? 'flex min-h-full flex-col' : 'h-full'"
 	>
+		<p
+			v-if="isLocalServer && isOverviewRoute"
+			class="mx-6 mb-3 mt-0 flex items-center gap-2 text-sm text-secondary"
+		>
+			<span class="rounded-full bg-surface-4 px-2 py-1 text-xs font-bold text-orange">WIP</span>
+			{{ formatMessage(messages.localWarning) }}
+		</p>
 		<ServersManageRootLayout
 			:server-id="serverId"
 			:layout-mode="isOverviewRoute ? 'fill' : 'page'"
@@ -65,6 +72,7 @@ import {
 	defineMessages,
 	injectAuth,
 	injectModrinthClient,
+	serverKeys,
 	ServersManageRootLayout,
 	useVIntl,
 } from '@modrinth/ui'
@@ -91,6 +99,12 @@ const queryClient = useQueryClient()
 const appSettings = useAppSettings()
 const { formatMessage } = useVIntl()
 const messages = defineMessages({
+	hosting: { id: 'app.hosting.title', defaultMessage: 'Hosting' },
+	localWarning: {
+		id: 'noctrinth.local-server.wip',
+		defaultMessage: 'Self-hosting is still in development. Some features are unavailable.',
+	},
+	thisPC: { id: 'servers.settings.network.local.addresses.this-pc', defaultMessage: 'This PC' },
 	title: { id: 'servers.list-empty.modrinth-hosting-label', defaultMessage: 'Modrinth Hosting' },
 	signIn: { id: 'servers.list-empty.sign-in-button', defaultMessage: 'Sign in to Modrinth' },
 })
@@ -113,6 +127,28 @@ const serverId = computed(() => {
 	return Array.isArray(rawId) ? (rawId[0] ?? '') : (rawId ?? '')
 })
 const isLocalServer = computed(() => isLocalServerId(serverId.value))
+
+watch(
+	serverId,
+	(id) => {
+		if (!isLocalServerId(id)) return
+		for (const queryKey of [
+			serverKeys.detail(id),
+			serverKeys.detailV1(id),
+			serverKeys.content(id),
+			serverKeys.startup(id),
+			['servers', 'local-config', id],
+			['servers', 'properties', 'v1', id],
+			['servers', 'users', 'v1', id],
+			['files', id],
+			['file-content', id],
+			['backups', 'queue', id],
+		]) {
+			queryClient.setQueryDefaults(queryKey, { networkMode: 'always' })
+		}
+	},
+	{ immediate: true, flush: 'sync' },
+)
 
 function getCachedServerName(id: string): string | undefined {
 	return queryClient
@@ -153,11 +189,13 @@ watch(
 	{ immediate: true },
 )
 
-const serverIcon = useCachedServerIcon(() => (auth.user.value ? breadcrumbServerId.value : ''))
+const serverIcon = useCachedServerIcon(() =>
+	auth.user.value && !isLocalServer.value ? breadcrumbServerId.value : '',
+)
 const hostingBreadcrumb = useRootBreadcrumb({
 	slot: 'root',
 	id: 'servers',
-	label: 'Hosting',
+	label: () => formatMessage(messages.hosting),
 	to: '/hosting/manage/',
 	visual: { type: 'icon', component: ServerStackIcon },
 })
@@ -187,6 +225,14 @@ watch(
 )
 
 const authUser = computed(() => {
+	if (isLocalServer.value) {
+		return {
+			id: LOCAL_OWNER_ID,
+			username: formatMessage(messages.thisPC),
+			email: '',
+			created: new Date().toISOString(),
+		}
+	}
 	const user = auth.user.value
 	if (user?.id) {
 		return {
@@ -196,23 +242,13 @@ const authUser = computed(() => {
 			created: user.created,
 		}
 	}
-	if (isLocalServer.value) {
-		return {
-			id: LOCAL_OWNER_ID,
-			username: 'This PC',
-			email: '',
-			created: new Date().toISOString(),
-		}
-	}
 	return undefined
 })
 
 async function resolveViewer(): Promise<{ userId: string | null; userRole: string | null }> {
+	if (isLocalServer.value) return { userId: LOCAL_OWNER_ID, userRole: null }
 	const credentials = await getCreds().catch(() => null)
 	if (!credentials?.user_id) {
-		if (isLocalServer.value) {
-			return { userId: LOCAL_OWNER_ID, userRole: null }
-		}
 		return { userId: null, userRole: null }
 	}
 

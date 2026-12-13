@@ -5,7 +5,7 @@ import { computed, ref, watch } from 'vue'
 
 import type { TabbedModalTab } from '#ui/components'
 import { TabbedModal } from '#ui/components'
-import { defineMessage, defineMessages, useVIntl } from '#ui/composables/i18n'
+import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useHideSupportFeatures } from '#ui/composables/server-preferences'
 import {
 	ServerSettingsAdvancedPage,
@@ -116,10 +116,7 @@ const tabs = computed<TabbedModalTab[]>(() =>
 				?.shared_instance_id,
 			hideSupportFeatures: hideSupportFeatures.value,
 		}
-		const name = defineMessage({
-			id: `server.settings.tabs.${tab.id}`,
-			defaultMessage: tab.label,
-		})
+		const name = tab.label
 		const shown = tab.shown ? tab.shown(ctx) : true
 
 		if (tab.external) {

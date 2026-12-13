@@ -68,11 +68,7 @@
 			</p>
 			<template #actions>
 				<div class="flex items-center justify-end gap-2">
-					<Button
-						type="outlined"
-						:disabled="deletingLocalServer"
-						@click="deleteLocalModal?.hide()"
-					>
+					<Button type="outlined" :disabled="deletingLocalServer" @click="deleteLocalModal?.hide()">
 						{{ formatMessage(commonMessages.cancelButton) }}
 					</Button>
 					<Button
@@ -282,6 +278,7 @@
 <script setup lang="ts">
 import { type Archon, getApiErrorMessage, type Labrinth } from '@modrinth/api-client'
 import {
+	FolderOpenIcon,
 	HammerIcon,
 	LoaderCircleIcon,
 	PlusIcon,
@@ -289,6 +286,7 @@ import {
 	TrashIcon,
 } from '@modrinth/assets'
 import {
+	commonMessages,
 	CopyCode,
 	defineMessages,
 	hasAvailableWorldDownload,
@@ -314,8 +312,8 @@ import { type ComponentPublicInstance, computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { Button, ButtonLink, ContextMenu } from '#ui/components/base/buttons'
-import NewModal from '#ui/components/modal/NewModal.vue'
 import ServersUpgradeModalWrapper from '#ui/components/billing/ServersUpgradeModalWrapper.vue'
+import NewModal from '#ui/components/modal/NewModal.vue'
 import type { ServerListingOwner } from '#ui/components/servers/access'
 import MedalServerListing from '#ui/components/servers/marketing/MedalServerListing.vue'
 import ServerListing from '#ui/components/servers/ServerListing.vue'
@@ -327,6 +325,8 @@ const props = defineProps<{
 	siteUrl?: string
 	products: Labrinth.Billing.Internal.Product[]
 	allowOfflineServerList?: boolean
+	localPending?: boolean
+	localServers?: Archon.Servers.v0.Server[]
 }>()
 
 const router = useRouter()
@@ -342,6 +342,10 @@ const messages = defineMessages({
 	serverActionsLabel: {
 		id: 'servers.manage.local.actions-label',
 		defaultMessage: 'Server actions',
+	},
+	openLocalFolderButton: {
+		id: 'servers.manage.local.open-folder.button',
+		defaultMessage: 'Open folder',
 	},
 	deleteLocalServerTitle: {
 		id: 'servers.manage.local.delete.title',
@@ -499,6 +503,18 @@ function handleServerContextMenu(event: MouseEvent, server: Archon.Servers.v0.Se
 	event.stopPropagation()
 	void serverContextMenu.value?.open(event, [
 		{
+			id: 'open-local-folder',
+			label: formatMessage(messages.openLocalFolderButton),
+			icon: FolderOpenIcon,
+			action: () => {
+				const s0 = client.archon.servers_v0 as unknown as {
+					openLocalFolder?: (id: string) => Promise<void>
+				}
+				void s0.openLocalFolder?.(server.server_id)
+			},
+		},
+		{ type: 'divider' },
+		{
 			id: 'delete-local-server',
 			label: formatMessage(messages.deleteLocalServerButton),
 			icon: TrashIcon,
@@ -514,15 +530,18 @@ function handleServerContextMenu(event: MouseEvent, server: Archon.Servers.v0.Se
 async function confirmDeleteLocalServer() {
 	if (deletingLocalServer.value || !localServerToDelete.value) return
 	deletingLocalServer.value = true
+	const targetId = localServerToDelete.value.server_id
 	try {
 		const s0 = client.archon.servers_v0 as unknown as {
 			deleteLocal?: (id: string) => Promise<void>
 		}
 		if (!s0.deleteLocal) throw new Error('Local server deletion is not supported')
-		await s0.deleteLocal(localServerToDelete.value.server_id)
+		await s0.deleteLocal(targetId)
 		deleteLocalModal.value?.hide()
 		localServerToDelete.value = null
-		await queryClient.invalidateQueries({ queryKey: ['servers'] })
+		queryClient.removeQueries({ queryKey: ['servers', 'detail', targetId] })
+		queryClient.removeQueries({ queryKey: ['servers', 'v1', 'detail', targetId] })
+		void queryClient.invalidateQueries({ queryKey: ['servers'] })
 	} catch (error) {
 		addNotification({
 			title: formatMessage(messages.deleteLocalServerTitle),
@@ -613,17 +632,26 @@ const {
 		return response
 	},
 	refetchInterval: computed(() => (pollingState.value.enabled ? 5000 : false)),
-	enabled: canFetchServers,
+	enabled: loggedIn,
 })
 
-const hasError = computed(() => loggedIn.value && !!fetchError.value)
+const hasError = computed(() => loggedIn.value && !!fetchError.value && !props.localServers?.length)
 
 /** Logged-in initial fetch: avoid treating "no data yet" as an empty server list. */
-const showServersListLoading = computed(() => canFetchServers.value && serversQueryPending.value)
+const showServersListLoading = computed(
+	() =>
+		(props.localPending || (loggedIn.value && serversQueryPending.value)) &&
+		!props.localServers?.length,
+)
 
 const serverList = computed<Archon.Servers.v0.Server[]>(() => {
-	if (!canFetchServers.value || !serverResponse.value) return []
-	return serverResponse.value.servers
+	if (!canFetchServers.value) return []
+	const servers = loggedIn.value ? (serverResponse.value?.servers ?? []) : []
+	if (!props.localServers) return servers
+	return [
+		...props.localServers,
+		...servers.filter((server) => !server.server_id.startsWith('local-')),
+	]
 })
 
 const showEmptyState = computed(
@@ -873,7 +901,7 @@ watch(
 const { data: serverFullList } = useQuery({
 	queryKey: serverKeys.listV1(),
 	queryFn: () => client.archon.servers_v1.list(),
-	enabled: canFetchServers,
+	enabled: loggedIn,
 })
 
 type ServerBillingInfo = {

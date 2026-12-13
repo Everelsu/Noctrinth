@@ -9,7 +9,8 @@
 				disabled
 				class="flex-shrink-0"
 			>
-				<LoaderCircleIcon class="size-5 animate-spin" /> Starting server...
+				<LoaderCircleIcon class="size-5 animate-spin" />
+				{{ formatMessage(hostingMessages.startingServer) }}
 			</Button>
 
 			<Button
@@ -20,7 +21,8 @@
 				disabled
 				class="flex-shrink-0"
 			>
-				<LoaderCircleIcon class="size-5 animate-spin" /> Installing...
+				<LoaderCircleIcon class="size-5 animate-spin" />
+				{{ formatMessage(hostingMessages.installing) }}
 			</Button>
 
 			<template v-else-if="showRestartButton">
@@ -65,7 +67,7 @@
 					class="opacity-60"
 				>
 					<StopCircleIcon />
-					Stopping
+					{{ formatMessage(hostingMessages.stopping) }}
 				</SplitButton>
 			</template>
 
@@ -105,6 +107,8 @@
 </template>
 
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+
 import {
 	LoaderCircleIcon,
 	PlayIcon,

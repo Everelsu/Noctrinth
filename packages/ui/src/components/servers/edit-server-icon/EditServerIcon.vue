@@ -6,7 +6,9 @@
 		:save="saveGeneratedIcon"
 	/>
 	<div class="flex flex-col gap-2.5">
-		<span class="text-lg font-semibold text-contrast">Icon</span>
+		<span class="text-lg font-semibold text-contrast">{{
+			formatMessage(hostingMessages.icon)
+		}}</span>
 		<div class="flex items-center gap-4 sm:hidden">
 			<div class="relative w-fit">
 				<ServerIcon
@@ -27,13 +29,13 @@
 				class="flex min-w-0 flex-col gap-2"
 			>
 				<Button :disabled="isIconActionDisabled" @click="triggerFileInput">
-					<UploadIcon /> Upload icon
+					<UploadIcon /> {{ formatMessage(hostingMessages.uploadIcon) }}
 				</Button>
 				<Button :disabled="isIconActionDisabled" @click="openIconEditor">
 					<PaletteIcon /> {{ editorConfig ? 'Edit created icon' : 'Create an icon' }}
 				</Button>
 				<Button :disabled="isIconActionDisabled" @click="resetIcon">
-					<TransferIcon /> Reset icon
+					<TransferIcon /> {{ formatMessage(hostingMessages.resetIcon) }}
 				</Button>
 			</div>
 		</div>
@@ -87,17 +89,21 @@
 					/>
 					<EditIcon v-else aria-hidden="true" class="h-10 w-10 text-primary" />
 				</div>
-				<template #upload> <UploadIcon /> Upload icon </template>
+				<template #upload>
+					<UploadIcon /> {{ formatMessage(hostingMessages.uploadIcon) }}
+				</template>
 				<template #create>
 					<PaletteIcon /> {{ editorConfig ? 'Edit created icon' : 'Create an icon' }}
 				</template>
-				<template #sync> <TransferIcon /> Reset icon </template>
+				<template #sync> <TransferIcon /> {{ formatMessage(hostingMessages.resetIcon) }} </template>
 			</TeleportOverflowMenu>
 		</div>
 	</div>
 </template>
 
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+
 import { type Archon, ModrinthApiError } from '@modrinth/api-client'
 import { EditIcon, PaletteIcon, SpinnerIcon, TransferIcon, UploadIcon } from '@modrinth/assets'
 import { useQueryClient } from '@tanstack/vue-query'

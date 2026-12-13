@@ -11,11 +11,14 @@ import {
 	clearLocalServerConsole,
 	deleteLocalServer,
 	getLocalServer,
+	installLocalServerModpackV2,
 	isLocalServerId,
 	listLocalServers,
 	type LocalServerBackupMeta,
 	type LocalServerFile,
+	type LocalServerMetaPatch,
 	type LocalServerScannedAddon,
+	openLocalServerFolder,
 	powerLocalServer,
 	readLocalServerFileV2,
 	updateLocalServerMeta,
@@ -23,6 +26,7 @@ import {
 	writeLocalServerFileV2,
 } from '@/platform/app-lib/local-server/commands'
 
+import { createAddonMetadataCache } from './addon-metadata'
 import { LocalAwareWebSocketClient, type WebSocketClientLike } from './local-ws-client'
 import {
 	LOCAL_OWNER_ID,
@@ -178,13 +182,53 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		if (!isLocalServerId(serverId)) return origS0DismissNotice(serverId, noticeId)
 	}
 
-	;(s0 as unknown as { deleteLocal?: (serverId: string) => Promise<void> }).deleteLocal = async (
-		serverId: string,
-	) => {
+	const localHelper = s0 as unknown as {
+		deleteLocal?: (serverId: string) => Promise<void>
+		openLocalFolder?: (serverId: string) => Promise<void>
+		getLocalConfig?: (serverId: string) => Promise<{
+			directory: string
+			memoryMib: number
+			maxMemoryMib: number
+			port: number
+			allowNetwork: boolean
+			javaMajor: number
+			lanIp: string | null
+			running: boolean
+		}>
+		updateLocalConfig?: (serverId: string, patch: LocalServerMetaPatch) => Promise<void>
+	}
+
+	localHelper.deleteLocal = async (serverId: string) => {
 		if (!isLocalServerId(serverId)) {
 			throw new Error('Only local servers can be deleted from the desktop app')
 		}
+		localAwareSockets.disconnect(serverId)
 		await deleteLocalServer(serverId)
+	}
+
+	localHelper.openLocalFolder = async (serverId: string) => {
+		if (!isLocalServerId(serverId)) return
+		const status = await getLocalServer(serverId)
+		await openLocalServerFolder(status.directory)
+	}
+
+	localHelper.getLocalConfig = async (serverId: string) => {
+		const status = await getLocalServer(serverId)
+		return {
+			directory: status.directory,
+			memoryMib: status.config.memoryMib,
+			maxMemoryMib: status.maxMemoryMib,
+			port: status.config.port,
+			allowNetwork: status.config.allowNetwork,
+			javaMajor: status.config.javaMajor,
+			lanIp: status.lanIp,
+			running: status.running,
+		}
+	}
+
+	localHelper.updateLocalConfig = async (serverId: string, patch: LocalServerMetaPatch) => {
+		if (!isLocalServerId(serverId)) return
+		await updateLocalServerMeta(serverId, patch)
 	}
 
 	const s1 = client.archon.servers_v1
@@ -218,6 +262,9 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 
 	s1.patchServer = async (serverId: string, body) => {
 		if (!isLocalServerId(serverId)) return origS1PatchServer(serverId, body)
+		if (body.auto_restart_on_crash !== undefined) {
+			await updateLocalServerMeta(serverId, { autoRestartOnCrash: body.auto_restart_on_crash })
+		}
 	}
 
 	s1.patchWorld = async (serverId: string, worldId: string, body) => {
@@ -272,14 +319,17 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 
 	optionsV1.patchStartup = async (serverId: string, worldId: string, body) => {
 		if (!isLocalServerId(serverId)) return origPatchStartup(serverId, worldId, body)
-		const args =
-			typeof body.startup_command === 'string'
-				? body.startup_command
-						.split(/\s+/)
-						.map((s) => s.trim())
-						.filter(Boolean)
-				: []
-		await updateLocalServerMeta(serverId, { startupArgs: args })
+		const patch: LocalServerMetaPatch = {}
+		if (typeof body.startup_command === 'string') {
+			patch.startupArgs = body.startup_command
+				.split(/\s+/)
+				.map((s) => s.trim())
+				.filter(Boolean)
+		}
+		if (typeof body.java_version === 'number') {
+			patch.javaMajor = body.java_version
+		}
+		await updateLocalServerMeta(serverId, patch)
 	}
 
 	const backupsV1 = client.archon.backups_v1
@@ -369,6 +419,7 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 	}
 
 	const contentV1 = client.archon.content_v1
+	const addonMetadata = createAddonMetadataCache(client)
 	const origGetAddons = bindMethod(contentV1, 'getAddons')
 	const origAddAddon = bindMethod(contentV1, 'addAddon')
 	const origAddAddons = bindMethod(contentV1, 'addAddons')
@@ -384,54 +435,7 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 			workspaceV2<LocalServerScannedAddon[]>(serverId, { type: 'scan_addons' }).catch(() => []),
 		])
 
-		const metaByHash = new Map<
-			string,
-			{
-				project_id?: string
-				version_id?: string
-				version_number?: string
-				name?: string
-				icon_url?: string | null
-			}
-		>()
-
-		if (scanned.length > 0) {
-			try {
-				const hashes = scanned.map((s) => s.sha512)
-				const versionsByHash = await client.request<
-					Record<string, { id: string; project_id: string; version_number: string; name: string }>
-				>('/version_files', {
-					api: 'labrinth',
-					version: 2,
-					method: 'POST',
-					body: { hashes, algorithm: 'sha512' },
-				})
-				const projectIds = [
-					...new Set(
-						Object.values(versionsByHash)
-							.map((v) => v.project_id)
-							.filter(Boolean),
-					),
-				]
-				const projects =
-					projectIds.length > 0
-						? await client.labrinth.projects_v2.getMultiple(projectIds).catch(() => [])
-						: []
-				const projectMap = new Map(projects.map((p) => [p.id, p]))
-				for (const [hash, ver] of Object.entries(versionsByHash)) {
-					const proj = projectMap.get(ver.project_id)
-					metaByHash.set(hash, {
-						project_id: ver.project_id,
-						version_id: ver.id,
-						version_number: ver.version_number,
-						name: proj?.title ?? ver.name,
-						icon_url: proj?.icon_url ?? null,
-					})
-				}
-			} catch {
-				// Offline or rate-limited: fall back to filenames cleanly
-			}
-		}
+		const metaByHash = await addonMetadata(scanned.map((item) => item.sha512))
 
 		return {
 			modloader: status.config.loader,
@@ -506,31 +510,95 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		if (!isLocalServerId(serverId)) return origInstallContent(serverId, worldId, request)
 		const req = request as unknown as {
 			content_variant?: string
+			spec?: {
+				platform?: string
+				project_id?: string
+				version_id?: string
+			}
 			loader?: string
 			version?: string
 			loader_version?: string
 			game_version?: string
 			properties?: Archon.Content.v1.PatchPropertiesFields
 		}
+
+		await updateLocalServerMeta(serverId, { introCompleted: true })
+
+		if (req.content_variant === 'modpack' && req.spec?.version_id) {
+			const projectId = req.spec.project_id ?? ''
+			const versionId = req.spec.version_id
+			localAwareSockets.emitLocal(serverId, {
+				event: 'install-progress',
+				items: [
+					{
+						world_id: worldId,
+						id: 'local-modpack-install',
+						key: {
+							type: 'modrinth_modpack',
+							project_id: projectId,
+							version_id: versionId,
+						},
+						progress: 0.05,
+						error: null,
+					},
+				],
+			})
+
+			void (async () => {
+				try {
+					const ver = await client.labrinth.versions_v2.getVersion(versionId)
+					const primary =
+						ver.files.find((f) => f.filename.endsWith('.mrpack') && f.primary) ??
+						ver.files.find((f) => f.filename.endsWith('.mrpack')) ??
+						ver.files[0]
+					if (!primary?.url) {
+						throw new Error('Selected modpack version has no downloadable .mrpack file')
+					}
+					await installLocalServerModpackV2(serverId, primary.url, projectId, versionId)
+					if (req.properties) {
+						await propsV1.patchProperties(serverId, worldId, req.properties)
+					}
+					localAwareSockets.emitLocal(serverId, {
+						event: 'install-progress',
+						items: [],
+					})
+					localAwareSockets.emitLocal(serverId, {
+						event: 'installation-result',
+						result: 'ok',
+					})
+				} catch (error) {
+					localAwareSockets.emitLocal(serverId, {
+						event: 'install-progress',
+						items: [],
+					})
+					localAwareSockets.emitLocal(serverId, {
+						event: 'installation-result',
+						result: 'err',
+						reason: error instanceof Error ? error.message : String(error),
+					})
+				}
+			})()
+			return
+		}
+
 		const platform = (req.loader ? mapArchonLoaderToLocal(req.loader) : 'vanilla') as Extract<
 			Archon.Websocket.v0.InstallProgressKey,
 			{ type: 'platform' }
 		>['platform']
-		const installItemId = `local-install-${Date.now()}`
 
 		localAwareSockets.emitLocal(serverId, {
 			event: 'install-progress',
 			items: [
 				{
 					world_id: worldId,
-					id: installItemId,
+					id: 'local-platform-install',
 					key: {
 						type: 'platform',
 						platform,
 						platform_version: req.version || req.loader_version || '',
 						game_version: req.game_version ?? '',
 					},
-					progress: 0.15,
+					progress: 0.05,
 					error: null,
 				},
 			],
@@ -549,7 +617,6 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 				if (req.properties) {
 					await propsV1.patchProperties(serverId, worldId, req.properties)
 				}
-				await updateLocalServerMeta(serverId, { introCompleted: true })
 				localAwareSockets.emitLocal(serverId, {
 					event: 'install-progress',
 					items: [],

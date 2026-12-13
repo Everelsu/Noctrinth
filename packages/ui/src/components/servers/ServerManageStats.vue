@@ -45,6 +45,9 @@
 </template>
 
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+import { useVIntl } from '#ui/composables/i18n'
+
 import { CpuIcon, DatabaseIcon, FolderOpenIcon } from '@modrinth/assets'
 import { computed, defineAsyncComponent, onMounted, ref, shallowRef, watch } from 'vue'
 
@@ -54,6 +57,8 @@ import { injectModrinthServerContext, injectPageContext } from '#ui/providers'
 import type { ServerStats } from '#ui/providers/server-context'
 
 import ServerStatCard from './ServerStatCard.vue'
+
+const { formatMessage } = useVIntl()
 
 const VueApexCharts = defineAsyncComponent(() => import('vue3-apexcharts'))
 
@@ -164,11 +169,13 @@ const cpuChartOptions = computed(() => buildChartOptions(cpuWarning.value, 0, cp
 const ramChartOptions = computed(() => buildChartOptions(ramWarning.value, 1, ramDataMax))
 
 const cpuSeries = computed(() => [{ name: 'CPU', data: cpuData.value }])
-const ramSeries = computed(() => [{ name: 'Memory', data: ramData.value }])
+const ramSeries = computed(() => [
+	{ name: formatMessage(hostingMessages.memory), data: ramData.value },
+])
 
 const metrics = computed(() => {
 	const storageMetric = {
-		title: 'Storage',
+		title: formatMessage(hostingMessages.storage),
 		value: formatBytes(props.loading ? 0 : (stats.value.storage_usage_bytes ?? 0), 1),
 		compactValue: formatBytes(props.loading ? 0 : (stats.value.storage_usage_bytes ?? 0), 0),
 		secondary: null as string | null,
@@ -192,7 +199,7 @@ const metrics = computed(() => {
 				link: null,
 			},
 			{
-				title: 'Memory',
+				title: formatMessage(hostingMessages.memory),
 				value: '0.00%',
 				secondary: null as string | null,
 				icon: DatabaseIcon,
@@ -217,7 +224,7 @@ const metrics = computed(() => {
 			link: null,
 		},
 		{
-			title: 'Memory',
+			title: formatMessage(hostingMessages.memory),
 			value: showRamAsBytes.value
 				? formatBytes(stats.value.ram_usage_bytes ?? 0, 1)
 				: `${ramPercent.value.toFixed(2)}%`,

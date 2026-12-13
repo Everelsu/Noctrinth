@@ -129,11 +129,10 @@
 		<div class="flex items-center justify-between gap-4">
 			<div class="flex flex-col gap-2.5">
 				<span id="drop-client-mods-label" class="text-lg font-semibold text-contrast">
-					Drop client mods
+					{{ formatMessage(hostingMessages.drop) }}
 				</span>
 				<span id="drop-client-mods-description" class="text-primary">
-					Remove client-only files when installing modpacks instead of keeping them disabled on the
-					server. Applies from the next installation.
+					{{ formatMessage(hostingMessages.dropDescription) }}
 				</span>
 			</div>
 			<Toggle
@@ -169,6 +168,8 @@
 </template>
 
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+
 import type { Archon } from '@modrinth/api-client'
 import {
 	BanIcon,
@@ -389,7 +390,7 @@ const { mutate: setDropClientMods, isPending: isSettingDropClientMods } = useMut
 		console.error(error)
 		addNotification({
 			type: 'error',
-			title: 'Failed to update drop client mods',
+			title: formatMessage(hostingMessages.dropError),
 		})
 	},
 })

@@ -19,12 +19,7 @@
 				>
 					<ClockIcon class="clock-glow text-medal-orange size-5 shrink-0" />
 					<span class="w-full text-wrap text-lg">
-						Your <span class="text-medal-orange">Medal</span>-powered Modrinth Server will expire in
-						<span class="text-medal-orange font-bold">{{ timeLeftCountdown.days }}</span> days
-						<span class="text-medal-orange font-bold">{{ timeLeftCountdown.hours }}</span> hours
-						<span class="text-medal-orange font-bold">{{ timeLeftCountdown.minutes }}</span> minutes
-						<span class="text-medal-orange font-bold">{{ timeLeftCountdown.seconds }}</span>
-						seconds.
+						{{ formatMessage(hostingMessages.medalExpiry, timeLeftCountdown) }}
 					</span>
 				</div>
 			</Transition>
@@ -32,7 +27,7 @@
 
 		<Button type="outlined" size="xl" class="z-10 my-auto" @click="openUpgradeModal">
 			<RocketIcon aria-hidden="true" />
-			Upgrade
+			{{ formatMessage(hostingMessages.upgradePlan) }}
 		</Button>
 	</div>
 	<ServersUpgradeModalWrapper
@@ -44,6 +39,9 @@
 </template>
 
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+import { useVIntl } from '#ui/composables/i18n'
+
 import type { Labrinth } from '@modrinth/api-client'
 import { ClockIcon, RocketIcon } from '@modrinth/assets'
 import { useQuery } from '@tanstack/vue-query'
@@ -60,6 +58,8 @@ import MedalBackgroundImage from './MedalBackgroundImage.vue'
 dayjs.extend(dayjsDuration)
 
 type UpgradeWrapperRef = ComponentPublicInstance<{ open: (id?: string) => void | Promise<void> }>
+const { formatMessage } = useVIntl()
+
 const upgradeModal = ref<UpgradeWrapperRef | null>(null)
 
 const props = defineProps<{

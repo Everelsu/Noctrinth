@@ -16,7 +16,7 @@
 		>
 			<slot name="platform">
 				<FilterIcon class="h-5 w-5 text-secondary" />
-				Platform
+				{{ formatMessage(hostingMessages.platform) }}
 			</slot>
 			<template #option="{ option }">
 				{{ formatLoader(formatMessage, String(option)) }}
@@ -47,7 +47,7 @@
 		>
 			<slot name="game-versions">
 				<FilterIcon class="h-5 w-5 text-secondary" />
-				Game versions
+				{{ formatMessage(hostingMessages.versions) }}
 			</slot>
 			<template v-if="hasAnySnapshots" #footer>
 				<Checkbox v-model="showSnapshots" class="mx-1" :label="`Show all versions`" />
@@ -57,6 +57,8 @@
 </template>
 
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+
 import type { Labrinth } from '@modrinth/api-client'
 import { FilterIcon } from '@modrinth/assets'
 import { formatLoader, useVIntl } from '@modrinth/ui'

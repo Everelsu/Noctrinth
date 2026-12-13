@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+import { useVIntl } from '#ui/composables/i18n'
+
 import type { Labrinth } from '@modrinth/api-client'
 import { ChevronRightIcon, ExternalIcon, XIcon } from '@modrinth/assets'
 import { computed, ref, useTemplateRef } from 'vue'
@@ -8,6 +11,8 @@ import { Button, IconButton } from '#ui/components/base/buttons'
 import NewModal from '../modal/NewModal.vue'
 import type { ServerBillingInterval } from './ModrinthServersPurchaseModal.vue'
 import PlanSelector from './ServersPurchase0Plan.vue'
+
+const { formatMessage } = useVIntl()
 
 const props = withDefaults(
 	defineProps<{
@@ -95,13 +100,13 @@ defineExpose({
 	<NewModal ref="modal" :on-hide="handleModalHide" no-padding>
 		<template #title>
 			<div class="flex items-center gap-1 font-bold text-secondary">
-				<span class="text-contrast">Plan</span>
+				<span class="text-contrast">{{ formatMessage(hostingMessages.plan) }}</span>
 				<ChevronRightIcon class="h-5 w-5 text-secondary" stroke-width="3" />
-				<span class=""> Region </span>
+				<span class="">{{ formatMessage(hostingMessages.region) }}</span>
 				<ChevronRightIcon class="h-5 w-5 text-secondary" stroke-width="3" />
-				<span class=""> Payment method </span>
+				<span class="">{{ formatMessage(hostingMessages.payment) }}</span>
 				<ChevronRightIcon class="h-5 w-5 text-secondary" stroke-width="3" />
-				<span class=""> Review </span>
+				<span class="">{{ formatMessage(hostingMessages.review) }}</span>
 			</div>
 		</template>
 		<div class="relative w-[56rem] max-w-full">
@@ -145,19 +150,24 @@ defineExpose({
 					class="absolute inset-x-0 bottom-0 -m-px z-30 rounded-2xl border border-solid border-surface-5 bg-bg-raised p-6 shadow-2xl"
 				>
 					<div class="absolute right-4 top-4">
-						<IconButton type="quiet" label="Close sign in prompt" @click="closeSignInPrompt">
+						<IconButton
+							type="quiet"
+							:label="formatMessage(hostingMessages.close)"
+							@click="closeSignInPrompt"
+						>
 							<XIcon />
 						</IconButton>
 					</div>
 
 					<div class="mx-auto flex max-w-xl flex-col items-center gap-4 text-center">
 						<div class="flex flex-col gap-2">
-							<div class="font-semibold text-contrast">Sign in to continue your purchase</div>
-							<div class="">You need a Modrinth account to add your billing details.</div>
+							<div class="font-semibold text-contrast">
+								{{ formatMessage(hostingMessages.signIn) }}
+							</div>
+							<div class="">{{ formatMessage(hostingMessages.account) }}</div>
 						</div>
-						<Button type="colored" color="brand" class="mt-2" @click="continueToAuth">
-							Sign in or create an account
-							<ExternalIcon class="size-4" />
+						<Button type="colored" color="brand" class="mt-2" @click="continueToAuth"
+							>{{ formatMessage(hostingMessages.register) }}<ExternalIcon class="size-4" />
 						</Button>
 					</div>
 				</div>

@@ -2,7 +2,9 @@
 	<NewModal ref="modal" header="Renaming backup" width="500px" @show="focusInput">
 		<div class="flex flex-col gap-2">
 			<label for="backup-name-input">
-				<span class="text-lg font-semibold text-contrast"> Name </span>
+				<span class="text-lg font-semibold text-contrast">
+					{{ formatMessage(hostingMessages.name) }}
+				</span>
 			</label>
 			<Input
 				id="backup-name-input"
@@ -15,8 +17,7 @@
 			<div v-if="nameExists" class="flex items-center gap-1">
 				<IssuesIcon class="hidden text-orange sm:block" />
 				<span class="text-sm text-orange">
-					You already have a backup named '<span class="font-semibold">{{ trimmedName }}</span
-					>'
+					{{ formatMessage(hostingMessages.backupExists, { name: trimmedName }) }}
 				</span>
 			</div>
 		</div>
@@ -24,7 +25,7 @@
 			<div class="flex gap-2 justify-end">
 				<Button type="outlined" @click="hide">
 					<XIcon />
-					Cancel
+					{{ formatMessage(hostingMessages.cancel) }}
 				</Button>
 				<Button
 					v-tooltip="renameDisabledTooltip"
@@ -35,11 +36,11 @@
 				>
 					<template v-if="renameMutation.isPending.value">
 						<SpinnerIcon class="animate-spin" />
-						Renaming...
+						{{ formatMessage(hostingMessages.renaming) }}
 					</template>
 					<template v-else>
 						<SaveIcon />
-						Save changes
+						{{ formatMessage(hostingMessages.save) }}
 					</template>
 				</Button>
 			</div>
@@ -48,6 +49,8 @@
 </template>
 
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
+
 import type { Archon } from '@modrinth/api-client'
 import { IssuesIcon, SaveIcon, SpinnerIcon, XIcon } from '@modrinth/assets'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -151,8 +154,8 @@ const renameBackup = () => {
 	if (!currentBackup.value) {
 		addNotification({
 			type: 'error',
-			title: 'Error renaming backup',
-			text: 'Current backup is null',
+			title: formatMessage(hostingMessages.renameError),
+			text: formatMessage(hostingMessages.noBackup),
 		})
 		return
 	}
@@ -175,7 +178,11 @@ const renameBackup = () => {
 			},
 			onError: (error) => {
 				const message = error instanceof Error ? error.message : String(error)
-				addNotification({ type: 'error', title: 'Error renaming backup', text: message })
+				addNotification({
+					type: 'error',
+					title: formatMessage(hostingMessages.renameError),
+					text: message,
+				})
 				hide()
 			},
 		},

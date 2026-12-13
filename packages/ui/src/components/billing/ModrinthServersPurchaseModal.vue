@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import type { Archon, Labrinth } from '@modrinth/api-client'
 import {
 	CheckCircleIcon,
@@ -516,7 +517,7 @@ function goToBreadcrumbStep(id: string) {
 				@change-payment-method="changePaymentMethod"
 				@reload-payment-intent="reloadPaymentIntent"
 			/>
-			<div v-else>Something went wrong</div>
+			<div v-else>{{ formatMessage(hostingMessages.failure) }}</div>
 			<div
 				v-show="
 					selectedPaymentMethod === undefined &&
@@ -528,8 +529,8 @@ function goToBreadcrumbStep(id: string) {
 			>
 				<div v-show="loadingElements">
 					<ModalLoadingIndicator :error="loadingElementsFailed">
-						Loading...
-						<template #error> Error loading Stripe payment UI. </template>
+						{{ formatMessage(hostingMessages.loading) }}
+						<template #error> {{ formatMessage(hostingMessages.stripe) }} </template>
 					</ModalLoadingIndicator>
 				</div>
 				<div class="w-full">
@@ -550,7 +551,7 @@ function goToBreadcrumbStep(id: string) {
 				v-if="currentStep !== 'plan'"
 				v-tooltip="
 					currentStep === 'review' && !acceptedEula && !noPaymentRequired
-						? 'You must accept the Minecraft EULA to proceed.'
+						? formatMessage(hostingMessages.accept)
 						: undefined
 				"
 				type="colored"
@@ -572,11 +573,13 @@ function goToBreadcrumbStep(id: string) {
 				"
 			>
 				<template v-if="currentStep === 'review'">
-					<template v-if="noPaymentRequired"><CheckCircleIcon /> Confirm Change</template>
+					<template v-if="noPaymentRequired"
+						><CheckCircleIcon /> {{ formatMessage(hostingMessages.confirm) }}</template
+					>
 					<template v-else>
 						<SpinnerIcon v-if="completingPurchase" class="animate-spin" />
 						<CheckCircleIcon v-else />
-						Subscribe
+						{{ formatMessage(hostingMessages.subscribe) }}
 					</template>
 				</template>
 				<template v-else>

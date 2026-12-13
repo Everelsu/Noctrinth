@@ -1,6 +1,9 @@
 <template>
 	<div class="w-full p-2">
+		<CollectionCreateModal ref="createModal" @created="onCreated" />
 		<UserProfilePageLayout
+			:personal-collection="following"
+			:on-create-collection="(event) => createModal?.show([], event)"
 			:user-id="userId"
 			:project-type="projectType"
 			variant="app"
@@ -84,6 +87,7 @@ import {
 	commonMessages,
 	defineMessages,
 	getTargetInstallPreferences,
+	injectAuth,
 	injectNotificationManager,
 	provideUserProfile,
 	requestInstall,
@@ -95,6 +99,9 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 
+import CollectionCreateModal from '@/components/ui/modal/CollectionCreateModal.vue'
+import { useFollowingCollection, invalidateCollectionLists } from '@/features/projects/collections'
+import { rememberProjects } from '@/features/projects/catalog-queries'
 import { injectSettingsActions } from '@/features/settings/settings-actions'
 import { get_project, get_version_many } from '@/helpers/cache.js'
 import {
@@ -117,6 +124,14 @@ const route = useRoute()
 const router = useRouter()
 const { openProfile: openProfileSettings } = injectSettingsActions()
 const queryClient = useQueryClient()
+const auth = injectAuth()
+const following = useFollowingCollection()
+const createModal = ref<InstanceType<typeof CollectionCreateModal>>()
+
+function onCreated(collection: { id: string }) {
+	invalidateCollectionLists(queryClient)
+	void router.push(`/collection/${encodeURIComponent(collection.id)}`)
+}
 const { formatMessage } = useVIntl()
 const { handleError } = injectNotificationManager()
 const { install: installVersion } = injectContentInstall()
@@ -254,8 +269,19 @@ async function toggleServerProject(project: Labrinth.Projects.v3.Project): Promi
 }
 
 const userProfile = provideUserProfile({
-	getUser: get_user_profile,
-	getProjects: get_user_projects,
+	getUser: async (id) => {
+		const profile = await get_user_profile(id)
+		for (const key of [profile.id, profile.username]) {
+			queryClient.setQueryData(['users', 'summary', key], profile)
+			if (key !== id) queryClient.setQueryData(['user', key], profile)
+		}
+		return profile
+	},
+	getProjects: async (id) => {
+		const projects = await get_user_projects(id)
+		rememberProjects(queryClient, projects)
+		return projects
+	},
 	getOrganizations: get_user_organizations,
 	getCollections: get_user_collections,
 	patchUser: patch_user,
@@ -324,17 +350,12 @@ useBreadcrumb({
 async function ensureUserProfileData(id: string): Promise<void> {
 	if (!id) return
 
-	try {
-		await queryClient.ensureQueryData({
+	await Promise.allSettled([
+		queryClient.ensureQueryData({
 			queryKey: ['user', id],
 			queryFn: () => userProfile.getUser(id),
 			staleTime: 30_000,
-		})
-	} catch {
-		// Let the mounted layout's useQuery surface errors; do not fail route setup.
-	}
-
-	await Promise.allSettled([
+		}),
 		queryClient.ensureQueryData({
 			queryKey: ['user', id, 'projects'],
 			queryFn: () => userProfile.getProjects(id),
@@ -346,7 +367,7 @@ async function ensureUserProfileData(id: string): Promise<void> {
 			staleTime: 30_000,
 		}),
 		queryClient.ensureQueryData({
-			queryKey: ['user', id, 'collections'],
+			queryKey: ['user', id, 'collections', auth.user.value?.id],
 			queryFn: () => userProfile.getCollections(id),
 			staleTime: 30_000,
 		}),

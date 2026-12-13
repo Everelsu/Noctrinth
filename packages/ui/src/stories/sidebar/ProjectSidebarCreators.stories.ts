@@ -109,3 +109,13 @@ export const ExternalLinks: Story = {
 		linkTarget: '_blank',
 	},
 }
+
+export const OrganizationMembers: Story = {
+	args: {
+		heading: 'Members',
+		preserveOrder: true,
+		members: mockMembers,
+		orgLink: noopLink,
+		userLink: (username: string) => `/user/${username}`,
+	},
+}

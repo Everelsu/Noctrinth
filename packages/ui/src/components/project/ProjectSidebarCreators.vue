@@ -1,6 +1,6 @@
 <template>
 	<div class="flex flex-col gap-3">
-		<h2 class="text-lg font-semibold m-0">{{ formatMessage(messages.title) }}</h2>
+		<h2 class="text-lg font-semibold m-0">{{ heading ?? formatMessage(messages.title) }}</h2>
 		<div class="flex flex-col gap-3 font-semibold">
 			<template v-if="loading">
 				<div v-for="i in 2" :key="`creator-skeleton-${i}`" class="flex gap-2 items-center">
@@ -17,13 +17,18 @@
 			<template v-else>
 				<template v-if="organization">
 					<AutoLink
-						class="flex gap-2 items-center w-fit text-primary leading-[1.2] group"
+						:class="creatorLinkClass"
 						:to="orgLink(organization.slug)"
 						:target="linkTarget ?? null"
 					>
-						<Avatar :src="organization.icon_url" :alt="organization.name" size="32px" />
-						<div class="flex flex-col flex-nowrap justify-center">
-							<span class="group-hover:underline font-medium">
+						<Avatar
+							:src="organization.icon_url"
+							:alt="organization.name"
+							size="32px"
+							class="shrink-0"
+						/>
+						<div class="flex min-w-0 flex-col justify-center">
+							<span class="truncate font-semibold">
 								{{ organization.name }}
 							</span>
 							<span class="text-sm font-normal text-secondary flex items-center gap-1"
@@ -36,23 +41,29 @@
 				</template>
 				<AutoLink
 					v-for="member in sortedMembers"
-					:key="`member-${member.id}`"
-					class="flex gap-2 items-center w-fit text-primary leading-[1.2] group"
+					:key="member.user.id"
+					:class="creatorLinkClass"
 					:to="userLink(member.user.username)"
 					:target="resolveLinkTarget(userLinkTarget)"
 				>
-					<Avatar :src="member.user.avatar_url" :alt="member.user.username" size="32px" circle />
-					<div class="flex flex-col">
-						<span class="flex w-full flex-nowrap items-center gap-1 group-hover:underline">
+					<Avatar
+						:src="member.user.avatar_url"
+						:alt="member.user.username"
+						size="32px"
+						class="shrink-0"
+						circle
+					/>
+					<div class="flex min-w-0 flex-col">
+						<span class="flex w-full flex-nowrap items-center gap-1">
 							<span class="min-w-0 overflow-hidden truncate">{{ member.user.username }}</span>
 							<CrownIcon
 								v-if="member.is_owner"
-								v-tooltip="formatMessage(messages.owner)"
-								class="text-brand-orange"
+								v-tooltip="heading ? member.role : formatMessage(messages.owner)"
+								class="shrink-0 text-brand-orange"
 							/>
 							<ExternalIcon v-if="resolveLinkTarget(userLinkTarget) === '_blank'" />
 						</span>
-						<span class="text-sm font-normal text-secondary">{{ member.role }}</span>
+						<span class="truncate text-sm font-normal text-secondary">{{ member.role }}</span>
 						<slot name="member-details" :member="member" />
 					</div>
 				</AutoLink>
@@ -68,21 +79,26 @@ import { defineMessages, useVIntl } from '../../composables/i18n'
 import AutoLink from '../base/AutoLink.vue'
 import Avatar from '../base/Avatar.vue'
 
+const creatorLinkClass =
+	'-mx-2 -my-1 flex min-w-0 items-center gap-2 rounded-xl px-2 py-1 leading-[1.2] text-primary no-underline transition-colors hover:bg-surface-3 hover:text-contrast focus-visible:bg-surface-3'
+
 const { formatMessage } = useVIntl()
 
 type TeamMember = {
-	id: string
+	id?: string
 	role: string
 	is_owner: boolean
 	accepted: boolean
 	user: {
 		id: string
 		username: string
-		avatar_url: string
+		avatar_url: string | null
 	}
 }
 
 const props = defineProps<{
+	heading?: string
+	preserveOrder?: boolean
 	organization?: {
 		id: string
 		slug: string
@@ -109,9 +125,10 @@ const sortedMembers = computed(() => {
 	const acceptedMembers = (props.members ?? []).filter(
 		(x) => x.accepted === undefined || x.accepted,
 	)
+	if (props.preserveOrder) return acceptedMembers
 	const owner = acceptedMembers.find((x) =>
 		props.organization
-			? props.organization.members.some(
+			? props.organization.members?.some(
 					(orgMember) => orgMember.user.id === x.user.id && orgMember.is_owner,
 				)
 			: x.is_owner,

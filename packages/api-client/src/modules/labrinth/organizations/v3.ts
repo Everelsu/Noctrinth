@@ -17,12 +17,16 @@ export class LabrinthOrganizationsV3Module extends AbstractModule {
 	 * const org = await client.labrinth.organizations_v3.get('my-org')
 	 * ```
 	 */
-	public async get(idOrSlug: string): Promise<Labrinth.Organizations.v3.Organization> {
+	public async get(
+		idOrSlug: string,
+		signal?: AbortSignal,
+	): Promise<Labrinth.Organizations.v3.Organization> {
 		return this.client.request<Labrinth.Organizations.v3.Organization>(
 			`/organization/${idOrSlug}`,
 			{
 				api: 'labrinth',
 				version: 3,
+				signal,
 				method: 'GET',
 			},
 		)
@@ -39,12 +43,16 @@ export class LabrinthOrganizationsV3Module extends AbstractModule {
 	 * const projects = await client.labrinth.organizations_v3.getProjects('my-org')
 	 * ```
 	 */
-	public async getProjects(idOrSlug: string): Promise<Labrinth.Projects.v3.Project[]> {
+	public async getProjects(
+		idOrSlug: string,
+		signal?: AbortSignal,
+	): Promise<Labrinth.Projects.v3.Project[]> {
 		return this.client.request<Labrinth.Projects.v3.Project[]>(
 			`/organization/${idOrSlug}/projects`,
 			{
 				api: 'labrinth',
 				version: 3,
+				signal,
 				method: 'GET',
 			},
 		)

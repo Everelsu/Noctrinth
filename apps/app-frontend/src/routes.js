@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import { get as getCreds } from '@/helpers/mr_auth'
 import * as Dashboard from '@/pages/dashboard'
 
 /**
@@ -20,11 +21,6 @@ export default new createRouter({
 			path: '/hosting/manage/',
 			name: 'Servers',
 			component: () => import('@/platform/adapters/hosting/servers-page.vue'),
-		},
-		{
-			path: '/hosting/local',
-			name: 'LocalHosting',
-			component: () => import('@/features/hosting/local-server-page.vue'),
 		},
 		{
 			path: '/hosting/manage/:id',
@@ -75,12 +71,16 @@ export default new createRouter({
 			path: '/dashboard',
 			name: 'Dashboard',
 			component: Dashboard.Index,
-			redirect: '/dashboard/collections',
+			redirect: '/dashboard/notifications',
 			children: [
 				{
 					path: 'collections',
 					name: 'Collections',
-					component: Dashboard.Collections,
+					component: () => import('@/pages/User.vue'),
+					beforeEnter: async () => {
+						const creds = await getCreds()
+						return creds ? `/user/${encodeURIComponent(creds.user_id)}/collections` : '/'
+					},
 				},
 				{
 					path: 'notifications',
@@ -90,7 +90,7 @@ export default new createRouter({
 			],
 		},
 		{
-			path: '/collection/:id',
+			path: '/collection/:id/:projectType?',
 			name: 'Collection',
 			component: Dashboard.Collection,
 		},
@@ -113,6 +113,11 @@ export default new createRouter({
 			path: '/user/:user/:projectType?',
 			name: 'User',
 			component: () => import('@/pages/User.vue'),
+		},
+		{
+			path: '/organization/:organization/:projectType?',
+			name: 'Organization',
+			component: () => import('@/pages/Organization.vue'),
 		},
 		{
 			path: '/:projectType(mod|plugin|datapack|resourcepack|shader|modpack)/:id/:rest(.*)*',

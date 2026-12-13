@@ -37,15 +37,13 @@
 			<ProjectSidebarCreators
 				:organization="organization"
 				:members="members"
-				:org-link="(slug) => `https://modrinth.com/organization/${slug}`"
+				:org-link="(slug) => `/organization/${encodeURIComponent(slug)}`"
 				:user-link="(username) => `/user/${encodeURIComponent(username)}`"
-				link-target="_blank"
-				:user-link-target="null"
 				class="project-sidebar-section"
 			/>
 			<ProjectSidebarDetails
 				:project="data"
-				:has-versions="versions.length > 0"
+				:has-versions="data.versions.length > 0"
 				:link-target="`_blank`"
 				:hide-license="isServerProject"
 				:show-followers="isServerProject"
@@ -221,7 +219,14 @@
 				</div>
 				<RouterView v-slot="{ Component, route: tabRoute }">
 					<div v-if="Component" :key="tabRoute.path" class="nm-page-enter">
+						<div v-if="versionsPending" class="flex justify-center p-8">
+							<SpinnerIcon class="animate-spin" />
+						</div>
+						<Button v-else-if="versionsError" @click="retryVersions()">{{
+							formatMessage(commonMessages.retryButton)
+						}}</Button>
 						<component
+							v-else
 							:is="Component"
 							:route="displayedProjectRoute"
 							:project="data"
@@ -272,6 +277,10 @@
 			@browse-modpacks="() => {}"
 			@create="serverInstallContent.handleServerModpackFlowCreate"
 		/>
+	</div>
+	<div v-else-if="projectQuery.isError.value" class="flex flex-col items-center gap-3 p-6">
+		{{ formatMessage(messages.loadError) }}
+		<Button @click="projectQuery.refetch()">{{ formatMessage(commonMessages.retryButton) }}</Button>
 	</div>
 	<div v-else class="flex flex-col gap-5 p-6 animate-pulse" aria-hidden="true">
 		<div class="flex flex-wrap items-center justify-between gap-4">
@@ -344,9 +353,10 @@ import {
 	requestInstall,
 	SelectedProjectsFloatingBar,
 	TeleportOverflowMenu,
+	injectModrinthClient,
 	useVIntl,
 } from '@modrinth/ui'
-import { useQueryClient } from '@tanstack/vue-query'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
@@ -358,15 +368,13 @@ import InstanceIndicator from '@/components/ui/InstanceIndicator.vue'
 import SaveToCollectionButton from '@/components/ui/SaveToCollectionButton.vue'
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
-import { fetchCachedServerStatus, getFreshCachedServerStatus } from '@/features/servers/queries'
 import {
-	get_organization,
-	get_project,
-	get_project_v3,
-	get_team,
-	get_version,
-	get_version_many,
-} from '@/helpers/cache.js'
+	organizationOptions,
+	projectOptions,
+	teamOptions,
+} from '@/features/projects/catalog-queries'
+import { fetchCachedServerStatus, getFreshCachedServerStatus } from '@/features/servers/queries'
+import { get_project_v3, get_version, get_version_many } from '@/helpers/cache.js'
 import {
 	get as getInstance,
 	get_projects as getInstanceProjects,
@@ -501,10 +509,41 @@ const projectBreadcrumb = useBreadcrumb({
 })
 provideBreadcrumbParent(projectBreadcrumb)
 
-const versions = shallowRef([])
+const activeId = computed(() => String(displayedProjectRoute.value.params.id ?? ''))
+const client = injectModrinthClient()
+const projectQuery = useQuery(computed(() => projectOptions(queryClient, activeId.value)))
+const needsVersions = computed(() => route.name === 'Versions' || route.name === 'Version')
+
+function versionOptions(project) {
+	return {
+		queryKey: ['projects', 'versions', project.id, project.versions],
+		networkMode: 'always',
+		staleTime: 60_000,
+		queryFn: async () => {
+			const list = await get_version_many(project.versions, 'must_revalidate')
+			return list.slice().sort((a, b) => dayjs(b.date_published) - dayjs(a.date_published))
+		},
+	}
+}
+
+const versionQuery = useQuery(
+	computed(() =>
+		data.value && needsVersions.value
+			? versionOptions(data.value)
+			: { queryKey: ['projects', 'versions', 'inactive'], enabled: false, queryFn: async () => [] },
+	),
+)
+const versions = computed(() => versionQuery.data.value ?? [])
+const versionsPending = computed(() => needsVersions.value && versionQuery.isLoading.value)
+const versionsError = computed(
+	() => needsVersions.value && versionQuery.isError.value && !versionQuery.data.value,
+)
+const retryVersions = () => versionQuery.refetch()
 const members = shallowRef([])
 const categories = shallowRef([])
-const organization = shallowRef(null)
+const { data: organization } = useQuery(
+	computed(() => organizationOptions(client, queryClient, data.value?.organization ?? '')),
+)
 const instance = ref(null)
 const instanceProjects = ref(null)
 
@@ -515,17 +554,20 @@ const isFollowing = ref(false)
 const followLoading = ref(false)
 const currentUserId = ref(null)
 
-async function refreshFollowState() {
+async function refreshFollowState(isCurrent = () => true) {
 	try {
 		const creds = await getCreds()
+		if (!isCurrent()) return
 		if (!creds || !data.value?.id) {
 			isFollowing.value = false
 			currentUserId.value = null
 			return
 		}
 		currentUserId.value = creds.user_id
-		isFollowing.value = await isFollowingProject(creds.user_id, data.value.id)
+		const following = await isFollowingProject(creds.user_id, data.value.id)
+		if (isCurrent()) isFollowing.value = following
 	} catch {
+		if (!isCurrent()) return
 		isFollowing.value = false
 	}
 }
@@ -889,37 +931,38 @@ function reportProject() {
 	void openUrl(`https://modrinth.com/report?item=project&itemID=${data.value.id}`)
 }
 
-async function fetchProjectData() {
-	const requestedId = String(route.params.id ?? '')
-	projectBreadcrumbLabel.value = getProjectBreadcrumbLabel(requestedId)
-	const [project, projectV3Result] = await Promise.all([
-		get_project(requestedId, 'must_revalidate').catch(handleError),
-		get_project_v3(requestedId, 'must_revalidate').catch(handleError),
-	])
-	if (String(route.params.id ?? '') !== requestedId) {
+async function fetchProjectData(result, isCurrent) {
+	if (!result) {
+		data.value = null
+		projectBreadcrumbLabel.value = getProjectBreadcrumbLabel(activeId.value)
 		return
 	}
-
-	projectV3.value = projectV3Result
-
-	if (!project) {
-		handleError('Error loading project')
-		return
+	const { project, details } = result
+	if (data.value?.id !== project.id) {
+		members.value = []
+		instance.value = null
+		instanceProjects.value = null
+		installed.value = false
+		installedVersion.value = null
+		serverRequiredContent.value = null
+		serverRecommendedVersion.value = null
+		serverModpackLoaders.value = []
+		serverSupportedVersions.value = []
 	}
-
+	projectV3.value = details
 	data.value = project
 	projectBreadcrumbLabel.value = project.title
-	;[versions.value, members.value, categories.value, instance.value, instanceProjects.value] =
-		await Promise.all([
-			get_version_many(project.versions, 'must_revalidate').catch(handleError),
-			get_team(project.team).catch(handleError),
-			get_categories().catch(handleError),
-			route.query.i ? getInstance(route.query.i).catch(handleError) : Promise.resolve(),
-			route.query.i ? getInstanceProjects(route.query.i).catch(handleError) : Promise.resolve(),
-		])
-	if (String(route.params.id ?? '') !== requestedId) {
-		return
-	}
+	isServerProject.value = details?.minecraft_server != null
+	serverStatusOnline.value = !!details?.minecraft_java_server?.ping?.data
+	fetchDeferredServerData(project, isCurrent)
+	const results = await Promise.all([
+		queryClient.fetchQuery(teamOptions(project.team)).catch(handleError),
+		get_categories().catch(handleError),
+		route.query.i ? getInstance(route.query.i).catch(handleError) : null,
+		route.query.i ? getInstanceProjects(route.query.i).catch(handleError) : null,
+	])
+	if (!isCurrent()) return
+	;[members.value, categories.value, instance.value, instanceProjects.value] = results
 
 	for (const member of members.value ?? []) {
 		for (const identifier of [member.user.id, member.user.username]) {
@@ -929,8 +972,6 @@ async function fetchProjectData() {
 		}
 	}
 
-	versions.value = versions.value.sort((a, b) => dayjs(b.date_published) - dayjs(a.date_published))
-
 	const installedFile = instanceProjects.value
 		? Object.values(instanceProjects.value).find(
 				(x) => x.metadata && x.metadata.project_id === data.value.id,
@@ -939,22 +980,10 @@ async function fetchProjectData() {
 	installed.value = !!installedFile
 	installedVersion.value = installedFile?.metadata.version_id ?? null
 
-	if (project.organization) {
-		organization.value = await get_organization(project.organization).catch(handleError)
-	} else {
-		organization.value = null
-	}
-	if (String(route.params.id ?? '') !== requestedId) {
-		return
-	}
-
-	isServerProject.value = projectV3.value?.minecraft_server != null
-	serverStatusOnline.value = !!projectV3.value?.minecraft_java_server?.ping?.data
-
-	fetchDeferredServerData(project)
+	void refreshFollowState(isCurrent)
 }
 
-function fetchDeferredServerData(project) {
+function fetchDeferredServerData(project, isCurrent) {
 	const serverAddress = projectV3.value?.minecraft_java_server?.address
 	if (serverAddress) {
 		const cachedStatus = getFreshCachedServerStatus(queryClient, serverAddress)
@@ -967,7 +996,8 @@ function fetchDeferredServerData(project) {
 
 		fetchCachedServerStatus(queryClient, serverAddress)
 			.then((status) => {
-				if (projectV3.value?.minecraft_java_server?.address !== serverAddress) return
+				if (!isCurrent() || projectV3.value?.minecraft_java_server?.address !== serverAddress)
+					return
 				serverPing.value = status.ping
 				serverStatusOnline.value = true
 			})
@@ -981,7 +1011,7 @@ function fetchDeferredServerData(project) {
 		get_version(content.version_id, 'bypass')
 			.catch(handleError)
 			.then(async (modpackVersion) => {
-				if (!modpackVersion) return
+				if (!isCurrent() || !modpackVersion) return
 				serverRecommendedVersion.value = modpackVersion.game_versions?.[0] ?? null
 				serverModpackLoaders.value = modpackVersion.mrpack_loaders ?? []
 				if (modpackVersion.project_id) {
@@ -989,7 +1019,7 @@ function fetchDeferredServerData(project) {
 						modpackVersion.project_id,
 						'must_revalidate',
 					).catch(handleError)
-					if (modpackProject) {
+					if (isCurrent() && modpackProject) {
 						const primaryFile =
 							modpackVersion.files?.find((f) => f.primary) ?? modpackVersion.files?.[0]
 
@@ -1020,7 +1050,20 @@ function fetchDeferredServerData(project) {
 	updateServerPlayState()
 }
 
-void fetchProjectData().then(() => refreshFollowState())
+watch(projectQuery.error, (error) => {
+	if (error) handleError(error)
+})
+watch(
+	projectQuery.data,
+	(result, _, onCleanup) => {
+		let current = true
+		onCleanup(() => {
+			current = false
+		})
+		void fetchProjectData(result, () => current).catch(handleError)
+	},
+	{ immediate: true },
+)
 
 useAppEvent('process', (e) => {
 	if (
@@ -1032,16 +1075,6 @@ useAppEvent('process', (e) => {
 	}
 })
 
-watch(
-	() => route.params.id,
-	async () => {
-		if (route.params.id && route.path.startsWith('/project')) {
-			await fetchProjectData()
-			refreshFollowState()
-		}
-	},
-)
-
 async function install(version) {
 	if (serverProjectInstallContext.value && data.value) {
 		if (serverProjectSelected.value) {
@@ -1052,7 +1085,8 @@ async function install(version) {
 
 		installing.value = true
 		try {
-			const contentType = data.value.project_type
+			const target = data.value
+			const contentType = target.project_type
 			await requestInstall({
 				project: {
 					...data.value,
@@ -1077,8 +1111,10 @@ async function install(version) {
 							contentType,
 						),
 				updateChannel: version ? undefined : await serverInstallContent.getServerUpdateChannel(),
-				getProjectVersions: async () =>
-					version ? versions.value.filter((candidate) => candidate.id === version) : versions.value,
+				getProjectVersions: async () => {
+					const list = await queryClient.fetchQuery(versionOptions(target))
+					return version ? list.filter((candidate) => candidate.id === version) : list
+				},
 				queue: {
 					get: serverInstallContent.getQueuedServerInstallPlans,
 					set: serverInstallContent.setQueuedServerInstallPlans,

@@ -9,14 +9,17 @@ use serde_json::json;
 use sysinfo::{Disks, Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 use tauri::{AppHandle, Emitter};
 use tokio::fs::OpenOptions;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, BufWriter};
 use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::Mutex;
 
-use super::models::{ServerConfig, WsEventEnvelope};
+use super::models::{Loader, ServerConfig, WsEventEnvelope};
+use super::upnp;
 
 pub const WS_EVENT_NAME: &str = "noctrinth:local-server-ws";
 const MAX_CONSOLE_LINES: usize = 1000;
+const MAX_CONSOLE_LOG_BYTES: u64 = 16 * 1024 * 1024;
+const DISK_TOTAL_REFRESH: Duration = Duration::from_secs(600);
 
 pub struct ServerProcess {
     pub pid: Option<u32>,
@@ -194,14 +197,27 @@ pub async fn storage_stats(directory: &Path) -> (u64, u64) {
 }
 
 fn disk_total_bytes(path: &Path) -> u64 {
-    let disks = Disks::new_with_refreshed_list();
+    static DISK_CACHE: LazyLock<std::sync::Mutex<HashMap<PathBuf, (Instant, u64)>>> =
+        LazyLock::new(|| std::sync::Mutex::new(HashMap::new()));
     let canonical = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-    disks
+    if let Ok(cache) = DISK_CACHE.lock()
+        && let Some((ts, total)) = cache.get(&canonical)
+        && ts.elapsed() < DISK_TOTAL_REFRESH
+    {
+        return *total;
+    }
+    let disks = Disks::new_with_refreshed_list();
+    let total = disks
         .list()
         .iter()
         .filter(|disk| canonical.starts_with(disk.mount_point()))
         .max_by_key(|disk| disk.mount_point().as_os_str().len())
-        .map_or(0, |disk| disk.total_space())
+        .map_or(0, |disk| disk.total_space());
+    if let Ok(mut cache) = DISK_CACHE.lock() {
+        cache.retain(|_, (ts, _)| ts.elapsed() < DISK_TOTAL_REFRESH);
+        cache.insert(canonical, (Instant::now(), total));
+    }
+    total
 }
 
 pub fn detect_lan_ip() -> Option<String> {
@@ -211,7 +227,7 @@ pub fn detect_lan_ip() -> Option<String> {
     Some(addr.ip().to_string())
 }
 
-async fn resolve_java(major_version: u32) -> anyhow::Result<PathBuf> {
+pub(super) async fn resolve_java(major_version: u32) -> anyhow::Result<PathBuf> {
     let configured = theseus::jre::get_java_versions().await?;
     let existing = configured
         .get(&major_version)
@@ -229,6 +245,74 @@ async fn resolve_java(major_version: u32) -> anyhow::Result<PathBuf> {
             )
             .await?),
         },
+    }
+}
+
+fn find_forge_args_file(directory: &Path, loader: Loader) -> Option<String> {
+    let args_name = if cfg!(windows) {
+        "win_args.txt"
+    } else {
+        "unix_args.txt"
+    };
+    let rel_base = match loader {
+        Loader::Forge => "libraries/net/minecraftforge/forge",
+        Loader::NeoForge => "libraries/net/neoforged/neoforge",
+        _ => return None,
+    };
+    let base = directory.join(rel_base);
+    let entries = std::fs::read_dir(&base).ok()?;
+    let mut candidates: Vec<(std::time::SystemTime, String)> = Vec::new();
+    for entry in entries.flatten() {
+        let dir_name = entry.file_name().to_string_lossy().into_owned();
+        let candidate = entry.path().join(args_name);
+        if candidate.is_file() {
+            let mtime = candidate
+                .metadata()
+                .and_then(|m| m.modified())
+                .unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+            candidates.push((mtime, format!("{rel_base}/{dir_name}/{args_name}")));
+        }
+    }
+    candidates.sort_by(|a, b| b.0.cmp(&a.0));
+    candidates.into_iter().next().map(|(_, p)| p)
+}
+
+fn find_legacy_forge_jar(directory: &Path) -> Option<String> {
+    let entries = std::fs::read_dir(directory).ok()?;
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let lower = name.to_lowercase();
+        if lower.starts_with("forge-")
+            && lower.ends_with(".jar")
+            && !lower.contains("installer")
+            && entry.path().is_file()
+        {
+            return Some(name);
+        }
+    }
+    None
+}
+
+fn resolve_launch_args(directory: &Path, config: &ServerConfig) -> anyhow::Result<Vec<String>> {
+    match config.loader {
+        Loader::Forge | Loader::NeoForge => {
+            if let Some(args_file) = find_forge_args_file(directory, config.loader) {
+                return Ok(vec![format!("@{args_file}"), "nogui".to_string()]);
+            }
+            if config.loader == Loader::Forge
+                && let Some(jar) = find_legacy_forge_jar(directory)
+            {
+                return Ok(vec!["-jar".to_string(), jar, "nogui".to_string()]);
+            }
+            anyhow::bail!(
+                "Forge/NeoForge server files were not found; reinstall the loader in Installation settings"
+            );
+        }
+        other => Ok(vec![
+            "-jar".to_string(),
+            other.jar_name().to_string(),
+            "nogui".to_string(),
+        ]),
     }
 }
 
@@ -266,7 +350,18 @@ pub fn start_server<R: tauri::Runtime>(
         }
     };
 
-    let jar_name = config.loader.jar_name();
+    let launch_args = match resolve_launch_args(&directory, &config) {
+        Ok(args) => args,
+        Err(error) => {
+            let mut runtimes = RUNTIMES.lock().await;
+            if let Some(entry) = runtimes.get_mut(&server_id) {
+                entry.starting = false;
+                entry.running = false;
+            }
+            emit_power_state(&app, &server_id, "stopped", None, 0);
+            return Err(error);
+        }
+    };
     let _ = tokio::fs::write(directory.join("console.log"), b"").await;
 
     let mut command = Command::new(java);
@@ -279,7 +374,7 @@ pub fn start_server<R: tauri::Runtime>(
         }
     }
     command
-        .args(["-jar", jar_name, "nogui"])
+        .args(&launch_args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -343,6 +438,16 @@ pub fn start_server<R: tauri::Runtime>(
         config.memory_mib,
     );
 
+    let upnp_mapped_port = if config.upnp_enabled && config.allow_network {
+        let port = config.port;
+        tokio::spawn(async move {
+            let _ = upnp::add_port_mapping(port).await;
+        });
+        Some(port)
+    } else {
+        None
+    };
+
     let wait_app = app.clone();
     let wait_id = server_id.clone();
     let wait_dir = directory.clone();
@@ -350,6 +455,11 @@ pub fn start_server<R: tauri::Runtime>(
     tokio::spawn(async move {
         let status = child.wait().await;
         stats.abort();
+        if let Some(port) = upnp_mapped_port {
+            tokio::spawn(async move {
+                let _ = upnp::delete_port_mapping(port).await;
+            });
+        }
         let exit_code = status.ok().and_then(|s| s.code());
         let (was_stopping, uptime_before_exit) = {
             let mut runtimes = RUNTIMES.lock().await;
@@ -393,15 +503,31 @@ fn spawn_log_reader<R, S>(
     S: tokio::io::AsyncRead + Unpin + Send + 'static,
 {
     tokio::spawn(async move {
+        let mut log_writer = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&log_path)
+            .await
+            .ok()
+            .map(|file| BufWriter::with_capacity(16 * 1024, file));
+        let mut written_bytes = tokio::fs::metadata(&log_path)
+            .await
+            .map_or(0, |meta| meta.len());
+        let mut lines_since_flush = 0usize;
         let mut lines = BufReader::new(reader).lines();
         while let Ok(Some(line)) = lines.next_line().await {
-            if let Ok(mut file) = OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(&log_path)
-                .await
-            {
-                let _ = file.write_all(format!("{line}\n").as_bytes()).await;
+            if let Some(writer) = log_writer.as_mut() {
+                let entry_bytes = (line.len() + 1) as u64;
+                if written_bytes.saturating_add(entry_bytes) <= MAX_CONSOLE_LOG_BYTES {
+                    let _ = writer.write_all(line.as_bytes()).await;
+                    let _ = writer.write_all(b"\n").await;
+                    written_bytes = written_bytes.saturating_add(entry_bytes);
+                    lines_since_flush += 1;
+                    if lines_since_flush >= 32 {
+                        let _ = writer.flush().await;
+                        lines_since_flush = 0;
+                    }
+                }
             }
 
             let became_running = {
@@ -438,6 +564,9 @@ fn spawn_log_reader<R, S>(
                 };
                 emit_power_state(&app, &server_id, "running", None, uptime);
             }
+        }
+        if let Some(mut writer) = log_writer {
+            let _ = writer.flush().await;
         }
     });
 }

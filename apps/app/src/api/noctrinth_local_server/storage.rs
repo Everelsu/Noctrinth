@@ -41,6 +41,7 @@ pub enum Workspace {
     Backup { name: Option<String> },
     Restore { id: String },
     DeleteBackup { id: String },
+    RenameBackup { id: String, name: String },
     Access,
     Configure { memory_mib: u32, port: u16, allow_network: bool },
 }
@@ -491,34 +492,6 @@ fn create_zip(
     replace_file(&dest, &buf)
 }
 
-fn copy_tree(source: &Path, destination: &Path) -> anyhow::Result<()> {
-    fs::create_dir_all(destination)?;
-    let mut pending = vec![(source.to_path_buf(), destination.to_path_buf())];
-    let root = source.canonicalize()?;
-    while let Some((source, destination)) = pending.pop() {
-        for item in fs::read_dir(source)? {
-            let item = item?;
-            if item.file_name() == ".noctrinth-backups" {
-                continue;
-            }
-            let path = item.path();
-            let ty = item.file_type()?;
-            ensure!(
-                !ty.is_symlink() && path.canonicalize()?.starts_with(&root),
-                "linked files cannot be included in a backup"
-            );
-            let target = destination.join(item.file_name());
-            if ty.is_dir() {
-                fs::create_dir(&target)?;
-                pending.push((path, target));
-            } else if ty.is_file() {
-                fs::copy(path, target)?;
-            }
-        }
-    }
-    Ok(())
-}
-
 fn backups_dir(root: &Path) -> anyhow::Result<PathBuf> {
     let path = root.join(".noctrinth-backups");
     if !path.exists() {
@@ -555,12 +528,85 @@ fn list_backups(root: &Path) -> anyhow::Result<Vec<BackupMeta>> {
     Ok(items)
 }
 
-fn create_backup(root: &Path, name: Option<String>) -> anyhow::Result<BackupMeta> {
+fn count_files(root: &Path) -> u64 {
+    let mut count = 0u64;
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for item in entries.flatten() {
+            let name = item.file_name();
+            if name == ".noctrinth-backups" || name == ".backup-meta.json" {
+                continue;
+            }
+            let Ok(ty) = item.file_type() else {
+                continue;
+            };
+            if ty.is_dir() {
+                stack.push(item.path());
+            } else if ty.is_file() {
+                count += 1;
+            }
+        }
+    }
+    count.max(1)
+}
+
+fn copy_tree_with_progress<F>(
+    source: &Path,
+    destination: &Path,
+    mut on_file: F,
+) -> anyhow::Result<()>
+where
+    F: FnMut(),
+{
+    let root = source.canonicalize()?;
+    fs::create_dir_all(destination)?;
+    let mut pending = vec![(root.clone(), destination.to_path_buf())];
+    while let Some((source, destination)) = pending.pop() {
+        for item in fs::read_dir(source)? {
+            let item = item?;
+            if item.file_name() == ".noctrinth-backups" || item.file_name() == ".backup-meta.json" {
+                continue;
+            }
+            let path = item.path();
+            let ty = item.file_type()?;
+            ensure!(
+                !ty.is_symlink() && path.canonicalize()?.starts_with(&root),
+                "linked files cannot be included in a backup"
+            );
+            let target = destination.join(item.file_name());
+            if ty.is_dir() {
+                fs::create_dir_all(&target)?;
+                pending.push((path, target));
+            } else if ty.is_file() {
+                fs::copy(path, target)?;
+                on_file();
+            }
+        }
+    }
+    Ok(())
+}
+
+fn create_backup_with_progress<F>(
+    root: &Path,
+    name: Option<String>,
+    mut on_progress: F,
+) -> anyhow::Result<BackupMeta>
+where
+    F: FnMut(f64),
+{
     let parent = backups_dir(root)?;
     let id = uuid::Uuid::new_v4().to_string();
     let staged = tempfile::tempdir_in(&parent)?;
     let copy = staged.path().join("snapshot");
-    copy_tree(root, &copy)?;
+    let total = count_files(root);
+    let mut copied = 0u64;
+    copy_tree_with_progress(root, &copy, || {
+        copied += 1;
+        on_progress((copied as f64 / total as f64).clamp(0.0, 0.98));
+    })?;
     let size_bytes = runtime::compute_dir_size(&copy);
     let meta = BackupMeta {
         id: id.clone(),
@@ -575,10 +621,22 @@ fn create_backup(root: &Path, name: Option<String>) -> anyhow::Result<BackupMeta
         &serde_json::to_vec_pretty(&meta)?,
     )?;
     fs::rename(copy, parent.join(&id))?;
+    on_progress(1.0);
     Ok(meta)
 }
 
-fn restore_backup(root: &Path, id: &str) -> anyhow::Result<()> {
+fn create_backup(root: &Path, name: Option<String>) -> anyhow::Result<BackupMeta> {
+    create_backup_with_progress(root, name, |_| {})
+}
+
+fn restore_backup_with_progress<F>(
+    root: &Path,
+    id: &str,
+    mut on_progress: F,
+) -> anyhow::Result<()>
+where
+    F: FnMut(f64),
+{
     let id = uuid::Uuid::parse_str(id)?.to_string();
     let parent = backups_dir(root)?;
     let source = parent.join(&id);
@@ -586,6 +644,7 @@ fn restore_backup(root: &Path, id: &str) -> anyhow::Result<()> {
         source.is_dir() && source.join("noctrinth-server.json").is_file(),
         "not a valid local server backup"
     );
+    let total = count_files(&source);
     for entry in fs::read_dir(root)? {
         let entry = entry?;
         if entry.file_name() == ".noctrinth-backups" {
@@ -598,19 +657,18 @@ fn restore_backup(root: &Path, id: &str) -> anyhow::Result<()> {
             fs::remove_file(path)?;
         }
     }
-    for entry in fs::read_dir(&source)? {
-        let entry = entry?;
-        if entry.file_name() == ".backup-meta.json" {
-            continue;
-        }
-        let target = root.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
-            copy_tree(&entry.path(), &target)?;
-        } else if entry.file_type()?.is_file() {
-            fs::copy(entry.path(), target)?;
-        }
-    }
+    on_progress(0.1);
+    let mut copied = 0u64;
+    copy_tree_with_progress(&source, root, || {
+        copied += 1;
+        on_progress(0.1 + (copied as f64 / total as f64).clamp(0.0, 1.0) * 0.9);
+    })?;
+    on_progress(1.0);
     Ok(())
+}
+
+fn restore_backup(root: &Path, id: &str) -> anyhow::Result<()> {
+    restore_backup_with_progress(root, id, |_| {})
 }
 
 fn delete_backup(root: &Path, id: &str) -> anyhow::Result<()> {
@@ -620,6 +678,30 @@ fn delete_backup(root: &Path, id: &str) -> anyhow::Result<()> {
         fs::remove_dir_all(target)?;
     }
     Ok(())
+}
+
+fn rename_backup(root: &Path, id: &str, new_name: &str) -> anyhow::Result<BackupMeta> {
+    let id = uuid::Uuid::parse_str(id)?.to_string();
+    let target = backups_dir(root)?.join(&id);
+    ensure!(target.is_dir(), "backup not found");
+    let trimmed = new_name.trim();
+    ensure!(!trimmed.is_empty(), "backup name cannot be empty");
+    let meta_path = target.join(".backup-meta.json");
+    let mut meta = if let Ok(bytes) = fs::read(&meta_path)
+        && let Ok(parsed) = serde_json::from_slice::<BackupMeta>(&bytes)
+    {
+        parsed
+    } else {
+        BackupMeta {
+            id: id.clone(),
+            name: trimmed.to_string(),
+            created_at: seconds(target.metadata().and_then(|m| m.created())),
+            size_bytes: runtime::compute_dir_size(&target),
+        }
+    };
+    meta.name = trimmed.to_string();
+    replace_file(&meta_path, &serde_json::to_vec_pretty(&meta)?)?;
+    Ok(meta)
 }
 
 fn workspace_disk(root: &Path, operation: Workspace) -> anyhow::Result<Value> {
@@ -755,6 +837,7 @@ fn workspace_disk(root: &Path, operation: Workspace) -> anyhow::Result<Value> {
             delete_backup(root, &id)?;
             Ok(Value::Null)
         }
+        Workspace::RenameBackup { id, name } => Ok(json!(rename_backup(root, &id, &name)?)),
         Workspace::Install { .. } => unreachable!(),
     }
 }
@@ -769,7 +852,7 @@ async fn install(
         .context("no local server has been created")?;
     ensure!(
         datapacks || config.loader.supports_mods() || config.loader.supports_plugins(),
-        "select a modded or plugin loader (Fabric, Quilt, Paper, Purpur) before installing content"
+        "select a modded or plugin loader (Fabric, Quilt, Forge, NeoForge, Paper, Purpur) before installing content"
     );
     ensure!(files.len() <= 200, "too many files in one install");
     let folder = content_path(root, datapacks)?;
@@ -862,6 +945,78 @@ pub async fn run_workspace(
     match operation {
         Workspace::Install { files, datapacks } => {
             Box::pin(install(&root, files, datapacks)).await?;
+            Ok(Value::Null)
+        }
+        Workspace::Backup { name } => {
+            let server_name = super::read_config(&root)
+                .await
+                .ok()
+                .flatten()
+                .map_or_else(|| server_id.to_string(), |c| c.name);
+            let loading_bar = theseus::init_loading(
+                theseus::LoadingBarType::MinecraftDownload {
+                    instance_id: server_id.to_string(),
+                    instance_name: server_name,
+                },
+                100.0,
+                "Creating backup...",
+            )
+            .await
+            .ok();
+            let bar_clone = loading_bar.clone();
+            let meta = tokio::task::spawn_blocking(move || {
+                let mut last = 0.0f64;
+                create_backup_with_progress(&root, name, |frac| {
+                    let target = (frac * 100.0).clamp(last, 100.0);
+                    let delta = target - last;
+                    if delta >= 1.0 || target >= 100.0 {
+                        if let Some(bar) = &bar_clone {
+                            let _ = theseus::emit_loading(bar, delta, Some("Creating backup..."));
+                        }
+                        last = target;
+                    }
+                })
+            })
+            .await??;
+            if let Some(bar) = &loading_bar {
+                let _ = theseus::emit_loading(bar, 100.0, Some("Backup created"));
+            }
+            Ok(json!(meta))
+        }
+        Workspace::Restore { id } => {
+            let server_name = super::read_config(&root)
+                .await
+                .ok()
+                .flatten()
+                .map_or_else(|| server_id.to_string(), |c| c.name);
+            let loading_bar = theseus::init_loading(
+                theseus::LoadingBarType::MinecraftDownload {
+                    instance_id: server_id.to_string(),
+                    instance_name: server_name,
+                },
+                100.0,
+                "Restoring backup...",
+            )
+            .await
+            .ok();
+            let bar_clone = loading_bar.clone();
+            tokio::task::spawn_blocking(move || {
+                let mut last = 0.0f64;
+                restore_backup_with_progress(&root, &id, |frac| {
+                    let target = (frac * 100.0).clamp(last, 100.0);
+                    let delta = target - last;
+                    if delta >= 1.0 || target >= 100.0 {
+                        if let Some(bar) = &bar_clone {
+                            let _ = theseus::emit_loading(bar, delta, Some("Restoring backup..."));
+                        }
+                        last = target;
+                    }
+                })
+            })
+            .await??;
+            if let Some(bar) = &loading_bar {
+                let _ = theseus::emit_loading(bar, 100.0, Some("Backup restored"));
+            }
             Ok(Value::Null)
         }
         operation => Ok(

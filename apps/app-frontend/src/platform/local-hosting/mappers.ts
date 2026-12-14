@@ -25,6 +25,10 @@ export function mapLoaderToArchonV0(loader: LocalServerLoader): Archon.Servers.v
 	switch (loader) {
 		case 'fabric':
 			return 'Fabric'
+		case 'forge':
+			return 'Forge'
+		case 'neoforge':
+			return 'NeoForge'
 		case 'quilt':
 			return 'Quilt'
 		case 'paper':
@@ -40,6 +44,10 @@ export function mapArchonLoaderToLocal(loader: string): LocalServerLoader {
 	switch (loader.toLowerCase()) {
 		case 'fabric':
 			return 'fabric'
+		case 'forge':
+			return 'forge'
+		case 'neoforge':
+			return 'neoforge'
 		case 'quilt':
 			return 'quilt'
 		case 'paper':
@@ -52,7 +60,7 @@ export function mapArchonLoaderToLocal(loader: string): LocalServerLoader {
 }
 
 export function formatLocalAddress(summary: LocalServerSummary): string {
-	const host = summary.config.allowNetwork && summary.lanIp ? summary.lanIp : '127.0.0.1'
+	const host = summary.config.allowNetwork && summary.lanIp ? summary.lanIp : 'localhost'
 	return summary.config.port === 25565 ? host : `${host}:${summary.config.port}`
 }
 

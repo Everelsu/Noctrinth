@@ -2,7 +2,14 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { openPath, revealItemInDir } from '@tauri-apps/plugin-opener'
 
-export type LocalServerLoader = 'vanilla' | 'fabric' | 'quilt' | 'paper' | 'purpur'
+export type LocalServerLoader =
+	| 'vanilla'
+	| 'fabric'
+	| 'quilt'
+	| 'paper'
+	| 'purpur'
+	| 'forge'
+	| 'neoforge'
 
 export const LOCAL_SERVER_WS_EVENT = 'noctrinth:local-server-ws'
 
@@ -30,6 +37,9 @@ export interface LocalServerConfig {
 	createdAt: number
 	introCompleted: boolean
 	autoRestartOnCrash: boolean
+	modpackProjectId?: string | null
+	modpackVersionId?: string | null
+	upnpEnabled?: boolean
 }
 
 export interface LocalServerSummary {
@@ -60,6 +70,17 @@ export interface LocalServerMetaPatch {
 	allowNetwork?: boolean
 	javaMajor?: number
 	autoRestartOnCrash?: boolean
+	clearModpack?: boolean
+	upnpEnabled?: boolean
+}
+
+export interface LocalServerNetworkCheck {
+	lanIp: string | null
+	externalIp: string | null
+	upnpAvailable: boolean
+	upnpMapped: boolean
+	portAvailable: boolean
+	message: string | null
 }
 
 export interface LocalServerWsEnvelope {
@@ -176,6 +197,18 @@ export const installLocalServerModpackV2 = (
 		versionId: versionId ?? null,
 	})
 
+export const installLocalServerModpackFileV2 = (serverId: string, relativePath: string) =>
+	invoke<LocalServerConfig>('plugin:noctrinth-local-server|install_modpack_file_v2', {
+		serverId,
+		relativePath,
+	})
+
+export const checkLocalServerNetworkV2 = (serverId: string, tryMap = false) =>
+	invoke<LocalServerNetworkCheck>('plugin:noctrinth-local-server|check_network_v2', {
+		serverId,
+		tryMap,
+	})
+
 export function listenLocalServerWs(
 	handler: (envelope: LocalServerWsEnvelope) => void,
 ): Promise<UnlistenFn> {
@@ -225,6 +258,13 @@ export const setLocalServerLoader = (loader: LocalServerLoader) =>
 export const openLocalServerDirectory = (directory: string) =>
 	revealItemInDir(`${directory}/server.jar`)
 export const openLocalServerFolder = (directory: string) => openPath(directory)
+export const openLocalServerPath = (directory: string, relativePath?: string, reveal = false) => {
+	const cleaned = (relativePath ?? '').replace(/^\/+/, '')
+	if (!cleaned) return openPath(directory)
+	const sep = directory.includes('\\') ? '\\' : '/'
+	const full = `${directory.replace(/[\\/]+$/, '')}${sep}${cleaned.replace(/\//g, sep)}`
+	return reveal ? revealItemInDir(full) : openPath(full)
+}
 
 function workspace<T>(operation: { type: string } & Record<string, unknown>) {
 	return invoke<T>('plugin:noctrinth-local-server|workspace', { operation })

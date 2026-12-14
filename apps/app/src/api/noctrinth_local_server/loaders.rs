@@ -10,6 +10,7 @@ use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
 
 use super::models::Loader;
+use super::runtime;
 use super::storage;
 
 pub const VERSION_MANIFEST: &str =
@@ -100,6 +101,10 @@ where
                         | "api.papermc.io"
                         | "api.purpurmc.org"
                         | "cdn.modrinth.com"
+                        | "maven.minecraftforge.net"
+                        | "files.minecraftforge.net"
+                        | "maven.neoforged.net"
+                        | "meta.modrinth.com"
                 )
             ),
         "unexpected Minecraft download host: {:?}",
@@ -415,6 +420,179 @@ where
     Ok(build)
 }
 
+#[derive(Deserialize)]
+struct ForgePromotions {
+    promos: HashMap<String, String>,
+}
+
+#[derive(Deserialize)]
+struct NeoForgeVersionsResponse {
+    versions: Vec<String>,
+}
+
+fn installer_java_major(game_version: &str) -> u32 {
+    let parts: Vec<u32> = game_version
+        .split('.')
+        .filter_map(|p| p.parse::<u32>().ok())
+        .collect();
+    match (parts.first().copied(), parts.get(1).copied(), parts.get(2).copied()) {
+        (Some(1), Some(minor), patch) if minor >= 21 || (minor == 20 && patch.unwrap_or(0) >= 5) => 21,
+        (Some(1), Some(minor), _) if minor >= 17 => 17,
+        (Some(major), _, _) if major >= 26 => 25,
+        _ => 17,
+    }
+}
+
+async fn run_java_installer(
+    directory: &Path,
+    installer_name: &str,
+    game_version: &str,
+) -> anyhow::Result<()> {
+    let java = runtime::resolve_java(installer_java_major(game_version)).await?;
+    let mut cmd = tokio::process::Command::new(java);
+    cmd.current_dir(directory)
+        .args(["-jar", installer_name, "--installServer"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000);
+    let output = cmd.output().await.context("failed to run loader installer")?;
+    let _ = tokio::fs::remove_file(directory.join(installer_name)).await;
+    let _ = tokio::fs::remove_file(directory.join(format!("{installer_name}.log"))).await;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let detail = if !stderr.trim().is_empty() {
+            stderr.trim().to_string()
+        } else {
+            stdout.lines().rev().take(5).collect::<Vec<_>>().join("\n")
+        };
+        anyhow::bail!("loader installer failed: {detail}");
+    }
+    Ok(())
+}
+
+async fn install_forge<F>(
+    directory: &Path,
+    game_version: &str,
+    preferred_loader: Option<&str>,
+    mut on_progress: F,
+) -> anyhow::Result<String>
+where
+    F: FnMut(f64),
+{
+    let http = client()?;
+    let forge_ver = if let Some(pref) = preferred_loader.filter(|v| !v.trim().is_empty()) {
+        pref.trim()
+            .strip_prefix(&format!("{game_version}-"))
+            .unwrap_or(pref.trim())
+            .to_string()
+    } else {
+        let (data, _, _) = download(
+            &http,
+            "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json",
+            MAX_METADATA,
+            None,
+        )
+        .await?;
+        let promos: ForgePromotions = serde_json::from_slice(&data)?;
+        promos
+            .promos
+            .get(&format!("{game_version}-recommended"))
+            .or_else(|| promos.promos.get(&format!("{game_version}-latest")))
+            .cloned()
+            .context("no Forge version found for this Minecraft version")?
+    };
+
+    let full_version = format!("{game_version}-{forge_ver}");
+    let url = format!(
+        "https://maven.minecraftforge.net/net/minecraftforge/forge/{full_version}/forge-{full_version}-installer.jar"
+    );
+    let installer_name = ".noctrinth-forge-installer.jar";
+    let (data, _, _) =
+        download_with_progress(&http, &url, MAX_JAR, None, |downloaded, total| {
+            if let Some(t) = total.filter(|&t| t > 0) {
+                on_progress((downloaded as f64 / t as f64).clamp(0.0, 1.0) * 0.5);
+            }
+        })
+        .await?;
+    ensure!(data.starts_with(b"PK\x03\x04"), "invalid Forge installer jar");
+    storage::replace_file(&directory.join(installer_name), &data)?;
+    on_progress(0.55);
+    run_java_installer(directory, installer_name, game_version).await?;
+    on_progress(1.0);
+    Ok(forge_ver)
+}
+
+fn neoforge_prefix_for_mc(game_version: &str) -> Option<String> {
+    let stripped = game_version.strip_prefix("1.")?;
+    if stripped.contains('.') {
+        Some(format!("{stripped}."))
+    } else {
+        Some(format!("{stripped}.0."))
+    }
+}
+
+async fn install_neoforge<F>(
+    directory: &Path,
+    game_version: &str,
+    preferred_loader: Option<&str>,
+    mut on_progress: F,
+) -> anyhow::Result<String>
+where
+    F: FnMut(f64),
+{
+    let http = client()?;
+    let neoforge_ver = if let Some(pref) = preferred_loader.filter(|v| !v.trim().is_empty()) {
+        pref.trim().to_string()
+    } else {
+        let prefix = neoforge_prefix_for_mc(game_version)
+            .context("NeoForge requires Minecraft 1.20.2 or newer")?;
+        let (data, _, _) = download(
+            &http,
+            "https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge",
+            MAX_METADATA,
+            None,
+        )
+        .await?;
+        let resp: NeoForgeVersionsResponse = serde_json::from_slice(&data)?;
+        let matching: Vec<&String> = resp
+            .versions
+            .iter()
+            .filter(|v| v.starts_with(&prefix))
+            .collect();
+        matching
+            .iter()
+            .rev()
+            .find(|v| !v.contains("beta") && !v.contains("alpha"))
+            .or_else(|| matching.last())
+            .map(|v| (*v).clone())
+            .context("no NeoForge version found for this Minecraft version")?
+    };
+
+    let url = format!(
+        "https://maven.neoforged.net/releases/net/neoforged/neoforge/{neoforge_ver}/neoforge-{neoforge_ver}-installer.jar"
+    );
+    let installer_name = ".noctrinth-neoforge-installer.jar";
+    let (data, _, _) =
+        download_with_progress(&http, &url, MAX_JAR, None, |downloaded, total| {
+            if let Some(t) = total.filter(|&t| t > 0) {
+                on_progress((downloaded as f64 / t as f64).clamp(0.0, 1.0) * 0.5);
+            }
+        })
+        .await?;
+    ensure!(
+        data.starts_with(b"PK\x03\x04"),
+        "invalid NeoForge installer jar"
+    );
+    storage::replace_file(&directory.join(installer_name), &data)?;
+    on_progress(0.55);
+    run_java_installer(directory, installer_name, game_version).await?;
+    on_progress(1.0);
+    Ok(neoforge_ver)
+}
+
 pub async fn install_loader(
     directory: &Path,
     loader: Loader,
@@ -444,6 +622,12 @@ where
         }
         Loader::Paper => Ok(Some(install_paper(directory, game_version, on_progress).await?)),
         Loader::Purpur => Ok(Some(install_purpur(directory, game_version, on_progress).await?)),
+        Loader::Forge => {
+            Ok(Some(install_forge(directory, game_version, preferred_loader, on_progress).await?))
+        }
+        Loader::NeoForge => {
+            Ok(Some(install_neoforge(directory, game_version, preferred_loader, on_progress).await?))
+        }
     }
 }
 
@@ -494,6 +678,22 @@ where
         })
         .await?;
 
+    install_mrpack_bytes(directory, mrpack_bytes, |frac, msg| {
+        on_progress(0.15 + frac * 0.85, msg);
+    })
+    .await
+}
+
+pub async fn install_mrpack_bytes<F>(
+    directory: &Path,
+    mrpack_bytes: Vec<u8>,
+    mut on_progress: F,
+) -> anyhow::Result<InstalledMrpackInfo>
+where
+    F: FnMut(f64, &str),
+{
+    let http = client()?;
+    on_progress(0.02, "Reading modpack archive...");
     let (index, overrides) = tokio::task::spawn_blocking(move || -> anyhow::Result<(MrpackIndex, Vec<(String, Vec<u8>)>)> {
         let mut archive = zip::ZipArchive::new(Cursor::new(mrpack_bytes))?;
         let mut index_raw = Vec::new();
@@ -537,14 +737,14 @@ where
         (Loader::Fabric, Some(v.as_str()))
     } else if let Some(v) = index.dependencies.get("quilt-loader") {
         (Loader::Quilt, Some(v.as_str()))
+    } else if let Some(v) = index.dependencies.get("forge") {
+        (Loader::Forge, Some(v.as_str()))
+    } else if let Some(v) = index.dependencies.get("neoforge") {
+        (Loader::NeoForge, Some(v.as_str()))
     } else if index.dependencies.contains_key("paper") {
         (Loader::Paper, None)
     } else if index.dependencies.contains_key("purpur") {
         (Loader::Purpur, None)
-    } else if index.dependencies.contains_key("forge")
-        || index.dependencies.contains_key("neoforge")
-    {
-        anyhow::bail!("Forge and NeoForge modpacks are not yet supported for local servers; use Fabric, Quilt, Paper, or Purpur")
     } else {
         (Loader::Vanilla, None)
     };

@@ -14,10 +14,11 @@ mod loaders;
 mod models;
 mod runtime;
 mod storage;
+mod upnp;
 
 pub use models::{
-    CreateServer, Loader, LocalServerSummary, ServerConfig, ServerMetaPatch,
-    ServerStatus,
+    CreateServer, Loader, LocalServerSummary, NetworkCheckResult, ServerConfig,
+    ServerMetaPatch, ServerStatus,
 };
 
 const MAX_LOG_TAIL: u64 = 64 * 1024;
@@ -45,6 +46,8 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             clear_console,
             change_loader_v2,
             install_modpack_v2,
+            install_modpack_file_v2,
+            check_network_v2,
             storage::workspace_v2,
         ])
         .build()
@@ -285,6 +288,9 @@ async fn create_server_internal(settings: CreateServer) -> anyhow::Result<Server
         created_at: now_secs(),
         intro_completed: true,
         auto_restart_on_crash: false,
+        modpack_project_id: None,
+        modpack_version_id: None,
+        upnp_enabled: false,
     };
 
     let address = if config.allow_network {
@@ -401,6 +407,9 @@ pub async fn create_server_shell(name: Option<String>) -> Result<ServerStatus> {
         created_at: now_secs(),
         intro_completed: false,
         auto_restart_on_crash: false,
+        modpack_project_id: None,
+        modpack_version_id: None,
+        upnp_enabled: false,
     };
 
     fs::write(
@@ -499,6 +508,13 @@ pub async fn update_server_meta(
     }
     if let Some(auto_restart) = patch.auto_restart_on_crash {
         config.auto_restart_on_crash = auto_restart;
+    }
+    if patch.clear_modpack == Some(true) {
+        config.modpack_project_id = None;
+        config.modpack_version_id = None;
+    }
+    if let Some(upnp_enabled) = patch.upnp_enabled {
+        config.upnp_enabled = upnp_enabled;
     }
     if sync_network_props {
         let mut updates = std::collections::BTreeMap::new();
@@ -657,6 +673,8 @@ pub async fn change_loader_v2<R: tauri::Runtime>(
     advance_bar(98.0, "Finalizing server configuration...");
     config.loader = loader;
     config.loader_version = resolved_loader_version;
+    config.modpack_project_id = None;
+    config.modpack_version_id = None;
     config.intro_completed = true;
     storage::replace_file(
         &directory.join("noctrinth-server.json"),
@@ -737,6 +755,8 @@ pub async fn install_modpack_v2<R: tauri::Runtime>(
     config.loader = info.loader;
     config.loader_version = info.loader_version;
     config.java_major = info.java_major;
+    config.modpack_project_id = project_id.filter(|id| !id.trim().is_empty());
+    config.modpack_version_id = version_id.filter(|id| !id.trim().is_empty());
     config.intro_completed = true;
     storage::replace_file(
         &directory.join("noctrinth-server.json"),
@@ -746,6 +766,107 @@ pub async fn install_modpack_v2<R: tauri::Runtime>(
         let _ = theseus::emit_loading(bar, (100.0 - last_percent).max(0.0), Some("Modpack ready"));
     }
     Ok(config)
+}
+
+#[tauri::command]
+pub async fn install_modpack_file_v2<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    server_id: String,
+    relative_path: String,
+) -> Result<ServerConfig> {
+    if runtime::is_running(&server_id).await {
+        return Err(
+            anyhow::anyhow!("stop the server before installing a modpack").into(),
+        );
+    }
+    let directory = server_directory(&server_id).await?;
+    let mut config = read_config(&directory)
+        .await?
+        .context("local server configuration not found")?;
+
+    let vpath = format!("/{}", relative_path.trim_start_matches('/'));
+    let file_path = storage::resolve(&directory, &vpath, false)?;
+    let mrpack_bytes = fs::read(&file_path)
+        .await
+        .context("uploaded .mrpack file not found")?;
+
+    let loading_bar = theseus::init_loading(
+        theseus::LoadingBarType::MinecraftDownload {
+            instance_id: server_id.clone(),
+            instance_name: config.name.clone(),
+        },
+        100.0,
+        "Installing modpack...",
+    )
+    .await
+    .ok();
+
+    let mut last_percent = 0.0f64;
+    let info = loaders::install_mrpack_bytes(&directory, mrpack_bytes, |frac, msg| {
+        let target = (frac * 100.0).clamp(last_percent, 100.0);
+        let delta = target - last_percent;
+        if delta >= 0.5 || target >= 100.0 {
+            if let Some(bar) = &loading_bar {
+                let _ = theseus::emit_loading(bar, delta, Some(msg));
+            }
+            last_percent = target;
+            runtime::emit_ws(
+                &app,
+                &server_id,
+                serde_json::json!({
+                    "event": "install-progress",
+                    "items": [{
+                        "world_id": "local-world",
+                        "id": "local-modpack-install",
+                        "key": {
+                            "type": "modrinth_modpack",
+                            "project_id": "",
+                            "version_id": "",
+                        },
+                        "progress": (target / 100.0).min(0.99),
+                        "error": null,
+                    }]
+                }),
+            );
+        }
+    })
+    .await?;
+
+    let _ = fs::remove_file(&file_path).await;
+
+    if let Some(pack_name) = info.name.filter(|n| !n.trim().is_empty())
+        && config.name == "Local Minecraft Server"
+    {
+        config.name = pack_name;
+    }
+    config.version = info.game_version;
+    config.loader = info.loader;
+    config.loader_version = info.loader_version;
+    config.java_major = info.java_major;
+    config.modpack_project_id = None;
+    config.modpack_version_id = None;
+    config.intro_completed = true;
+    storage::replace_file(
+        &directory.join("noctrinth-server.json"),
+        &serde_json::to_vec_pretty(&config)?,
+    )?;
+    if let Some(bar) = &loading_bar {
+        let _ = theseus::emit_loading(bar, (100.0 - last_percent).max(0.0), Some("Modpack ready"));
+    }
+    Ok(config)
+}
+
+#[tauri::command]
+pub async fn check_network_v2(
+    server_id: String,
+    try_map: Option<bool>,
+) -> Result<NetworkCheckResult> {
+    let directory = server_directory(&server_id).await?;
+    let config = read_config(&directory)
+        .await?
+        .context("local server configuration not found")?;
+    let running = runtime::is_running(&server_id).await;
+    Ok(upnp::check_network(config.port, running, try_map.unwrap_or(false)).await)
 }
 
 #[tauri::command]

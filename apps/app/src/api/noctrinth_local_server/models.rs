@@ -12,6 +12,8 @@ pub enum Loader {
     Quilt,
     Paper,
     Purpur,
+    Forge,
+    NeoForge,
 }
 
 impl Loader {
@@ -22,11 +24,13 @@ impl Loader {
             Self::Quilt => "quilt-server-launch.jar",
             Self::Paper => "paper-server.jar",
             Self::Purpur => "purpur-server.jar",
+            Self::Forge => "forge-server.jar",
+            Self::NeoForge => "neoforge-server.jar",
         }
     }
 
     pub fn supports_mods(self) -> bool {
-        matches!(self, Self::Fabric | Self::Quilt)
+        matches!(self, Self::Fabric | Self::Quilt | Self::Forge | Self::NeoForge)
     }
 
     pub fn supports_plugins(self) -> bool {
@@ -58,6 +62,12 @@ pub struct ServerConfig {
     pub intro_completed: bool,
     #[serde(default)]
     pub auto_restart_on_crash: bool,
+    #[serde(default)]
+    pub modpack_project_id: Option<String>,
+    #[serde(default)]
+    pub modpack_version_id: Option<String>,
+    #[serde(default)]
+    pub upnp_enabled: bool,
 }
 
 fn default_server_name() -> String {
@@ -89,6 +99,19 @@ pub struct ServerMetaPatch {
     pub allow_network: Option<bool>,
     pub java_major: Option<u32>,
     pub auto_restart_on_crash: Option<bool>,
+    pub clear_modpack: Option<bool>,
+    pub upnp_enabled: Option<bool>,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkCheckResult {
+    pub lan_ip: Option<String>,
+    pub external_ip: Option<String>,
+    pub upnp_available: bool,
+    pub upnp_mapped: bool,
+    pub port_available: bool,
+    pub message: Option<String>,
 }
 
 #[derive(Clone, Serialize)]

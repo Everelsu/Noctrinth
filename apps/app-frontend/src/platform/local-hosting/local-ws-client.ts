@@ -72,6 +72,7 @@ export class LocalAwareWebSocketClient implements WebSocketClientLike {
 
 		try {
 			const status = await getLocalServer(serverId)
+			if (!this.connectedLocal.has(serverId)) return
 			const state: Archon.Websocket.v0.PowerState = status.stopping
 				? 'stopping'
 				: status.starting
@@ -134,16 +135,32 @@ export class LocalAwareWebSocketClient implements WebSocketClientLike {
 		}
 	}
 
+	private clearServerHandlers(serverId: string): void {
+		const prefix = `${serverId}:`
+		for (const key of this.emitter.all.keys()) {
+			if (typeof key === 'string' && key.startsWith(prefix)) {
+				this.emitter.all.delete(key)
+			}
+		}
+	}
+
 	public disconnect(serverId: string): void {
 		if (!isLocalServerId(serverId)) {
 			this.cloud.disconnect(serverId)
 			return
 		}
 		this.connectedLocal.delete(serverId)
+		this.clearServerHandlers(serverId)
 	}
 
 	public disconnectAll(): void {
 		this.connectedLocal.clear()
+		this.emitter.all.clear()
+		const pending = this.unlistenPromise
+		this.unlistenPromise = null
+		if (pending) {
+			void pending.then((unlisten) => unlisten()).catch(() => {})
+		}
 		this.cloud.disconnectAll()
 	}
 

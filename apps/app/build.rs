@@ -706,9 +706,13 @@ fn main() {
                         "clear_console",
                         "change_loader_v2",
                         "install_modpack_v2",
+                        "install_modpack_file_v2",
+                        "check_network_v2",
                         "workspace_v2",
                     ])
-                    .default_permission(DefaultPermissionRule::AllowAllCommands),
+                    .default_permission(
+                        DefaultPermissionRule::AllowAllCommands,
+                    ),
             )
             .plugin(
                 "noctrinth-clipboard",
@@ -764,6 +768,7 @@ fn main() {
                         "curseforge_get_description",
                         "curseforge_get_files",
                         "curseforge_get_version",
+                        "curseforge_get_required_file_dependencies",
                         "curseforge_install_project",
                         "curseforge_pending_files",
                         "curseforge_check_pending_downloads",

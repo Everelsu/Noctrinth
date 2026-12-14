@@ -8,17 +8,21 @@ import {
 
 import {
 	changeLocalServerLoaderV2,
+	checkLocalServerNetworkV2,
 	clearLocalServerConsole,
 	deleteLocalServer,
 	getLocalServer,
+	installLocalServerModpackFileV2,
 	installLocalServerModpackV2,
 	isLocalServerId,
 	listLocalServers,
 	type LocalServerBackupMeta,
 	type LocalServerFile,
 	type LocalServerMetaPatch,
+	type LocalServerNetworkCheck,
 	type LocalServerScannedAddon,
 	openLocalServerFolder,
+	openLocalServerPath,
 	powerLocalServer,
 	readLocalServerFileV2,
 	updateLocalServerMeta,
@@ -99,10 +103,12 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 	const rawSync = client.archon.sync as unknown as {
 		safeConnectServer?: (serverId: string, options?: unknown) => Promise<void>
 		disconnect?: (serverId: string) => void
+		getStatus?: (serverId: string) => unknown
 	}
 	if (rawSync) {
 		const origSafeConnectServer = bindMethod(rawSync, 'safeConnectServer')
 		const origSyncDisconnect = bindMethod(rawSync, 'disconnect')
+		const origSyncGetStatus = bindMethod(rawSync, 'getStatus')
 		rawSync.safeConnectServer = async (serverId: string, options?: unknown) => {
 			if (isLocalServerId(serverId)) return
 			return origSafeConnectServer?.(serverId, options)
@@ -110,6 +116,16 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		rawSync.disconnect = (serverId: string) => {
 			if (isLocalServerId(serverId)) return
 			origSyncDisconnect?.(serverId)
+		}
+		rawSync.getStatus = (serverId: string) => {
+			if (isLocalServerId(serverId)) {
+				return {
+					connected: localAwareSockets.isConnected(serverId),
+					reconnecting: false,
+					reconnectAttempts: 0,
+				}
+			}
+			return origSyncGetStatus?.(serverId)
 		}
 	}
 
@@ -122,6 +138,11 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 	const origS0UpdateName = bindMethod(s0, 'updateName')
 	const origS0GetAllocations = bindMethod(s0, 'getAllocations')
 	const origS0DismissNotice = bindMethod(s0, 'dismissNotice')
+	const origS0ChangeSubdomain = bindMethod(s0, 'changeSubdomain')
+	const origS0CheckSubdomain = bindMethod(s0, 'checkSubdomainAvailability')
+	const origS0ReserveAllocation = bindMethod(s0, 'reserveAllocation')
+	const origS0UpdateAllocation = bindMethod(s0, 'updateAllocation')
+	const origS0DeleteAllocation = bindMethod(s0, 'deleteAllocation')
 
 	s0.get = async (serverId: string) => {
 		if (!isLocalServerId(serverId)) return origS0Get(serverId)
@@ -182,20 +203,48 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		if (!isLocalServerId(serverId)) return origS0DismissNotice(serverId, noticeId)
 	}
 
+	s0.changeSubdomain = async (serverId: string, subdomain: string) => {
+		if (!isLocalServerId(serverId)) return origS0ChangeSubdomain(serverId, subdomain)
+	}
+
+	s0.checkSubdomainAvailability = async (subdomain: string) => {
+		if (subdomain.includes('.') || subdomain === 'localhost') {
+			return { available: true }
+		}
+		return origS0CheckSubdomain(subdomain)
+	}
+
+	s0.reserveAllocation = async (serverId: string, name?: string) => {
+		if (!isLocalServerId(serverId)) return origS0ReserveAllocation(serverId, name)
+		const status = await getLocalServer(serverId)
+		return { port: status.config.port, name: name ?? 'Primary' }
+	}
+
+	s0.updateAllocation = async (serverId: string, port: number, name: string) => {
+		if (!isLocalServerId(serverId)) return origS0UpdateAllocation(serverId, port, name)
+	}
+
+	s0.deleteAllocation = async (serverId: string, port: number) => {
+		if (!isLocalServerId(serverId)) return origS0DeleteAllocation(serverId, port)
+	}
+
 	const localHelper = s0 as unknown as {
 		deleteLocal?: (serverId: string) => Promise<void>
 		openLocalFolder?: (serverId: string) => Promise<void>
+		openLocalPath?: (serverId: string, relativePath?: string, reveal?: boolean) => Promise<void>
 		getLocalConfig?: (serverId: string) => Promise<{
 			directory: string
 			memoryMib: number
 			maxMemoryMib: number
 			port: number
 			allowNetwork: boolean
+			upnpEnabled: boolean
 			javaMajor: number
 			lanIp: string | null
 			running: boolean
 		}>
 		updateLocalConfig?: (serverId: string, patch: LocalServerMetaPatch) => Promise<void>
+		checkLocalNetwork?: (serverId: string, tryMap?: boolean) => Promise<LocalServerNetworkCheck>
 	}
 
 	localHelper.deleteLocal = async (serverId: string) => {
@@ -212,6 +261,12 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		await openLocalServerFolder(status.directory)
 	}
 
+	localHelper.openLocalPath = async (serverId: string, relativePath?: string, reveal = false) => {
+		if (!isLocalServerId(serverId)) return
+		const status = await getLocalServer(serverId)
+		await openLocalServerPath(status.directory, relativePath, reveal)
+	}
+
 	localHelper.getLocalConfig = async (serverId: string) => {
 		const status = await getLocalServer(serverId)
 		return {
@@ -220,6 +275,7 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 			maxMemoryMib: status.maxMemoryMib,
 			port: status.config.port,
 			allowNetwork: status.config.allowNetwork,
+			upnpEnabled: Boolean(status.config.upnpEnabled),
 			javaMajor: status.config.javaMajor,
 			lanIp: status.lanIp,
 			running: status.running,
@@ -231,12 +287,19 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		await updateLocalServerMeta(serverId, patch)
 	}
 
+	localHelper.checkLocalNetwork = async (serverId: string, tryMap = false) => {
+		return checkLocalServerNetworkV2(serverId, tryMap)
+	}
+
 	const s1 = client.archon.servers_v1
 	const origS1List = bindMethod(s1, 'list')
 	const origS1Get = bindMethod(s1, 'get')
 	const origS1EndIntro = bindMethod(s1, 'endIntro')
 	const origS1PatchServer = bindMethod(s1, 'patchServer')
 	const origS1PatchWorld = bindMethod(s1, 'patchWorld')
+	const origS1ResetToOnboarding = bindMethod(s1, 'resetToOnboarding')
+	const origS1RollSftp = bindMethod(s1, 'rollSftp')
+	const origS1SelectWorldDownload = bindMethod(s1, 'selectWorldDownload')
 
 	s1.list = async () => {
 		const [cloudServers, localSummaries] = await Promise.all([
@@ -272,6 +335,80 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		if (body.name) {
 			await updateLocalServerMeta(serverId, { name: body.name })
 		}
+	}
+
+	s1.resetToOnboarding = async (serverId: string) => {
+		if (!isLocalServerId(serverId)) return origS1ResetToOnboarding(serverId)
+		await updateLocalServerMeta(serverId, { introCompleted: false, clearModpack: true })
+	}
+
+	s1.rollSftp = async (serverId: string) => {
+		if (!isLocalServerId(serverId)) return origS1RollSftp(serverId)
+		return { password: '' }
+	}
+
+	s1.selectWorldDownload = async (serverId: string, worldId: string, body) => {
+		if (!isLocalServerId(serverId)) return origS1SelectWorldDownload(serverId, worldId, body)
+	}
+
+	const actionsV1 = client.archon.actions_v1
+	const origActionsList = bindMethod(actionsV1, 'list')
+	const origActionsClear = bindMethod(actionsV1, 'clear')
+
+	actionsV1.list = async (serverId: string, options) => {
+		if (!isLocalServerId(serverId)) return origActionsList(serverId, options)
+		return { actions: [], users: {} }
+	}
+
+	actionsV1.clear = async (serverId: string) => {
+		if (!isLocalServerId(serverId)) return origActionsClear(serverId)
+	}
+
+	const iconsV1 = client.archon.icons_v1
+	const origIconGet = bindMethod(iconsV1, 'get')
+	const origIconGetMeta = bindMethod(iconsV1, 'getMetadata')
+	const origIconSet = bindMethod(iconsV1, 'set')
+	const origIconSetGenerated = bindMethod(iconsV1, 'setGenerated')
+	const origIconDelete = bindMethod(iconsV1, 'delete')
+
+	iconsV1.get = async (serverId: string, original) => {
+		if (!isLocalServerId(serverId)) return origIconGet(serverId, original)
+		return await readLocalServerFileV2(serverId, 'server-icon.png')
+	}
+
+	iconsV1.getMetadata = async (serverId: string) => {
+		if (!isLocalServerId(serverId)) return origIconGetMeta(serverId)
+		const entry = await workspaceV2<LocalServerFile | null>(serverId, {
+			type: 'stat',
+			path: 'server-icon.png',
+		}).catch(() => null)
+		if (!entry) {
+			const error = new Error('Local server has no custom icon') as Error & { statusCode?: number }
+			error.statusCode = 404
+			throw error
+		}
+		return { hash: String(entry.modified), config: null }
+	}
+
+	iconsV1.set = async (serverId: string, image: Blob) => {
+		if (!isLocalServerId(serverId)) return origIconSet(serverId, image)
+		await writeLocalServerFileV2(serverId, 'server-icon.png', image)
+		return { hash: String(Date.now()), config: null }
+	}
+
+	iconsV1.setGenerated = async (serverId: string, image: Blob, config) => {
+		if (!isLocalServerId(serverId)) return origIconSetGenerated(serverId, image, config)
+		await writeLocalServerFileV2(serverId, 'server-icon.png', image)
+		return { hash: String(Date.now()), config }
+	}
+
+	iconsV1.delete = async (serverId: string) => {
+		if (!isLocalServerId(serverId)) return origIconDelete(serverId)
+		await workspaceV2<void>(serverId, {
+			type: 'remove',
+			path: 'server-icon.png',
+			recursive: false,
+		}).catch(() => undefined)
 	}
 
 	const propsV1 = client.archon.properties_v1
@@ -337,6 +474,7 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 	const origBackupsCreate = bindMethod(backupsV1, 'create')
 	const origBackupsRestore = bindMethod(backupsV1, 'restore')
 	const origBackupsDelete = bindMethod(backupsV1, 'delete')
+	const origBackupsRename = bindMethod(backupsV1, 'rename')
 
 	backupsV1.list = async (serverId: string, worldId: string) => {
 		if (!isLocalServerId(serverId)) return origBackupsList(serverId, worldId)
@@ -363,6 +501,15 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		await workspaceV2<void>(serverId, { type: 'delete_backup', id: backupId })
 	}
 
+	backupsV1.rename = async (serverId: string, worldId: string, backupId: string, body) => {
+		if (!isLocalServerId(serverId)) return origBackupsRename(serverId, worldId, backupId, body)
+		await workspaceV2<LocalServerBackupMeta>(serverId, {
+			type: 'rename_backup',
+			id: backupId,
+			name: body.name,
+		})
+	}
+
 	const bq = client.archon.backups_queue_v1
 	const origBqList = bindMethod(bq, 'list')
 	const origBqListWithOptions = bindMethod(bq, 'listWithOptions')
@@ -370,6 +517,13 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 	const origBqDelete = bindMethod(bq, 'delete')
 	const origBqDeleteMany = bindMethod(bq, 'deleteMany')
 	const origBqRestore = bindMethod(bq, 'restore')
+	const origBqAckCreate = bindMethod(bq, 'ackCreate')
+	const origBqAckRestore = bindMethod(bq, 'ackRestore')
+	const origBqCancelCreate = bindMethod(bq, 'cancelCreate')
+	const origBqCancelRestore = bindMethod(bq, 'cancelRestore')
+	const origBqPatchOptions = bindMethod(bq, 'patchOptions')
+	const origBqRetry = bindMethod(bq, 'retry')
+	const origBqUndelete = bindMethod(bq, 'undelete')
 
 	bq.list = async (serverId: string, worldId: string) => {
 		if (!isLocalServerId(serverId)) return origBqList(serverId, worldId)
@@ -418,15 +572,71 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		await workspaceV2<void>(serverId, { type: 'restore', id: backupId })
 	}
 
+	bq.ackCreate = async (serverId: string, worldId: string, backupId: string) => {
+		if (!isLocalServerId(serverId)) return origBqAckCreate(serverId, worldId, backupId)
+	}
+
+	bq.ackRestore = async (serverId: string, worldId: string, backupId: string) => {
+		if (!isLocalServerId(serverId)) return origBqAckRestore(serverId, worldId, backupId)
+	}
+
+	bq.cancelCreate = async (serverId: string, worldId: string, backupId: string) => {
+		if (!isLocalServerId(serverId)) return origBqCancelCreate(serverId, worldId, backupId)
+	}
+
+	bq.cancelRestore = async (serverId: string, worldId: string, backupId: string) => {
+		if (!isLocalServerId(serverId)) return origBqCancelRestore(serverId, worldId, backupId)
+	}
+
+	bq.patchOptions = async (serverId: string, worldId: string, options) => {
+		if (!isLocalServerId(serverId)) return origBqPatchOptions(serverId, worldId, options)
+	}
+
+	bq.retry = async (serverId: string, worldId: string, backupId: string) => {
+		if (!isLocalServerId(serverId)) return origBqRetry(serverId, worldId, backupId)
+	}
+
+	bq.undelete = async (serverId: string, worldId: string, backupId: string) => {
+		if (!isLocalServerId(serverId)) return origBqUndelete(serverId, worldId, backupId)
+	}
+
 	const contentV1 = client.archon.content_v1
 	const addonMetadata = createAddonMetadataCache(client)
 	const origGetAddons = bindMethod(contentV1, 'getAddons')
 	const origAddAddon = bindMethod(contentV1, 'addAddon')
 	const origAddAddons = bindMethod(contentV1, 'addAddons')
-	const origRemoveAddon = bindMethod(contentV1, 'removeAddon')
+	const origDeleteAddon = bindMethod(contentV1, 'deleteAddon')
+	const origDeleteAddons = bindMethod(contentV1, 'deleteAddons')
+	const origDisableAddon = bindMethod(contentV1, 'disableAddon')
+	const origDisableAddons = bindMethod(contentV1, 'disableAddons')
+	const origEnableAddon = bindMethod(contentV1, 'enableAddon')
+	const origEnableAddons = bindMethod(contentV1, 'enableAddons')
 	const origSetEnabledServer = bindMethod(contentV1, 'setAddonEnabledServer')
 	const origSetEnabledPlayer = bindMethod(contentV1, 'setAddonEnabledPlayer')
+	const origSetSideToggleLocked = bindMethod(contentV1, 'setAddonSideToggleLocked')
+	const origCompleteSideReview = bindMethod(contentV1, 'completeSideTypeReview')
 	const origInstallContent = bindMethod(contentV1, 'installContent')
+	const origRepair = bindMethod(contentV1, 'repair')
+	const origUnlinkModpack = bindMethod(contentV1, 'unlinkModpack')
+	const origUpdateAddon = bindMethod(contentV1, 'updateAddon')
+	const origUpdateAddons = bindMethod(contentV1, 'updateAddons')
+	const origGetShareableFiles = bindMethod(contentV1, 'getShareableFiles')
+	const origGetShareDiff = bindMethod(contentV1, 'getShareDiff')
+	const origShare = bindMethod(contentV1, 'share')
+	const origUnshare = bindMethod(contentV1, 'unshare')
+	const origRestoreClientFiles = bindMethod(contentV1, 'restoreClientFiles')
+
+	async function resolveLocalAddonPath(
+		serverId: string,
+		request: { filename?: string; kind?: string },
+	): Promise<string> {
+		const filename = request.filename ?? ''
+		const folder = await workspaceV2<string>(serverId, {
+			type: 'content_path',
+			datapacks: request.kind === 'datapack',
+		})
+		return `${folder}/${filename}`
+	}
 
 	contentV1.getAddons = async (serverId: string, worldId: string, options) => {
 		if (!isLocalServerId(serverId)) return origGetAddons(serverId, worldId, options)
@@ -437,12 +647,31 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 
 		const metaByHash = await addonMetadata(scanned.map((item) => item.sha512))
 
+		let modpack: Archon.Content.v1.ModpackFields | null = null
+		if (status.config.modpackProjectId && status.config.modpackVersionId) {
+			const [proj, ver] = await Promise.all([
+				client.labrinth.projects_v2.get(status.config.modpackProjectId).catch(() => null),
+				client.labrinth.versions_v2.getVersion(status.config.modpackVersionId).catch(() => null),
+			])
+			modpack = {
+				spec: {
+					platform: 'modrinth',
+					project_id: status.config.modpackProjectId,
+					version_id: status.config.modpackVersionId,
+				},
+				title: proj?.title ?? status.config.name,
+				icon_url: proj?.icon_url ?? null,
+				version_number: ver?.version_number ?? null,
+				date_published: ver?.date_published ?? null,
+			} as unknown as Archon.Content.v1.ModpackFields
+		}
+
 		return {
 			modloader: status.config.loader,
 			modloader_version: status.config.loaderVersion,
 			game_version: status.config.version,
 			update_channel: 'release',
-			modpack: null,
+			modpack,
 			files_need_side_type_review: 0,
 			addons: scanned.map((item) => toArchonAddon(item, metaByHash.get(item.sha512))),
 		}
@@ -476,34 +705,160 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		}
 	}
 
-	contentV1.removeAddon = async (serverId: string, worldId: string, request) => {
-		if (!isLocalServerId(serverId)) return origRemoveAddon(serverId, worldId, request)
-		const folder = await workspaceV2<string>(serverId, {
-			type: 'content_path',
-			datapacks: request.kind === 'datapack',
-		})
-		await workspaceV2<void>(serverId, {
-			type: 'remove',
-			path: `${folder}/${request.filename}`,
-			recursive: false,
-		})
+	contentV1.deleteAddon = async (serverId: string, worldId: string, request) => {
+		if (!isLocalServerId(serverId)) return origDeleteAddon(serverId, worldId, request)
+		const path = await resolveLocalAddonPath(serverId, request)
+		await workspaceV2<void>(serverId, { type: 'remove', path, recursive: false })
+	}
+
+	contentV1.deleteAddons = async (serverId: string, worldId: string, items) => {
+		if (!isLocalServerId(serverId)) return origDeleteAddons(serverId, worldId, items)
+		for (const item of items) {
+			await contentV1.deleteAddon(serverId, worldId, item)
+		}
+	}
+
+	contentV1.disableAddon = async (serverId: string, worldId: string, request) => {
+		if (!isLocalServerId(serverId)) return origDisableAddon(serverId, worldId, request)
+		const path = await resolveLocalAddonPath(serverId, request)
+		await workspaceV2<string>(serverId, { type: 'toggle_addon', path, enabled: false })
+	}
+
+	contentV1.disableAddons = async (serverId: string, worldId: string, items) => {
+		if (!isLocalServerId(serverId)) return origDisableAddons(serverId, worldId, items)
+		for (const item of items) {
+			await contentV1.disableAddon(serverId, worldId, item)
+		}
+	}
+
+	contentV1.enableAddon = async (serverId: string, worldId: string, request) => {
+		if (!isLocalServerId(serverId)) return origEnableAddon(serverId, worldId, request)
+		const path = await resolveLocalAddonPath(serverId, request)
+		await workspaceV2<string>(serverId, { type: 'toggle_addon', path, enabled: true })
+	}
+
+	contentV1.enableAddons = async (serverId: string, worldId: string, items) => {
+		if (!isLocalServerId(serverId)) return origEnableAddons(serverId, worldId, items)
+		for (const item of items) {
+			await contentV1.enableAddon(serverId, worldId, item)
+		}
 	}
 
 	contentV1.setAddonEnabledServer = async (serverId: string, worldId: string, request) => {
 		if (!isLocalServerId(serverId)) return origSetEnabledServer(serverId, worldId, request)
-		const folder = await workspaceV2<string>(serverId, {
-			type: 'content_path',
-			datapacks: request.kind === 'datapack',
-		})
+		const path = await resolveLocalAddonPath(serverId, request)
 		await workspaceV2<string>(serverId, {
 			type: 'toggle_addon',
-			path: `${folder}/${request.filename}`,
+			path,
 			enabled: request.enabled,
 		})
 	}
 
 	contentV1.setAddonEnabledPlayer = async (serverId: string, worldId: string, request) => {
 		if (!isLocalServerId(serverId)) return origSetEnabledPlayer(serverId, worldId, request)
+	}
+
+	contentV1.setAddonSideToggleLocked = async (serverId: string, worldId: string, request) => {
+		if (!isLocalServerId(serverId)) return origSetSideToggleLocked(serverId, worldId, request)
+	}
+
+	contentV1.completeSideTypeReview = async (serverId: string, worldId: string, request) => {
+		if (!isLocalServerId(serverId)) return origCompleteSideReview(serverId, worldId, request)
+	}
+
+	contentV1.unlinkModpack = async (serverId: string, worldId: string) => {
+		if (!isLocalServerId(serverId)) return origUnlinkModpack(serverId, worldId)
+		await updateLocalServerMeta(serverId, { clearModpack: true })
+	}
+
+	contentV1.repair = async (serverId: string, worldId: string) => {
+		if (!isLocalServerId(serverId)) return origRepair(serverId, worldId)
+		const status = await getLocalServer(serverId)
+		if (status.config.modpackVersionId) {
+			const ver = await client.labrinth.versions_v2.getVersion(status.config.modpackVersionId)
+			const primary =
+				ver.files.find((f) => f.filename.endsWith('.mrpack') && f.primary) ??
+				ver.files.find((f) => f.filename.endsWith('.mrpack')) ??
+				ver.files[0]
+			if (primary?.url) {
+				await installLocalServerModpackV2(
+					serverId,
+					primary.url,
+					status.config.modpackProjectId ?? '',
+					status.config.modpackVersionId,
+				)
+				return
+			}
+		}
+		await changeLocalServerLoaderV2(
+			serverId,
+			status.config.loader,
+			status.config.version,
+			status.config.loaderVersion,
+		)
+	}
+
+	contentV1.updateAddon = async (serverId: string, worldId: string, request) => {
+		if (!isLocalServerId(serverId)) return origUpdateAddon(serverId, worldId, request)
+		const req = request as unknown as {
+			filename?: string
+			kind?: string
+			version_id?: string
+			project_id?: string
+		}
+		if (!req.version_id) return
+		const version = await client.labrinth.versions_v2.getVersion(req.version_id)
+		const primary = version.files.find((f) => f.primary) ?? version.files[0]
+		if (!primary) throw new Error('Selected Modrinth version has no downloadable files')
+		if (req.filename) {
+			const oldPath = await resolveLocalAddonPath(serverId, req)
+			await workspaceV2<void>(serverId, {
+				type: 'remove',
+				path: oldPath,
+				recursive: false,
+			}).catch(() => undefined)
+		}
+		await workspaceV2<void>(serverId, {
+			type: 'install',
+			datapacks: req.kind === 'datapack',
+			files: [{ name: primary.filename, url: primary.url, sha1: primary.hashes.sha1 ?? '' }],
+		})
+	}
+
+	contentV1.updateAddons = async (serverId: string, worldId: string, addons) => {
+		if (!isLocalServerId(serverId)) return origUpdateAddons(serverId, worldId, addons)
+		for (const addon of addons) {
+			await contentV1.updateAddon(serverId, worldId, addon)
+		}
+	}
+
+	contentV1.getShareableFiles = async (serverId: string, worldId: string) => {
+		if (!isLocalServerId(serverId)) return origGetShareableFiles(serverId, worldId)
+		return { files: [] } as unknown as Archon.Content.v1.ShareableFilesResponse
+	}
+
+	contentV1.getShareDiff = async (serverId: string, worldId: string) => {
+		if (!isLocalServerId(serverId)) return origGetShareDiff(serverId, worldId)
+		return {
+			added: [],
+			removed: [],
+			updated: [],
+			config_files: [],
+		} as unknown as Archon.Content.v1.SharedInstancePublishDiff
+	}
+
+	contentV1.share = async (serverId: string, worldId: string, configPaths, options) => {
+		if (!isLocalServerId(serverId)) return origShare(serverId, worldId, configPaths, options)
+		throw new Error('Publishing shared instances is only available on Modrinth Hosting servers')
+	}
+
+	contentV1.unshare = async (serverId: string, worldId: string) => {
+		if (!isLocalServerId(serverId)) return origUnshare(serverId, worldId)
+	}
+
+	contentV1.restoreClientFiles = async (serverId: string, worldId: string) => {
+		if (!isLocalServerId(serverId)) return origRestoreClientFiles(serverId, worldId)
+		return { restored: [] } as unknown as Archon.Content.v1.RestoreClientFilesResponse
 	}
 
 	contentV1.installContent = async (serverId: string, worldId: string, request) => {
@@ -641,9 +996,26 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 
 	const serverUsers = client.archon.server_users_v1
 	const origListUsers = bindMethod(serverUsers, 'list')
+	const origAddUser = bindMethod(serverUsers, 'add')
+	const origDeleteUser = bindMethod(serverUsers, 'delete')
+	const origReinviteUser = bindMethod(serverUsers, 'reinvite')
+	const origUpdateUser = bindMethod(serverUsers, 'update')
 	serverUsers.list = async (serverId: string) => {
 		if (!isLocalServerId(serverId)) return origListUsers(serverId)
 		return []
+	}
+	serverUsers.add = async (serverId: string, body) => {
+		if (!isLocalServerId(serverId)) return origAddUser(serverId, body)
+		throw new Error('Server user invites are only available on Modrinth Hosting servers')
+	}
+	serverUsers.delete = async (serverId: string, userId: string) => {
+		if (!isLocalServerId(serverId)) return origDeleteUser(serverId, userId)
+	}
+	serverUsers.reinvite = async (serverId: string, userId: string) => {
+		if (!isLocalServerId(serverId)) return origReinviteUser(serverId, userId)
+	}
+	serverUsers.update = async (serverId: string, userId: string, body) => {
+		if (!isLocalServerId(serverId)) return origUpdateUser(serverId, userId, body)
 	}
 
 	const f0 = client.kyros.files_v0
@@ -656,6 +1028,7 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 	const origMoveFile = bindMethod(f0, 'moveFileOrFolder')
 	const origDeleteFile = bindMethod(f0, 'deleteFileOrFolder')
 	const origExtractFile = bindMethod(f0, 'extractFile')
+	const origModifyOperation = bindMethod(f0, 'modifyOperation')
 
 	f0.listDirectory = async (path: string, page = 1, pageSize = 100) => {
 		const localId = activeLocalServerIdFromNodeAuth()
@@ -725,6 +1098,11 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		return { modpack_name: null, conflicting_files: [] }
 	}
 
+	f0.modifyOperation = async (opId: string, action) => {
+		const localId = activeLocalServerIdFromNodeAuth()
+		if (!localId) return origModifyOperation(opId, action)
+	}
+
 	const f1 = client.kyros.files_v1
 	const origStat = bindMethod(f1, 'stat')
 	const origCreateZip = bindMethod(f1, 'createZip')
@@ -766,6 +1144,142 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		const localId = activeLocalServerIdFromNodeAuth()
 		if (!localId) return origClearLogs()
 		await clearLocalServerConsole(localId)
+	}
+
+	const kyrosContent = client.kyros.content_v1
+	if (kyrosContent) {
+		const origGetEmbeddedIcon = bindMethod(kyrosContent, 'getEmbeddedAddonIcon')
+		const origUploadModpackFile = bindMethod(kyrosContent, 'uploadModpackFile')
+
+		kyrosContent.getEmbeddedAddonIcon = async (worldId: string, kind, filename) => {
+			const localId = activeLocalServerIdFromNodeAuth()
+			if (!localId) return origGetEmbeddedIcon(worldId, kind, filename)
+			return null as unknown as Awaited<ReturnType<typeof origGetEmbeddedIcon>>
+		}
+
+		kyrosContent.uploadModpackFile = (worldId, file, properties, options) => {
+			const localId =
+				(options?.auth ? parseLocalServerIdFromToken(options.auth.token) : null) ??
+				activeLocalServerIdFromNodeAuth()
+			if (!localId) return origUploadModpackFile(worldId, file, properties, options)
+
+			const stagingPath = '/.noctrinth-upload.mrpack'
+			const promise = (async (): Promise<Kyros.Content.v1.UploadModpackFileResponse> => {
+				if (file) {
+					await writeLocalServerFileV2(localId, stagingPath, file)
+					options?.onProgress?.({ loaded: file.size, total: file.size, progress: 1 })
+				}
+				localAwareSockets.emitLocal(localId, {
+					event: 'install-progress',
+					items: [
+						{
+							world_id: worldId,
+							id: 'local-modpack-install',
+							key: {
+								type: 'modrinth_modpack',
+								project_id: '',
+								version_id: '',
+							},
+							progress: 0.05,
+							error: null,
+						},
+					],
+				})
+				void (async () => {
+					try {
+						await installLocalServerModpackFileV2(localId, stagingPath)
+						if (properties) {
+							await propsV1.patchProperties(localId, worldId, properties)
+						}
+						localAwareSockets.emitLocal(localId, { event: 'install-progress', items: [] })
+						localAwareSockets.emitLocal(localId, { event: 'installation-result', result: 'ok' })
+					} catch (error) {
+						localAwareSockets.emitLocal(localId, { event: 'install-progress', items: [] })
+						localAwareSockets.emitLocal(localId, {
+							event: 'installation-result',
+							result: 'err',
+							reason: error instanceof Error ? error.message : String(error),
+						})
+					}
+				})()
+				return { backup_id: null }
+			})()
+
+			return makeResolvedUploadHandle(promise)
+		}
+	}
+
+	const uploadSessions = client.kyros.upload_sessions_v1
+	if (uploadSessions) {
+		const origCreateSession = bindMethod(uploadSessions, 'create')
+		const origGetSession = bindMethod(uploadSessions, 'get')
+		const origUploadSessionFiles = bindMethod(uploadSessions, 'uploadFiles')
+		const origFinalizeSession = bindMethod(uploadSessions, 'finalize')
+		const origCancelSession = bindMethod(uploadSessions, 'cancel')
+
+		uploadSessions.create = async (scope, worldId) => {
+			const localId = activeLocalServerIdFromNodeAuth()
+			if (!localId) return origCreateSession(scope, worldId)
+			return {
+				upload_id: `local-upload-${Date.now()}`,
+				status: 'open',
+				files: [],
+			} as unknown as Kyros.UploadSessions.v1.UploadSessionResponse
+		}
+
+		uploadSessions.get = async (scope, worldId) => {
+			const localId = activeLocalServerIdFromNodeAuth()
+			if (!localId) return origGetSession(scope, worldId)
+			return { session: null } as unknown as Kyros.UploadSessions.v1.GetUploadSessionResponse
+		}
+
+		uploadSessions.uploadFiles = (scope, worldId, uploadId, files, options) => {
+			const localId = activeLocalServerIdFromNodeAuth()
+			if (!localId) return origUploadSessionFiles(scope, worldId, uploadId, files, options)
+			const promise = (async () => {
+				const folder =
+					scope === 'addons'
+						? await workspaceV2<string>(localId, { type: 'content_path', datapacks: false })
+						: ''
+				let completed = 0
+				for (const item of files) {
+					const targetPath = folder ? `${folder}/${item.filename}` : item.filename
+					await writeLocalServerFileV2(localId, targetPath, item.file)
+					completed += 1
+					options?.onProgress?.({
+						loaded: completed,
+						total: files.length,
+						progress: files.length > 0 ? completed / files.length : 1,
+					})
+				}
+				return {
+					upload_id: uploadId,
+					status: 'open',
+					files: files.map((f) => ({ filename: f.filename })),
+				} as unknown as Kyros.UploadSessions.v1.UploadSessionResponse
+			})()
+			return makeResolvedUploadHandle(promise)
+		}
+
+		uploadSessions.finalize = async (scope, worldId, uploadId) => {
+			const localId = activeLocalServerIdFromNodeAuth()
+			if (!localId) return origFinalizeSession(scope, worldId, uploadId)
+			return {
+				upload_id: uploadId,
+				status: 'completed',
+				files: [],
+			} as unknown as Kyros.UploadSessions.v1.UploadSessionResponse
+		}
+
+		uploadSessions.cancel = async (scope, worldId, uploadId) => {
+			const localId = activeLocalServerIdFromNodeAuth()
+			if (!localId) return origCancelSession(scope, worldId, uploadId)
+			return {
+				upload_id: uploadId,
+				status: 'cancelled',
+				files: [],
+			} as unknown as Kyros.UploadSessions.v1.UploadSessionResponse
+		}
 	}
 
 	return client

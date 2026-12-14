@@ -29,6 +29,7 @@ import NoctrinthIconCropModal from '@/components/ui/NoctrinthIconCropModal.vue'
 import { injectInstanceActions } from '@/features/instances/instance-actions/context'
 import { edit, edit_icon, getInstanceIconUrl, remove } from '@/helpers/instance'
 import type { GameInstance } from '@/helpers/types'
+import { instanceKeys } from '@/pages/instance/query-options'
 
 import { injectInstanceSettings } from './instance-settings-context'
 
@@ -188,6 +189,13 @@ async function removeInstance() {
 	removing.value = true
 	const path = instance.value.id
 
+	await Promise.all([
+		queryClient.cancelQueries({ queryKey: instanceKeys.detail(path) }),
+		queryClient.cancelQueries({ queryKey: instanceKeys.content(path) }),
+		queryClient.cancelQueries({ queryKey: instanceKeys.linkedContent(path) }),
+		queryClient.cancelQueries({ queryKey: ['linkedModpackInfo', path] }),
+		queryClient.cancelQueries({ queryKey: ['curseforge', 'pending', path] }),
+	])
 	await router.push({ path: '/' })
 	await remove(path).catch(handleError)
 }

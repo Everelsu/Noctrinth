@@ -24,7 +24,6 @@ pub(crate) async fn remove_instance(
     crate::api::instance::remove_generated_instance_files(instance_id, state)
         .await?;
 
-    delete_instance_row_and_locks(&instance.id, state).await?;
     super::super::watcher::unwatch_instance_folder(
         &instance.id,
         &instance.path,
@@ -32,6 +31,7 @@ pub(crate) async fn remove_instance(
         &state.directories,
     )
     .await;
+    delete_instance_row_and_locks(&instance.id, state).await?;
 
     let path = state.directories.instances_dir().join(&instance.path);
     if path.exists() {

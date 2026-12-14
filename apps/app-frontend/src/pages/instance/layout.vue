@@ -139,7 +139,7 @@ import SharedInstanceUpdateModal from '@/components/ui/shared-instances/SharedIn
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { handleSevereError } from '@/composables/use-error.js'
-import { useInstanceConsole } from '@/composables/useInstanceConsole'
+import { destroyProcessConsole, useInstanceConsole } from '@/composables/useInstanceConsole'
 import { injectInstanceActions } from '@/features/instances/instance-actions/context'
 import { injectInstanceLaunchState } from '@/features/instances/launch-state'
 import { useLinkedServer } from '@/features/instances/linked-server/use-linked-server'
@@ -959,6 +959,13 @@ async function deleteSelectedInstance() {
 	selectedInstanceToDelete.value = null
 	if (!selectedInstance) return
 
+	await Promise.all([
+		queryClient.cancelQueries({ queryKey: instanceKeys.detail(selectedInstance.id) }),
+		queryClient.cancelQueries({ queryKey: instanceKeys.content(selectedInstance.id) }),
+		queryClient.cancelQueries({ queryKey: instanceKeys.linkedContent(selectedInstance.id) }),
+		queryClient.cancelQueries({ queryKey: ['linkedModpackInfo', selectedInstance.id] }),
+		queryClient.cancelQueries({ queryKey: ['curseforge', 'pending', selectedInstance.id] }),
+	])
 	await router.push({ path: '/' })
 	await remove(selectedInstance.id).catch((error) => handleError(toError(error)))
 }
@@ -1043,6 +1050,9 @@ useAppEvent('process', (event) => {
 	if (event.event === 'finished') {
 		void processesQuery.refetch()
 		useInstanceConsole(event.instance_id).invalidate()
+		if (event.uuid) {
+			destroyProcessConsole(event.uuid)
+		}
 		void queryClient.invalidateQueries({ queryKey: instanceKeys.logs(event.instance_id) })
 	} else if (event.event === 'launched') {
 		void processesQuery.refetch()

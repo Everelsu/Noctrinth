@@ -3,6 +3,7 @@ import { injectNotificationManager } from '@modrinth/ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useOnline } from '@vueuse/core'
 import { computed, nextTick, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import IconEditorModal from '@/components/ui/instance_settings/InstanceIconEditorModal.vue'
 import ConfirmDeleteInstanceModal from '@/components/ui/modal/ConfirmDeleteInstanceModal.vue'
@@ -15,6 +16,8 @@ import { instanceDetailQueryOptions, instanceKeys } from '@/pages/instance/query
 
 const { handleError } = injectNotificationManager()
 const queryClient = useQueryClient()
+const route = useRoute()
+const router = useRouter()
 const online = useOnline()
 const offline = computed(() => !online.value)
 
@@ -45,10 +48,25 @@ function confirmDelete(instance: GameInstance) {
 }
 
 async function deleteInstance() {
-	if (!instanceToDelete.value) return
-
-	await remove(instanceToDelete.value.id).catch((error) => handleError(toError(error)))
+	const target = instanceToDelete.value
 	instanceToDelete.value = null
+	if (!target) return
+
+	if (settingsInstanceId.value === target.id) {
+		settingsInstanceId.value = null
+		settingsInstanceSeed.value = null
+	}
+	await Promise.all([
+		queryClient.cancelQueries({ queryKey: instanceKeys.detail(target.id) }),
+		queryClient.cancelQueries({ queryKey: instanceKeys.content(target.id) }),
+		queryClient.cancelQueries({ queryKey: instanceKeys.linkedContent(target.id) }),
+		queryClient.cancelQueries({ queryKey: ['linkedModpackInfo', target.id] }),
+		queryClient.cancelQueries({ queryKey: ['curseforge', 'pending', target.id] }),
+	])
+	if (route.path.startsWith(`/instance/${encodeURIComponent(target.id)}`)) {
+		await router.push({ path: '/' })
+	}
+	await remove(target.id).catch((error) => handleError(toError(error)))
 }
 
 async function editIcon(instance: GameInstance) {

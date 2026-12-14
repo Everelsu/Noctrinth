@@ -90,6 +90,26 @@ impl ContentStore {
         download_meta: Option<&DownloadMeta>,
         semaphore: &FetchSemaphore,
     ) -> crate::Result<Option<GetFileResult>> {
+        self.get_or_download_file_by_checksum_with_progress(
+            mirrors,
+            integrity,
+            local_files,
+            download_meta,
+            semaphore,
+            None,
+        )
+        .await
+    }
+
+    pub(crate) async fn get_or_download_file_by_checksum_with_progress(
+        &self,
+        mirrors: &[&str],
+        integrity: FileIntegrity<'_>,
+        local_files: &[std::path::PathBuf],
+        download_meta: Option<&DownloadMeta>,
+        semaphore: &FetchSemaphore,
+        progress: Option<&mut FetchProgressFn<'_>>,
+    ) -> crate::Result<Option<GetFileResult>> {
         let checksum = integrity.checksum();
         if let Some((algorithm, digest)) = &checksum {
             validate_digest(
@@ -166,7 +186,7 @@ impl ContentStore {
             None,
             semaphore,
             &self.pool,
-            None,
+            progress,
             Some(&self.staging),
         )
         .await?;

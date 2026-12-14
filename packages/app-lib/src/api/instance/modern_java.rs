@@ -286,8 +286,7 @@ pub async fn install_modern_java(
     .await?;
 
     // The mod half, where there is one. Cleanroom is the loader itself and has
-    // nothing to install here; lwjgl3ify pulls UniMixins in as a declared
-    // dependency.
+    // nothing to install here.
     if let Some(mod_version_id) = release.mod_version_id {
         super::projects::install_project_with_dependencies(
             instance_id,

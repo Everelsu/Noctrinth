@@ -27,6 +27,13 @@ const packStages: readonly Stage[] = [
 	['finalizing', 1],
 ]
 
+const packStagesWithEarlyOverrides: readonly Stage[] = [
+	...packStages.slice(0, 4),
+	packStages[5],
+	packStages[4],
+	...packStages.slice(6),
+]
+
 const copyStages: readonly Stage[] = [
 	['preparing_instance', 35],
 	['resolving_minecraft', 2],
@@ -56,12 +63,28 @@ const stagesByKind: Record<InstallJobSnapshot['kind'], readonly Stage[]> = {
 
 /** Estimates whole-job progress from stage counters, preserving progress within an attempt. */
 export function createInstallJobProgressTracker() {
-	const jobs = new Map<string, { status: InstallJobSnapshot['status']; progress: number }>()
+	const jobs = new Map<
+		string,
+		{
+			status: InstallJobSnapshot['status']
+			progress: number
+			sawContentDownload: boolean
+			earlyOverrides: boolean
+		}
+	>()
 
 	function update(job: InstallJobSnapshot) {
 		const previous = jobs.get(job.job_id)
 		const continuing = previous?.status === 'running' || previous?.status === 'queued'
 		let progress = continuing ? previous.progress : 0
+		const active = job.status === 'running'
+		const sawContentDownload =
+			active && (job.phase === 'downloading_content' || (continuing && previous.sawContentDownload))
+		const earlyOverrides =
+			active &&
+			((continuing && previous.earlyOverrides) ||
+				(job.phase === 'extracting_overrides' && continuing && !sawContentDownload))
+		const stages = stagesByKind[job.kind]
 
 		if (job.status === 'queued') {
 			progress = 0
@@ -77,7 +100,9 @@ export function createInstallJobProgressTracker() {
 			const fraction =
 				counter && counter.total > 0 ? Math.max(0, Math.min(1, counter.current / counter.total)) : 0
 			let completedWeight = 0
-			for (const [phase, weight] of stagesByKind[job.kind]) {
+			for (const [phase, weight] of earlyOverrides && stages === packStages
+				? packStagesWithEarlyOverrides
+				: stages) {
 				if (phase === job.phase) {
 					progress = Math.max(progress, Math.min(0.99, (completedWeight + weight * fraction) / 100))
 					break
@@ -86,7 +111,7 @@ export function createInstallJobProgressTracker() {
 			}
 		}
 
-		jobs.set(job.job_id, { status: job.status, progress })
+		jobs.set(job.job_id, { status: job.status, progress, sawContentDownload, earlyOverrides })
 	}
 
 	return {

@@ -16,8 +16,23 @@ const QUILT_FABRIC_API_EXCEPTION_PROJECT_ID: &str = "P7dR8mSH";
 const UNIVERSAL_LOADERS: [&str; 2] = ["minecraft", "datapack"];
 
 pub async fn resolve_content<P: ContentMetadataProvider>(
+    provider: P,
+    request: ResolveContentRequest,
+) -> Result<ResolveContentPlan, Error> {
+    resolve_install(provider, request, true).await
+}
+
+pub async fn resolve_primary_content<P: ContentMetadataProvider>(
+    provider: P,
+    request: ResolveContentRequest,
+) -> Result<ResolveContentPlan, Error> {
+    resolve_install(provider, request, false).await
+}
+
+async fn resolve_install<P: ContentMetadataProvider>(
     mut provider: P,
     request: ResolveContentRequest,
+    include_dependencies: bool,
 ) -> Result<ResolveContentPlan, Error> {
     let primary_version =
         resolve_primary_version(&mut provider, &request).await?;
@@ -27,9 +42,11 @@ pub async fn resolve_content<P: ContentMetadataProvider>(
         dependent_on_version_id: None,
     };
     let mut resolver = InstallResolver::new(provider, &request);
-    resolver
-        .resolve_dependencies_for_version(primary_version)
-        .await?;
+    if include_dependencies {
+        resolver
+            .resolve_dependencies_for_version(primary_version)
+            .await?;
+    }
 
     Ok(ResolveContentPlan {
         primary,

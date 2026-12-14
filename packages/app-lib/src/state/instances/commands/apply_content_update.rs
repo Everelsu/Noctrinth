@@ -8,15 +8,11 @@ use crate::state::instances::{
     ContentEntry, ContentSet, ContentSourceKind, InstanceFile,
     adapters::sqlite::{content_rows, instance_rows},
 };
-use crate::state::{
-    CacheBehaviour, CachedEntry, CachedFile, Dependency, DependencyType, State,
-    Version,
-};
+use crate::state::{CacheBehaviour, CachedEntry, CachedFile, State, Version};
 use crate::util::fetch::DownloadReason;
 use anyhow::bail;
 use futures::stream::{self, StreamExt};
 use sqlx::SqlitePool;
-use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::pin::Pin;
@@ -80,14 +76,6 @@ struct InstalledProject {
     version_id: Option<String>,
     source_kind: ContentSourceKind,
     enabled: bool,
-}
-
-#[derive(Clone, Debug)]
-struct ResolvedDependency {
-    project_id: String,
-    version_id: String,
-    parent_version_id: String,
-    file_size: u64,
 }
 
 pub(crate) async fn update_project(
@@ -446,15 +434,6 @@ pub(crate) async fn plan_bulk_update(
         });
     }
 
-    let installed_by_project = installed
-        .iter()
-        .filter_map(|project| {
-            project
-                .project_id
-                .as_ref()
-                .map(|project_id| (project_id.clone(), project.clone()))
-        })
-        .collect::<HashMap<_, _>>();
     let updates_by_path = updates
         .iter()
         .map(|update| {
@@ -542,29 +521,7 @@ pub(crate) async fn plan_bulk_update(
             &updateable_paths,
         );
     }
-    let planned_versions = updates_by_project
-        .values()
-        .filter(|(update, duplicate_paths)| {
-            is_enabled(&update.relative_path)
-                || duplicate_paths.iter().any(|path| is_enabled(path))
-        })
-        .filter_map(|(update, _)| {
-            versions_by_id.get(&update.update_version_id).cloned()
-        })
-        .collect::<Vec<_>>();
-    let planned_dependencies =
-        dependency_closure(planned_versions, &content_set, state).await?;
-    let dependency_additions = planned_dependencies
-        .values()
-        .filter(|dependency| {
-            !installed_by_project.contains_key(&dependency.project_id)
-        })
-        .map(|dependency| PlannedDependencyInstall {
-            version_id: dependency.version_id.clone(),
-            parent_version_id: dependency.parent_version_id.clone(),
-            file_size: dependency.file_size,
-        })
-        .collect::<Vec<_>>();
+    let dependency_additions = Vec::new();
     let project_updates = updates_by_project
         .into_values()
         .map(|(update, duplicate_paths)| {
@@ -731,210 +688,6 @@ async fn is_shared_instance_member(
     Ok(metadata
         .shared_instance
         .is_some_and(|attachment| attachment.role.is_member()))
-}
-
-async fn dependency_closure(
-    root_versions: Vec<Version>,
-    content_set: &ContentSet,
-    state: &State,
-) -> crate::Result<HashMap<String, ResolvedDependency>> {
-    let mut output = HashMap::new();
-    let mut stack = root_versions;
-    let mut visited_versions = HashSet::new();
-    let mut version_cache = HashMap::new();
-    let mut project_versions_cache = HashMap::new();
-
-    while let Some(version) = stack.pop() {
-        if !visited_versions.insert(version.id.clone()) {
-            continue;
-        }
-
-        prefetch_dependency_versions(
-            &version.dependencies,
-            content_set,
-            state,
-            &mut version_cache,
-        )
-        .await?;
-
-        for dependency in &version.dependencies {
-            if !is_required_dependency(dependency, content_set) {
-                continue;
-            }
-
-            let Some(dependency_version) = resolve_dependency_version(
-                dependency,
-                content_set,
-                state,
-                &mut version_cache,
-                &mut project_versions_cache,
-            )
-            .await?
-            else {
-                continue;
-            };
-            let project_id = dependency
-                .project_id
-                .clone()
-                .unwrap_or_else(|| dependency_version.project_id.clone());
-            let file_size = selected_file_size(&dependency_version)?;
-
-            output.entry(project_id.clone()).or_insert_with(|| {
-                ResolvedDependency {
-                    project_id,
-                    version_id: dependency_version.id.clone(),
-                    parent_version_id: version.id.clone(),
-                    file_size,
-                }
-            });
-            stack.push(dependency_version);
-        }
-    }
-
-    Ok(output)
-}
-
-fn is_required_dependency(
-    dependency: &Dependency,
-    content_set: &ContentSet,
-) -> bool {
-    matches!(dependency.dependency_type, DependencyType::Required)
-        && !(dependency.project_id.as_deref() == Some("P7dR8mSH")
-            && content_set.loader.as_str() == "quilt")
-}
-
-async fn resolve_dependency_version(
-    dependency: &Dependency,
-    content_set: &ContentSet,
-    state: &State,
-    version_cache: &mut HashMap<String, Option<Version>>,
-    project_versions_cache: &mut HashMap<String, Option<Vec<Version>>>,
-) -> crate::Result<Option<Version>> {
-    if let Some(version_id) = &dependency.version_id {
-        return cached_version(version_id, version_cache, state).await;
-    }
-
-    let Some(project_id) = &dependency.project_id else {
-        return Ok(None);
-    };
-    let Some(mut versions) =
-        cached_project_versions(project_id, project_versions_cache, state)
-            .await?
-    else {
-        return Ok(None);
-    };
-
-    versions.sort_by_key(|version| Reverse(version.date_published));
-
-    Ok(find_preferred_dependency_version(&versions, content_set))
-}
-
-/// Fetches every pinned dependency version not looked up yet in one request,
-/// rather than one request per dependency.
-async fn prefetch_dependency_versions(
-    dependencies: &[Dependency],
-    content_set: &ContentSet,
-    state: &State,
-    version_cache: &mut HashMap<String, Option<Version>>,
-) -> crate::Result<()> {
-    let version_ids = dependencies
-        .iter()
-        .filter(|dependency| is_required_dependency(dependency, content_set))
-        .filter_map(|dependency| dependency.version_id.as_deref())
-        .filter(|version_id| !version_cache.contains_key(*version_id))
-        .collect::<HashSet<_>>()
-        .into_iter()
-        .collect::<Vec<_>>();
-    if version_ids.is_empty() {
-        return Ok(());
-    }
-
-    let versions = CachedEntry::get_version_many(
-        &version_ids,
-        Some(CacheBehaviour::MustRevalidate),
-        &state.pool,
-        &state.api_semaphore,
-    )
-    .await?;
-    for version_id in version_ids {
-        version_cache.insert(version_id.to_string(), None);
-    }
-    for version in versions {
-        version_cache.insert(version.id.clone(), Some(version));
-    }
-
-    Ok(())
-}
-
-async fn cached_version(
-    version_id: &str,
-    version_cache: &mut HashMap<String, Option<Version>>,
-    state: &State,
-) -> crate::Result<Option<Version>> {
-    if !version_cache.contains_key(version_id) {
-        let version = CachedEntry::get_version(
-            version_id,
-            Some(CacheBehaviour::MustRevalidate),
-            &state.pool,
-            &state.api_semaphore,
-        )
-        .await?;
-        version_cache.insert(version_id.to_string(), version);
-    }
-
-    Ok(version_cache.get(version_id).cloned().flatten())
-}
-
-async fn cached_project_versions(
-    project_id: &str,
-    project_versions_cache: &mut HashMap<String, Option<Vec<Version>>>,
-    state: &State,
-) -> crate::Result<Option<Vec<Version>>> {
-    if !project_versions_cache.contains_key(project_id) {
-        let versions = CachedEntry::get_project_versions(
-            project_id,
-            Some(CacheBehaviour::MustRevalidate),
-            &state.pool,
-            &state.api_semaphore,
-        )
-        .await?;
-        project_versions_cache.insert(project_id.to_string(), versions);
-    }
-
-    Ok(project_versions_cache.get(project_id).cloned().flatten())
-}
-
-fn find_preferred_dependency_version(
-    versions: &[Version],
-    content_set: &ContentSet,
-) -> Option<Version> {
-    versions
-        .iter()
-        .find(|version| {
-            version.game_versions.contains(&content_set.game_version)
-                && version
-                    .loaders
-                    .iter()
-                    .any(|loader| loader == content_set.loader.as_str())
-        })
-        .or_else(|| {
-            versions.iter().find(|version| {
-                is_dependency_version_compatible(version, content_set)
-            })
-        })
-        .cloned()
-}
-
-fn is_dependency_version_compatible(
-    version: &Version,
-    content_set: &ContentSet,
-) -> bool {
-    version.game_versions.contains(&content_set.game_version)
-        && (version
-            .loaders
-            .iter()
-            .any(|loader| loader == content_set.loader.as_str())
-            || version.loaders.iter().any(|loader| loader == "datapack"))
 }
 
 fn selected_file_size(version: &Version) -> crate::Result<u64> {

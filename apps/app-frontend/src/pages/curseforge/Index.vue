@@ -24,6 +24,7 @@ import {
 	VersionIcon,
 } from '@modrinth/assets'
 import {
+	BrowseInstallHeader,
 	Button,
 	commonMessages,
 	defineMessages,
@@ -46,7 +47,6 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import InstanceIndicator from '@/components/ui/InstanceIndicator.vue'
 import {
 	curseforgeDescriptionQueryOptions,
 	curseforgeFilesIn,
@@ -60,6 +60,7 @@ import {
 	get as getInstance,
 	get_linked_modpack_content,
 	get_projects as getInstanceProjects,
+	getInstanceIconUrl,
 } from '@/helpers/instance'
 import { get_game_versions, get_loaders } from '@/helpers/tags'
 import type { GameInstance } from '@/helpers/types'
@@ -76,6 +77,14 @@ const queryClient = useQueryClient()
 const { install: installVersion } = injectContentInstall()
 
 const messages = defineMessages({
+	backToBrowse: {
+		id: 'app.project.install-context.back-to-browse',
+		defaultMessage: 'Back to discover',
+	},
+	backToInstance: {
+		id: 'app.project.install-context.back-to-instance',
+		defaultMessage: 'Back to instance',
+	},
 	// The Modrinth project page's own ids, so their translations apply here too.
 	descriptionTab: { id: 'app.project.tab.description', defaultMessage: 'Description' },
 	versionsTab: { id: 'app.project.tab.versions', defaultMessage: 'Versions' },
@@ -286,21 +295,39 @@ const tabProject = computed(() => ({
 	})),
 }))
 
-// NavTabs reads its hrefs as strings, so the instance travels as a query
-// string rather than a route object.
-const tabSuffix = computed(() =>
-	instanceId.value ? `?i=${encodeURIComponent(instanceId.value)}` : '',
-)
-// Opened from an instance, the versions tab starts filtered to what fits it,
-// through the same g/l query its filters read.
-const versionsSuffix = computed(() => {
-	if (!instance.value) return tabSuffix.value
-	const params = new URLSearchParams({ i: instance.value.id, g: instance.value.game_version })
-	if (projectType.value === 'mod' && instance.value.loader !== 'vanilla') {
-		params.set('l', instance.value.loader)
-	}
-	return `?${params.toString()}`
+const browseBackUrl = computed(() => {
+	const browsePath = route.query.b
+	return typeof browsePath === 'string' && browsePath.startsWith('/browse/') ? browsePath : null
 })
+
+const installContext = computed(() => {
+	const target = instance.value
+	if (!target || target.id !== instanceId.value) return null
+	return {
+		name: target.name,
+		loader: target.loader,
+		gameVersion: target.game_version,
+		iconSrc: getInstanceIconUrl(target.icon_path),
+		heading: formatMessage(commonMessages.installingContentLabel),
+		backUrl: browseBackUrl.value ?? `/instance/${encodeURIComponent(target.id)}`,
+		backLabel: formatMessage(browseBackUrl.value ? messages.backToBrowse : messages.backToInstance),
+	}
+})
+
+function projectTabSuffix(filterForInstance = false) {
+	const params = new URLSearchParams()
+	if (instanceId.value) params.set('i', instanceId.value)
+	if (browseBackUrl.value) params.set('b', browseBackUrl.value)
+	const target = instance.value
+	if (filterForInstance && target && target.id === instanceId.value) {
+		params.set('g', target.game_version)
+		if (projectType.value === 'mod' && target.loader !== 'vanilla') params.set('l', target.loader)
+	}
+	return params.size ? `?${params}` : ''
+}
+
+const tabSuffix = computed(() => projectTabSuffix())
+const versionsSuffix = computed(() => projectTabSuffix(true))
 const tabs = computed(() => [
 	{
 		label: formatMessage(messages.descriptionTab),
@@ -444,7 +471,12 @@ async function install(fileId: string | null = null) {
 			</div>
 		</Teleport>
 		<div v-if="headerProject" class="flex flex-col gap-4 p-6">
-			<InstanceIndicator v-if="instance" :instance="instance" />
+			<div
+				v-if="installContext"
+				class="sticky top-0 z-20 -mx-6 -mt-6 rounded-tl-[--radius-xl] border-0 border-b border-solid bg-surface-1 px-6 py-4 border-surface-5"
+			>
+				<BrowseInstallHeader :install-context="installContext" />
+			</div>
 			<ProjectPageHeader :project="headerProject">
 				<template #actions>
 					<Button

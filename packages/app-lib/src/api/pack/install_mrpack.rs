@@ -273,8 +273,7 @@ impl MrpackZipReader {
     ) -> crate::Result<FileHashes> {
         let _permit = semaphore.0.acquire().await?;
         let archive = Arc::clone(&self.archive);
-        let destination = path.to_path_buf();
-        let path = destination.clone();
+        let path = path.to_path_buf();
         let (sender, mut receiver) = tokio::sync::mpsc::channel(1);
         let task = tokio::task::spawn_blocking(move || -> crate::Result<_> {
             let mut archive = archive
@@ -291,7 +290,7 @@ impl MrpackZipReader {
                 progress(bytes).await?;
             }
         }
-        let (temporary, hashes) = task.await??;
+        let (temporary, hashes, destination) = task.await??;
         // Keep publication in this task so cancellation cannot detach a pending rename.
         temporary.persist(&destination).map_err(|error| {
             io::IOError::with_path(error.error, &destination)
@@ -503,16 +502,51 @@ fn is_supported_override_path(path: &str) -> bool {
             })
 }
 
+pub(super) fn pack_file_destination(path: &Path) -> crate::Result<PathBuf> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+
+        if path.as_os_str().encode_wide().count() >= 248
+            && let (Some(parent), Some(file_name)) =
+                (path.parent(), path.file_name())
+        {
+            // tempfile publishes via MoveFileExW, which needs a verbatim path
+            // for long destinations on Windows without long-path support enabled.
+            let parent = std::fs::canonicalize(parent)
+                .map_err(|error| io::IOError::with_path(error, parent))?;
+            return Ok(parent.join(file_name));
+        }
+    }
+    Ok(path.to_path_buf())
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn long_windows_pack_paths_are_published_without_renaming_entries() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir
+        .path()
+        .join("profile".repeat(12))
+        .join("tacz/daffas/assets/daffas_arsenal/tacz_sounds/makten")
+        .join(format!("{}.ogg", "sound".repeat(25)));
+    let (temporary, _, destination) =
+        extract_zip_entry(&b"test audio"[..], &path, |_| Ok(())).unwrap();
+    temporary.persist(destination).unwrap();
+    assert_eq!(std::fs::read(path).unwrap(), b"test audio");
+}
+
 fn extract_zip_entry(
     mut reader: impl Read,
     path: &Path,
     mut progress: impl FnMut(u64) -> crate::Result<()>,
-) -> crate::Result<(tempfile::TempPath, FileHashes)> {
+) -> crate::Result<(tempfile::TempPath, FileHashes, PathBuf)> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)
             .map_err(|error| io::IOError::with_path(error, parent))?;
     }
-    let parent = path.parent().ok_or_else(|| {
+    let destination = pack_file_destination(path)?;
+    let parent = destination.parent().ok_or_else(|| {
         io::IOError::from(std::io::Error::other(
             "could not get parent directory for temporary file",
         ))
@@ -541,7 +575,7 @@ fn extract_zip_entry(
         .as_file()
         .sync_all()
         .map_err(|error| io::IOError::with_path(error, temporary.path()))?;
-    Ok((temporary.into_temp_path(), hasher.finish(size)))
+    Ok((temporary.into_temp_path(), hasher.finish(size), destination))
 }
 
 pub(crate) fn install_zipped_mrpack_files_with_reporter(

@@ -221,7 +221,7 @@ pub(crate) async fn resolve_install_plan(
         )),
     };
 
-    modrinth_content_management::resolve_content(provider, request)
+    modrinth_content_management::resolve_primary_content(provider, request)
         .await
         .map_err(resolver_error)
 }

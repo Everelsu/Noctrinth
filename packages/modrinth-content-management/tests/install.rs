@@ -155,6 +155,44 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn primary_only_install_does_not_resolve_dependencies() {
+        let provider = MemoryProvider::default().with_versions(vec![
+            version(
+                "old",
+                "p1",
+                "2024-01-01T00:00:00Z",
+                &["1.20.1"],
+                &["fabric"],
+                vec![],
+            ),
+            version(
+                "new",
+                "p1",
+                "2024-02-01T00:00:00Z",
+                &["1.20.1"],
+                &["fabric"],
+                vec![Dependency {
+                    project_id: Some("missing".into()),
+                    version_id: None,
+                    file_name: None,
+                    dependency_type: DependencyType::Required,
+                }],
+            ),
+        ]);
+
+        let plan = modrinth_content_management::resolve_primary_content(
+            provider,
+            request("p1"),
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(plan.primary.version_id, "new");
+        assert!(plan.dependencies.is_empty());
+        assert!(plan.skipped.is_empty());
+    }
+
+    #[tokio::test]
     async fn newest_matching_primary_version_is_selected() {
         let provider = MemoryProvider::default().with_versions(vec![
             version(

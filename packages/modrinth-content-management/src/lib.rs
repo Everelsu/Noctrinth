@@ -12,6 +12,7 @@ pub use install::{
     ContentMetadataProvider, Dependency, DependencyType, ResolutionPreferences,
     ResolveContentPlan, ResolveContentRequest, ResolvedContent, SkippedContent,
     SkippedReason, Version, VersionType, resolve_content,
+    resolve_primary_content,
 };
 pub use shared::{ContentType, Error};
 

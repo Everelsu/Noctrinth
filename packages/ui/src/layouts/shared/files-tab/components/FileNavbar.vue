@@ -109,6 +109,17 @@
 				/>
 
 				<Button
+					v-if="showOpenFolderButton"
+					type="outlined"
+					native-type="button"
+					size="lg"
+					@click="$emit('openFolder')"
+				>
+					<FolderOpenIcon aria-hidden="true" class="h-5 w-5" />
+					{{ formatMessage(commonMessages.openFolderButton) }}
+				</Button>
+
+				<Button
 					v-if="showRefreshButton"
 					type="outlined"
 					native-type="button"
@@ -296,6 +307,7 @@ const props = defineProps<{
 	isEditorFindOpen?: boolean
 	searchQuery: string
 	showRefreshButton?: boolean
+	showOpenFolderButton?: boolean
 	showInstallFromUrl?: boolean
 	baseId: string
 	disabled?: boolean
@@ -308,6 +320,7 @@ const emit = defineEmits<{
 	navigateHome: []
 	prefetchHome: []
 	'update:searchQuery': [value: string]
+	openFolder: []
 	create: [type: 'file' | 'directory']
 	upload: []
 	uploadZip: []

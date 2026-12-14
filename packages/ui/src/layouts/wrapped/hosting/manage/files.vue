@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
 import type { Kyros } from '@modrinth/api-client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -9,6 +8,7 @@ import ReadyTransition from '#ui/components/base/ReadyTransition.vue'
 import ConfigPushPromptModal from '#ui/components/servers/ConfigPushPromptModal.vue'
 import { useReadyState } from '#ui/composables'
 import { useUploadSessionUpload } from '#ui/composables/hosting/kyros-session-upload'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useServerPermissions } from '#ui/composables/server-permissions'
 import { useHideSupportFeatures } from '#ui/composables/server-preferences'
@@ -45,6 +45,10 @@ const {
 	uploadState,
 	cancelUpload: cancelUploadRef,
 } = serverContext
+const isLocalServer = computed(() => serverId.startsWith('local-'))
+const localFilesHelper = client.archon.servers_v0 as unknown as {
+	openLocalPath?: (id: string, relativePath?: string, reveal?: boolean) => Promise<void>
+}
 const fileUploadSession = useUploadSessionUpload({
 	client,
 	scope: 'files',
@@ -627,7 +631,14 @@ provideFileManager({
 	extractFile,
 	prefetchDirectory,
 	prefetchFile,
-	showInstallFromUrl: true,
+	openInFolder: isLocalServer.value
+		? (path: string) => {
+				const isCurrentDir = path === currentPath.value || path === '/' || path === ''
+				void localFilesHelper.openLocalPath?.(serverId, path, !isCurrentDir)
+			}
+		: undefined,
+	hideDownload: isLocalServer.value,
+	showInstallFromUrl: !isLocalServer.value,
 	canRestart: canUsePowerActions.value,
 	restartServer,
 	canShareToMclogs: true,

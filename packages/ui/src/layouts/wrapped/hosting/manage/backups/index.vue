@@ -78,8 +78,13 @@
 							<PlusIcon aria-hidden="true" />
 							{{ formatMessage(messages.createBackup) }}
 							<template #download-files>
-								<DownloadIcon aria-hidden="true" />
-								{{ formatMessage(commonMessages.downloadFilesButton) }}
+								<FolderOpenIcon v-if="isLocalServer" aria-hidden="true" />
+								<DownloadIcon v-else aria-hidden="true" />
+								{{
+									isLocalServer
+										? formatMessage(commonMessages.openFolderButton)
+										: formatMessage(commonMessages.downloadFilesButton)
+								}}
 							</template>
 						</SplitButton>
 					</div>
@@ -101,7 +106,8 @@
 					:highlighted-id="highlightedBackupId"
 					:show-copy-id-action="showCopyIdAction"
 					:show-debug-info="showDebugInfo"
-					:can-download="!!server.node && !!worldId"
+					:can-download="isLocalServer || (!!server.node && !!worldId)"
+					:is-local-server="isLocalServer"
 					@download="downloadBackup"
 					@restore="(backup) => restoreModal?.show(backup)"
 					@rename="(backup) => renameModal?.show(backup)"
@@ -175,6 +181,7 @@ import type { Archon } from '@modrinth/api-client'
 import {
 	CalendarClockIcon,
 	DownloadIcon,
+	FolderOpenIcon,
 	IssuesIcon,
 	PlusIcon,
 	SaveIcon,
@@ -423,10 +430,20 @@ const createDisabledReason = computed(() => {
 	return undefined
 })
 
+const isLocalServer = computed(() => serverId.startsWith('local-'))
+const localBackupsHelper = client.archon.servers_v0 as unknown as {
+	openLocalFolder?: (id: string) => Promise<void>
+	openLocalPath?: (id: string, relativePath?: string, reveal?: boolean) => Promise<void>
+}
+
 const { downloadWorldFiles } = useServerWorldDownload()
 const isDownloadingFiles = ref(false)
 
 async function downloadFiles() {
+	if (isLocalServer.value) {
+		await localBackupsHelper.openLocalFolder?.(serverId)
+		return
+	}
 	const node = server.value.node
 	const currentWorldId = worldId.value
 	if (!node || !currentWorldId || isDownloadingFiles.value) return
@@ -442,8 +459,12 @@ async function downloadFiles() {
 const createMenuOptions = computed<ButtonMenuOption[]>(() => [
 	{
 		id: 'download-files',
-		label: formatMessage(commonMessages.downloadFilesButton),
-		disabled: !server.value.node || !worldId.value || isDownloadingFiles.value,
+		label: isLocalServer.value
+			? formatMessage(commonMessages.openFolderButton)
+			: formatMessage(commonMessages.downloadFilesButton),
+		disabled: isLocalServer.value
+			? false
+			: !server.value.node || !worldId.value || isDownloadingFiles.value,
 		action: downloadFiles,
 	},
 ])
@@ -459,6 +480,10 @@ const restoreDisabledReason = computed(() => {
 })
 
 async function downloadBackup(backup: Backup) {
+	if (isLocalServer.value) {
+		await localBackupsHelper.openLocalPath?.(serverId, `.noctrinth-backups/${backup.id}`, false)
+		return
+	}
 	const node = server.value.node
 	const currentWorldId = worldId.value
 	if (!node || !currentWorldId) return

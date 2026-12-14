@@ -8626,5 +8626,59 @@
   },
   "version.supplementary-resources.type": {
     "defaultMessage": "Тип"
+  },
+  "servers.settings.network.local.addresses.external": {
+    "defaultMessage": "Внешний IP (UPnP)"
+  },
+  "servers.settings.network.local.addresses.lan": {
+    "defaultMessage": "Локальная сеть (LAN)"
+  },
+  "servers.settings.network.local.addresses.this-pc": {
+    "defaultMessage": "Этот ПК"
+  },
+  "servers.settings.network.local.addresses.title": {
+    "defaultMessage": "Адреса подключения"
+  },
+  "servers.settings.network.local.check-button": {
+    "defaultMessage": "Проверить порт и UPnP"
+  },
+  "servers.settings.network.local.lan.description": {
+    "defaultMessage": "Слушать все сетевые интерфейсы (0.0.0.0), чтобы игроки из вашей локальной сети могли подключаться."
+  },
+  "servers.settings.network.local.lan.title": {
+    "defaultMessage": "Разрешить подключения по сети"
+  },
+  "servers.settings.network.local.port.description": {
+    "defaultMessage": "TCP-порт сервера Minecraft (по умолчанию: 25565). Перезапустите сервер после изменения."
+  },
+  "servers.settings.network.local.port.title": {
+    "defaultMessage": "Порт сервера"
+  },
+  "servers.settings.network.local.save": {
+    "defaultMessage": "Сохранить"
+  },
+  "servers.settings.network.local.saved-title": {
+    "defaultMessage": "Сетевые настройки сохранены"
+  },
+  "servers.settings.network.local.status.port-available": {
+    "defaultMessage": "Порт свободен и готов к работе."
+  },
+  "servers.settings.network.local.status.port-busy": {
+    "defaultMessage": "Порт уже занят другим приложением."
+  },
+  "servers.settings.network.local.status.upnp-available": {
+    "defaultMessage": "Роутер с поддержкой UPnP найден."
+  },
+  "servers.settings.network.local.status.upnp-mapped": {
+    "defaultMessage": "Роутер UPnP найден, проброс порта выполнен."
+  },
+  "servers.settings.network.local.status.upnp-unavailable": {
+    "defaultMessage": "Роутер с UPnP не обнаружен (может понадобиться ручной проброс порта или туннель)."
+  },
+  "servers.settings.network.local.upnp.description": {
+    "defaultMessage": "Автоматически пробрасывать порт на роутере через UPnP при запуске сервера, чтобы друзья из интернета могли зайти."
+  },
+  "servers.settings.network.local.upnp.title": {
+    "defaultMessage": "Автоматический проброс порта (UPnP)"
   }
 }

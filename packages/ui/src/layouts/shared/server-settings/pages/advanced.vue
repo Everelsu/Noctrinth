@@ -14,63 +14,83 @@
 			<div class="flex flex-col gap-6">
 				<!-- Local server hardware & folder section -->
 				<div v-if="isLocalServer" class="flex flex-col gap-6">
-					<div class="flex flex-col gap-2.5">
-						<span class="text-lg font-semibold text-contrast">
-							{{ formatMessage(messages.localFolderTitle) }}
-						</span>
-						<div
-							class="card-surface shadow-none bg-surface-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border-surface-4 p-4"
-						>
-							<span class="min-w-0 flex-1 truncate font-mono text-sm text-secondary">
-								{{ localConfig?.directory ?? '' }}
+					<div class="flex flex-col gap-2">
+						<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+							<span class="text-lg font-semibold text-contrast">
+								{{ formatMessage(messages.localFolderTitle) }}
 							</span>
-							<Button type="outlined" @click="openLocalFolder">
-								<FolderOpenIcon class="size-5" aria-hidden="true" />
+							<Button class="!w-full sm:!w-auto" @click="openLocalFolder">
+								<FolderOpenIcon class="h-5 w-5" aria-hidden="true" />
 								{{ formatMessage(messages.openFolderButton) }}
+							</Button>
+						</div>
+						<div
+							class="card-surface flex flex-col gap-2.5 border-surface-5 p-4"
+							:class="{ 'bg-surface-2': !isApp, 'shadow-none': isApp }"
+						>
+							<Button
+								native-type="button"
+								size="lg"
+								class="w-full !justify-between text-left"
+								:disabled="!localConfig?.directory"
+								@click="copyToClipboard('Server folder', localConfig?.directory)"
+							>
+								<span class="min-w-0 truncate font-mono text-sm font-semibold text-primary">
+									{{ localConfig?.directory ?? '' }}
+								</span>
+								<ClipboardCopyIcon class="size-5 shrink-0 text-secondary" aria-hidden="true" />
 							</Button>
 						</div>
 					</div>
 
 					<div class="flex flex-col gap-2.5">
-						<label for="local-server-memory-mib" class="text-lg font-semibold text-contrast">
-							{{ formatMessage(messages.localMemoryTitle) }}
-						</label>
-						<div class="flex flex-wrap items-center gap-3">
-							<Slider
-								v-model="localMemoryMib"
-								:min="512"
-								:max="localMaxMemoryMib"
-								:step="256"
-								unit="MiB"
-								class="min-w-[200px] flex-1"
-							/>
-							<Input
-								id="local-server-memory-mib"
-								v-model="localMemoryMib"
-								type="number"
-								:min="512"
-								:max="localMaxMemoryMib"
-								:step="256"
-								wrapper-class="w-32"
-							/>
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<label for="local-server-memory-mib" class="text-lg font-semibold text-contrast">
+								{{ formatMessage(messages.localMemoryTitle) }}
+							</label>
 							<Button
 								type="colored"
 								color="brand"
+								size="sm"
 								:loading="savingLocalMemory"
 								:disabled="!localMemoryChanged || localMemoryInvalid"
 								@click="saveLocalMemory"
 							>
-								<SaveIcon aria-hidden="true" />
+								<SaveIcon class="size-4" aria-hidden="true" />
 								{{ formatMessage(messages.saveMemoryButton) }}
 							</Button>
 						</div>
-						<span class="text-sm text-secondary">
-							{{
-								formatMessage(messages.localMemoryDescription, {
-									max: localMaxMemoryMib,
-								})
-							}}
-						</span>
+						<div
+							class="card-surface flex flex-col gap-3 border-surface-5 p-4"
+							:class="{ 'bg-surface-2': !isApp, 'shadow-none': isApp }"
+						>
+							<div class="flex flex-wrap items-center gap-3">
+								<Slider
+									v-model="localMemoryMib"
+									:min="512"
+									:max="localMaxMemoryMib"
+									:step="256"
+									unit="MiB"
+									class="min-w-[200px] flex-1"
+								/>
+								<Input
+									id="local-server-memory-mib"
+									v-model="localMemoryMib"
+									type="number"
+									:min="512"
+									:max="localMaxMemoryMib"
+									:step="256"
+									wrapper-class="w-32"
+								/>
+							</div>
+							<span class="text-sm text-secondary">
+								{{
+									formatMessage(messages.localMemoryDescription, {
+										max: localMaxMemoryMib,
+									})
+								}}
+							</span>
+						</div>
 					</div>
 				</div>
 
@@ -308,8 +328,6 @@
 </template>
 
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-
 import type { Archon } from '@modrinth/api-client'
 import {
 	ClipboardCopyIcon,
@@ -330,6 +348,7 @@ import { Button, ButtonLink, IconButton } from '#ui/components/base/buttons'
 import { Input } from '#ui/components/base/inputs'
 import Slider from '#ui/components/base/Slider.vue'
 import SaveBanner from '#ui/components/servers/SaveBanner.vue'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useServerPermissions } from '#ui/composables/server-permissions'
 import { injectServerSettings } from '#ui/layouts/shared/server-settings/providers/server-settings'

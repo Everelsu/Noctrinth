@@ -40,7 +40,7 @@ const props = defineProps<{
 }>()
 
 const formattedAddress = computed(() =>
-	props.subdomain.includes('.') || props.subdomain.includes(':')
+	props.subdomain.includes('.') || props.subdomain.includes(':') || props.subdomain === 'localhost'
 		? props.subdomain
 		: `${props.subdomain}.modrinth.gg`,
 )

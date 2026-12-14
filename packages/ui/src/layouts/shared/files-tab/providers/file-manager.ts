@@ -70,6 +70,7 @@ export interface FileManagerContext {
 	openInFolder?: (path: string) => void
 
 	downloadButtonLabel?: string
+	hideDownload?: boolean
 	uploadingLabel?: (completed: number, total: number) => string
 
 	canRestart?: boolean

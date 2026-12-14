@@ -179,7 +179,9 @@
 									:action="copyServerAddress"
 								>
 									{{
-										serverData.net.domain.includes('.') || serverData.net.domain.includes(':')
+										serverData.net.domain.includes('.') ||
+										serverData.net.domain.includes(':') ||
+										serverData.net.domain === 'localhost'
 											? serverData.net.domain
 											: `${serverData.net.domain}.modrinth.gg`
 									}}
@@ -757,7 +759,9 @@ function copyServerAddress() {
 	if (!domain) return
 
 	const fullAddress =
-		domain.includes('.') || domain.includes(':') ? domain : `${domain}.modrinth.gg`
+		domain.includes('.') || domain.includes(':') || domain === 'localhost'
+			? domain
+			: `${domain}.modrinth.gg`
 	void navigator.clipboard.writeText(fullAddress)
 	addNotification({
 		title: formatMessage(hostingMessages.copied),
@@ -897,45 +901,55 @@ watch(
 	},
 )
 
-const navLinks = computed<Tab[]>(() => [
-	{
-		label: formatMessage(hostingMessages.overview),
-		href: `/hosting/manage/${props.serverId}`,
-		icon: LayoutTemplateIcon,
-		subpages: [],
-	},
-	{
-		label: formatMessage(hostingMessages.play),
-		href: `/hosting/manage/${props.serverId}/play`,
-		icon: PlayIcon,
-		subpages: [],
-	},
-	{
-		label: formatMessage(hostingMessages.content),
-		href: `/hosting/manage/${props.serverId}/content`,
-		icon: BoxesIcon,
-		subpages: ['mods', 'datapacks'],
-	},
-	{
-		label: formatMessage(hostingMessages.files),
-		href: `/hosting/manage/${props.serverId}/files`,
-		icon: FolderOpenIcon,
-		subpages: [],
-	},
-	{
-		label: formatMessage(hostingMessages.backups),
-		href: `/hosting/manage/${props.serverId}/backups`,
-		icon: DatabaseBackupIcon,
-		subpages: [],
-	},
-	{
-		label: formatMessage(hostingMessages.access),
-		href: `/hosting/manage/${props.serverId}/access`,
-		icon: UsersIcon,
-		subpages: [],
-	},
-	...props.additionalTabs,
-])
+const navLinks = computed<Tab[]>(() => {
+	const isLocal = props.serverId.startsWith('local-')
+	const tabs: Tab[] = [
+		{
+			label: formatMessage(hostingMessages.overview),
+			href: `/hosting/manage/${props.serverId}`,
+			icon: LayoutTemplateIcon,
+			subpages: [],
+		},
+	]
+	if (!isLocal) {
+		tabs.push({
+			label: formatMessage(hostingMessages.play),
+			href: `/hosting/manage/${props.serverId}/play`,
+			icon: PlayIcon,
+			subpages: [],
+		})
+	}
+	tabs.push(
+		{
+			label: formatMessage(hostingMessages.content),
+			href: `/hosting/manage/${props.serverId}/content`,
+			icon: BoxesIcon,
+			subpages: ['mods', 'datapacks'],
+		},
+		{
+			label: formatMessage(hostingMessages.files),
+			href: `/hosting/manage/${props.serverId}/files`,
+			icon: FolderOpenIcon,
+			subpages: [],
+		},
+		{
+			label: formatMessage(hostingMessages.backups),
+			href: `/hosting/manage/${props.serverId}/backups`,
+			icon: DatabaseBackupIcon,
+			subpages: [],
+		},
+	)
+	if (!isLocal) {
+		tabs.push({
+			label: formatMessage(hostingMessages.access),
+			href: `/hosting/manage/${props.serverId}/access`,
+			icon: UsersIcon,
+			subpages: [],
+		})
+	}
+	tabs.push(...props.additionalTabs)
+	return tabs
+})
 
 const filteredNotices = computed(
 	() => serverData.value?.notices?.filter((n) => n.level !== 'survey') ?? [],

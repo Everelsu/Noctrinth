@@ -315,7 +315,7 @@ const menuOptions = computed<ButtonMenuOption[]>(() => {
 			label: ctx.downloadButtonLabel ?? formatMessage(commonMessages.downloadButton),
 			icon: DownloadIcon,
 			action: () => emit('download', item),
-			shown: props.type !== 'directory',
+			shown: props.type !== 'directory' && !ctx.hideDownload,
 		},
 		{
 			id: 'delete',

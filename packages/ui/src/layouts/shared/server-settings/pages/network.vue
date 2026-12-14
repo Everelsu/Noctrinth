@@ -50,7 +50,7 @@
 					<label for="local-network-port" class="text-lg font-semibold text-contrast">
 						{{ formatMessage(localNetworkMessages.portTitle) }}
 					</label>
-					<div class="flex flex-wrap items-center gap-3">
+					<div class="flex flex-wrap items-center gap-2.5">
 						<Input
 							id="local-network-port"
 							v-model="localPort"
@@ -76,47 +76,128 @@
 					</span>
 				</div>
 
-				<div
-					class="card-surface shadow-none bg-surface-2 flex items-center justify-between gap-4 rounded-xl border-surface-4 p-4"
-				>
-					<div class="flex flex-col gap-1">
-						<span class="text-base font-semibold text-contrast">
+				<div class="flex items-center justify-between gap-4">
+					<label for="local-allow-network" class="flex flex-col gap-1">
+						<span class="text-lg font-semibold text-contrast">
 							{{ formatMessage(localNetworkMessages.lanTitle) }}
 						</span>
 						<span class="text-sm text-secondary">
 							{{ formatMessage(localNetworkMessages.lanDescription) }}
 						</span>
-					</div>
-					<Toggle v-model="localAllowNetwork" />
+					</label>
+					<Toggle id="local-allow-network" v-model="localAllowNetwork" class="flex-none" />
 				</div>
 
-				<div
-					class="card-surface shadow-none bg-surface-2 flex flex-col gap-3 rounded-xl border-surface-4 p-4"
-				>
-					<span class="text-base font-semibold text-contrast">
-						{{ formatMessage(localNetworkMessages.addressesTitle) }}
-					</span>
-					<div class="flex items-center justify-between gap-2">
-						<span class="text-sm text-secondary">
-							{{ formatMessage(localNetworkMessages.thisPcLabel) }}
+				<div class="flex items-center justify-between gap-4">
+					<label for="local-upnp-enabled" class="flex flex-col gap-1">
+						<span class="text-lg font-semibold text-contrast">
+							{{ formatMessage(localNetworkMessages.upnpTitle) }}
 						</span>
-						<Button type="outlined" size="sm" @click="copyText(`127.0.0.1:${localPort ?? 25565}`)">
-							<span class="font-mono">127.0.0.1:{{ localPort ?? 25565 }}</span>
-							<CopyIcon class="size-4" aria-hidden="true" />
+						<span class="text-sm text-secondary">
+							{{ formatMessage(localNetworkMessages.upnpDescription) }}
+						</span>
+					</label>
+					<Toggle
+						id="local-upnp-enabled"
+						v-model="localUpnpEnabled"
+						class="flex-none"
+						:disabled="!localAllowNetwork"
+					/>
+				</div>
+
+				<div class="flex flex-col gap-2.5">
+					<div class="flex flex-wrap items-center justify-between gap-2">
+						<span class="text-lg font-semibold text-contrast">
+							{{ formatMessage(localNetworkMessages.addressesTitle) }}
+						</span>
+						<Button size="sm" :loading="checkingLocalNetwork" @click="runLocalNetworkCheck">
+							<RefreshCwIcon class="size-4" aria-hidden="true" />
+							{{ formatMessage(localNetworkMessages.checkNetworkButton) }}
 						</Button>
 					</div>
-					<div v-if="localNetworkConfig?.lanIp" class="flex items-center justify-between gap-2">
-						<span class="text-sm text-secondary">
-							{{ formatMessage(localNetworkMessages.lanLabel) }}
-						</span>
-						<Button
-							type="outlined"
-							size="sm"
-							@click="copyText(`${localNetworkConfig.lanIp}:${localPort ?? 25565}`)"
+
+					<div
+						class="card-surface flex flex-col gap-3 border-surface-5 p-4"
+						:class="cardSurfaceClass"
+					>
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<span class="text-sm font-medium text-secondary">
+								{{ formatMessage(localNetworkMessages.thisPcLabel) }}
+							</span>
+							<CopyCode :text="thisPcAddress" />
+						</div>
+						<div
+							v-if="localNetworkConfig?.lanIp"
+							class="flex flex-wrap items-center justify-between gap-2"
 						>
-							<span class="font-mono">{{ localNetworkConfig.lanIp }}:{{ localPort ?? 25565 }}</span>
-							<CopyIcon class="size-4" aria-hidden="true" />
-						</Button>
+							<span class="text-sm font-medium text-secondary">
+								{{ formatMessage(localNetworkMessages.lanLabel) }}
+							</span>
+							<CopyCode :text="lanAddress" />
+						</div>
+						<div v-if="externalAddress" class="flex flex-wrap items-center justify-between gap-2">
+							<span class="text-sm font-medium text-secondary">
+								{{ formatMessage(localNetworkMessages.externalLabel) }}
+							</span>
+							<CopyCode :text="externalAddress" />
+						</div>
+
+						<div
+							v-if="localNetworkCheck"
+							class="mt-1 flex flex-col gap-2 border-0 border-t border-solid border-surface-5 pt-3"
+						>
+							<div class="flex flex-wrap items-center gap-2">
+								<TagItem
+									:class="
+										localNetworkCheck.portAvailable
+											? 'border !border-solid border-green bg-highlight-green !font-medium'
+											: 'border !border-solid border-red bg-highlight-red !font-medium'
+									"
+									:style="
+										localNetworkCheck.portAvailable
+											? '--_color: var(--color-green)'
+											: '--_color: var(--color-red)'
+									"
+								>
+									<CheckCircleIcon
+										v-if="localNetworkCheck.portAvailable"
+										class="size-4"
+										aria-hidden="true"
+									/>
+									<XCircleIcon v-else class="size-4" aria-hidden="true" />
+									{{
+										localNetworkCheck.portAvailable
+											? formatMessage(localNetworkMessages.portAvailableStatus)
+											: formatMessage(localNetworkMessages.portBusyStatus)
+									}}
+								</TagItem>
+								<TagItem
+									:class="
+										localNetworkCheck.upnpAvailable
+											? 'border !border-solid border-green bg-highlight-green !font-medium'
+											: 'border !border-solid border-surface-5 bg-surface-3 !font-medium'
+									"
+									:style="localNetworkCheck.upnpAvailable ? '--_color: var(--color-green)' : ''"
+								>
+									<CheckCircleIcon
+										v-if="localNetworkCheck.upnpAvailable"
+										class="size-4"
+										aria-hidden="true"
+									/>
+									<InfoIcon v-else class="size-4" aria-hidden="true" />
+									{{
+										localNetworkCheck.upnpMapped
+											? formatMessage(localNetworkMessages.upnpMappedStatus)
+											: localNetworkCheck.upnpAvailable
+												? formatMessage(localNetworkMessages.upnpAvailableStatus)
+												: formatMessage(localNetworkMessages.upnpUnavailableStatus)
+									}}
+								</TagItem>
+							</div>
+							<span v-if="localNetworkCheck.message" class="text-xs text-secondary">
+								{{ localNetworkCheck.message }}
+							</span>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -405,16 +486,18 @@
 </template>
 
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-
 import {
+	CheckCircleIcon,
 	CopyIcon,
+	InfoIcon,
 	IssuesIcon,
 	PencilIcon,
 	PlusIcon,
+	RefreshCwIcon,
 	SaveIcon,
 	TrashIcon,
 	UploadIcon,
+	XCircleIcon,
 } from '@modrinth/assets'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -423,6 +506,7 @@ import { ConfirmModal, CopyCode, Input, NewModal, Table, TagItem } from '#ui/com
 import type { TableColumn } from '#ui/components/base'
 import { Button, IconButton } from '#ui/components/base/buttons'
 import Toggle from '#ui/components/base/Toggle.vue'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useServerPermissions } from '#ui/composables/server-permissions'
 import { injectServerSettings } from '#ui/layouts/shared/server-settings/providers/server-settings'
@@ -469,6 +553,43 @@ const localNetworkMessages = defineMessages({
 		id: 'servers.settings.network.local.addresses.lan',
 		defaultMessage: 'Local network (LAN)',
 	},
+	externalLabel: {
+		id: 'servers.settings.network.local.addresses.external',
+		defaultMessage: 'Public IP (UPnP)',
+	},
+	upnpTitle: {
+		id: 'servers.settings.network.local.upnp.title',
+		defaultMessage: 'Automatic port forwarding (UPnP)',
+	},
+	upnpDescription: {
+		id: 'servers.settings.network.local.upnp.description',
+		defaultMessage:
+			'Ask your router to forward the server port automatically while the server is running so friends outside your LAN can join.',
+	},
+	checkNetworkButton: {
+		id: 'servers.settings.network.local.check-button',
+		defaultMessage: 'Check port & UPnP',
+	},
+	portAvailableStatus: {
+		id: 'servers.settings.network.local.status.port-available',
+		defaultMessage: 'Port is ready to use.',
+	},
+	portBusyStatus: {
+		id: 'servers.settings.network.local.status.port-busy',
+		defaultMessage: 'Port is already in use by another application.',
+	},
+	upnpMappedStatus: {
+		id: 'servers.settings.network.local.status.upnp-mapped',
+		defaultMessage: 'UPnP router found and port forwarding succeeded.',
+	},
+	upnpAvailableStatus: {
+		id: 'servers.settings.network.local.status.upnp-available',
+		defaultMessage: 'UPnP router detected.',
+	},
+	upnpUnavailableStatus: {
+		id: 'servers.settings.network.local.status.upnp-unavailable',
+		defaultMessage: 'UPnP router not detected (you may need manual port forwarding or a tunnel).',
+	},
 	saveButton: {
 		id: 'servers.settings.network.local.save',
 		defaultMessage: 'Save',
@@ -486,14 +607,26 @@ const localNetHelper = client.archon.servers_v0 as unknown as {
 		maxMemoryMib: number
 		port: number
 		allowNetwork: boolean
+		upnpEnabled?: boolean
 		javaMajor: number
 		lanIp: string | null
 		running: boolean
 	}>
 	updateLocalConfig?: (
 		id: string,
-		patch: { port?: number; allowNetwork?: boolean },
+		patch: { port?: number; allowNetwork?: boolean; upnpEnabled?: boolean },
 	) => Promise<void>
+	checkLocalNetwork?: (
+		id: string,
+		tryMap?: boolean,
+	) => Promise<{
+		lanIp: string | null
+		externalIp: string | null
+		upnpAvailable: boolean
+		upnpMapped: boolean
+		portAvailable: boolean
+		message: string | null
+	}>
 }
 
 const { data: localNetworkConfig, refetch: refetchLocalNetworkConfig } = useQuery({
@@ -504,7 +637,17 @@ const { data: localNetworkConfig, refetch: refetchLocalNetworkConfig } = useQuer
 
 const localPort = ref<number | undefined>(25565)
 const localAllowNetwork = ref(true)
+const localUpnpEnabled = ref(false)
 const savingLocalNetwork = ref(false)
+const checkingLocalNetwork = ref(false)
+const localNetworkCheck = ref<{
+	lanIp: string | null
+	externalIp: string | null
+	upnpAvailable: boolean
+	upnpMapped: boolean
+	portAvailable: boolean
+	message: string | null
+} | null>(null)
 
 watch(
 	localNetworkConfig,
@@ -512,10 +655,29 @@ watch(
 		if (cfg) {
 			localPort.value = cfg.port
 			localAllowNetwork.value = cfg.allowNetwork
+			localUpnpEnabled.value = Boolean(cfg.upnpEnabled)
 		}
 	},
 	{ immediate: true },
 )
+
+const thisPcAddress = computed(() => {
+	const port = localPort.value ?? 25565
+	return port === 25565 ? 'localhost' : `localhost:${port}`
+})
+
+const lanAddress = computed(() => {
+	const ip = localNetworkConfig.value?.lanIp ?? '127.0.0.1'
+	const port = localPort.value ?? 25565
+	return port === 25565 ? ip : `${ip}:${port}`
+})
+
+const externalAddress = computed(() => {
+	const ip = localNetworkCheck.value?.externalIp
+	if (!ip) return null
+	const port = localPort.value ?? 25565
+	return port === 25565 ? ip : `${ip}:${port}`
+})
 
 const localPortInvalid = computed(
 	() =>
@@ -529,8 +691,28 @@ const localNetworkChanged = computed(
 	() =>
 		localNetworkConfig.value !== undefined &&
 		(localPort.value !== localNetworkConfig.value.port ||
-			localAllowNetwork.value !== localNetworkConfig.value.allowNetwork),
+			localAllowNetwork.value !== localNetworkConfig.value.allowNetwork ||
+			localUpnpEnabled.value !== Boolean(localNetworkConfig.value.upnpEnabled)),
 )
+
+async function runLocalNetworkCheck() {
+	if (checkingLocalNetwork.value || !localNetHelper.checkLocalNetwork) return
+	checkingLocalNetwork.value = true
+	try {
+		localNetworkCheck.value = await localNetHelper.checkLocalNetwork(
+			serverId,
+			localUpnpEnabled.value && localAllowNetwork.value,
+		)
+	} catch (error) {
+		addNotification({
+			type: 'error',
+			title: formatMessage(localNetworkMessages.checkNetworkButton),
+			text: error instanceof Error ? error.message : String(error),
+		})
+	} finally {
+		checkingLocalNetwork.value = false
+	}
+}
 
 async function saveLocalNetwork() {
 	if (savingLocalNetwork.value || localPortInvalid.value || localPort.value === undefined) return
@@ -539,6 +721,7 @@ async function saveLocalNetwork() {
 		await localNetHelper.updateLocalConfig?.(serverId, {
 			port: localPort.value,
 			allowNetwork: localAllowNetwork.value,
+			upnpEnabled: localAllowNetwork.value && localUpnpEnabled.value,
 		})
 		await Promise.all([
 			refetchLocalNetworkConfig(),

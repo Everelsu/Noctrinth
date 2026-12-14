@@ -8114,6 +8114,9 @@
   "servers.settings.backups.save.error-title": {
     "defaultMessage": "Failed to update backup settings"
   },
+  "servers.settings.network.local.addresses.external": {
+    "defaultMessage": "Public IP (UPnP)"
+  },
   "servers.settings.network.local.addresses.lan": {
     "defaultMessage": "Local network (LAN)"
   },
@@ -8122,6 +8125,9 @@
   },
   "servers.settings.network.local.addresses.title": {
     "defaultMessage": "Connection addresses"
+  },
+  "servers.settings.network.local.check-button": {
+    "defaultMessage": "Check port & UPnP"
   },
   "servers.settings.network.local.lan.description": {
     "defaultMessage": "Bind to all network interfaces (0.0.0.0) so players on your LAN can join."
@@ -8140,6 +8146,27 @@
   },
   "servers.settings.network.local.saved-title": {
     "defaultMessage": "Network settings saved"
+  },
+  "servers.settings.network.local.status.port-available": {
+    "defaultMessage": "Port is ready to use."
+  },
+  "servers.settings.network.local.status.port-busy": {
+    "defaultMessage": "Port is already in use by another application."
+  },
+  "servers.settings.network.local.status.upnp-available": {
+    "defaultMessage": "UPnP router detected."
+  },
+  "servers.settings.network.local.status.upnp-mapped": {
+    "defaultMessage": "UPnP router found and port forwarding succeeded."
+  },
+  "servers.settings.network.local.status.upnp-unavailable": {
+    "defaultMessage": "UPnP router not detected (you may need manual port forwarding or a tunnel)."
+  },
+  "servers.settings.network.local.upnp.description": {
+    "defaultMessage": "Ask your router to forward the server port automatically while the server is running so friends outside your LAN can join."
+  },
+  "servers.settings.network.local.upnp.title": {
+    "defaultMessage": "Automatic port forwarding (UPnP)"
   },
   "servers.settings.support.action-log-title": {
     "defaultMessage": "Action log"

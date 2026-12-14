@@ -175,6 +175,7 @@ import {
 	ClipboardCopyIcon,
 	DownloadIcon,
 	EditIcon,
+	FolderOpenIcon,
 	IntercomBubbleIcon,
 	MoreHorizontalIcon,
 	RefreshCwIcon,
@@ -205,6 +206,7 @@ const props = defineProps<{
 	showCopyIdAction?: boolean
 	showDebugInfo?: boolean
 	canDownload: boolean
+	isLocalServer?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -356,8 +358,10 @@ function overflowOptions(backup: Backup): ButtonMenuOption[] {
 		{ type: 'divider', shown: !!props.showCopyIdAction },
 		{
 			id: 'download',
-			label: formatMessage(commonMessages.downloadButton),
-			icon: DownloadIcon,
+			label: props.isLocalServer
+				? formatMessage(commonMessages.openInFolderButton)
+				: formatMessage(commonMessages.downloadButton),
+			icon: props.isLocalServer ? FolderOpenIcon : DownloadIcon,
 			disabled: !props.canDownload,
 			action: () => emit('download', backup),
 		},

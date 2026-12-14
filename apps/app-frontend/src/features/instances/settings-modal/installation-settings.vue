@@ -19,6 +19,13 @@ import { useManagedContentPolicy } from '@/composables/instances/use-managed-con
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { get_project_versions, get_version } from '@/helpers/cache'
 import {
+	curseforgeForInstallFlow,
+	curseforgeGetFiles,
+	type CurseforgeProject,
+	curseforgeVersionQueryOptions,
+	isCurseforgeId,
+} from '@/helpers/curseforge'
+import {
 	install_existing_instance,
 	install_pack_to_existing_instance,
 	packLocationFromFile,
@@ -121,11 +128,17 @@ const isModrinthLinkedModpack = computed(
 	() =>
 		instance.value.link?.type === 'modrinth_modpack' ||
 		instance.value.link?.type === 'server_project_modpack' ||
+		(instance.value.link?.type === 'imported_modpack' &&
+			isCurseforgeId(instance.value.link.project_id)) ||
 		(instance.value.link?.type === 'shared_instance' &&
 			!!instance.value.link.modpack_project_id &&
 			!!instance.value.link.modpack_version_id),
 )
-const isImportedModpack = computed(() => instance.value.link?.type === 'imported_modpack')
+const isImportedModpack = computed(
+	() =>
+		instance.value.link?.type === 'imported_modpack' &&
+		!isCurseforgeId(instance.value.link.project_id),
+)
 const isSharedInstanceManagedModpack = managedContentPolicy.isManagedModpack
 const canUnlinkSharedInstance = managedContentPolicy.canUnlink
 
@@ -419,16 +432,42 @@ provideInstallationSettings({
 
 	getCachedModpackVersions: () => null,
 	async fetchModpackVersions() {
-		debug('fetchModpackVersions: called', {
-			projectId: instance.value.link?.project_id,
-		})
-		const versions = await get_project_versions(instance.value.link!.project_id!).catch(handleError)
+		const projectId = instance.value.link?.project_id
+		debug('fetchModpackVersions: called', { projectId })
+		if (projectId && isCurseforgeId(projectId)) {
+			const files = await curseforgeGetFiles(projectId).catch((err) => {
+				handleError(err)
+				return []
+			})
+			const versions = curseforgeForInstallFlow(
+				{ id: projectId, project_type: 'modpack' } as CurseforgeProject,
+				files,
+			).versions.map((version) => ({
+				...version,
+				changelog: null as unknown as string,
+			}))
+			debug('fetchModpackVersions: done (curseforge)', { count: versions.length })
+			return versions
+		}
+		const versions = await get_project_versions(projectId!).catch(handleError)
 		debug('fetchModpackVersions: done', { count: versions?.length ?? 0 })
 		return (versions ?? []) as Labrinth.Versions.v2.Version[]
 	},
 
 	async getVersionChangelog(versionId: string) {
 		debug('getVersionChangelog: called', { versionId })
+		const projectId = instance.value.link?.project_id
+		if (projectId && isCurseforgeId(projectId)) {
+			const file = await queryClient
+				.fetchQuery(curseforgeVersionQueryOptions(projectId, versionId))
+				.catch(() => null)
+			if (!file) return null
+			const [converted] = curseforgeForInstallFlow(
+				{ id: projectId, project_type: 'modpack' } as CurseforgeProject,
+				[file],
+			).versions
+			return converted ? { ...converted, changelog: file.changelog } : null
+		}
 		return (await get_version(versionId, 'must_revalidate').catch(
 			() => null,
 		)) as Labrinth.Versions.v2.Version | null

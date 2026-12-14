@@ -16,7 +16,7 @@ use crate::api::Result;
 use theseus::curseforge_blocked::PendingFile;
 use theseus::curseforge_browse::{
     self, Category, InstallOutcome, Project, ProjectFile, ProjectVersion,
-    SearchQuery, SearchResults,
+    RequiredFileDependencies, SearchQuery, SearchResults,
 };
 use theseus::curseforge_metadata;
 use theseus::handler::CURSEFORGE_DEEP_LINK_SCHEME;
@@ -36,6 +36,7 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             curseforge_get_description,
             curseforge_get_files,
             curseforge_get_version,
+            curseforge_get_required_file_dependencies,
             curseforge_install_project,
             curseforge_pending_files,
             curseforge_check_pending_downloads,
@@ -125,6 +126,13 @@ pub async fn curseforge_get_version(
 }
 
 #[tauri::command]
+pub async fn curseforge_get_required_file_dependencies(
+    files: Vec<(String, String)>,
+) -> Result<Vec<RequiredFileDependencies>> {
+    Ok(curseforge_browse::get_required_file_dependencies(files).await?)
+}
+
+#[tauri::command]
 pub async fn curseforge_install_project(
     instance_id: String,
     project_id: String,
@@ -146,8 +154,13 @@ pub async fn curseforge_pending_files(
 #[tauri::command]
 pub async fn curseforge_check_pending_downloads(
     instance_id: String,
+    delete_from_downloads: Option<bool>,
 ) -> Result<Vec<PendingFile>> {
-    Ok(curseforge_browse::check_pending_downloads(&instance_id).await?)
+    Ok(curseforge_browse::check_pending_downloads(
+        &instance_id,
+        delete_from_downloads.unwrap_or(false),
+    )
+    .await?)
 }
 
 #[tauri::command]

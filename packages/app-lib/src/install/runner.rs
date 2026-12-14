@@ -1840,6 +1840,7 @@ async fn remove_pack_content_entries(
                 entry.source_kind,
                 ContentSourceKind::ImportedModpack
                     | ContentSourceKind::ModrinthModpack
+                    | ContentSourceKind::CurseForgeModpack
             )
         })
         .filter_map(|entry| entry.file_id)
@@ -1856,6 +1857,7 @@ async fn remove_pack_content_entries(
             .await?;
         }
     }
+    crate::api::curseforge_blocked::clear_pending(instance_id, state).await?;
 
     Ok(())
 }
@@ -2079,16 +2081,23 @@ async fn install_pack_inner(
                         "This build has no CurseForge API key.".to_string(),
                     )
                 })?;
-            let file = crate::api::curseforge_browse::download_modpack_file(
+            let downloaded = crate::api::curseforge_browse::download_modpack_file(
                 &project_id,
                 file_id,
+                &reporter,
             )
             .await?;
             install_curseforge_pack_files_with_reporter(
-                crate::pack::install_from::CreatePackFile::Downloaded(file),
+                crate::pack::install_from::CreatePackFile::Downloaded(
+                    downloaded.file,
+                ),
                 &api_key,
                 &instance_id,
                 reason,
+                Some((
+                    format!("cf-{}", downloaded.project_id),
+                    downloaded.file_id.to_string(),
+                )),
                 reporter,
             )
             .await?;
@@ -2127,6 +2136,7 @@ async fn install_pack_inner(
                     &api_key,
                     &instance_id,
                     reason,
+                    None,
                     reporter,
                 )
                 .await?;

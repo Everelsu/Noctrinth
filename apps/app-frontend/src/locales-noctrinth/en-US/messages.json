@@ -257,14 +257,23 @@
 	"app.curseforge.pending.header": {
 		"message": "Download by hand"
 	},
+	"app.curseforge.pending.delete-from-downloads": {
+		"message": "Delete files from Downloads after installing"
+	},
 	"app.curseforge.pending.open-all": {
 		"message": "Open download pages"
+	},
+	"app.curseforge.pending.open-batch": {
+		"message": "Open next {count}"
 	},
 	"app.curseforge.pending.open-downloads": {
 		"message": "Open Downloads folder"
 	},
 	"app.curseforge.pending.open-page": {
 		"message": "Download"
+	},
+	"app.curseforge.pending.progress": {
+		"message": "{installed} / {total} installed"
 	},
 	"app.curseforge.pending.skip": {
 		"message": "Do without it"

@@ -72,7 +72,9 @@ export function curseforgeFilesIn(rows: ContentRow[]): [string, string | null][]
 
 /** An installed content entry's CurseForge id, as the browse page writes it. */
 export function curseforgeIdOf(numericId: string): string {
-	return `${CURSEFORGE_ID_PREFIX}${numericId}`
+	return numericId.startsWith(CURSEFORGE_ID_PREFIX)
+		? numericId
+		: `${CURSEFORGE_ID_PREFIX}${numericId}`
 }
 
 export interface CurseforgeSearchQuery {
@@ -323,6 +325,19 @@ export async function curseforgeGetFiles(
 	})
 }
 
+export interface CurseforgeRequiredFileDependencies {
+	project_id: string
+	file_id: string
+	required_project_ids: string[]
+}
+
+export function curseforgeGetRequiredFileDependencies(files: [string, string][]) {
+	return invoke<CurseforgeRequiredFileDependencies[]>(
+		plugin('curseforge_get_required_file_dependencies'),
+		{ files },
+	)
+}
+
 export async function curseforgeGetVersion(id: string, fileId: string) {
 	return await invoke<CurseforgeVersion>(plugin('curseforge_get_version'), { id, fileId })
 }
@@ -351,9 +366,13 @@ export async function curseforgePendingFiles(instanceId: string) {
 }
 
 /** Installs whatever of the pending files has arrived in Downloads. */
-export async function curseforgeCheckPendingDownloads(instanceId: string) {
+export async function curseforgeCheckPendingDownloads(
+	instanceId: string,
+	deleteFromDownloads = false,
+) {
 	return await invoke<CurseforgePendingFile[]>(plugin('curseforge_check_pending_downloads'), {
 		instanceId,
+		deleteFromDownloads,
 	})
 }
 

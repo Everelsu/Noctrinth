@@ -293,6 +293,7 @@ pub async fn list(
 /// of a size something is waiting for are hashed.
 pub async fn check_downloads(
     instance_id: &str,
+    delete_from_downloads: bool,
     state: &State,
 ) -> crate::Result<Vec<PendingFile>> {
     let files = read_pending(instance_id, state).await?;
@@ -306,6 +307,14 @@ pub async fn check_downloads(
         let installed = match found.get(&file.file_id) {
             Some(path) => {
                 install_from_path(instance_id, &file, path, state).await?;
+                if delete_from_downloads
+                    && let Err(error) = tokio::fs::remove_file(path).await
+                {
+                    tracing::warn!(
+                        "Could not remove {} from Downloads after installing: {error}",
+                        path.display()
+                    );
+                }
                 true
             }
             None => false,
@@ -318,6 +327,19 @@ pub async fn check_downloads(
         }
     }
     Ok(pending)
+}
+
+/// Remove all pending manual-download records for an instance (used when
+/// replacing or switching a CurseForge modpack version).
+pub async fn clear_pending(
+    instance_id: &str,
+    state: &State,
+) -> crate::Result<()> {
+    sqlx::query("DELETE FROM curseforge_pending_files WHERE instance_id = ?")
+        .bind(instance_id)
+        .execute(&state.pool)
+        .await?;
+    Ok(())
 }
 
 /// Stop waiting for a file: the user has decided to do without it.

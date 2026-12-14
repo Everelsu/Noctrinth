@@ -1,4 +1,13 @@
 {
+	"app.crash.install-missing-dependency": {
+		"message": "Скачать недостающий мод"
+	},
+	"app.crash.rule.sandbox-forge-bootstrap.title": {
+		"message": "Forge не смог открыть библиотеку при запуске в песочнице"
+	},
+	"app.crash.rule.sandbox-forge-bootstrap.fix": {
+		"message": "Если доверяете сборке, проверьте запуск без песочницы только для этого профиля."
+	},
 	"noctrinth.local-server.wip": {
 		"message": "Самохостинг ещё в разработке. Часть функций пока недоступна."
 	},
@@ -815,14 +824,23 @@
 	"app.curseforge.pending.header": {
 		"message": "Скачайте вручную"
 	},
+	"app.curseforge.pending.delete-from-downloads": {
+		"message": "Удалять файлы из «Загрузок» после переноса"
+	},
 	"app.curseforge.pending.open-all": {
 		"message": "Открыть страницы загрузки"
+	},
+	"app.curseforge.pending.open-batch": {
+		"message": "Открыть пачку ({count})"
 	},
 	"app.curseforge.pending.open-downloads": {
 		"message": "Открыть «Загрузки»"
 	},
 	"app.curseforge.pending.open-page": {
 		"message": "Скачать"
+	},
+	"app.curseforge.pending.progress": {
+		"message": "{installed} / {total} установлено"
 	},
 	"app.curseforge.pending.skip": {
 		"message": "Обойтись без него"

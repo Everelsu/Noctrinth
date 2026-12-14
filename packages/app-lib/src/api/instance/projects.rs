@@ -379,6 +379,25 @@ pub async fn update_managed_modrinth_version(
     .ok_or(ErrorKind::InputError("unknown instance".to_string()))?;
     ensure_metadata_content_unlocked(&metadata)?;
 
+    if let crate::state::InstanceLink::ImportedModpack {
+        project_id: Some(project_id),
+        ..
+    } = &metadata.link
+        && project_id.starts_with("cf-")
+    {
+        return crate::install::install_pack_to_existing_instance(
+            metadata.instance.id,
+            crate::api::pack::install_from::CreatePackLocation::FromCurseforge {
+                project_id: project_id.clone(),
+                file_id: Some(version_id.to_string()),
+                title: metadata.instance.name.clone(),
+                icon_url: None,
+            },
+            None,
+        )
+        .await;
+    }
+
     let post_install_edit = match &metadata.link {
         crate::state::InstanceLink::ServerProjectModpack {
             server_project_id,
@@ -432,6 +451,26 @@ pub async fn repair_managed_modrinth(
     .await?
     .ok_or(ErrorKind::InputError("unknown instance".to_string()))?;
     ensure_metadata_content_unlocked(&metadata)?;
+
+    if let crate::state::InstanceLink::ImportedModpack {
+        project_id: Some(project_id),
+        version_id: Some(version_id),
+        ..
+    } = &metadata.link
+        && project_id.starts_with("cf-")
+    {
+        return crate::install::install_pack_to_existing_instance(
+            metadata.instance.id,
+            crate::api::pack::install_from::CreatePackLocation::FromCurseforge {
+                project_id: project_id.clone(),
+                file_id: Some(version_id.clone()),
+                title: metadata.instance.name.clone(),
+                icon_url: None,
+            },
+            None,
+        )
+        .await;
+    }
 
     let post_install_edit = match &metadata.link {
         crate::state::InstanceLink::ServerProjectModpack { .. } => {

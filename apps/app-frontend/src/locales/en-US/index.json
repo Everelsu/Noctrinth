@@ -581,29 +581,14 @@
   "app.crash-modal.more-actions": {
     "message": "More actions"
   },
-  "app.crash-modal.no-logs": {
-    "message": "No log files are available to upload."
-  },
   "app.crash-modal.nothing-found": {
-    "message": "The launcher did not recognise the cause. The log has the details, and can be shared from there."
+    "message": "The launcher did not recognise the cause. Open the log for details."
   },
   "app.crash-modal.open-logs": {
     "message": "Open logs"
   },
   "app.crash-modal.status": {
     "message": "Exit status: {status}"
-  },
-  "app.crash-modal.upload-result": {
-    "message": "Uploaded {count} of {total} log files."
-  },
-  "app.crash-modal.upload-to-mclogs": {
-    "message": "Send logs to mclo.gs"
-  },
-  "app.crash-modal.uploaded-copied": {
-    "message": "{count} log links copied to clipboard"
-  },
-  "app.crash-modal.uploading-all": {
-    "message": "Uploading…"
   },
   "app.crash.add-ipv4-arg": {
     "message": "Add -Djava.net.preferIPv4Stack=true"
@@ -658,6 +643,9 @@
   },
   "app.crash.hide-evidence": {
     "message": "Hide the line"
+  },
+  "app.crash.install-missing-dependency": {
+    "message": "Download missing mod"
   },
   "app.crash.ipv4-arg-added": {
     "message": "IPv4 JVM argument added"
@@ -1232,6 +1220,12 @@
   "app.crash.rule.resource-location-invalid.title": {
     "message": "A name the game cannot use got into a path"
   },
+  "app.crash.rule.sandbox-forge-bootstrap.fix": {
+    "message": "If you trust this modpack, retry with the sandbox disabled for this instance to check whether it is the cause."
+  },
+  "app.crash.rule.sandbox-forge-bootstrap.title": {
+    "message": "Forge could not open a startup library in the sandbox"
+  },
   "app.crash.rule.server-config-broken.fix": {
     "message": "It lives in that world’s serverconfig folder, not in config. Delete the file and open the world again — the mod writes a fresh one."
   },
@@ -1337,6 +1331,9 @@
   "app.curseforge.pending.all-done": {
     "message": "Everything is installed"
   },
+  "app.curseforge.pending.delete-from-downloads": {
+    "message": "Delete files from Downloads after installing"
+  },
   "app.curseforge.pending.description": {
     "message": "{count, plural, one {This file's author doesn't} other {These files' authors don't}} let launchers download {count, plural, one {it} other {them}}. Download {count, plural, one {it} other {each one}} from CurseForge and it will be picked up from your Downloads folder automatically."
   },
@@ -1352,11 +1349,17 @@
   "app.curseforge.pending.open-all": {
     "message": "Open download pages"
   },
+  "app.curseforge.pending.open-batch": {
+    "message": "Open next {count}"
+  },
   "app.curseforge.pending.open-downloads": {
     "message": "Open Downloads folder"
   },
   "app.curseforge.pending.open-page": {
     "message": "Download"
+  },
+  "app.curseforge.pending.progress": {
+    "message": "{installed} / {total} installed"
   },
   "app.curseforge.pending.skip": {
     "message": "Do without it"
@@ -7340,23 +7343,11 @@
   "noctrinth.ftb.no-versions": {
     "message": "This modpack has no public versions."
   },
-  "noctrinth.instance.logs.analyse-with-mclogs": {
-    "message": "Analyse log with mclo.gs"
-  },
-  "noctrinth.instance.logs.no-remote-findings": {
-    "message": "mclo.gs found no known issues in this log."
-  },
   "noctrinth.instance.logs.open-file": {
     "message": "Open file"
   },
   "noctrinth.instance.logs.open-folder": {
     "message": "Logs folder"
-  },
-  "noctrinth.instance.logs.remote-analysis-failed": {
-    "message": "Could not analyse the log with mclo.gs."
-  },
-  "noctrinth.instance.logs.unexplained-exit": {
-    "message": "Minecraft exited with status {status}. The cause could not be determined."
   },
   "noctrinth.instance.stop-all-copies": {
     "message": "Stop every copy"

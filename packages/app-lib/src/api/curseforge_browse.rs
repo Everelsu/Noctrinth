@@ -16,11 +16,12 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 use reqwest::Method;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use crate::api::curseforge_blocked::{self, BlockedFile, PendingFile};
 use crate::state::{ContentSourceKind, ModLoader, State};
@@ -36,9 +37,6 @@ pub const ID_PREFIX: &str = "cf-";
 /// CurseForge refuses a search whose `index + pageSize` exceeds this.
 const MAX_SEARCH_WINDOW: u32 = 10_000;
 const MAX_PAGE_SIZE: u32 = 50;
-/// How far required dependencies are followed, so a cycle in CurseForge's
-/// data cannot keep an install going forever.
-const MAX_DEPENDENCY_DEPTH: usize = 8;
 
 /// CurseForge's class ids, by the project type Modrinth calls them.
 const CLASSES: [(&str, i64); 5] = [
@@ -116,25 +114,92 @@ fn key() -> crate::Result<String> {
 /// the results, opening a project twice or paging back costs nothing; short
 /// enough that a new upload shows up within minutes.
 const CACHE_TTL: Duration = Duration::from_secs(5 * 60);
-/// Past this many answers the cache is emptied rather than tracked further.
 const CACHE_MAX_ENTRIES: usize = 512;
 
-static CACHE: LazyLock<Mutex<HashMap<String, (Instant, bytes::Bytes)>>> =
-    LazyLock::new(|| Mutex::new(HashMap::new()));
-
-fn cached(url: &str) -> Option<bytes::Bytes> {
-    let cache = CACHE.lock().ok()?;
-    let (at, body) = cache.get(url)?;
-    (at.elapsed() < CACHE_TTL).then(|| body.clone())
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct RequestKey {
+    credentials: [u8; 32],
+    method: Method,
+    url: String,
+    body: Option<String>,
 }
 
-fn remember(url: &str, body: &bytes::Bytes) {
-    if let Ok(mut cache) = CACHE.lock() {
-        if cache.len() >= CACHE_MAX_ENTRIES {
-            // ponytail: drops everything at once; an LRU if this ever thrashes.
-            cache.clear();
+struct CachedResponse {
+    fetched_at: Instant,
+    last_used: Instant,
+    body: bytes::Bytes,
+}
+
+#[derive(Default)]
+struct ResponseCache {
+    entries: HashMap<RequestKey, CachedResponse>,
+    generation: u64,
+}
+
+type RequestGate = tokio::sync::Mutex<()>;
+static CACHE: LazyLock<Mutex<ResponseCache>> =
+    LazyLock::new(|| Mutex::new(ResponseCache::default()));
+static IN_FLIGHT: LazyLock<
+    Mutex<HashMap<(u64, RequestKey), Weak<RequestGate>>>,
+> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn request_gate(generation: u64, key: &RequestKey) -> Arc<RequestGate> {
+    let mut gates = IN_FLIGHT.lock().unwrap_or_else(|error| error.into_inner());
+    gates.retain(|_, gate| gate.strong_count() != 0);
+    let entry = gates.entry((generation, key.clone())).or_default();
+    if let Some(gate) = entry.upgrade() {
+        return gate;
+    }
+    let gate = Arc::new(RequestGate::new(()));
+    *entry = Arc::downgrade(&gate);
+    gate
+}
+
+impl ResponseCache {
+    fn get(&mut self, key: &RequestKey) -> Option<bytes::Bytes> {
+        let response = self.entries.get_mut(key)?;
+        if response.fetched_at.elapsed() >= CACHE_TTL {
+            self.entries.remove(key);
+            return None;
         }
-        cache.insert(url.to_string(), (Instant::now(), body.clone()));
+        response.last_used = Instant::now();
+        Some(response.body.clone())
+    }
+
+    fn remember(
+        &mut self,
+        generation: u64,
+        key: RequestKey,
+        body: bytes::Bytes,
+    ) {
+        if self.generation != generation {
+            return;
+        }
+        if self.entries.len() >= CACHE_MAX_ENTRIES
+            && !self.entries.contains_key(&key)
+        {
+            self.entries.retain(|_, response| {
+                response.fetched_at.elapsed() < CACHE_TTL
+            });
+            if self.entries.len() >= CACHE_MAX_ENTRIES
+                && let Some(oldest) = self
+                    .entries
+                    .iter()
+                    .min_by_key(|(_, response)| response.last_used)
+                    .map(|(key, _)| key.clone())
+            {
+                self.entries.remove(&oldest);
+            }
+        }
+        let now = Instant::now();
+        self.entries.insert(
+            key,
+            CachedResponse {
+                fetched_at: now,
+                last_used: now,
+                body,
+            },
+        );
     }
 }
 
@@ -164,14 +229,28 @@ async fn request<T: for<'de> Deserialize<'de>>(
     body: Option<serde_json::Value>,
     state: &State,
 ) -> crate::Result<T> {
-    let cache_key = match &body {
-        Some(body) => format!("{url} {body}"),
-        None => url.to_string(),
-    };
-    if let Some(cached) = cached(&cache_key) {
-        return Ok(serde_json::from_slice(&cached)?);
-    }
     let key = key()?;
+    let cache_key = RequestKey {
+        credentials: Sha256::digest(key.as_bytes()).into(),
+        method: method.clone(),
+        url: url.to_string(),
+        body: body.as_ref().map(ToString::to_string),
+    };
+    let generation = {
+        let mut cache = CACHE.lock().unwrap_or_else(|error| error.into_inner());
+        if let Some(body) = cache.get(&cache_key) {
+            return Ok(serde_json::from_slice(&body)?);
+        }
+        cache.generation
+    };
+    let gate = request_gate(generation, &cache_key);
+    let _guard = gate.lock().await;
+    {
+        let mut cache = CACHE.lock().unwrap_or_else(|error| error.into_inner());
+        if let Some(body) = cache.get(&cache_key) {
+            return Ok(serde_json::from_slice(&body)?);
+        }
+    }
     let response = fetch_advanced(
         method,
         url,
@@ -186,7 +265,10 @@ async fn request<T: for<'de> Deserialize<'de>>(
     )
     .await?;
     let parsed = serde_json::from_slice(&response)?;
-    remember(&cache_key, &response);
+    CACHE
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .remember(generation, cache_key, response);
     Ok(parsed)
 }
 
@@ -1024,6 +1106,83 @@ fn dependency_type(relation_type: i64) -> Option<&'static str> {
     }
 }
 
+#[derive(Serialize)]
+pub struct RequiredFileDependencies {
+    project_id: String,
+    file_id: String,
+    required_project_ids: Vec<String>,
+}
+
+pub async fn get_required_file_dependencies(
+    files: Vec<(String, String)>,
+) -> crate::Result<Vec<RequiredFileDependencies>> {
+    use futures::{StreamExt, TryStreamExt};
+
+    let mut requested = HashSet::new();
+    for (project, file) in files {
+        let project_id = parse_project_id(&project)?;
+        let file_id = file
+            .parse::<i64>()
+            .map_err(|_| input(format!("Not a CurseForge file id: {file}")))?;
+        requested.insert((project_id, file_id));
+    }
+    if requested.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let state = State::get().await?;
+    let mut ids: Vec<_> = requested.iter().map(|(_, file)| *file).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    let chunks: Vec<_> = ids
+        .chunks(MAX_IDS_PER_REQUEST)
+        .map(<[i64]>::to_vec)
+        .collect();
+    let batches: Vec<Vec<ApiFile>> = futures::stream::iter(chunks)
+        .map(|chunk| {
+            let state = state.clone();
+            async move {
+                let response: Data<Vec<ApiFile>> = post(
+                    &format!("{API}/mods/files"),
+                    serde_json::json!({ "fileIds": chunk }),
+                    &state,
+                )
+                .await?;
+                Ok::<_, crate::Error>(response.data)
+            }
+        })
+        .buffer_unordered(3)
+        .try_collect()
+        .await?;
+
+    Ok(batches
+        .into_iter()
+        .flatten()
+        .filter_map(|file| {
+            if !requested.remove(&(file.mod_id, file.id)) {
+                return None;
+            }
+            Some(RequiredFileDependencies {
+                project_id: format!("{ID_PREFIX}{}", file.mod_id),
+                file_id: file.id.to_string(),
+                required_project_ids: file
+                    .dependencies
+                    .iter()
+                    .filter(|dependency| {
+                        matches!(
+                            dependency_type(dependency.relation_type),
+                            Some("required" | "embedded")
+                        )
+                    })
+                    .map(|dependency| {
+                        format!("{ID_PREFIX}{}", dependency.mod_id)
+                    })
+                    .collect(),
+            })
+        })
+        .collect())
+}
+
 pub async fn get_version(
     id: &str,
     file_id: &str,
@@ -1041,35 +1200,53 @@ pub async fn get_version(
     )?;
     let file = file.data;
 
-    // A dependency whose project is gone is still listed, by its id.
-    let dependencies = futures::future::join_all(
-        file.dependencies
-            .iter()
-            .filter_map(|d| Some((d.mod_id, dependency_type(d.relation_type)?)))
-            .map(|(mod_id, dependency_type)| {
-                let state = &state;
-                async move {
-                    let project = get::<Data<ApiMod>>(
-                        &format!("{API}/mods/{mod_id}"),
-                        state,
-                    )
-                    .await
-                    .ok()
-                    .map(|project| project.data);
-                    VersionDependency {
-                        project_id: format!("{ID_PREFIX}{mod_id}"),
-                        dependency_type,
-                        icon_url: project.as_ref().and_then(ApiMod::icon_url),
-                        project_type: project_type_of(
-                            project.as_ref().and_then(|p| p.class_id),
-                        ),
-                        slug: project.as_ref().and_then(|p| p.slug.clone()),
-                        name: project.map(|p| p.name),
-                    }
-                }
-            }),
-    )
-    .await;
+    let mut project_ids: Vec<_> = file
+        .dependencies
+        .iter()
+        .filter(|dependency| {
+            dependency_type(dependency.relation_type).is_some()
+        })
+        .map(|dependency| dependency.mod_id)
+        .collect();
+    project_ids.sort_unstable();
+    project_ids.dedup();
+
+    let mut projects = HashMap::new();
+    for chunk in project_ids.chunks(MAX_IDS_PER_REQUEST) {
+        let response: crate::Result<Data<Vec<ApiMod>>> = post(
+            &format!("{API}/mods"),
+            serde_json::json!({ "modIds": chunk }),
+            &state,
+        )
+        .await;
+        if let Ok(response) = response {
+            projects.extend(
+                response
+                    .data
+                    .into_iter()
+                    .map(|project| (project.id, project)),
+            );
+        }
+    }
+
+    let dependencies = file
+        .dependencies
+        .iter()
+        .filter_map(|dependency| {
+            let dependency_type = dependency_type(dependency.relation_type)?;
+            let project = projects.get(&dependency.mod_id);
+            Some(VersionDependency {
+                project_id: format!("{ID_PREFIX}{}", dependency.mod_id),
+                dependency_type,
+                icon_url: project.and_then(ApiMod::icon_url),
+                project_type: project_type_of(
+                    project.and_then(|project| project.class_id),
+                ),
+                slug: project.and_then(|project| project.slug.clone()),
+                name: project.map(|project| project.name.clone()),
+            })
+        })
+        .collect();
 
     Ok(ProjectVersion {
         file: file.into(),
@@ -1256,6 +1433,9 @@ pub async fn available_updates(
         }
     }
     if let Ok(mut cache) = UPDATE_CACHE.lock() {
+        cache.retain(|_, (ts, _)| {
+            fetched_at.duration_since(*ts) < UPDATE_CACHE_TTL
+        });
         for &id in &missing_ids {
             let newest = fetched_newest.get(&id).copied().flatten();
             cache.insert(
@@ -1296,7 +1476,8 @@ fn newest_file(
 /// Forgets cached browse answers and pack-install metadata.
 pub async fn clear_cache() -> crate::Result<()> {
     if let Ok(mut cache) = CACHE.lock() {
-        cache.clear();
+        cache.entries.clear();
+        cache.generation = cache.generation.wrapping_add(1);
     }
     if let Ok(mut cache) = UPDATE_CACHE.lock() {
         cache.clear();
@@ -1346,8 +1527,8 @@ fn pick_file(files: Vec<ApiFile>) -> Option<ApiFile> {
         .cloned()
 }
 
-/// Install a CurseForge project into an instance, with its required
-/// dependencies. `file_id` picks a file; without one, the newest file for the
+/// Install a CurseForge project into an instance.
+/// `file_id` picks a file; without one, the newest file for the
 /// instance's game version and loader is used.
 pub async fn install_project(
     instance_id: &str,
@@ -1378,133 +1559,96 @@ async fn install_project_inner(
         .transpose()
         .map_err(|_| input("Not a CurseForge file id"))?;
 
-    let mut installed_ids: HashSet<String> =
+    let installed_ids: HashSet<String> =
         crate::api::instance::get_installed_project_ids(instance_id)
             .await?
             .into_iter()
             .collect();
     let mut outcome = InstallOutcome::default();
-    let mut queue = vec![(project_id, file_id, 0usize)];
-    let mut visited = HashSet::new();
-
-    while let Some((project_id, file_id, depth)) = queue.pop() {
-        if !visited.insert(project_id) || depth > MAX_DEPENDENCY_DEPTH {
-            continue;
+    let file = match file_id {
+        Some(file_id) => {
+            let file: Data<ApiFile> = get(
+                &format!("{API}/mods/{project_id}/files/{file_id}"),
+                &state,
+            )
+            .await?;
+            file.data
         }
-        // A dependency already in the instance is left as it is, as
-        // CurseForge's own installer does.
-        if depth > 0 && installed_ids.contains(&project_id.to_string()) {
-            continue;
-        }
-
-        let file = match file_id {
-            Some(file_id) => {
-                let file: Data<ApiFile> = get(
-                    &format!("{API}/mods/{project_id}/files/{file_id}"),
-                    &state,
-                )
-                .await?;
-                file.data
-            }
-            None => {
-                let project: Data<ApiMod> =
-                    get(&format!("{API}/mods/{project_id}"), &state).await?;
-                let loader = match project_type_of(project.data.class_id) {
-                    "mod" => match content_set.loader {
-                        ModLoader::Vanilla => None,
-                        loader => loader_id(loader.as_str()),
-                    },
-                    _ => None,
-                };
-                let files = list_files(
+        None => {
+            let project: Data<ApiMod> =
+                get(&format!("{API}/mods/{project_id}"), &state).await?;
+            let loader = match project_type_of(project.data.class_id) {
+                "mod" => match content_set.loader {
+                    ModLoader::Vanilla => None,
+                    loader => loader_id(loader.as_str()),
+                },
+                _ => None,
+            };
+            let files = list_files(
+                project_id,
+                Some(&content_set.game_version),
+                loader,
+                &state,
+            )
+            .await?;
+            let mut picked = pick_file(files);
+            // Files from before CurseForge tagged loaders carry none, and
+            // CurseForge's own app takes such a file for a Forge one.
+            if picked.is_none() && loader == loader_id("forge") {
+                let untagged = list_files(
                     project_id,
                     Some(&content_set.game_version),
-                    loader,
+                    None,
                     &state,
                 )
-                .await?;
-                let mut picked = pick_file(files);
-                // Files from before CurseForge tagged loaders carry none, and
-                // CurseForge's own app takes such a file for a Forge one.
-                if picked.is_none() && loader == loader_id("forge") {
-                    let untagged = list_files(
-                        project_id,
-                        Some(&content_set.game_version),
-                        None,
-                        &state,
-                    )
-                    .await?
-                    .into_iter()
-                    .filter(ApiFile::has_no_loader_tag)
-                    .collect();
-                    picked = pick_file(untagged);
-                }
-                match picked {
-                    Some(file) => file,
-                    // A dependency with nothing for this instance does not
-                    // stop the install; it is reported, with where to look.
-                    None if depth > 0 => {
-                        outcome.missing_dependencies.push(MissingDependency {
-                            project_id: format!("{ID_PREFIX}{project_id}"),
-                            website_url: project.data.website_url(),
-                            name: Some(project.data.name),
-                        });
-                        continue;
-                    }
-                    None => {
-                        return Err(input(format!(
-                            "{} has no file for Minecraft {}{}",
-                            project.data.name,
-                            content_set.game_version,
-                            loader
-                                .and_then(loader_name)
-                                .map(|loader| format!(" with {loader}"))
-                                .unwrap_or_default()
-                        )));
-                    }
+                .await?
+                .into_iter()
+                .filter(ApiFile::has_no_loader_tag)
+                .collect();
+                picked = pick_file(untagged);
+            }
+            match picked {
+                Some(file) => file,
+                None => {
+                    return Err(input(format!(
+                        "{} has no file for Minecraft {}{}",
+                        project.data.name,
+                        content_set.game_version,
+                        loader
+                            .and_then(loader_name)
+                            .map(|loader| format!(" with {loader}"))
+                            .unwrap_or_default()
+                    )));
                 }
             }
-        };
-
-        if depth == 0 {
-            refuse_incompatible(&file, &installed_ids, &state).await?;
-            // Installing another version of something already there replaces
-            // it, rather than leaving two copies of the same mod side by side.
-            if installed_ids.contains(&project_id.to_string()) {
-                remove_installed(instance_id, project_id).await?;
-            }
         }
+    };
 
-        for dependency in &file.dependencies {
-            if dependency.relation_type == RELATION_REQUIRED {
-                queue.push((dependency.mod_id, None, depth + 1));
-            }
-        }
+    refuse_incompatible(&file, &installed_ids, &state).await?;
+    // Installing another version of something already there replaces
+    // it, rather than leaving two copies of the same mod side by side.
+    if installed_ids.contains(&project_id.to_string()) {
+        remove_installed(instance_id, project_id).await?;
+    }
 
-        if install_file(instance_id, &file, &state).await? {
-            installed_ids.insert(file.mod_id.to_string());
+    if install_file(instance_id, &file, &state).await? {
+        outcome
+            .installed
+            .push(format!("{ID_PREFIX}{}", file.mod_id));
+    } else {
+        let pending = curseforge_blocked::settle(
+            instance_id,
+            vec![file.as_blocked()],
+            &state,
+        )
+        .await;
+        if pending.is_empty() {
             outcome
                 .installed
                 .push(format!("{ID_PREFIX}{}", file.mod_id));
-        } else {
-            let pending = curseforge_blocked::settle(
-                instance_id,
-                vec![file.as_blocked()],
-                &state,
-            )
-            .await;
-            if pending.is_empty() {
-                installed_ids.insert(file.mod_id.to_string());
-                outcome
-                    .installed
-                    .push(format!("{ID_PREFIX}{}", file.mod_id));
-            }
-            outcome.pending.extend(pending);
         }
+        outcome.pending.extend(pending);
     }
-
-    outcome.pending =
-        curseforge_blocked::describe(outcome.pending, &state).await;
     Ok(outcome)
 }
 
@@ -1611,10 +1755,23 @@ async fn install_file(
 /// Download a modpack's zip, for the regular CurseForge pack installer to
 /// install from. Called from inside the install job, so the download is part
 /// of the task the user sees.
+pub struct DownloadedModpackFile {
+    pub file: crate::util::fetch::DownloadedFile,
+    pub project_id: i64,
+    pub file_id: i64,
+}
+
 pub async fn download_modpack_file(
     project_id: &str,
     file_id: Option<String>,
-) -> crate::Result<crate::util::fetch::DownloadedFile> {
+    reporter: &crate::install::InstallProgressReporter,
+) -> crate::Result<DownloadedModpackFile> {
+    use crate::install::{
+        InstallPhaseDetails, InstallPhaseId, InstallProgress,
+    };
+    use crate::util::fetch::FetchProgressFn;
+    use std::{future::Future, pin::Pin};
+
     let state = State::get().await?;
     let project_id = parse_project_id(project_id)?;
     let file = match file_id {
@@ -1629,15 +1786,65 @@ pub async fn download_modpack_file(
         None => pick_file(list_files(project_id, None, None, &state).await?)
             .ok_or_else(|| input("This modpack has no files"))?,
     };
+    let details = InstallPhaseDetails::Modpack {
+        project_id: Some(format!("{ID_PREFIX}{project_id}")),
+        version_id: Some(file.id.to_string()),
+        title: Some(file.display_name.clone()),
+    };
+    let expected_size = file.file_length.unwrap_or_default();
+    if expected_size != 0 {
+        reporter
+            .update(
+                InstallPhaseId::DownloadingPackFile,
+                Some(InstallProgress {
+                    current: 0,
+                    total: expected_size,
+                    secondary: None,
+                }),
+                details.clone(),
+            )
+            .await?;
+    }
+    let mut last_reported = 0_u64;
+    let mut progress =
+        |current: u64,
+         total: u64|
+         -> Pin<Box<dyn Future<Output = crate::Result<()>> + Send>> {
+            let total = if total > 0 { total } else { expected_size };
+            let min_delta = (total / 200).max(256 * 1024);
+            if total == 0
+                || (current < total
+                    && current.saturating_sub(last_reported) < min_delta)
+            {
+                return Box::pin(async { Ok(()) });
+            }
+            last_reported = current;
+            let reporter = reporter.clone();
+            let details = details.clone();
+            Box::pin(async move {
+                reporter
+                    .update(
+                        InstallPhaseId::DownloadingPackFile,
+                        Some(InstallProgress {
+                            current: current.min(total),
+                            total,
+                            secondary: None,
+                        }),
+                        details,
+                    )
+                    .await
+            })
+        };
     let mirrors = file.download_url.as_deref().into_iter().collect::<Vec<_>>();
     let Some(acquired) = state
         .content_store
-        .get_or_download_file_by_checksum(
+        .get_or_download_file_by_checksum_with_progress(
             &mirrors,
             file.integrity(),
             &[],
             None,
             &state.fetch_semaphore,
+            Some(&mut progress as &mut FetchProgressFn<'_>),
         )
         .await?
     else {
@@ -1647,10 +1854,14 @@ pub async fn download_modpack_file(
             file.file_name
         )));
     };
-    Ok(crate::util::fetch::DownloadedFile::from_stored_file(
-        acquired.stored_file,
-        acquired.reused,
-    ))
+    Ok(DownloadedModpackFile {
+        file: crate::util::fetch::DownloadedFile::from_stored_file(
+            acquired.stored_file,
+            acquired.reused,
+        ),
+        project_id,
+        file_id: file.id,
+    })
 }
 
 /// The code out of what was pasted: the code itself, or a share link such as
@@ -1716,10 +1927,15 @@ pub async fn pending_files(
 /// Install whatever of the pending files has arrived in Downloads.
 pub async fn check_pending_downloads(
     instance_id: &str,
+    delete_from_downloads: bool,
 ) -> crate::Result<Vec<PendingFile>> {
     let state = State::get().await?;
-    let files =
-        curseforge_blocked::check_downloads(instance_id, &state).await?;
+    let files = curseforge_blocked::check_downloads(
+        instance_id,
+        delete_from_downloads,
+        &state,
+    )
+    .await?;
     Ok(curseforge_blocked::describe(files, &state).await)
 }
 
@@ -1733,6 +1949,62 @@ pub async fn dismiss_pending_file(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn response_cache_evicts_only_the_least_recently_used_entry() {
+        let request = |index| RequestKey {
+            credentials: [0; 32],
+            method: Method::GET,
+            url: format!("test/{index}"),
+            body: None,
+        };
+        let mut cache = ResponseCache::default();
+        for index in 0..CACHE_MAX_ENTRIES {
+            cache.remember(
+                0,
+                request(index),
+                bytes::Bytes::from_static(b"body"),
+            );
+        }
+        let now = Instant::now();
+        cache.entries.get_mut(&request(0)).unwrap().last_used =
+            now - Duration::from_secs(2);
+        cache.entries.get_mut(&request(1)).unwrap().last_used =
+            now - Duration::from_secs(1);
+        assert!(cache.get(&request(0)).is_some());
+        cache.remember(
+            0,
+            request(CACHE_MAX_ENTRIES),
+            bytes::Bytes::from_static(b"new"),
+        );
+
+        assert_eq!(cache.entries.len(), CACHE_MAX_ENTRIES);
+        assert!(cache.get(&request(0)).is_some());
+        assert!(cache.get(&request(1)).is_none());
+        assert!(cache.get(&request(CACHE_MAX_ENTRIES)).is_some());
+
+        cache.generation += 1;
+        cache.remember(0, request(1), bytes::Bytes::from_static(b"old"));
+        assert!(cache.get(&request(1)).is_none());
+    }
+
+    #[test]
+    fn request_gates_share_only_identical_requests_in_the_same_generation() {
+        let request = RequestKey {
+            credentials: [0; 32],
+            method: Method::GET,
+            url: "test/request-gates".to_string(),
+            body: None,
+        };
+        let first = request_gate(0, &request);
+        assert!(Arc::ptr_eq(&first, &request_gate(0, &request)));
+        assert!(!Arc::ptr_eq(&first, &request_gate(1, &request)));
+        let different_key = RequestKey {
+            credentials: [1; 32],
+            ..request
+        };
+        assert!(!Arc::ptr_eq(&first, &request_gate(0, &different_key)));
+    }
+
     use super::*;
 
     #[test]

@@ -19,6 +19,7 @@ import {
 import {
 	Avatar,
 	Button,
+	Checkbox,
 	defineMessages,
 	IconButton,
 	injectNotificationManager,
@@ -60,6 +61,18 @@ const messages = defineMessages({
 		id: 'app.curseforge.pending.open-all',
 		defaultMessage: 'Open download pages',
 	},
+	openBatch: {
+		id: 'app.curseforge.pending.open-batch',
+		defaultMessage: 'Open next {count}',
+	},
+	deleteFromDownloads: {
+		id: 'app.curseforge.pending.delete-from-downloads',
+		defaultMessage: 'Delete files from Downloads after installing',
+	},
+	progress: {
+		id: 'app.curseforge.pending.progress',
+		defaultMessage: '{installed} / {total} installed',
+	},
 	openDownloads: {
 		id: 'app.curseforge.pending.open-downloads',
 		defaultMessage: 'Open Downloads folder',
@@ -91,17 +104,48 @@ const messages = defineMessages({
 })
 
 const POLL_INTERVAL_MS = 2000
+const OPEN_BATCH_SIZE = 5
+const OPEN_STAGGER_MS = 150
+const DELETE_DOWNLOADS_KEY = 'noctrinth.curseforge.delete-picked-downloads'
+
+function readDeletePreference(): boolean {
+	try {
+		const raw = localStorage.getItem(DELETE_DOWNLOADS_KEY)
+		return raw === null ? true : raw === 'true'
+	} catch {
+		return true
+	}
+}
 
 const modal = ref<InstanceType<typeof NewModal> | null>(null)
 const instanceId = ref<string | null>(null)
 /** Every file the modal was opened with, so a found one stays listed, ticked. */
 const files = ref<CurseforgePendingFile[]>([])
 const pendingIds = ref<Set<string>>(new Set())
+const openedIds = ref<Set<string>>(new Set())
+const deleteFromDownloads = ref<boolean>(readDeletePreference())
 const checking = ref(false)
+const openingBatch = ref(false)
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const remaining = computed(() => files.value.filter((file) => pendingIds.value.has(file.file_id)))
+const installedCount = computed(() => files.value.length - remaining.value.length)
 const allDone = computed(() => files.value.length > 0 && remaining.value.length === 0)
+const nextBatch = computed(() => {
+	const withUrls = remaining.value.filter((file) => !!file.download_page_url)
+	const unopened = withUrls.filter((file) => !openedIds.value.has(file.file_id))
+	const source = unopened.length > 0 ? unopened : withUrls
+	return source.slice(0, OPEN_BATCH_SIZE)
+})
+
+function setDeleteFromDownloads(value: boolean) {
+	deleteFromDownloads.value = value
+	try {
+		localStorage.setItem(DELETE_DOWNLOADS_KEY, String(value))
+	} catch {
+		// Preference stays in memory for this session.
+	}
+}
 
 defineExpose({
 	/**
@@ -115,6 +159,7 @@ defineExpose({
 			instanceId.value = id
 			files.value = pending
 			pendingIds.value = new Set(pending.map((file) => file.file_id))
+			openedIds.value = new Set()
 			modal.value?.show()
 			startPolling()
 		} catch (err) {
@@ -129,7 +174,9 @@ function onWindowFocus() {
 
 function startPolling() {
 	stopPolling()
-	pollTimer = setInterval(() => void check(), POLL_INTERVAL_MS)
+	pollTimer = setInterval(() => {
+		if (!document.hidden) void check()
+	}, POLL_INTERVAL_MS)
 	window.addEventListener('focus', onWindowFocus)
 }
 
@@ -143,7 +190,10 @@ async function check() {
 	if (!instanceId.value || checking.value || allDone.value) return
 	checking.value = true
 	try {
-		const pending = await curseforgeCheckPendingDownloads(instanceId.value)
+		const pending = await curseforgeCheckPendingDownloads(
+			instanceId.value,
+			deleteFromDownloads.value,
+		)
 		const stillPending = new Set(pending.map((file) => file.file_id))
 		const arrived = [...pendingIds.value].some((id) => !stillPending.has(id))
 		pendingIds.value = stillPending
@@ -163,12 +213,24 @@ async function check() {
 }
 
 async function openPage(file: CurseforgePendingFile) {
-	if (file.download_page_url) await openUrl(file.download_page_url)
+	if (!file.download_page_url) return
+	openedIds.value = new Set(openedIds.value).add(file.file_id)
+	await openUrl(file.download_page_url)
 }
 
-async function openAllPages() {
-	for (const file of remaining.value) {
-		await openPage(file)
+async function openNextBatch() {
+	if (openingBatch.value || nextBatch.value.length === 0) return
+	openingBatch.value = true
+	try {
+		const batch = [...nextBatch.value]
+		for (let index = 0; index < batch.length; index++) {
+			await openPage(batch[index])
+			if (index + 1 < batch.length) {
+				await new Promise((resolve) => setTimeout(resolve, OPEN_STAGGER_MS))
+			}
+		}
+	} finally {
+		openingBatch.value = false
 	}
 }
 
@@ -253,6 +315,12 @@ onBeforeUnmount(stopPolling)
 				</li>
 			</ul>
 
+			<Checkbox
+				:model-value="deleteFromDownloads"
+				:label="formatMessage(messages.deleteFromDownloads)"
+				@update:model-value="setDeleteFromDownloads"
+			/>
+
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<span v-if="allDone" class="flex items-center gap-2 font-semibold text-brand">
 					<CheckIcon aria-hidden="true" />
@@ -261,6 +329,14 @@ onBeforeUnmount(stopPolling)
 				<span v-else class="flex items-center gap-2 text-sm text-secondary">
 					<SpinnerIcon class="animate-spin" aria-hidden="true" />
 					{{ formatMessage(messages.waiting) }}
+					<span v-if="files.length > 1" class="font-medium text-contrast">
+						({{
+							formatMessage(messages.progress, {
+								installed: installedCount,
+								total: files.length,
+							})
+						}})
+					</span>
 				</span>
 				<div class="flex flex-wrap gap-2">
 					<template v-if="!allDone">
@@ -268,9 +344,18 @@ onBeforeUnmount(stopPolling)
 							<FolderOpenIcon aria-hidden="true" />
 							{{ formatMessage(messages.openDownloads) }}
 						</Button>
-						<Button type="colored" color="brand" @click="openAllPages">
+						<Button
+							type="colored"
+							color="brand"
+							:disabled="openingBatch || nextBatch.length === 0"
+							@click="openNextBatch"
+						>
 							<ExternalIcon aria-hidden="true" />
-							{{ formatMessage(messages.openAll) }}
+							{{
+								remaining.length > OPEN_BATCH_SIZE
+									? formatMessage(messages.openBatch, { count: nextBatch.length })
+									: formatMessage(messages.openAll)
+							}}
 						</Button>
 					</template>
 					<Button v-else type="colored" color="brand" @click="modal?.hide()">

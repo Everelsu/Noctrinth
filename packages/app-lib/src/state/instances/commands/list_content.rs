@@ -597,6 +597,12 @@ pub(crate) async fn get_linked_modpack_info(
     cache_behaviour: Option<CacheBehaviour>,
     state: &State,
 ) -> crate::Result<Option<LinkedModpackInfo>> {
+    if sqlite::instance_rows::get_instance_by_id(instance_id, &state.pool)
+        .await?
+        .is_none()
+    {
+        return Ok(None);
+    }
     let resolved = resolve_content_scope_with_instance(
         instance_id,
         content_set_id,
@@ -609,6 +615,10 @@ pub(crate) async fn get_linked_modpack_info(
     else {
         return Ok(None);
     };
+    if project_id.starts_with("cf-") {
+        return get_curseforge_linked_modpack_info(&project_id, &version_id)
+            .await;
+    }
     let (project, version) = tokio::try_join!(
         CachedEntry::get_project(
             &project_id,
@@ -705,6 +715,134 @@ pub(crate) async fn get_linked_modpack_info(
         .as_ref()
         .map(|update_version| update_version.id.clone());
     let has_update = update_version.is_some();
+
+    Ok(Some(LinkedModpackInfo {
+        project,
+        version,
+        owner,
+        has_update,
+        update_version_id,
+        update_version,
+    }))
+}
+
+async fn get_curseforge_linked_modpack_info(
+    project_id: &str,
+    version_id: &str,
+) -> crate::Result<Option<LinkedModpackInfo>> {
+    if crate::api::curseforge_metadata::api_key().is_none() {
+        return Ok(None);
+    }
+
+    let (cf_project, cf_files) = tokio::try_join!(
+        crate::api::curseforge_browse::get_project(project_id),
+        crate::api::curseforge_browse::get_files(project_id, None, None),
+    )?;
+
+    let parse_ts = |value: Option<&str>| {
+        value
+            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+            .map(|dt| dt.with_timezone(&chrono::Utc))
+            .unwrap_or_else(chrono::Utc::now)
+    };
+
+    let to_version = |file: &crate::api::curseforge_browse::ProjectFile| {
+        let loaders = if file.loaders.is_empty() {
+            vec!["minecraft".to_string()]
+        } else {
+            file.loaders.clone()
+        };
+        crate::state::Version {
+            id: file.id.clone(),
+            project_id: cf_project.id.clone(),
+            author_id: cf_project
+                .authors
+                .first()
+                .and_then(|author| author.id.clone())
+                .unwrap_or_default(),
+            featured: false,
+            name: file.name.clone(),
+            version_number: file.name.clone(),
+            changelog: None,
+            changelog_url: None,
+            date_published: parse_ts(file.date_published.as_deref()),
+            downloads: file.downloads.min(u32::MAX as u64) as u32,
+            version_type: file.version_type.to_string(),
+            files: Vec::new(),
+            dependencies: Vec::new(),
+            game_versions: file.game_versions.clone(),
+            loaders,
+        }
+    };
+
+    let current_file = cf_files.iter().find(|file| file.id == version_id);
+    let version = current_file.map(to_version);
+
+    let latest_file = cf_files
+        .iter()
+        .max_by(|a, b| a.date_published.cmp(&b.date_published));
+    let update_version = match (current_file, latest_file) {
+        (Some(current), Some(latest))
+            if latest.id != current.id
+                && latest.date_published > current.date_published =>
+        {
+            Some(to_version(latest))
+        }
+        _ => None,
+    };
+    let update_version_id =
+        update_version.as_ref().map(|version| version.id.clone());
+    let has_update = update_version.is_some();
+
+    let project = crate::state::Project {
+        id: cf_project.id.clone(),
+        slug: cf_project.slug.clone(),
+        project_type: cf_project.project_type.clone(),
+        team: String::new(),
+        organization: None,
+        title: cf_project.name.clone(),
+        description: cf_project.summary.clone(),
+        body: String::new(),
+        published: parse_ts(cf_project.date_created.as_deref()),
+        updated: parse_ts(cf_project.date_modified.as_deref()),
+        approved: None,
+        status: "approved".to_string(),
+        license: crate::state::License {
+            id: String::new(),
+            name: String::new(),
+            url: None,
+        },
+        client_side: crate::state::SideType::Unknown,
+        server_side: crate::state::SideType::Unknown,
+        downloads: cf_project.downloads.min(u32::MAX as u64) as u32,
+        followers: cf_project.follows.clamp(0, u32::MAX as i64) as u32,
+        categories: cf_project
+            .categories
+            .iter()
+            .map(|c| c.slug.clone())
+            .collect(),
+        additional_categories: Vec::new(),
+        game_versions: cf_project.game_versions.clone(),
+        loaders: cf_project.loaders.clone(),
+        versions: cf_files.iter().map(|f| f.id.clone()).collect(),
+        icon_url: cf_project.icon_url.clone(),
+        raw_icon_url: cf_project.icon_url.clone(),
+        issues_url: cf_project.issues_url.clone(),
+        source_url: cf_project.source_url.clone(),
+        wiki_url: cf_project.wiki_url.clone(),
+        discord_url: None,
+        donation_urls: None,
+        gallery: Vec::new(),
+        color: None,
+    };
+
+    let owner = cf_project.authors.first().map(|author| ContentItemOwner {
+        id: author.id.clone().unwrap_or_else(|| author.name.clone()),
+        name: author.name.clone(),
+        avatar_url: author.avatar_url.clone(),
+        owner_type: OwnerType::User,
+        external_url: author.url.clone(),
+    });
 
     Ok(Some(LinkedModpackInfo {
         project,

@@ -20,7 +20,7 @@
 //! The pure zip-inspection helpers are also used by `install_from.rs` and the
 //! job runner to route a dropped `.zip` to the right format.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -32,7 +32,7 @@ use serde::{Deserialize, Serialize};
 use sha2::Digest;
 
 use super::install_from::CreatePackFile;
-use super::install_mrpack::MrpackZipReader;
+use super::install_mrpack::{MrpackZipReader, pack_file_destination};
 use crate::install::{
     InstallErrorContext, InstallPhaseDetails, InstallPhaseId, InstallProgress,
     InstallProgressReporter,
@@ -40,7 +40,7 @@ use crate::install::{
 use crate::state::content_store::StoredFileHandle;
 use crate::state::{
     AppliedContentSetPatch, ContentSourceKind, EditInstance,
-    InstanceInstallStage, InstanceLink, ModLoader, State,
+    InstanceInstallStage, InstanceLink, ModLoader, Settings, State,
 };
 use crate::util::content_hash::FileHashes;
 use crate::util::fetch::{DownloadMeta, DownloadReason, fetch_advanced};
@@ -57,7 +57,9 @@ const CF_FILES_ENDPOINT: &str = "https://api.curseforge.com/v1/mods/files";
 
 /// How many modpack content files are downloaded at the same time. Actual
 /// network parallelism is additionally bounded by the global fetch semaphore.
-const CF_CONTENT_DOWNLOAD_CONCURRENCY: usize = 8;
+const MAX_CF_CONTENT_DOWNLOAD_CONCURRENCY: usize = 24;
+const CF_FILE_METADATA_BATCH_SIZE: usize = 500;
+const CF_METADATA_CONCURRENCY: usize = 4;
 
 /// How many failed files are listed by name in the aggregate error message.
 const CF_MAX_LISTED_FAILURES: usize = 8;
@@ -276,6 +278,7 @@ pub(crate) async fn install_curseforge_pack_files_with_reporter(
     curseforge_api_key: &str,
     instance_id: &str,
     reason: DownloadReason,
+    curseforge_source: Option<(String, String)>,
     reporter: InstallProgressReporter,
 ) -> crate::Result<String> {
     let state = State::get().await?;
@@ -302,10 +305,7 @@ pub(crate) async fn install_curseforge_pack_files_with_reporter(
         title: Some(manifest.name.clone()),
     };
 
-    apply_manifest_to_instance(instance_id, &manifest).await?;
-
-    // Resolve every file through the CurseForge API (one bulk request, then
-    // individual re-fetches for any the bulk endpoint omits/dedups).
+    // Resolve the manifest files in batches, with a fallback for omitted files.
     reporter
         .update(InstallPhaseId::ResolvingPack, None, details.clone())
         .await?;
@@ -316,8 +316,16 @@ pub(crate) async fn install_curseforge_pack_files_with_reporter(
                 .build(),
         )
         .await?;
-    let resolved =
-        resolve_manifest_files(&state, &manifest, curseforge_api_key).await?;
+    let (applied, resolved) = tokio::join!(
+        apply_manifest_to_instance(
+            instance_id,
+            &manifest,
+            curseforge_source.as_ref(),
+        ),
+        resolve_manifest_files(&state, &manifest, curseforge_api_key),
+    );
+    applied?;
+    let resolved = resolved?;
     let bundled = Arc::new(
         extract_overrides(
             &mut zip_reader,
@@ -353,6 +361,10 @@ pub(crate) async fn install_curseforge_pack_files_with_reporter(
     let completed = Arc::new(AtomicU64::new(0));
     let failures = Arc::new(tokio::sync::Mutex::new(Vec::<String>::new()));
 
+    let concurrency = Settings::get(&state.pool)
+        .await?
+        .max_concurrent_downloads
+        .clamp(1, MAX_CF_CONTENT_DOWNLOAD_CONCURRENCY);
     futures::stream::iter(resolved)
         .map(Ok::<CfFileData, crate::Error>)
         .map_ok(|cf_file| {
@@ -398,7 +410,7 @@ pub(crate) async fn install_curseforge_pack_files_with_reporter(
                 Ok::<(), crate::Error>(())
             }
         })
-        .try_buffer_unordered(CF_CONTENT_DOWNLOAD_CONCURRENCY)
+        .try_buffer_unordered(concurrency)
         .try_collect::<Vec<_>>()
         .await?;
 
@@ -473,6 +485,7 @@ pub(crate) async fn install_curseforge_pack_files_with_reporter(
 async fn apply_manifest_to_instance(
     instance_id: &str,
     manifest: &CfManifest,
+    curseforge_source: Option<&(String, String)>,
 ) -> crate::Result<()> {
     let (loader, manifest_loader_version) = pick_loader(manifest);
     let loader_version = if loader != ModLoader::Vanilla {
@@ -492,10 +505,14 @@ async fn apply_manifest_to_instance(
         instance_id,
         EditInstance {
             install_stage: Some(InstanceInstallStage::PackInstalling),
-            name: Some(manifest.name.clone()),
+            name: if curseforge_source.is_some() {
+                None
+            } else {
+                Some(manifest.name.clone())
+            },
             link: Some(InstanceLink::ImportedModpack {
-                project_id: None,
-                version_id: None,
+                project_id: curseforge_source.map(|(id, _)| id.clone()),
+                version_id: curseforge_source.map(|(_, id)| id.clone()),
                 name: Some(manifest.name.clone()),
                 version_number: manifest.version.clone(),
                 filename: None,
@@ -626,7 +643,7 @@ async fn fresh_manifest_file(
         None,
         None,
         None,
-        &state.fetch_semaphore,
+        &state.api_semaphore,
         &state.pool,
     )
     .await?;
@@ -653,58 +670,61 @@ async fn resolve_manifest_files(
 ) -> crate::Result<Vec<CfFileData>> {
     let mut resolved =
         cached_manifest_files(&state.pool, &manifest.files, key).await?;
-    let missing = manifest
+    let missing: HashMap<_, _> = manifest
         .files
         .iter()
         .filter(|file| !resolved.contains_key(&file.file_id))
-        .collect::<Vec<_>>();
-    if !missing.is_empty() {
-        let ids = missing
-            .iter()
-            .map(|file| file.file_id)
-            .collect::<HashSet<_>>();
-        let body = fetch_advanced(
-            Method::POST,
-            CF_FILES_ENDPOINT,
-            None,
-            Some(serde_json::json!({ "fileIds": ids })),
-            Some(("x-api-key", key)),
-            None,
-            None,
-            None,
-            &state.fetch_semaphore,
-            &state.pool,
-        )
-        .await?;
-        let response: CfFilesResponse = serde_json::from_slice(&body)?;
-        let fetched = response
-            .data
-            .into_iter()
-            .filter(|file| {
-                missing.iter().any(|expected| {
-                    expected.file_id == file.id
-                        && expected.project_id == file.mod_id
-                })
-            })
-            .collect::<Vec<_>>();
-        cache_manifest_files(&state.pool, &fetched, key).await?;
-        resolved.extend(fetched.into_iter().map(|file| (file.id, file)));
-        for file in missing {
-            if let std::collections::hash_map::Entry::Vacant(entry) =
-                resolved.entry(file.file_id)
-            {
-                entry.insert(
-                    fresh_manifest_file(
-                        state,
-                        file.project_id,
-                        file.file_id,
-                        key,
-                    )
-                    .await?,
-                );
-            }
-        }
+        .map(|file| (file.file_id, file.project_id))
+        .collect();
+    if missing.is_empty() {
+        return Ok(resolved.into_values().collect());
     }
+
+    let mut ids: Vec<_> = missing.keys().copied().collect();
+    ids.sort_unstable();
+    let chunks: Vec<_> = ids
+        .chunks(CF_FILE_METADATA_BATCH_SIZE)
+        .map(<[i64]>::to_vec)
+        .collect();
+    let batches = futures::stream::iter(chunks)
+        .map(|ids| async move {
+            let body = fetch_advanced(
+                Method::POST,
+                CF_FILES_ENDPOINT,
+                None,
+                Some(serde_json::json!({ "fileIds": ids })),
+                Some(("x-api-key", key)),
+                None,
+                None,
+                None,
+                &state.api_semaphore,
+                &state.pool,
+            )
+            .await?;
+            let response: CfFilesResponse = serde_json::from_slice(&body)?;
+            Ok::<_, crate::Error>(response.data)
+        })
+        .buffer_unordered(CF_METADATA_CONCURRENCY)
+        .try_collect::<Vec<_>>()
+        .await?;
+    let fetched: Vec<_> = batches
+        .into_iter()
+        .flatten()
+        .filter(|file| missing.get(&file.id) == Some(&file.mod_id))
+        .collect();
+    cache_manifest_files(&state.pool, &fetched, key).await?;
+    resolved.extend(fetched.into_iter().map(|file| (file.id, file)));
+
+    let omitted: Vec<_> = missing
+        .into_iter()
+        .filter(|(id, _)| !resolved.contains_key(id))
+        .collect();
+    let fallback = futures::stream::iter(omitted)
+        .map(|(id, project)| fresh_manifest_file(state, project, id, key))
+        .buffer_unordered(CF_METADATA_CONCURRENCY)
+        .try_collect::<Vec<_>>()
+        .await?;
+    resolved.extend(fallback.into_iter().map(|file| (file.id, file)));
     Ok(resolved.into_values().collect())
 }
 
@@ -983,11 +1003,20 @@ async fn extract_overrides(
     }
     let mut bundled: HashMap<String, Vec<BundledContent>> = HashMap::new();
 
+    reporter
+        .set_context(
+            InstallErrorContext::new("extract CurseForge overrides").build(),
+        )
+        .await?;
+
     // Bundled content is prepared before the download phase starts.
-    let total = override_entries.len() as u64;
+    let total = override_entries.iter().fold(0_u64, |total, (index, _)| {
+        total.saturating_add(zip_reader.entries()[*index].size)
+    });
+    let mut extracted = 0_u64;
     reporter
         .update(
-            InstallPhaseId::ReadingPackManifest,
+            InstallPhaseId::ExtractingOverrides,
             Some(InstallProgress {
                 current: 0,
                 total,
@@ -997,9 +1026,7 @@ async fn extract_overrides(
         )
         .await?;
 
-    for (done, (index, safe_relative_path)) in
-        override_entries.into_iter().enumerate()
-    {
+    for (index, safe_relative_path) in override_entries {
         let dest = instance_dir.join(&safe_relative_path);
         if crate::state::content_store::is_managed_content_path(
             &safe_relative_path,
@@ -1042,13 +1069,45 @@ async fn extract_overrides(
                     stored_file,
                     hashes,
                 });
+            } else if let Some(project_type) =
+                crate::state::ProjectType::get_from_parent_folder(
+                    &safe_relative_path,
+                )
+            {
+                let stored_file = state
+                    .content_store
+                    .save_staged_file(
+                        crate::util::fetch::StagedDownload {
+                            path: temporary,
+                            hashes,
+                        },
+                        &[],
+                    )
+                    .await?;
+                let _permit = state.installs.db_semaphore.acquire().await?;
+                crate::state::instances::commands::install_stored_file(
+                    instance_id,
+                    crate::state::instances::commands::InstallContent {
+                        requested_path: &safe_relative_path,
+                        stored_file: &stored_file,
+                        project_type,
+                        source_kind: ContentSourceKind::CurseForgeModpack,
+                        origin: None,
+                        enabled_override: None,
+                        previous_path: None,
+                    },
+                    &state,
+                )
+                .await?;
             } else {
                 if let Some(parent) = dest.parent() {
                     crate::util::io::create_dir_all(parent).await?;
                 }
-                temporary.persist(&dest).map_err(|error| {
-                    crate::util::io::IOError::with_path(error.error, &dest)
-                })?;
+                temporary.persist(pack_file_destination(&dest)?).map_err(
+                    |error| {
+                        crate::util::io::IOError::with_path(error.error, &dest)
+                    },
+                )?;
             }
         } else {
             zip_reader
@@ -1056,11 +1115,12 @@ async fn extract_overrides(
                 .await?;
         }
 
+        extracted = extracted.saturating_add(zip_reader.entries()[index].size);
         reporter
             .update(
-                InstallPhaseId::ReadingPackManifest,
+                InstallPhaseId::ExtractingOverrides,
                 Some(InstallProgress {
-                    current: done as u64 + 1,
+                    current: extracted,
                     total,
                     secondary: None,
                 }),

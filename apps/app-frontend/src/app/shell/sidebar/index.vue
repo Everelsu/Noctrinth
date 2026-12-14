@@ -3,7 +3,6 @@ import { LogInIcon } from '@modrinth/assets'
 import { Button, defineMessages, useScrollIndicator, useVIntl } from '@modrinth/ui'
 import { OverlayScrollbars } from 'overlayscrollbars'
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
-
 import { useRoute } from 'vue-router'
 
 import { useAppSettings } from '@/composables/use-app-settings'

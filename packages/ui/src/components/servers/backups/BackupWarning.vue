@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-import IntlFormatted from '#ui/components/base/IntlFormatted.vue'
-
 import { IssuesIcon } from '@modrinth/assets'
+
+import IntlFormatted from '#ui/components/base/IntlFormatted.vue'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 
 import AutoLink from '../../base/AutoLink.vue'
 

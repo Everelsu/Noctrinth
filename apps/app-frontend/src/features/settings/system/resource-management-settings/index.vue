@@ -93,7 +93,7 @@ watch(
 				id="max-downloads"
 				v-model="settings.max_concurrent_downloads"
 				:min="1"
-				:max="10"
+				:max="24"
 				:step="1"
 			/>
 			<p class="m-0 leading-tight text-secondary">

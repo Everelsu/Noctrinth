@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-import IntlFormatted from '#ui/components/base/IntlFormatted.vue'
-import { useVIntl } from '#ui/composables/i18n'
-
 import { ModrinthIcon, RightArrowIcon, XIcon } from '@modrinth/assets'
 
 import { ButtonLink, IconButton } from '#ui/components/base/buttons'
+import IntlFormatted from '#ui/components/base/IntlFormatted.vue'
+import { hostingMessages } from '#ui/composables/hosting-messages'
+import { useVIntl } from '#ui/composables/i18n'
 
 const { formatMessage } = useVIntl()
 

@@ -139,8 +139,10 @@ import {
 import {
 	Avatar,
 	Button,
+	catalogProjectTypes,
 	commonMessages,
 	defineMessages,
+	filterProjectsByType,
 	getProjectTypeCategoryMessage,
 	injectModrinthClient,
 	injectNotificationManager,
@@ -150,14 +152,12 @@ import {
 	PageHeaderActions,
 	PageHeaderBadgeItem,
 	PageHeaderMetadata,
+	PageHeaderMetadataItem,
+	parseProjectTypeRouteParam,
 	ProjectList,
 	ProjectSidebarCreators,
-	catalogProjectTypes,
-	filterProjectsByType,
-	parseProjectTypeRouteParam,
-	PageHeaderMetadataItem,
-	useCompactNumber,
 	TeleportOverflowMenu,
+	useCompactNumber,
 	useVIntl,
 } from '@modrinth/ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'

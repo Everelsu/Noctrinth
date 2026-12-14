@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
 import type { Archon, Labrinth } from '@modrinth/api-client'
 import {
 	EditIcon,
@@ -15,6 +14,7 @@ import type Stripe from 'stripe'
 import { computed } from 'vue'
 
 import { Button } from '#ui/components/base/buttons'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 
 import { useFormatPrice } from '../../composables'
 import { useVIntl } from '../../composables/i18n'

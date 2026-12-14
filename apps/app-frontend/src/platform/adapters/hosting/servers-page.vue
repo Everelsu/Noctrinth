@@ -15,8 +15,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { config } from '@/config'
-import { toArchonServerV0 } from '@/platform/local-hosting/mappers'
 import { createLocalServerShell, listLocalServers } from '@/platform/app-lib/local-server/commands'
+import { toArchonServerV0 } from '@/platform/local-hosting/mappers'
 import { useRootBreadcrumb } from '@/shared/breadcrumbs'
 
 const messages = defineMessages({

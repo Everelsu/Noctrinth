@@ -102,8 +102,6 @@
 </template>
 
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-
 import { type Archon, ModrinthApiError } from '@modrinth/api-client'
 import { EditIcon, PaletteIcon, SpinnerIcon, TransferIcon, UploadIcon } from '@modrinth/assets'
 import { useQueryClient } from '@tanstack/vue-query'
@@ -115,6 +113,7 @@ import { type IconConfig, renderIcon } from '#ui/components/base/icon-editor-mod
 import IconEditorModal from '#ui/components/base/icon-editor-modal/index.vue'
 import ServerIcon from '#ui/components/servers/icons/ServerIcon.vue'
 import { serverIconKeys, useServerIcon } from '#ui/composables'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import { useVIntl } from '#ui/composables/i18n'
 import {
 	injectModrinthClient,

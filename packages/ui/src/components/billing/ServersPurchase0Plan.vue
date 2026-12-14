@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
 import type { Labrinth } from '@modrinth/api-client'
 import { RightArrowIcon } from '@modrinth/assets'
 import { computed } from 'vue'
 
 import { Button } from '#ui/components/base/buttons'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 
 import { useFormatPrice } from '../../composables'
 import { defineMessages, useVIntl } from '../../composables/i18n'

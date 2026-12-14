@@ -107,8 +107,6 @@
 </template>
 
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-
 import {
 	LoaderCircleIcon,
 	PlayIcon,
@@ -121,6 +119,7 @@ import { computed, ref } from 'vue'
 import type { ButtonMenuOption } from '#ui/components/base/buttons'
 import { Button, SplitButton } from '#ui/components/base/buttons'
 import ServerSharePushModal from '#ui/components/servers/sharing/ServerSharePushModal.vue'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useServerPermissions } from '#ui/composables/server-permissions'
 import { useSharedInstanceInstalledOnce } from '#ui/composables/server-sharing/shared-instance'

@@ -189,8 +189,6 @@
 </template>
 
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-
 import type { Archon, Labrinth } from '@modrinth/api-client'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { refDebounced } from '@vueuse/core'
@@ -200,6 +198,7 @@ import { CopyCode, Input, Toggle } from '#ui/components'
 import Chips from '#ui/components/base/Chips.vue'
 import EditServerIcon from '#ui/components/servers/edit-server-icon/EditServerIcon.vue'
 import SaveBanner from '#ui/components/servers/SaveBanner.vue'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useServerPermissions } from '#ui/composables/server-permissions'
 import { useServerPreferences } from '#ui/composables/server-preferences'

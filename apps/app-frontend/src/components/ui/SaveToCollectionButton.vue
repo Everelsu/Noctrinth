@@ -10,8 +10,8 @@ import {
 import { useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
 
-import { invalidateCollectionLists } from '@/features/projects/collections'
 import CollectionCreateModal from '@/components/ui/modal/CollectionCreateModal.vue'
+import { invalidateCollectionLists } from '@/features/projects/collections'
 import {
 	addProjectToCollection,
 	type Collection,

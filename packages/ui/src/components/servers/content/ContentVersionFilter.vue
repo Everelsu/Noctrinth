@@ -57,14 +57,14 @@
 </template>
 
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-
 import type { Labrinth } from '@modrinth/api-client'
 import { FilterIcon } from '@modrinth/assets'
 import { formatLoader, useVIntl } from '@modrinth/ui'
 import Checkbox from '@modrinth/ui/src/components/base/Checkbox.vue'
 import ManySelect from '@modrinth/ui/src/components/base/ManySelect.vue'
 import { computed, ref } from 'vue'
+
+import { hostingMessages } from '#ui/composables/hosting-messages'
 
 const { formatMessage } = useVIntl()
 

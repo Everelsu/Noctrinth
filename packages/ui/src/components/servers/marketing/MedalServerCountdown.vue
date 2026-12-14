@@ -39,9 +39,6 @@
 </template>
 
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-import { useVIntl } from '#ui/composables/i18n'
-
 import type { Labrinth } from '@modrinth/api-client'
 import { ClockIcon, RocketIcon } from '@modrinth/assets'
 import { useQuery } from '@tanstack/vue-query'
@@ -51,6 +48,8 @@ import { type ComponentPublicInstance, computed, onMounted, onUnmounted, ref } f
 
 import { Button } from '#ui/components/base/buttons'
 import ServersUpgradeModalWrapper from '#ui/components/billing/ServersUpgradeModalWrapper.vue'
+import { hostingMessages } from '#ui/composables/hosting-messages'
+import { useVIntl } from '#ui/composables/i18n'
 import { injectModrinthClient } from '#ui/providers'
 
 import MedalBackgroundImage from './MedalBackgroundImage.vue'

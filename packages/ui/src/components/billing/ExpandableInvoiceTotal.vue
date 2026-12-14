@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-import { useVIntl } from '#ui/composables/i18n'
-
 import { SpinnerIcon } from '@modrinth/assets'
 import { computed } from 'vue'
+
+import { hostingMessages } from '#ui/composables/hosting-messages'
+import { useVIntl } from '#ui/composables/i18n'
 
 import { useFormatPrice } from '../../composables'
 import Accordion from '../base/Accordion.vue'

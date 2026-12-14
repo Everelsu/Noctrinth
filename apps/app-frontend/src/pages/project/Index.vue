@@ -226,8 +226,8 @@
 							formatMessage(commonMessages.retryButton)
 						}}</Button>
 						<component
-							v-else
 							:is="Component"
+							v-else
 							:route="displayedProjectRoute"
 							:project="data"
 							:versions="versions"
@@ -340,6 +340,7 @@ import {
 	getGameAwardsNominee,
 	getTargetInstallPreferences,
 	IconButton,
+	injectModrinthClient,
 	injectNotificationManager,
 	NavTabs,
 	ProjectBackgroundGradient,
@@ -353,7 +354,6 @@ import {
 	requestInstall,
 	SelectedProjectsFloatingBar,
 	TeleportOverflowMenu,
-	injectModrinthClient,
 	useVIntl,
 } from '@modrinth/ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'

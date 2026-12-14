@@ -9,9 +9,9 @@
  * pointer rests on the card, the way browsers start loading a link on hover,
  * so the click finds them in the launcher's cache.
  */
+import type { QueryClient } from '@tanstack/vue-query'
 import type { Router } from 'vue-router'
 
-import type { QueryClient } from '@tanstack/vue-query'
 import { projectOptions, teamOptions } from '@/features/projects/catalog-queries'
 
 /** Long enough to mean "about to click", short enough to beat the click. */

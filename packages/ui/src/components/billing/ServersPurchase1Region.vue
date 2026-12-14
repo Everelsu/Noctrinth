@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
 import type { Archon, Labrinth } from '@modrinth/api-client'
 import { InfoIcon, XIcon } from '@modrinth/assets'
 import { computed, onMounted, ref, watch } from 'vue'
+
+import { hostingMessages } from '#ui/composables/hosting-messages'
 
 import { useFormatPrice } from '../../composables'
 import { defineMessages, useVIntl } from '../../composables/i18n'

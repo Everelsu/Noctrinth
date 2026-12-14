@@ -319,9 +319,6 @@
 </template>
 
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-import IntlFormatted from '#ui/components/base/IntlFormatted.vue'
-
 import type { Archon } from '@modrinth/api-client'
 import { SearchIcon, SpinnerIcon } from '@modrinth/assets'
 import { isStaff } from '@modrinth/utils'
@@ -338,7 +335,9 @@ import {
 	Input,
 	Toggle,
 } from '#ui/components'
+import IntlFormatted from '#ui/components/base/IntlFormatted.vue'
 import SaveBanner from '#ui/components/servers/SaveBanner.vue'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useServerPermissions } from '#ui/composables/server-permissions'
 import { useHideSupportFeatures } from '#ui/composables/server-preferences'

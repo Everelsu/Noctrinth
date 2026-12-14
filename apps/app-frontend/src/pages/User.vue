@@ -100,8 +100,8 @@ import { computed, ref, watch } from 'vue'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 
 import CollectionCreateModal from '@/components/ui/modal/CollectionCreateModal.vue'
-import { useFollowingCollection, invalidateCollectionLists } from '@/features/projects/collections'
 import { rememberProjects } from '@/features/projects/catalog-queries'
+import { invalidateCollectionLists, useFollowingCollection } from '@/features/projects/collections'
 import { injectSettingsActions } from '@/features/settings/settings-actions'
 import { get_project, get_version_many } from '@/helpers/cache.js'
 import {

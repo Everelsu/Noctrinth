@@ -168,8 +168,6 @@
 </template>
 
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-
 import type { Archon } from '@modrinth/api-client'
 import {
 	BanIcon,
@@ -188,6 +186,7 @@ import { ConfirmModal } from '#ui/components/modal'
 import LockServerModal from '#ui/components/servers/LockServerModal.vue'
 import SuspendServerModal from '#ui/components/servers/SuspendServerModal.vue'
 import { useFormatDateTime } from '#ui/composables/format-date-time'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import { useRelativeTime } from '#ui/composables/how-ago'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useModrinthServersConsole } from '#ui/composables/server-console'

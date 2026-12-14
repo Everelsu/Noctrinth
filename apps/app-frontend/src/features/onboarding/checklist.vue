@@ -143,10 +143,10 @@ onUnmounted(() => clearTimeout(collapseTimer))
 			</button>
 		</Accordion>
 		<button
+			v-tooltip="formatMessage(commonMessages.closeButton)"
 			type="button"
 			class="absolute right-5 top-6 flex size-8 items-center justify-center rounded-full border-0 bg-transparent text-secondary hover:bg-button-bg hover:text-contrast"
 			:aria-label="formatMessage(commonMessages.closeButton)"
-			v-tooltip="formatMessage(commonMessages.closeButton)"
 			@click="emit('dismiss')"
 		>
 			<XIcon class="size-4" />

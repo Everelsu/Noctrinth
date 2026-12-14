@@ -45,13 +45,12 @@
 </template>
 
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-import { useVIntl } from '#ui/composables/i18n'
-
 import { CpuIcon, DatabaseIcon, FolderOpenIcon } from '@modrinth/assets'
 import { computed, defineAsyncComponent, onMounted, ref, shallowRef, watch } from 'vue'
 
 import { useFormatBytes } from '#ui/composables'
+import { hostingMessages } from '#ui/composables/hosting-messages'
+import { useVIntl } from '#ui/composables/i18n'
 import { useServerPreferences } from '#ui/composables/server-preferences'
 import { injectModrinthServerContext, injectPageContext } from '#ui/providers'
 import type { ServerStats } from '#ui/providers/server-context'

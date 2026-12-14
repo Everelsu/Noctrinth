@@ -180,9 +180,6 @@
 </template>
 
 <script setup lang="ts">
-import { hostingMessages } from '#ui/composables/hosting-messages'
-import { useVIntl } from '#ui/composables/i18n'
-
 import type { Archon } from '@modrinth/api-client'
 import {
 	BrushCleaningIcon,
@@ -201,7 +198,9 @@ import Checkbox from '#ui/components/base/Checkbox.vue'
 import Combobox from '#ui/components/base/Combobox.vue'
 import SimpleBadge from '#ui/components/base/SimpleBadge.vue'
 import { ConfirmModal } from '#ui/components/modal'
+import { hostingMessages } from '#ui/composables/hosting-messages'
 import { useRelativeTime } from '#ui/composables/how-ago'
+import { useVIntl } from '#ui/composables/i18n'
 import { injectModrinthClient, injectNotificationManager } from '#ui/providers'
 
 type OperationType = Archon.BackupRepositories.Internal.OperationType

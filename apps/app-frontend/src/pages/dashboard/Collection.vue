@@ -51,7 +51,7 @@ import { useRoute, useRouter } from 'vue-router'
 import CollectionDeleteModal from '@/components/ui/modal/CollectionDeleteModal.vue'
 import CollectionEditModal from '@/components/ui/modal/CollectionEditModal.vue'
 import { rememberProjects } from '@/features/projects/catalog-queries'
-import { useFollowingCollection, invalidateCollectionLists } from '@/features/projects/collections'
+import { invalidateCollectionLists, useFollowingCollection } from '@/features/projects/collections'
 import {
 	type Collection,
 	removeProjectFromCollection,

@@ -6,15 +6,8 @@
  * they are wondering what happened, instead of waiting for them to go looking.
  * A run the player stopped, or one that ended cleanly, raises nothing.
  */
-import { CheckIcon, FileTextIcon, FolderOpenIcon, IssuesIcon, UploadIcon } from '@modrinth/assets'
-import {
-	Avatar,
-	Button,
-	defineMessages,
-	injectNotificationManager,
-	NewModal,
-	useVIntl,
-} from '@modrinth/ui'
+import { FileTextIcon, FolderOpenIcon, IssuesIcon } from '@modrinth/assets'
+import { Avatar, Button, defineMessages, NewModal, useVIntl } from '@modrinth/ui'
 import { ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -26,14 +19,11 @@ import {
 	crashed,
 	type CrashFinding,
 	sortFindings,
-	uploadAllCrashLogs,
-	type UploadedCrashLog,
 } from '@/helpers/noctrinth-crash'
 import { emitPluginEvent } from '@/helpers/noctrinth-plugins'
 import { showInstanceInFolder } from '@/helpers/utils.js'
 
 const { formatMessage } = useVIntl()
-const { handleError } = injectNotificationManager()
 const router = useRouter()
 
 const messages = defineMessages({
@@ -41,28 +31,10 @@ const messages = defineMessages({
 	status: { id: 'app.crash-modal.status', defaultMessage: 'Exit status: {status}' },
 	nothingFound: {
 		id: 'app.crash-modal.nothing-found',
-		defaultMessage:
-			'The launcher did not recognise the cause. The log has the details, and can be shared from there.',
+		defaultMessage: 'The launcher did not recognise the cause. Open the log for details.',
 	},
 	openLogs: { id: 'app.crash-modal.open-logs', defaultMessage: 'Open logs' },
-	uploadToMclogs: {
-		id: 'app.crash-modal.upload-to-mclogs',
-		defaultMessage: 'Send logs to mclo.gs',
-	},
 	moreActions: { id: 'app.crash-modal.more-actions', defaultMessage: 'More actions' },
-	uploadingAll: { id: 'app.crash-modal.uploading-all', defaultMessage: 'Uploading…' },
-	uploadedCopied: {
-		id: 'app.crash-modal.uploaded-copied',
-		defaultMessage: '{count} log links copied to clipboard',
-	},
-	uploadResult: {
-		id: 'app.crash-modal.upload-result',
-		defaultMessage: 'Uploaded {count} of {total} log files.',
-	},
-	noLogs: {
-		id: 'app.crash-modal.no-logs',
-		defaultMessage: 'No log files are available to upload.',
-	},
 	openFolder: { id: 'app.crash.open-folder', defaultMessage: 'Open instance folder' },
 })
 
@@ -78,12 +50,6 @@ const instanceIcon = ref<string | undefined>(undefined)
 const instanceSubtitle = ref('')
 const status = ref('')
 const findings = ref<CrashFinding[]>([])
-const uploadingAll = ref(false)
-const uploadedLogs = ref<UploadedCrashLog[]>([])
-const uploadTotal = ref<number | null>(null)
-const copiedLinks = ref(false)
-let uploadRequest = 0
-
 useAppEvent('process', async (event) => {
 	if (event.event !== 'finished') return
 
@@ -101,11 +67,6 @@ useAppEvent('process', async (event) => {
 	findings.value = sortFindings(diagnosis.findings)
 	crashSequence.value++
 	moreActionsOpen.value = false
-	uploadRequest++
-	uploadedLogs.value = []
-	uploadTotal.value = null
-	copiedLinks.value = false
-	uploadingAll.value = false
 	emitPluginEvent('instance:crash', {
 		instanceId: instanceId.value,
 		instanceName: instanceName.value,
@@ -118,29 +79,6 @@ useAppEvent('process', async (event) => {
 async function openLogs() {
 	modal.value?.hide()
 	await router.push(`/instance/${encodeURIComponent(instanceId.value)}/logs`)
-}
-
-async function handleUploadAll() {
-	if (!instanceId.value || uploadingAll.value) return
-	const request = ++uploadRequest
-	uploadingAll.value = true
-	uploadedLogs.value = []
-	uploadTotal.value = null
-	copiedLinks.value = false
-	try {
-		const { uploaded, summary, total } = await uploadAllCrashLogs(instanceId.value)
-		if (request !== uploadRequest) return
-		uploadedLogs.value = uploaded
-		uploadTotal.value = total
-		if (summary) {
-			await navigator.clipboard.writeText(summary)
-			if (request === uploadRequest) copiedLinks.value = true
-		}
-	} catch (error) {
-		if (request === uploadRequest) handleError(error as Error)
-	} finally {
-		if (request === uploadRequest) uploadingAll.value = false
-	}
 }
 </script>
 
@@ -193,38 +131,6 @@ async function handleUploadAll() {
 				</p>
 			</div>
 
-			<div
-				v-if="uploadTotal !== null"
-				role="status"
-				class="flex flex-col gap-1.5 rounded-2xl border border-solid border-brand/30 bg-surface-3 p-3 text-xs"
-			>
-				<div
-					v-if="copiedLinks && uploadedLogs.length === uploadTotal"
-					class="flex items-center gap-1.5 font-medium text-brand"
-				>
-					<CheckIcon class="size-4 shrink-0" aria-hidden="true" />
-					<span>{{ formatMessage(messages.uploadedCopied, { count: uploadedLogs.length }) }}</span>
-				</div>
-				<span v-else-if="uploadTotal === 0">{{ formatMessage(messages.noLogs) }}</span>
-				<span v-else>
-					{{
-						formatMessage(messages.uploadResult, { count: uploadedLogs.length, total: uploadTotal })
-					}}
-				</span>
-				<div v-if="uploadedLogs.length" class="flex flex-wrap gap-2">
-					<a
-						v-for="item in uploadedLogs"
-						:key="item.name"
-						:href="item.url"
-						target="_blank"
-						rel="noopener noreferrer"
-						class="rounded-lg bg-surface-4 px-2 py-1 font-mono text-[11px] text-contrast underline-offset-2 hover:underline"
-					>
-						{{ item.name }}
-					</a>
-				</div>
-			</div>
-
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<Button
 					type="quiet"
@@ -252,10 +158,6 @@ async function handleUploadAll() {
 				<Button type="quiet" @click="showInstanceInFolder(instanceId)">
 					<FolderOpenIcon aria-hidden="true" />
 					{{ formatMessage(messages.openFolder) }}
-				</Button>
-				<Button type="outlined" :disabled="uploadingAll" @click="handleUploadAll">
-					<UploadIcon aria-hidden="true" />
-					{{ formatMessage(uploadingAll ? messages.uploadingAll : messages.uploadToMclogs) }}
 				</Button>
 			</div>
 		</div>

@@ -2,7 +2,6 @@ import { useInfiniteQuery, useQuery } from '@tanstack/vue-query'
 import { computed, type Ref } from 'vue'
 
 import {
-	analyzeHistoricalLog,
 	getHistoricalPage,
 	getHistoricalText,
 	type HistoricalLog,
@@ -39,15 +38,6 @@ export function useHistoricalLog(instanceId: Ref<string>, log: Ref<HistoricalLog
 		gcTime: 0,
 		retry: false,
 	})
-	const diagnosis = useQuery({
-		queryKey: computed(() => [...key.value, 'diagnosis']),
-		queryFn: () => analyzeHistoricalLog(instanceId.value, log.value!),
-		enabled,
-		networkMode: 'always',
-		staleTime: Infinity,
-		gcTime: 0,
-		retry: false,
-	})
 	const output = computed(() => {
 		if (!enabled.value) return ''
 		if (full.data.value !== undefined) return full.data.value
@@ -61,7 +51,6 @@ export function useHistoricalLog(instanceId: Ref<string>, log: Ref<HistoricalLog
 	})
 	return {
 		output,
-		diagnosis: diagnosis.data,
 		error: pages.error,
 		loading: computed(() => enabled.value && (pages.isPending.value || full.isFetching.value)),
 		hasEarlier: computed(

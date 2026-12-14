@@ -1,49 +1,19 @@
 <template>
 	<div data-guide="instance-logs" class="flex h-full min-h-0 min-w-0 flex-col gap-3">
-		<div
-			v-if="isLive && (unexplainedExit || canAnalyseWithMclogs)"
-			class="flex flex-wrap items-center justify-between gap-2"
-		>
-			<p v-if="unexplainedExit" class="m-0 text-sm text-secondary">
-				{{ formatMessage(messages.unexplainedExit, { status: unexplainedExit }) }}
-			</p>
-			<Button
-				v-if="canAnalyseWithMclogs"
-				class="ml-auto"
-				native-type="button"
-				:disabled="analysingWithMclogs"
-				@click="analyseForCrash"
-			>
-				{{ formatMessage(messages.analyseWithMclogs) }}
-			</Button>
-		</div>
-		<p v-if="isLive && remoteAnalysisMessage" class="m-0 text-sm text-secondary" role="status">
-			{{ formatMessage(remoteAnalysisMessage) }}
-		</p>
-		<NoctrinthCrashDiagnosis
-			v-if="localFindings.length"
-			:instance-id="instanceId"
-			:findings="localFindings"
-			:on-open-settings="instancePage.openSettings"
-			collapsible
-			@dismiss="dismissLocalFindings"
-		/>
 		<!--
 			One console is two games talking over each other once an instance is
 			running twice, so each copy gets its own. One copy, or none, is the page
 			as it has always been: the live log alongside every log kept on disk.
 		-->
 		<NoctrinthCopiesConsole v-if="runningCopies.length > 1" :copies="runningCopies" />
-		<ConsolePageLayout v-else />
+		<ConsolePageLayout v-else hide-share />
 	</div>
 </template>
 
 <script setup>
 import {
-	Button,
 	ConsolePageLayout,
 	defineMessages,
-	injectModrinthClient,
 	injectNotificationManager,
 	provideConsoleManager,
 	useVIntl,
@@ -52,13 +22,11 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, ref, shallowRef, triggerRef, watch, watchEffect } from 'vue'
 
 import NoctrinthCopiesConsole from '@/components/ui/NoctrinthCopiesConsole.vue'
-import NoctrinthCrashDiagnosis from '@/components/ui/NoctrinthCrashDiagnosis.vue'
 import { useAppEvent } from '@/composables/use-app-event'
 import { useInstanceConsole } from '@/composables/useInstanceConsole'
 import { useHistoricalLog } from '@/features/instances/logs/use-historical-log'
 import { get_full_path } from '@/helpers/instance'
-import { delete_logs_by_filename, get_live_log_buffer } from '@/helpers/logs.js'
-import { analyzeInstanceCrash, hasUnexplainedExit } from '@/helpers/noctrinth-crash'
+import { delete_logs_by_filename } from '@/helpers/logs.js'
 import { highlightInFolder, openPath } from '@/helpers/utils.js'
 
 import { injectInstancePage } from '../instance-context'
@@ -71,25 +39,8 @@ const messages = defineMessages({
 	unknownLog: { id: 'app.instance.logs.unknown-file', defaultMessage: 'Unknown' },
 	openLogFile: { id: 'noctrinth.instance.logs.open-file', defaultMessage: 'Open file' },
 	openLogsFolder: { id: 'noctrinth.instance.logs.open-folder', defaultMessage: 'Logs folder' },
-	unexplainedExit: {
-		id: 'noctrinth.instance.logs.unexplained-exit',
-		defaultMessage: 'Minecraft exited with status {status}. The cause could not be determined.',
-	},
-	analyseWithMclogs: {
-		id: 'noctrinth.instance.logs.analyse-with-mclogs',
-		defaultMessage: 'Analyse log with mclo.gs',
-	},
-	noRemoteFindings: {
-		id: 'noctrinth.instance.logs.no-remote-findings',
-		defaultMessage: 'mclo.gs found no known issues in this log.',
-	},
-	remoteAnalysisFailed: {
-		id: 'noctrinth.instance.logs.remote-analysis-failed',
-		defaultMessage: 'Could not analyse the log with mclo.gs.',
-	},
 })
 
-const client = injectModrinthClient()
 const { handleError } = injectNotificationManager()
 const instancePage = injectInstancePage()
 const instanceId = instancePage.instanceId
@@ -195,117 +146,11 @@ watchEffect(() => {
 	triggerRef(logLines)
 })
 
-const crashAnalysis = ref(null)
-const analysingWithMclogs = ref(false)
-const remoteAnalysisMessage = shallowRef(null)
-const unexplainedExit = ref(null)
-const canAnalyseWithMclogs = computed(
-	() => !instancePage.offline.value && liveConsole.output.value.length > 0,
-)
-let diagnosisRequest = 0
-let remoteAnalysisRequest = 0
-
-const localFindings = ref([])
-const currentDiagnosisFingerprint = ref(null)
-
-function diagnosisFingerprint(diagnosis) {
-	const latestModified = diagnosis.sources.reduce((max, s) => Math.max(max, s.modified || 0), 0)
-	const rules = diagnosis.findings.map((f) => f.rule).join(',')
-	return `${latestModified}:${rules}`
-}
-
-function dismissedCrashKey() {
-	return `noctrinth:dismissed-crash:${instanceId.value}`
-}
-
-function dismissLocalFindings() {
-	if (isLive.value && currentDiagnosisFingerprint.value) {
-		try {
-			localStorage.setItem(dismissedCrashKey(), currentDiagnosisFingerprint.value)
-		} catch {
-			// Ignore storage quota errors
-		}
-	}
-	localFindings.value = []
-}
-
-/**
- * Reads what the instance left on disk: the crash report, the JVM error file
- * and the tail of the log. Runs when the page opens and when a run ends, which
- * is when those files are complete.
- */
-async function diagnoseInstance() {
-	if (!isLive.value) return
-	const request = ++diagnosisRequest
-	const diagnosis = await analyzeInstanceCrash(instanceId.value)
-	if (request !== diagnosisRequest || !isLive.value) return
-	unexplainedExit.value = hasUnexplainedExit(diagnosis) ? diagnosis.exit.status : null
-	if (!diagnosis.findings.length) {
-		currentDiagnosisFingerprint.value = null
-		localFindings.value = []
-		return
-	}
-	const fingerprint = diagnosisFingerprint(diagnosis)
-	currentDiagnosisFingerprint.value = fingerprint
-	try {
-		if (localStorage.getItem(dismissedCrashKey()) === fingerprint) {
-			localFindings.value = []
-			return
-		}
-	} catch {
-		// Ignore storage access errors
-	}
-	localFindings.value = diagnosis.findings
-}
-
-async function analyseForCrash() {
-	if (!isLive.value || !canAnalyseWithMclogs.value || analysingWithMclogs.value) return
-	const request = ++remoteAnalysisRequest
-	analysingWithMclogs.value = true
-	remoteAnalysisMessage.value = null
-	crashAnalysis.value = null
-	try {
-		const content = await get_live_log_buffer(instanceId.value)
-		if (request !== remoteAnalysisRequest || !isLive.value) return
-		if (!content) {
-			remoteAnalysisMessage.value = messages.remoteAnalysisFailed
-			return
-		}
-		const data = await client.mclogs.insights_v1.analyse(content)
-		if (request !== remoteAnalysisRequest) return
-		if (data.analysis?.problems?.length > 0) {
-			crashAnalysis.value = data
-		} else {
-			remoteAnalysisMessage.value = messages.noRemoteFindings
-		}
-	} catch {
-		if (request === remoteAnalysisRequest) {
-			remoteAnalysisMessage.value = messages.remoteAnalysisFailed
-		}
-	} finally {
-		if (request === remoteAnalysisRequest) analysingWithMclogs.value = false
-	}
-}
-
-function resetDiagnosis() {
-	diagnosisRequest++
-	remoteAnalysisRequest++
-	localFindings.value = []
-	unexplainedExit.value = null
-	currentDiagnosisFingerprint.value = null
-	crashAnalysis.value = null
-	remoteAnalysisMessage.value = null
-	analysingWithMclogs.value = false
-}
-
 const selectedLog = computed(() => filteredLogs.value[selectedLogIndex.value])
 const history = useHistoricalLog(instanceId, selectedLog)
 watch(history.output, (output) => {
 	historicalConsole.clear()
 	if (output) historicalConsole.addLegacyLog(output)
-})
-watch(history.diagnosis, (diagnosis) => {
-	if (!isLive.value && diagnosis) localFindings.value = diagnosis.findings
 })
 watch(history.error, (error) => {
 	if (error) handleError(error)
@@ -375,24 +220,8 @@ provideConsoleManager({
 	onDelete: deleteSelectedLog,
 	deleteDisabled,
 	deleteDisabledTooltip: 'Cannot delete latest.log while the instance is running',
-	shareDisabled: instancePage.offline,
 	emptyStateType: 'instance',
-	crashAnalysis,
-	onDismissCrash: () => {
-		crashAnalysis.value = null
-	},
 })
-
-watch(selectedLogIndex, (newIndex) => {
-	resetDiagnosis()
-	if (newIndex === 0) void diagnoseInstance()
-})
-
-selectedLogIndex.value = 0
-
-if (!instancePage.playing.value) {
-	void diagnoseInstance()
-}
 
 useAppEvent('log', (payload) => {
 	if (payload.instance_id !== instanceId.value) return
@@ -417,7 +246,6 @@ useAppEvent('process', async (e) => {
 	void processesQuery.refetch()
 	if (e.event === 'launched') {
 		liveConsole.clear()
-		resetDiagnosis()
 		invalidate()
 		void historicalLogsQuery.refetch()
 		selectedLogIndex.value = 0
@@ -426,7 +254,6 @@ useAppEvent('process', async (e) => {
 		invalidate()
 		const { data } = await historicalLogsQuery.refetch()
 		if (data) logs.value = buildLogList(data)
-		void diagnoseInstance()
 	}
 })
 </script>

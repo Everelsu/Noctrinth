@@ -40,6 +40,7 @@ import {
 	keepLatestDuplicate,
 } from '@/helpers/noctrinth-crash'
 import { showInstanceInFolder } from '@/helpers/utils.js'
+import { injectContentInstall } from '@/providers/content-install'
 
 const props = defineProps<{
 	instanceId: string
@@ -58,6 +59,44 @@ const emit = defineEmits<{ dismiss: [] }>()
 
 const { formatMessage, locale } = useVIntl()
 const { handleError } = injectNotificationManager()
+const contentInstall = injectContentInstall()
+const pendingDependency = ref<string | null>(null)
+const requestedDependencies = ref(new Set<string>())
+const dependencyProjects = new Map([
+	['fabric-api', 'fabric-api'],
+	['fabric-language-kotlin', 'fabric-language-kotlin'],
+	['cloth-config', 'cloth-config'],
+	['cloth_config', 'cloth-config'],
+	['architectury', 'architectury-api'],
+	['geckolib', 'geckolib'],
+	['yet_another_config_lib_v3', 'yacl'],
+])
+
+function dependencyProject(finding: CrashFinding) {
+	if (finding.rule !== 'fabric_missing_dependency' && finding.rule !== 'forge_missing_dependency')
+		return
+	return dependencyProjects.get(finding.values.dependency)
+}
+
+async function installMissingDependency(project: string) {
+	if (pendingDependency.value || requestedDependencies.value.has(project)) return
+	pendingDependency.value = project
+	try {
+		await contentInstall.install(
+			project,
+			null,
+			props.instanceId,
+			'CrashMissingDependency',
+			(versionId) => {
+				if (versionId) requestedDependencies.value.add(project)
+			},
+		)
+	} catch (error) {
+		handleError(error as Error)
+	} finally {
+		pendingDependency.value = null
+	}
+}
 
 /**
  * The settings tab Java and memory live on.
@@ -69,6 +108,19 @@ const { handleError } = injectNotificationManager()
 const JAVA_SETTINGS_TAB = 2
 
 const messages = defineMessages({
+	sandbox_forge_bootstrap: {
+		id: 'app.crash.rule.sandbox-forge-bootstrap.title',
+		defaultMessage: 'Forge could not open a startup library in the sandbox',
+	},
+	sandbox_forge_bootstrap_fix: {
+		id: 'app.crash.rule.sandbox-forge-bootstrap.fix',
+		defaultMessage:
+			'If you trust this modpack, retry with the sandbox disabled for this instance to check whether it is the cause.',
+	},
+	installMissingDependency: {
+		id: 'app.crash.install-missing-dependency',
+		defaultMessage: 'Download missing mod',
+	},
 	headerCount: {
 		id: 'app.crash.header-count',
 		defaultMessage:
@@ -1831,6 +1883,17 @@ function runAction(finding: CrashFinding) {
 
 									<div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
 										<div class="flex flex-wrap items-center gap-2">
+											<Button
+												v-if="dependencyProject(finding)"
+												size="sm"
+												:disabled="
+													pendingDependency !== null ||
+													requestedDependencies.has(dependencyProject(finding)!)
+												"
+												@click="installMissingDependency(dependencyProject(finding)!)"
+											>
+												{{ formatMessage(messages.installMissingDependency) }}
+											</Button>
 											<template v-if="finding.values.recommended_mb">
 												<span v-if="memorySetTo" class="flex items-center gap-1 text-xs text-brand">
 													<CheckIcon aria-hidden="true" />

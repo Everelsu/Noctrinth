@@ -135,17 +135,6 @@ export interface ModClassReference {
 	referencing_class: string
 }
 
-export interface CrashBundleFile {
-	kind: CrashSourceKind
-	name: string
-	content: string
-}
-
-export interface UploadedCrashLog {
-	name: string
-	url: string
-}
-
 export async function findClassDependents(
 	instanceId: string,
 	symbol: string,
@@ -154,43 +143,4 @@ export async function findClassDependents(
 		instanceId,
 		symbol,
 	})
-}
-
-export async function collectCrashLogs(instanceId: string): Promise<CrashBundleFile[]> {
-	return await invoke<CrashBundleFile[]>('plugin:noctrinth-crash|crash_collect_logs', {
-		instanceId,
-	})
-}
-
-/** Uploads every log related to the latest crash to mclo.gs in parallel. */
-export async function uploadAllCrashLogs(
-	instanceId: string,
-): Promise<{ uploaded: UploadedCrashLog[]; summary: string; total: number }> {
-	const files = await collectCrashLogs(instanceId)
-	if (!files.length) return { uploaded: [], summary: '', total: 0 }
-
-	const uploaded: UploadedCrashLog[] = []
-	await Promise.all(
-		files.map(async (file) => {
-			try {
-				const response = await fetch('https://api.mclo.gs/1/log', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-					body: new URLSearchParams({ content: file.content }),
-				})
-				if (!response.ok) return
-				const data = (await response.json()) as { success?: boolean; url?: string }
-				if (data.success && data.url) {
-					uploaded.push({ name: file.name, url: data.url })
-				}
-			} catch (error) {
-				console.warn(`Could not upload ${file.name} to mclo.gs`, error)
-			}
-		}),
-	)
-
-	const order = new Map(files.map((file, idx) => [file.name, idx]))
-	uploaded.sort((a, b) => (order.get(a.name) ?? 99) - (order.get(b.name) ?? 99))
-	const summary = uploaded.map((item) => `${item.name}: ${item.url}`).join('\n')
-	return { uploaded, summary, total: files.length }
 }

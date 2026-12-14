@@ -343,6 +343,14 @@ static RULES: &[Rule] = &[
         unless: None,
         kinds: &[],
     },
+    Rule {
+        id: "sandbox_forge_bootstrap",
+        severity: CrashSeverity::Critical,
+        pattern: r"UnionFileSystem\$NoSuchFileException: /META-INF/versions",
+        also: Some(r"(?s)/sandbox-yggdrasil/.*?BootstrapLauncher"),
+        unless: None,
+        kinds: &[],
+    },
     // Mods that are missing, doubled, or built for something else.
     Rule {
         id: "fabric_missing_dependency",
@@ -3609,6 +3617,24 @@ mod tests {
             .into_iter()
             .map(|finding| finding.rule)
             .collect()
+    }
+
+    #[test]
+    fn sandbox_forge_bootstrap_requires_sandbox_evidence() {
+        let stack = "UnionFileSystem$NoSuchFileException: /META-INF/versions\n at BootstrapLauncher.main";
+        let sandbox = format!(
+            "Authentication server: http://127.0.0.1/sandbox-yggdrasil/example/\n{stack}"
+        );
+        assert!(
+            rules_matching(&sandbox, CrashSourceKind::LauncherLog)
+                .iter()
+                .any(|rule| rule == "sandbox_forge_bootstrap")
+        );
+        assert!(
+            !rules_matching(stack, CrashSourceKind::LauncherLog)
+                .iter()
+                .any(|rule| rule == "sandbox_forge_bootstrap")
+        );
     }
 
     #[test]

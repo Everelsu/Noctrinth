@@ -42,6 +42,48 @@ export interface NoctrinthVersionEntry {
 
 export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 	{
+		version: '0.24.2+1',
+		date: '2026-12-15T00:00:00+09:00',
+		body: `### Added
+- Added Forge and NeoForge server loader support for local hosting, including installation from official installers and \`.mrpack\` modpacks.
+- Added local \`.mrpack\` file upload support when setting up or reinstalling a local server.
+- Added automatic UPnP port forwarding and a port/UPnP network check with public IP copy in local server Network settings.
+- Added backup renaming and live launcher download-bar progress when creating or restoring local server backups.
+- Added CurseForge modpack version switching and repair in instance content and installation settings.
+- Added batch link opening (5 tabs at a time), a progress counter, and an option to delete picked-up files from Downloads in the CurseForge manual download modal.
+
+### Changed
+- Replaced cloud "Download" actions on local server files and backups with native "Open folder" and "Open in folder" actions, and hid cloud-only Play and Access tabs.
+- Displayed clean local connection addresses (\`localhost\`, \`localhost:<port>\`, \`<lanIp>:<port>\`) without \`.modrinth.gg\` suffixes and restyled local Network and Advanced settings with native UI components.
+- Rewrote the winter snow overlay to an optimized canvas renderer with pre-rendered sprites, automatic pausing when hidden, and reduced-motion support.
+- Reduced memory usage and improved responsiveness by pruning idle caches, reusing log writers, pausing background polling when hidden, and lazy-loading dashboard routes.
+
+### Fixed
+- Fixed all remaining cloud Archon and Kyros API calls on local servers (addon enable/disable/delete/update, icon upload/reset, modpack unlinking, repair, and upload sessions).
+- Fixed CurseForge modpack overrides (mods, resource packs, shader packs, datapacks) not being tracked as managed pack content and fixed duplicate \`cf-cf-\` project IDs when browsing pack versions.
+- Fixed \`unknown instance\` errors when deleting an instance while viewing it.
+- Fixed memory leaks in console buffers, local WebSocket listeners, update timers, and plugin worker blob URLs.`,
+		body_ru: `### Добавлено
+- Добавлена поддержка серверных ядер Forge и NeoForge в локальном хостинге, включая установку через официальные инсталлеры и модпаки \`.mrpack\`.
+- Добавлена загрузка локальных файлов \`.mrpack\` при настройке и переустановке локального сервера.
+- В настройках сети локального сервера добавлен автоматический проброс порта через UPnP, проверка порта и UPnP, а также копирование внешнего IP.
+- Добавлено переименование резервных копий и отображение реального прогресса создания и восстановления бэкапов в полосе загрузок лаунчера.
+- Добавлена смена версии и восстановление модпаков CurseForge в разделе контента и настроек установки сборки.
+- В окне ручной загрузки CurseForge добавлено пакетное открытие ссылок (по 5 вкладок), счётчик прогресса и переключатель удаления подхваченных файлов из папки «Загрузки».
+
+### Изменено
+- На вкладках файлов и резервных копий локального сервера действия «Скачать» заменены на «Открыть папку» и «Открыть в папке», а облачные вкладки «Игра» и «Доступ» скрыты.
+- Адреса подключения локального сервера отображаются без \`.modrinth.gg\` (\`localhost\`, \`localhost:<порт>\`, \`<LAN IP>:<порт>\`), а локальные блоки в настройках сети и дополнительных настройках перестилизованы под нативные компоненты приложения.
+- Эффект зимнего снега переписан на оптимизированный \`<canvas>\` с предрендеренными спрайтами, паузой при скрытии окна и поддержкой уменьшения движения.
+- Снижено потребление памяти и ускорена работа интерфейса: добавлена очистка кэшей, переиспользование буфера записи логов, пауза фонового опроса в свёрнутом окне и ленивая загрузка маршрутов.
+
+### Исправлено
+- Перехвачены все оставшиеся облачные вызовы Archon и Kyros для локальных серверов (включение/отключение/удаление/обновление аддонов, загрузка и сброс иконки, отвязка модпака, восстановление и сессии загрузки).
+- Исправлен учёт файлов из \`overrides/\` модпаков CurseForge (моды, ресурспаки, шейдеры, датапаки) как контента сборки и двойной префикс \`cf-cf-\` при просмотре версий пака.
+- Исправлена ошибка \`unknown instance\` при удалении открытой сборки.
+- Устранены утечки памяти в консолях процессов, подписках локального WebSocket, таймерах обновлений и blob URL воркеров плагинов.`,
+	},
+	{
 		version: '0.24.2',
 		date: '2026-12-13T00:00:00+09:00',
 		body: `### Added

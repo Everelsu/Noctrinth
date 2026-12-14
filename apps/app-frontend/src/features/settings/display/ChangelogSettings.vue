@@ -28,15 +28,27 @@ const AUTHOR_URL = 'https://everelsu.github.io/RelsevLink/'
 /** Where whoever wants to can support the fork. Offered once, quietly, beside the author. */
 const BOOSTY_URL = 'https://boosty.to/relsev'
 
+declare const __NOCTRINTH_VERSION__: string
+
 /** The version this build is, to mark it in the list. */
-const installedVersion = ref<string | null>(null)
+const installedBaseVersion = ref<string | null>(null)
+const installedFullVersion = computed<string | null>(() => {
+	const baked = typeof __NOCTRINTH_VERSION__ === 'string' ? __NOCTRINTH_VERSION__.trim() : ''
+	if (baked) return baked
+	return installedBaseVersion.value
+})
 onMounted(async () => {
-	installedVersion.value = await getVersion().catch(() => null)
+	installedBaseVersion.value = await getVersion().catch(() => null)
 })
 
-/** Whether an entry is the version running now; a build number after `+` is the same release. */
+/** Whether an entry is the version running now; Noctrinth matches the exact `+patch`, Modrinth matches the base version. */
 function isInstalled(version: string | undefined): boolean {
-	return !!version && !!installedVersion.value && version.split('+')[0] === installedVersion.value
+	if (!version) return false
+	if (source.value === 'noctrinth') {
+		return !!installedFullVersion.value && version === installedFullVersion.value
+	}
+	const base = installedBaseVersion.value ?? installedFullVersion.value?.split('+')[0] ?? null
+	return !!base && version === base
 }
 
 const messages = defineMessages({

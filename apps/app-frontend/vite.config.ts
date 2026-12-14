@@ -7,6 +7,10 @@ import svgLoader from 'vite-svg-loader'
 import tauriConf from '../app/tauri.conf.json'
 
 const projectRootDir = resolve(__dirname)
+const repoVersionFile = resolve(projectRootDir, '../../VERSION')
+const noctrinthVersion = existsSync(repoVersionFile)
+	? readFileSync(repoVersionFile, 'utf-8').trim()
+	: ''
 const appLibEnvDir = resolve(projectRootDir, '../../packages/app-lib')
 const apiClientSource = resolve(projectRootDir, '../../packages/api-client/src/index.ts')
 const desktopRinthbotDir = normalizePath(resolve(projectRootDir, 'src/assets/rinthbot'))
@@ -134,6 +138,7 @@ export default defineConfig({
 	define: {
 		// CurseForge key — read raw above to survive dotenv-expand untouched
 		__NOCTRINTH_CURSEFORGE_KEY__: JSON.stringify(curseForgeApiKey),
+		__NOCTRINTH_VERSION__: JSON.stringify(noctrinthVersion),
 	},
 	build: {
 		rolldownOptions: {

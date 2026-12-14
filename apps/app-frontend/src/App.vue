@@ -523,12 +523,16 @@ let liveNotificationGeneration = 0
 let liveNotificationsEnabled = true
 
 const offline = ref(!navigator.onLine)
-window.addEventListener('offline', () => {
+function handleWindowOffline() {
 	offline.value = true
-})
-window.addEventListener('online', () => {
+}
+function handleWindowOnline() {
 	offline.value = false
-})
+}
+window.addEventListener('offline', handleWindowOffline)
+window.addEventListener('online', handleWindowOnline)
+let linuxUpdateCheckInterval = null
+let updateCheckTimeout = null
 
 const os = ref('')
 const isDevEnvironment = ref(false)
@@ -662,6 +666,16 @@ onMounted(async () => {
 })
 
 onUnmounted(async () => {
+	window.removeEventListener('offline', handleWindowOffline)
+	window.removeEventListener('online', handleWindowOnline)
+	if (linuxUpdateCheckInterval) {
+		clearInterval(linuxUpdateCheckInterval)
+		linuxUpdateCheckInterval = null
+	}
+	if (updateCheckTimeout) {
+		clearTimeout(updateCheckTimeout)
+		updateCheckTimeout = null
+	}
 	document.querySelector('body').removeEventListener('click', handleClick)
 	document.querySelector('body').removeEventListener('auxclick', handleAuxClick)
 	document.querySelector('body').removeEventListener('contextmenu', handleContextMenu)
@@ -1999,7 +2013,9 @@ async function checkUpdates() {
 
 		if (os.value === 'linux' && !isDevEnvironment.value) {
 			checkLinuxUpdates()
-			setInterval(checkLinuxUpdates, 5 * 60 * 1000)
+			if (!linuxUpdateCheckInterval) {
+				linuxUpdateCheckInterval = setInterval(checkLinuxUpdates, 5 * 60 * 1000)
+			}
 		}
 		return
 	}
@@ -2062,7 +2078,8 @@ async function checkUpdates() {
 		// manifest used to end the polling until the next launch.
 		console.warn('Update check failed', error)
 	} finally {
-		setTimeout(
+		if (updateCheckTimeout) clearTimeout(updateCheckTimeout)
+		updateCheckTimeout = setTimeout(
 			() => {
 				checkUpdates()
 			},

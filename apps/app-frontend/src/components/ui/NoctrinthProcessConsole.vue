@@ -64,12 +64,11 @@ const loading = ref(true)
 const logLines = shallowRef(liveConsole.output.value)
 
 watch(
-	liveConsole.output,
-	(lines) => {
+	() => [liveConsole.output.value, liveConsole.output.value.length] as const,
+	([lines]) => {
 		logLines.value = lines
 		triggerRef(logLines)
 	},
-	{ deep: true },
 )
 
 onMounted(async () => {

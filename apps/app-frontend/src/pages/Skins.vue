@@ -1785,6 +1785,7 @@ onMounted(() => {
 	// fallback (a 1s delay to reflect an account change is imperceptible) that
 	// avoids hammering the backend with a get_default_user IPC call 4×/second.
 	userCheckInterval = window.setInterval(checkUserChanges, USER_CHECK_INTERVAL_MS)
+	document.addEventListener('visibilitychange', onVisibilityChange)
 	void setupAddSkinDragDropListener()
 	void setupElySkinWindowListener()
 	deleteLegacySkinPreviewStorage()
@@ -1794,6 +1795,7 @@ onUnmounted(() => {
 	isUnmounted = true
 	window.removeEventListener('offline', onOffline)
 	window.removeEventListener('online', onOnline)
+	document.removeEventListener('visibilitychange', onVisibilityChange)
 
 	if (userCheckInterval !== null) {
 		window.clearInterval(userCheckInterval)
@@ -1824,7 +1826,14 @@ function onOnline() {
 	void authServerQuery.refetch()
 }
 
+function onVisibilityChange() {
+	if (!document.hidden) {
+		void checkUserChanges()
+	}
+}
+
 async function checkUserChanges() {
+	if (document.hidden) return
 	try {
 		const defaultId = await get_default_user()
 		if (defaultId !== currentUserId.value) {

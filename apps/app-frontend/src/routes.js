@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { get as getCreds } from '@/helpers/mr_auth'
-import * as Dashboard from '@/pages/dashboard'
 
 /**
  * Loads each page when its route is visited.
@@ -70,7 +69,7 @@ export default new createRouter({
 		{
 			path: '/dashboard',
 			name: 'Dashboard',
-			component: Dashboard.Index,
+			component: () => import('@/pages/dashboard/Index.vue'),
 			redirect: '/dashboard/notifications',
 			children: [
 				{
@@ -85,14 +84,14 @@ export default new createRouter({
 				{
 					path: 'notifications',
 					name: 'Notifications',
-					component: Dashboard.Notifications,
+					component: () => import('@/pages/dashboard/Notifications.vue'),
 				},
 			],
 		},
 		{
 			path: '/collection/:id/:projectType?',
 			name: 'Collection',
-			component: Dashboard.Collection,
+			component: () => import('@/pages/dashboard/Collection.vue'),
 		},
 		{
 			path: '/skins',

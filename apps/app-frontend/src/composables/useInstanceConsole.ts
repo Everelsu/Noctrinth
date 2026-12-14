@@ -85,7 +85,13 @@ async function clearLive(instanceId: string): Promise<void> {
 }
 
 async function destroy(instanceId: string): Promise<void> {
-	instances.delete(instanceId)
+	const entry = instances.get(instanceId)
+	if (entry) {
+		entry.liveConsole.clear()
+		entry.historicalConsole.clear()
+		entry.logList = null
+		instances.delete(instanceId)
+	}
 	// Noctrinth: a game that is still running is still printing, and leaving
 	// its page for the home screen used to wipe everything it had printed, so
 	// the Logs tab came back empty. Its buffer is kept until it has stopped.
@@ -94,6 +100,7 @@ async function destroy(instanceId: string): Promise<void> {
 		detached.add(`instance:${instanceId}`)
 		return
 	}
+	detached.delete(`instance:${instanceId}`)
 	await clear_log_buffer(instanceId).catch(() => {})
 }
 
@@ -137,6 +144,15 @@ export function useProcessConsole(processUuid: string) {
 			})
 		},
 	}
+}
+
+export function destroyProcessConsole(processUuid: string): void {
+	const console = processConsoles.get(processUuid)
+	if (console) {
+		console.clear()
+		processConsoles.delete(processUuid)
+	}
+	detached.delete(`process:${processUuid}`)
 }
 
 export function useInstanceConsole(instanceId: string) {

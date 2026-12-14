@@ -61,7 +61,17 @@ pub async fn cape_for_name(name: &str) -> crate::Result<Option<PlayerCape>> {
 
     let cape = find(name).await;
     if let Ok(mut cache) = CACHE.lock() {
-        cache.insert(key, (Instant::now(), cape.clone()));
+        let now = Instant::now();
+        cache.retain(|_, (at, _)| now.duration_since(*at) < CACHE_TTL);
+        if cache.len() >= 128
+            && let Some(oldest) = cache
+                .iter()
+                .min_by_key(|(_, (at, _))| *at)
+                .map(|(k, _)| k.clone())
+        {
+            cache.remove(&oldest);
+        }
+        cache.insert(key, (now, cape.clone()));
     }
     Ok(cape)
 }

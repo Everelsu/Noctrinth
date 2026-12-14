@@ -1030,7 +1030,13 @@ async function startPluginWorker(plugin: InstalledPlugin) {
 		type: 'application/javascript',
 	})
 	const blobUrl = URL.createObjectURL(blob)
-	const worker = new Worker(blobUrl)
+	let worker: Worker
+	try {
+		worker = new Worker(blobUrl)
+	} catch (error) {
+		URL.revokeObjectURL(blobUrl)
+		throw error
+	}
 	const storagePrefix = `noctrinth:plugin-storage:${id}:`
 	const allowedEvents = new Set<string>(plugin.manifest.permissions?.events ?? [])
 	const allowedInstances = new Set<string>(plugin.manifest.permissions?.instances ?? [])

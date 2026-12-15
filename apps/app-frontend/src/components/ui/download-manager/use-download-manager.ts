@@ -28,7 +28,7 @@ import {
 } from '@/platform/app-lib/install/commands'
 import { openExternalUrl } from '@/platform/external-links'
 import { injectAppEvents } from '@/providers/app-events'
-import { useCopyAsPaste } from '@/shared/composables/use-copy-as-paste'
+import { useCopyAsPaste, writeTextToClipboard } from '@/shared/composables/use-copy-as-paste'
 
 import { debugInfoExports, type DebugInfoExportTask } from './debug-info-export'
 import { createDownloadTransferTracker } from './download-transfer'
@@ -540,7 +540,7 @@ export function useDownloadManager() {
 	async function copyInstallJobDetails(id: string) {
 		const cached = await getInstallJobSupportPasteUrl(id)
 		if (cached) {
-			await navigator.clipboard.writeText(cached)
+			await writeTextToClipboard(cached)
 			return cached
 		}
 		const { details, finished_modified } = await getInstallJobSupportDetails(id)

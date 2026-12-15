@@ -635,9 +635,15 @@ async fn copy_dotminecraft_with_reporter_inner(
                 .await
                 .is_ok_and(|metadata| metadata.file_type().is_symlink())
             {
-                bail!(ErrorKind::InputError(
-                    "import cannot overwrite a symbolic link".to_string(),
-                ));
+                let same_target = tokio::fs::try_exists(&target)
+                    .await
+                    .unwrap_or(false)
+                    && same_file::is_same_file(&source, &target)
+                        .unwrap_or(false);
+                if same_target {
+                    continue;
+                }
+                tokio::fs::remove_file(&target).await?;
             }
             let same_file = tokio::fs::try_exists(&target).await?
                 && same_file::is_same_file(&source, &target)?;

@@ -369,9 +369,14 @@ pub async fn init_watcher() -> crate::Result<FileWatcher> {
 													)
 													.await
 											{
-												tracing::error!(
-													"Failed to reconcile screenshots after filesystem change: {error}"
-												);
+												let msg = error.to_string();
+												if !msg.contains("FOREIGN KEY constraint failed")
+													&& !msg.contains("unknown instance")
+												{
+													tracing::error!(
+														"Failed to reconcile screenshots after filesystem change: {error}"
+													);
+												}
 											}
                                             let _ = emit_instance(
                                                 &emit_instance_id,

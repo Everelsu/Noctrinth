@@ -75,7 +75,7 @@ pub async fn is_network_metered() -> Result<bool> {
         "org.freedesktop.NetworkManager",
     )
     .await?;
-    let metered = proxy.get_property("Metered").await?;
+    let metered: u32 = proxy.get_property("Metered").await?;
     Ok(matches!(metered, 1 | 3))
 }
 

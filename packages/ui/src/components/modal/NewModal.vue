@@ -848,18 +848,15 @@ defineOptions({
 
 .modal-overlay {
 	position: fixed;
-	inset: -5rem;
+	inset: 0;
 	opacity: 0;
 	visibility: hidden;
 	pointer-events: none;
-	transition: all 0.2s ease-out;
-	//transform: translate(
-	//    calc((-50vw + var(--_mouse-x, 50vw) * 1px) / 2),
-	//    calc((-50vh + var(--_mouse-y, 50vh) * 1px) / 2)
-	//  )
-	//  scaleX(0.8) scaleY(0.5);
-	border-radius: 180px;
-	//filter: blur(5px);
+	transition:
+		opacity 0.2s ease-out,
+		visibility 0.2s ease-out;
+	will-change: opacity;
+	contain: strict;
 
 	// Fade variants
 	&.standard {

@@ -522,6 +522,16 @@ const serverInvitePopupNotificationIds = new Set()
 let liveNotificationGeneration = 0
 let liveNotificationsEnabled = true
 
+watch(
+	() => appTheme.advancedRendering,
+	(enabled) => {
+		const root = document.documentElement
+		root.classList.toggle('disable-advanced-rendering', !enabled)
+		root.classList.toggle('modrinth-parent__no-modal-blurs', !enabled)
+	},
+	{ immediate: true },
+)
+
 const offline = ref(!navigator.onLine)
 function handleWindowOffline() {
 	offline.value = true
@@ -938,6 +948,9 @@ async function setupApp() {
 	os.value = osType
 	isDevEnvironment.value = windowState.dev
 	document.documentElement.classList.add(osType === 'macos' ? 'mac' : 'windows')
+	if (osType === 'linux') {
+		document.documentElement.classList.add('os-linux')
+	}
 	appSettings.nativeDecorations = native_decorations
 
 	appTheme.advancedRendering = advanced_rendering
@@ -2058,7 +2071,10 @@ async function checkUpdates() {
 
 		console.log(`Update ${update.version} is available.`)
 
-		metered.value = await isNetworkMetered()
+		metered.value = await isNetworkMetered().catch((err) => {
+			console.warn('Failed to detect metered network, assuming unmetered:', err)
+			return false
+		})
 		if (!metered.value) {
 			console.log('Starting download of update')
 			downloadUpdate(update)

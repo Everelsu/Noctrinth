@@ -237,4 +237,18 @@ watchEffect(() => {
 	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 94%, transparent);
 	backdrop-filter: none;
 }
+
+/* WebKitGTK on Linux composites large high-radius backdrop blurs on the CPU. */
+:root.os-linux.noctrinth-backdrop-active .modal-body,
+:root.os-linux.noctrinth-backdrop-active .download-manager-panel,
+:root.os-linux.noctrinth-backdrop-active .browse-install-header {
+	backdrop-filter: blur(10px);
+}
+
+:root.os-linux.noctrinth-backdrop-active [role='menu'],
+:root.os-linux.noctrinth-backdrop-active .v-popper--theme-dropdown .v-popper__inner,
+:root.os-linux.noctrinth-backdrop-active .v-popper__inner.v-popper--theme-tooltip {
+	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 94%, transparent);
+	backdrop-filter: none;
+}
 </style>

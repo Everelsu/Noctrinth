@@ -3,11 +3,15 @@
  * The background picture, behind the whole window. While there is one, the
  * window's frame lets it through, and the cards on a page a little of it.
  *
+ * Static images are pre-blurred (and downscaled if oversized) once into an
+ * offscreen canvas so scrolling and overlays never pay a live full-window
+ * CSS Gaussian blur cost on the GPU.
+ *
  * A video is played under the same veil, muted and looping, and paused while
  * the window cannot be seen so it costs nothing in the tray.
  */
 import { useDocumentVisibility } from '@vueuse/core'
-import { computed, ref, watch, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 
 import {
 	backgroundBlur,
@@ -16,12 +20,105 @@ import {
 	backgroundUrl,
 } from '@/helpers/noctrinth-background'
 
+const BLUR_MAX_DIM = 640
+const SHARP_MAX_DIM = 1920
+
+const bakedUrl = ref<string | null>(null)
+const bakedIsBlurred = ref(false)
+let activeBlobUrl: string | null = null
+let bakeGeneration = 0
+
+function revokeActiveBlob() {
+	if (activeBlobUrl) {
+		URL.revokeObjectURL(activeBlobUrl)
+		activeBlobUrl = null
+	}
+}
+
+async function bakeStaticBackdrop(sourceUrl: string, blur: boolean, generation: number) {
+	const img = new Image()
+	img.crossOrigin = 'anonymous'
+	const loaded = await new Promise<boolean>((resolve) => {
+		img.onload = () => resolve(true)
+		img.onerror = () => resolve(false)
+		img.src = sourceUrl
+	})
+	if (!loaded || generation !== bakeGeneration) return
+
+	const nw = img.naturalWidth
+	const nh = img.naturalHeight
+	if (!nw || !nh) return
+
+	const maxDim = blur ? BLUR_MAX_DIM : SHARP_MAX_DIM
+	if (!blur && Math.max(nw, nh) <= maxDim) {
+		revokeActiveBlob()
+		bakedUrl.value = null
+		bakedIsBlurred.value = false
+		return
+	}
+
+	const scale = Math.min(1, maxDim / Math.max(nw, nh))
+	const w = Math.max(1, Math.round(nw * scale))
+	const h = Math.max(1, Math.round(nh * scale))
+
+	const canvas = document.createElement('canvas')
+	canvas.width = w
+	canvas.height = h
+	const ctx = canvas.getContext('2d')
+	if (!ctx) return
+
+	if (blur) {
+		const padX = Math.round(w * 0.08)
+		const padY = Math.round(h * 0.08)
+		ctx.filter = 'blur(8px)'
+		ctx.drawImage(img, -padX, -padY, w + padX * 2, h + padY * 2)
+	} else {
+		ctx.drawImage(img, 0, 0, w, h)
+	}
+
+	const blob = await new Promise<Blob | null>((resolve) =>
+		canvas.toBlob(resolve, 'image/jpeg', blur ? 0.85 : 0.9),
+	)
+	if (!blob || generation !== bakeGeneration) return
+
+	const nextUrl = URL.createObjectURL(blob)
+	revokeActiveBlob()
+	activeBlobUrl = nextUrl
+	bakedUrl.value = nextUrl
+	bakedIsBlurred.value = blur
+}
+
+watch(
+	[backgroundUrl, backgroundBlur, backgroundIsVideo],
+	([url, blur, isVideo]) => {
+		bakeGeneration += 1
+		const gen = bakeGeneration
+		if (!url || isVideo) {
+			revokeActiveBlob()
+			bakedUrl.value = null
+			bakedIsBlurred.value = false
+			return
+		}
+		void bakeStaticBackdrop(url, blur, gen)
+	},
+	{ immediate: true },
+)
+
+onBeforeUnmount(() => {
+	bakeGeneration += 1
+	revokeActiveBlob()
+})
+
 /** The darkening is a veil over the picture: in the same layer, or over the video. */
 const veil = computed(
 	() => `rgba(0, 0, 0, ${Math.min(100, Math.max(0, backgroundDim.value)) / 100})`,
 )
+const effectiveImageUrl = computed(() => bakedUrl.value ?? backgroundUrl.value)
 const backgroundImage = computed(
-	() => `linear-gradient(${veil.value}, ${veil.value}), url(${backgroundUrl.value})`,
+	() => `linear-gradient(${veil.value}, ${veil.value}), url(${effectiveImageUrl.value})`,
+)
+const needsLiveBlur = computed(
+	() => backgroundBlur.value && (backgroundIsVideo.value || !bakedIsBlurred.value),
 )
 
 const video = ref<HTMLVideoElement | null>(null)
@@ -48,7 +145,7 @@ watchEffect(() => {
 			v-if="backgroundUrl"
 			:key="backgroundUrl"
 			class="noctrinth-backdrop"
-			:class="{ 'noctrinth-backdrop--blur': backgroundBlur }"
+			:class="{ 'noctrinth-backdrop--blur': needsLiveBlur }"
 			:style="backgroundIsVideo ? undefined : { backgroundImage }"
 		>
 			<template v-if="backgroundIsVideo">
@@ -134,12 +231,11 @@ watchEffect(() => {
 	background-color: transparent;
 }
 
-:root.noctrinth-backdrop-active:has(.app-window-controls) .modal-overlay.standard {
+:root.noctrinth-backdrop-active .modal-overlay.standard {
 	--cutout-radius: 1rem;
 	--cutout-height: 3rem;
 	--cutout-width: max(var(--cutout-radius), var(--window-controls-width, 0px));
-	/* NewModal's overlay extends 5rem beyond each edge of the window. */
-	--overlay-overflow: 5rem;
+	--overlay-overflow: 0px;
 	mask:
 		linear-gradient(#000 0 0),
 		linear-gradient(#000 0 0) right var(--overlay-overflow) top var(--overlay-overflow) /
@@ -185,28 +281,27 @@ watchEffect(() => {
 }
 
 /* What opens over everything is frosted glass: mostly solid, so it reads as
-   easily as before, with the picture blurred through it. */
+   easily as before, with a lighter blur radius that stays smooth while gaming. */
 :root.noctrinth-backdrop-active .modal-body,
 :root.noctrinth-backdrop-active .download-manager-panel {
-	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 80%, transparent);
+	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 82%, transparent);
 	--color-raised-bg: var(--surface-3);
-	backdrop-filter: blur(24px) saturate(1.3);
+	backdrop-filter: blur(12px);
 }
 
-/* The header pinned over the browse results while adding to an instance: the
-   same frosted glass, so the picture shows and the results under it blur. */
+/* The header pinned over the browse results while adding to an instance. */
 :root.noctrinth-backdrop-active .browse-install-header {
-	background-color: color-mix(in srgb, var(--color-bg) 55%, transparent);
-	backdrop-filter: blur(24px) saturate(1.3);
+	background-color: color-mix(in srgb, var(--color-bg) 62%, transparent);
+	backdrop-filter: blur(12px);
 }
 
-/* Menus and tooltips too, a touch more solid: they are small and read fast. */
+/* Menus and tooltips stay crisp without spinning up a GPU blur pass on every hover. */
 :root.noctrinth-backdrop-active [role='menu'],
 :root.noctrinth-backdrop-active .v-popper--theme-dropdown .v-popper__inner,
 :root.noctrinth-backdrop-active .v-popper__inner.v-popper--theme-tooltip {
-	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 84%, transparent);
+	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 92%, transparent);
 	--_popper-arrow-bg: var(--surface-3);
-	backdrop-filter: blur(18px) saturate(1.3);
+	backdrop-filter: none;
 }
 
 /* An open dropdown list is drawn inside the page; it stays solid to be read. */
@@ -228,27 +323,13 @@ watchEffect(() => {
 :root.noctrinth-backdrop-video .modal-body,
 :root.noctrinth-backdrop-video .download-manager-panel,
 :root.noctrinth-backdrop-video .browse-install-header {
-	backdrop-filter: blur(12px);
-}
-
-:root.noctrinth-backdrop-video [role='menu'],
-:root.noctrinth-backdrop-video .v-popper--theme-dropdown .v-popper__inner,
-:root.noctrinth-backdrop-video .v-popper__inner.v-popper--theme-tooltip {
-	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 94%, transparent);
-	backdrop-filter: none;
+	backdrop-filter: blur(8px);
 }
 
 /* WebKitGTK on Linux composites large high-radius backdrop blurs on the CPU. */
 :root.os-linux.noctrinth-backdrop-active .modal-body,
 :root.os-linux.noctrinth-backdrop-active .download-manager-panel,
 :root.os-linux.noctrinth-backdrop-active .browse-install-header {
-	backdrop-filter: blur(10px);
-}
-
-:root.os-linux.noctrinth-backdrop-active [role='menu'],
-:root.os-linux.noctrinth-backdrop-active .v-popper--theme-dropdown .v-popper__inner,
-:root.os-linux.noctrinth-backdrop-active .v-popper__inner.v-popper--theme-tooltip {
-	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 94%, transparent);
-	backdrop-filter: none;
+	backdrop-filter: blur(8px);
 }
 </style>

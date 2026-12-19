@@ -2980,8 +2980,6 @@ registerGuideActions({
 	overflow-x: hidden;
 	overscroll-behavior: none;
 	scrollbar-gutter: stable;
-	contain: layout style;
-	will-change: scroll-position;
 }
 
 .app-contents::before {

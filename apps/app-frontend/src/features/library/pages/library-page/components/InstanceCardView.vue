@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Avatar, truncatedTooltip } from '@modrinth/ui'
-import { computed, ref } from 'vue'
+import { Avatar, truncatedTooltip, useVisibleOnce } from '@modrinth/ui'
+import { computed, ref, useTemplateRef } from 'vue'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { useImageThumbnail } from '@/composables/use-image-thumbnail'
@@ -25,6 +25,8 @@ const props = withDefaults(
 	},
 )
 
+const card = useTemplateRef<HTMLElement>('card')
+const seen = useVisibleOnce(card)
 const localIcon = computed(() => {
 	const path = props.instance.icon_path
 	return path && !/^https?:/.test(path) && !path.toLowerCase().endsWith('.svg') ? path : undefined
@@ -32,13 +34,14 @@ const localIcon = computed(() => {
 const appSettings = useAppSettings()
 const compactMode = computed(() => appSettings.compactInstanceCards)
 const thumbnail = useImageThumbnail(
-	localIcon,
+	() => (seen.value ? localIcon.value : undefined),
 	() => (compactMode.value ? 96 : 384),
 	() => ('modified' in props.instance ? String(props.instance.modified) : ''),
 )
-const iconSrc = computed(() =>
-	localIcon.value ? thumbnail.value : getInstanceIconUrl(props.instance.icon_path),
-)
+const iconSrc = computed(() => {
+	if (!seen.value) return
+	return localIcon.value ? thumbnail.value : getInstanceIconUrl(props.instance.icon_path)
+})
 
 const nameRef = ref<HTMLElement | null>(null)
 const versionRef = ref<HTMLElement | null>(null)
@@ -46,7 +49,8 @@ const versionRef = ref<HTMLElement | null>(null)
 
 <template>
 	<div
-		class="card-surface relative flex w-full min-w-0 select-none overflow-clip text-left transition-[transform,opacity,background-color,border-color] [contain:layout_style]"
+		ref="card"
+		class="card-surface relative flex w-full min-w-0 select-none overflow-clip text-left transition-[transform,opacity,background-color,border-color]"
 		:class="{
 			'flex-row items-center justify-start gap-2.5 rounded-xl p-2.5': compactMode,
 			'flex-col items-start justify-end gap-3 rounded-[20px] p-3': !compactMode,
@@ -71,7 +75,6 @@ const versionRef = ref<HTMLElement | null>(null)
 				:tint-by="instance.id"
 				alt=""
 				no-shadow
-				pad-transparent-corners
 			/>
 			<slot name="icon-overlay" :compact="compactMode" />
 			<slot name="loading" :compact="compactMode" />

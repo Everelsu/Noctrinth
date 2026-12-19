@@ -158,7 +158,7 @@
 
 /* Switching top-level launcher pages: fast GPU-only slide + fade (safe with <Suspense>). */
 .nm-page-enter {
-	animation: nm-page-in 140ms var(--nm-ease-out) both;
+	animation: nm-page-in 140ms var(--nm-ease-out);
 }
 @keyframes nm-page-in {
 	from {

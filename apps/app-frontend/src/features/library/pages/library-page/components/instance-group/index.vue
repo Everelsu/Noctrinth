@@ -12,23 +12,14 @@ import {
 	groupingMessages,
 	injectNotificationManager,
 	NewModal,
-	useDebugLogger,
-	useScrollViewport,
 	useVIntl,
 } from '@modrinth/ui'
-import { useElementSize, useWindowSize } from '@vueuse/core'
-import { computed, nextTick, onErrorCaptured, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { injectInstanceCreation } from '@/features/instances/instance-creation-context'
 import { isUninstalledSharedInstance } from '@/features/library/library-instance'
 import { libraryGroupMessages } from '@/features/library/messages'
-import {
-	SIDEBAR_MOTION_MS,
-	SIDEBAR_WIDTH,
-	sidebarMoving,
-	sidebarOpening,
-} from '@/helpers/noctrinth-sidebar-motion'
 import {
 	FAVORITES_GROUP_ID,
 	MAX_INSTANCE_GROUP_NAME_LENGTH,
@@ -41,22 +32,19 @@ import {
 	injectLibraryView,
 } from '../../library-context'
 import { type InstanceGroup as InstanceGroupType, UNGROUPED_GROUP_ID } from '../../types'
+import LibraryGrid from '../LibraryGrid.vue'
 import GroupActionButtons from './group-action-buttons.vue'
 import InstanceCard from './instance-card.vue'
 import UninstalledSharedInstanceCard from './uninstalled-shared-instance-card.vue'
 
-const INSTANCE_GRID_OBSERVER_ACTIVATION_DELAY = 500
-
 const props = withDefaults(
 	defineProps<{
-		animationsReady?: boolean
 		canDragReorder?: boolean
 		hideHeader?: boolean
 		instanceGroup: InstanceGroupType
 		selectionAnchorInstanceId?: string | null
 	}>(),
 	{
-		animationsReady: false,
 		canDragReorder: false,
 		hideHeader: false,
 		selectionAnchorInstanceId: null,
@@ -88,167 +76,7 @@ const groupOptions = ref<InstanceType<typeof ContextMenu>>()
 const groupHeader = ref<InstanceType<typeof CollapsibleGroupHeader>>()
 const groupNameInput = computed(() => groupHeader.value?.titleInput)
 const confirmDeleteGroupModal = ref<InstanceType<typeof NewModal>>()
-const {
-	listContainer: instanceGridContent,
-	scrollTop,
-	containerOffset,
-	viewportHeight,
-	syncScrollState,
-} = useScrollViewport()
-const { width: measuredGridWidth } = useElementSize(instanceGridContent)
-/**
- * Noctrinth: while the sidebar slides, the grid is laid out once for the width
- * it is heading to and the cards travel there with it (see
- * `noctrinth-sidebar-motion`), instead of being re-laid out every frame.
- */
-const gridWidth = ref(measuredGridWidth.value)
-const cardsTravelling = ref(false)
-let cardsTravelTimer: ReturnType<typeof setTimeout> | undefined
-watch(measuredGridWidth, (width) => {
-	if (!sidebarMoving.value) gridWidth.value = width
-})
-watch(sidebarMoving, (moving) => {
-	clearTimeout(cardsTravelTimer)
-	if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) cardsTravelling.value = true
-	if (moving) {
-		const change = sidebarOpening.value ? -SIDEBAR_WIDTH : SIDEBAR_WIDTH
-		gridWidth.value = Math.max(0, measuredGridWidth.value + change)
-	} else {
-		// Where the guess was off — a page with a width of its own — the cards
-		// make up the difference on the same terms.
-		gridWidth.value = measuredGridWidth.value
-	}
-	cardsTravelTimer = setTimeout(() => (cardsTravelling.value = false), SIDEBAR_MOTION_MS)
-})
-const { width: windowWidth } = useWindowSize()
-const focusedInstanceId = ref<string | null>(null)
-const enteringInstanceIds = ref(new Set<string>())
-const animateCardMoves = ref(false)
-let cardMoveTimer: ReturnType<typeof setTimeout> | undefined
-const groupDebug = useDebugLogger('LibraryGroup')
-onErrorCaptured((error, _instance, info) => {
-	groupDebug('error captured', {
-		group: props.instanceGroup.id,
-		info,
-		message: error instanceof Error ? error.message : String(error),
-		stack: error instanceof Error ? error.stack : undefined,
-	})
-})
-watch(
-	() => props.instanceGroup.instances.map((instance) => instance.id),
-	(ids, previousIds) => {
-		groupDebug('instance ids changed', {
-			group: props.instanceGroup.id,
-			count: ids.length,
-			previousCount: previousIds.length,
-		})
-		if (!props.animationsReady) return
-		if (ids.length === previousIds.length && ids.every((id, index) => id === previousIds[index]))
-			return
-		clearTimeout(cardMoveTimer)
-		animateCardMoves.value = true
-		cardMoveTimer = setTimeout(() => {
-			animateCardMoves.value = false
-		}, 250)
-		const previous = new Set(previousIds)
-		enteringInstanceIds.value = new Set(ids.filter((id) => !previous.has(id)))
-	},
-)
-watch(
-	gridWidth,
-	() => {
-		animateCardMoves.value = false
-		clearTimeout(cardMoveTimer)
-	},
-	{ flush: 'sync' },
-)
-const remSize = ref(16)
-const gap = computed(() => remSize.value * 0.75)
-/** Noctrinth: a compact card keeps one width; more room fits more of them. */
-const compactCardWidth = computed(() => remSize.value * 18)
-const columnCount = computed(() => {
-	const minWidth = compactMode.value
-		? compactCardWidth.value
-		: remSize.value * (windowWidth.value < 1280 ? 8 : 10)
-	return Math.max(1, Math.floor((gridWidth.value + gap.value) / (minWidth + gap.value)))
-})
-const cardWidth = computed(() =>
-	compactMode.value
-		? Math.min(compactCardWidth.value, gridWidth.value)
-		: (gridWidth.value - gap.value * (columnCount.value - 1)) / columnCount.value,
-)
-const cardHeight = computed(() =>
-	compactMode.value
-		? remSize.value * 3.875 + 2
-		: Math.max(0, cardWidth.value) + remSize.value * 3.375,
-)
-const gridHeight = computed(() =>
-	Math.max(
-		45,
-		Math.ceil(props.instanceGroup.instances.length / columnCount.value) *
-			(cardHeight.value + gap.value) -
-			gap.value,
-	),
-)
-const visibleInstances = computed(() => {
-	if (gridWidth.value <= 0) return []
-	if (!props.hideHeader && isSectionCollapsed(props.instanceGroup.id) && !isSearching.value)
-		return []
-	const top = scrollTop.value - containerOffset.value
-	const stride = cardHeight.value + gap.value
-	const first = Math.max(0, Math.floor((top - 300) / stride)) * columnCount.value
-	const end =
-		Math.max(0, Math.ceil((top + (viewportHeight.value || 800) + 300) / stride)) * columnCount.value
-	const dragging = activeInstanceGroupDrag.value
-	return props.instanceGroup.instances.flatMap((instance, index) => {
-		const inViewport = index >= first && index < end
-		const focused = focusedInstanceId.value === instance.id
-		const dragged =
-			dragging &&
-			(dragging.fromGroup ?? UNGROUPED_GROUP_ID) === props.instanceGroup.id &&
-			dragging.primaryInstanceId === instance.id
-		return inViewport || focused || dragged ? [{ instance, index }] : []
-	})
-})
 
-function instancePosition(index: number) {
-	return {
-		position: 'absolute' as const,
-		transition: cardsTravelling.value
-			? `left ${SIDEBAR_MOTION_MS - 30}ms var(--nm-sheet), top ${SIDEBAR_MOTION_MS - 30}ms var(--nm-sheet), width ${SIDEBAR_MOTION_MS - 30}ms var(--nm-sheet)`
-			: undefined,
-		width: `${cardWidth.value}px`,
-		left: `${(index % columnCount.value) * (cardWidth.value + gap.value)}px`,
-		top: `${Math.floor(index / columnCount.value) * (cardHeight.value + gap.value)}px`,
-	}
-}
-
-const focusableSelector = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-
-async function handleCardTab(event: KeyboardEvent, index: number) {
-	if (event.key !== 'Tab' || event.defaultPrevented) return
-	const card = event.currentTarget as HTMLElement
-	const controls = [...card.querySelectorAll<HTMLElement>(focusableSelector)]
-	const boundary = event.shiftKey ? controls[0] : controls.at(-1)
-	if (event.target !== boundary) return
-	const nextIndex = index + (event.shiftKey ? -1 : 1)
-	const nextInstance = props.instanceGroup.instances[nextIndex]
-	if (!nextInstance) return
-	event.preventDefault()
-	focusedInstanceId.value = nextInstance.id
-	await nextTick()
-	const nextCard = instanceGridContent.value?.querySelector(`[data-instance-index="${nextIndex}"]`)
-	const nextControls = [...(nextCard?.querySelectorAll<HTMLElement>(focusableSelector) ?? [])]
-	const target = event.shiftKey ? nextControls.at(-1) : nextControls[0]
-	target?.focus()
-}
-
-function handleCardBlur(event: FocusEvent, instanceId: string) {
-	if ((event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) return
-	if (focusedInstanceId.value === instanceId) focusedInstanceId.value = null
-}
-
-const instanceGridHeight = ref<number>()
 const deletingGroup = ref(false)
 const isUngrouped = computed(() => props.instanceGroup.id === UNGROUPED_GROUP_ID)
 const isFavorites = computed(() => props.instanceGroup.id === FAVORITES_GROUP_ID)
@@ -264,9 +92,6 @@ const isGroupToggleBlocked = computed(
 )
 let shouldSkipGroupToggle = false
 let groupToggleEventToSkip: MouseEvent | undefined
-let instanceGridResizeObserver: ResizeObserver | undefined
-let libraryResizeObserver: ResizeObserver | undefined
-let instanceGridObserverActivationTimeout: ReturnType<typeof setTimeout> | undefined
 
 const emit = defineEmits<{
 	(e: 'toggle-selection', instanceId: string, shiftKey: boolean): void
@@ -477,55 +302,6 @@ watch(
 	},
 	{ flush: 'post' },
 )
-
-function stopInstanceGridResizeObserver() {
-	clearTimeout(instanceGridObserverActivationTimeout)
-	instanceGridResizeObserver?.disconnect()
-}
-
-function startInstanceGridResizeObserver() {
-	stopInstanceGridResizeObserver()
-	instanceGridHeight.value = undefined
-	instanceGridObserverActivationTimeout = setTimeout(() => {
-		instanceGridObserverActivationTimeout = undefined
-
-		const gridContent = instanceGridContent.value
-		if (!gridContent?.isConnected) return
-
-		instanceGridHeight.value = gridContent.getBoundingClientRect().height
-		instanceGridResizeObserver = new ResizeObserver(() => {
-			if (!gridContent.isConnected) return
-			instanceGridHeight.value = gridContent.getBoundingClientRect().height
-		})
-		instanceGridResizeObserver.observe(gridContent)
-	}, INSTANCE_GRID_OBSERVER_ACTIVATION_DELAY)
-}
-
-onUnmounted(() => {
-	clearTimeout(cardMoveTimer)
-	clearTimeout(cardsTravelTimer)
-	stopInstanceGridResizeObserver()
-	libraryResizeObserver?.disconnect()
-})
-onMounted(() => {
-	remSize.value = parseFloat(getComputedStyle(document.documentElement).fontSize)
-	startInstanceGridResizeObserver()
-	const library = groupDropTarget.value?.closest('[data-library-page-background]')
-	if (library) {
-		libraryResizeObserver = new ResizeObserver(syncScrollState)
-		libraryResizeObserver.observe(library)
-	}
-})
-watch([gridHeight, () => props.instanceGroup.instances], () => {
-	groupDebug('sync scroll state', {
-		group: props.instanceGroup.id,
-		gridHeight: gridHeight.value,
-		gridWidth: gridWidth.value,
-		columnCount: columnCount.value,
-		count: props.instanceGroup.instances.length,
-	})
-	return nextTick(syncScrollState)
-})
 </script>
 
 <template>
@@ -608,73 +384,43 @@ watch([gridHeight, () => props.instanceGroup.instances], () => {
 			@on-open="setSectionCollapsed(instanceGroup.id, false)"
 			@on-close="setSectionCollapsed(instanceGroup.id, true)"
 		>
-			<div
+			<LibraryGrid
+				:compact="compactMode"
+				class="min-h-[45px] p-2 -mx-2 -mb-2"
 				:class="hideHeader ? '-mt-2' : 'mt-0.5'"
-				class="-mx-2 -mb-2 box-content overflow-hidden p-2 transition-[height] duration-200 ease-out motion-reduce:transition-none"
-				:style="{
-					height: instanceGridHeight === undefined ? undefined : `${instanceGridHeight}px`,
-				}"
 			>
-				<div ref="instanceGridContent" :style="{ height: `${gridHeight}px` }">
-					<TransitionGroup
-						tag="section"
-						:css="animationsReady"
-						class="relative min-h-[45px] w-full h-full"
-						:move-class="
-							animateCardMoves
-								? 'transition-transform duration-200 ease-out motion-reduce:transition-none'
-								: 'transition-none'
+				<div
+					v-for="instance in instanceGroup.instances"
+					:key="instance.id"
+					class="min-w-0"
+					@keydown.capture="handleInstanceKeyboardContextMenu"
+				>
+					<UninstalledSharedInstanceCard
+						v-if="isUninstalledSharedInstance(instance)"
+						:instance="instance"
+						:instance-group-id="instanceGroup.id"
+						:is-selection-anchor="selectionAnchorInstanceId === instance.id"
+						@toggle-selection="
+							(shiftKey: boolean) => emit('toggle-selection', instance.id, shiftKey)
 						"
-						enter-active-class="transition-[opacity,transform] duration-[150ms] ease-out motion-reduce:transition-none"
-						enter-from-class="data-[animate-entry=true]:opacity-0"
-						enter-to-class="opacity-100 scale-100"
-						@after-enter="
-							(element: Element) =>
-								enteringInstanceIds.delete(element.getAttribute('data-instance-id') ?? '')
+					/>
+					<InstanceCard
+						v-else
+						:instance="instance"
+						:instance-group-id="instanceGroup.id"
+						:is-selection-anchor="selectionAnchorInstanceId === instance.id"
+						@toggle-selection="
+							(shiftKey: boolean) => emit('toggle-selection', instance.id, shiftKey)
 						"
-					>
-						<div
-							v-for="{ instance, index } in visibleInstances"
-							:key="instance.id"
-							:data-instance-index="index"
-							:data-instance-id="instance.id"
-							:data-animate-entry="enteringInstanceIds.has(instance.id)"
-							class="min-w-0 w-full"
-							:style="instancePosition(index)"
-							@focusin="focusedInstanceId = instance.id"
-							@focusout="handleCardBlur($event, instance.id)"
-							@keydown="handleCardTab($event, index)"
-							@keydown.capture="handleInstanceKeyboardContextMenu"
-						>
-							<UninstalledSharedInstanceCard
-								v-if="isUninstalledSharedInstance(instance)"
-								:instance="instance"
-								:instance-group-id="instanceGroup.id"
-								:is-selection-anchor="selectionAnchorInstanceId === instance.id"
-								@toggle-selection="
-									(shiftKey: boolean) => emit('toggle-selection', instance.id, shiftKey)
-								"
-							/>
-							<InstanceCard
-								v-else
-								:instance="instance"
-								:instance-group-id="instanceGroup.id"
-								:is-selection-anchor="selectionAnchorInstanceId === instance.id"
-								@toggle-selection="
-									(shiftKey: boolean) => emit('toggle-selection', instance.id, shiftKey)
-								"
-							/>
-						</div>
-						<p
-							v-if="instanceGroup.instances.length === 0"
-							key="empty-group"
-							class="col-span-full m-0 pt-1 pl-0.5 text-base font-base text-secondary opacity-80"
-						>
-							{{ formatMessage(messages.emptyGroup) }}
-						</p>
-					</TransitionGroup>
+					/>
 				</div>
-			</div>
+				<p
+					v-if="instanceGroup.instances.length === 0"
+					class="col-span-full m-0 pt-1 pl-0.5 text-base font-base text-secondary opacity-80"
+				>
+					{{ formatMessage(messages.emptyGroup) }}
+				</p>
+			</LibraryGrid>
 		</Accordion>
 	</div>
 

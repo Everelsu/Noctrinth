@@ -1,15 +1,29 @@
 import { injectNotificationManager } from '@modrinth/ui'
-import { computed, type MaybeRefOrGetter, onMounted, ref, toValue } from 'vue'
+import { computed, type MaybeRefOrGetter, onMounted, onScopeDispose, ref, toValue } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useAppEvent } from '@/composables/use-app-event'
 import { handleSevereError } from '@/composables/use-error.js'
 import { kill, run } from '@/helpers/instance'
-import { get_by_instance_id } from '@/helpers/process'
+import { get_all } from '@/helpers/process'
 import type { GameInstance } from '@/helpers/types'
 import { showInstanceInFolder } from '@/helpers/utils.js'
 
 type ProcessEvent = 'installing' | 'launched' | 'finished'
+
+let pendingProcessSnapshot: Promise<Set<string>> | undefined
+
+function getRunningInstanceIds() {
+	pendingProcessSnapshot ??= get_all()
+		.then(
+			(processes: { instance_id: string }[]) =>
+				new Set(processes.map(({ instance_id }) => instance_id)),
+		)
+		.finally(() => {
+			pendingProcessSnapshot = undefined
+		})
+	return pendingProcessSnapshot
+}
 
 export type InstanceCard = {
 	instance: GameInstance
@@ -44,9 +58,16 @@ export function useInstanceActions(
 		await router.push(to)
 	}
 
+	let statusRevision = 0
+	onScopeDispose(() => statusRevision++)
+
 	const checkProcess = async () => {
-		const runningProcesses = (await get_by_instance_id(instance.value.id).catch(handleError)) ?? []
-		playing.value = runningProcesses.length > 0
+		const id = instance.value.id
+		const revision = ++statusRevision
+		const runningInstances = await getRunningInstanceIds().catch(handleError)
+		if (revision === statusRevision && instance.value.id === id && runningInstances) {
+			playing.value = runningInstances.has(id)
+		}
 	}
 
 	const play = async (event: MouseEvent | null) => {
@@ -61,6 +82,7 @@ export function useInstanceActions(
 
 	const stop = async (event: MouseEvent | null) => {
 		event?.stopPropagation()
+		statusRevision++
 		playing.value = false
 
 		await kill(instance.value.id).catch(handleError)
@@ -77,6 +99,7 @@ export function useInstanceActions(
 
 	useAppEvent('process', (event) => {
 		if (event.instance_id === instance.value.id) {
+			statusRevision++
 			currentEvent.value = event.event
 			playing.value = event.event === 'launched'
 		}

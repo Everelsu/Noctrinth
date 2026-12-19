@@ -18,6 +18,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useAppEvent } from '@/composables/use-app-event'
+import InstanceListSkeleton from '@/features/instances/InstanceListSkeleton.vue'
 import { injectInstancePage } from '@/features/instances/instance-context'
 import { instanceContentQueryOptions, instanceKeys } from '@/features/instances/queries'
 import { curseforgeIdOf, isCurseforgeContent } from '@/helpers/curseforge'
@@ -427,6 +428,9 @@ provideFileManager({
 
 <template>
 	<ReadyTransition :pending="firstPaintPending">
+		<template #pending>
+			<InstanceListSkeleton variant="files" />
+		</template>
 		<div>
 			<FilePageLayout :show-refresh-button="true" />
 		</div>

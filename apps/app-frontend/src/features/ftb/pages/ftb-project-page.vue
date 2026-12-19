@@ -24,6 +24,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import ProjectPageSkeleton from '@/features/projects/ProjectPageSkeleton.vue'
 import Description from '@/pages/project/Description.vue'
 import Gallery from '@/pages/project/Gallery.vue'
 import { openExternalUrl } from '@/platform/external-links'
@@ -239,9 +240,7 @@ async function install(versionId: string | null = null) {
 			<Description v-else :project="project" :fallback-description="project.description" />
 		</div>
 	</div>
-	<div v-else-if="packQuery.isPending.value" class="flex justify-center p-12">
-		<SpinnerIcon class="size-8 animate-spin text-secondary" />
-	</div>
+	<ProjectPageSkeleton v-else-if="packQuery.isPending.value" />
 	<div v-else class="flex items-center gap-4 p-6 text-secondary">
 		{{ formatMessage(ftbMessages.loadError) }}
 		<Button v-if="packQuery.isError.value" @click="packQuery.refetch()">

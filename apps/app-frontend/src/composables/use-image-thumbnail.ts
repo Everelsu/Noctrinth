@@ -11,7 +11,7 @@ export function useImageThumbnail(
 	const thumbnail = ref<string>()
 	watch(
 		[() => toValue(path), () => toValue(size), () => toValue(revision)],
-		([source, pixels, rev], [previousSource, previousPixels], onCleanup) => {
+		([source, pixels, rev], [previousSource], onCleanup) => {
 			if (!source) {
 				thumbnail.value = undefined
 				return
@@ -22,7 +22,7 @@ export function useImageThumbnail(
 				thumbnail.value = cached
 				return
 			}
-			if (source !== previousSource || pixels !== previousPixels) {
+			if (source !== previousSource) {
 				thumbnail.value = undefined
 			}
 			let active = true

@@ -253,7 +253,7 @@ useAppEvent('process', () => {
 			<div
 				v-for="n in 4"
 				:key="`recent-skeleton-${n}`"
-				class="flex h-20 items-center gap-3 rounded-xl border border-solid border-surface-5 bg-surface-2 px-3 py-2 animate-pulse"
+				class="flex h-20 items-center gap-3 rounded-xl border border-solid border-surface-5 bg-surface-2 px-3 py-2"
 				aria-hidden="true"
 			>
 				<div class="size-14 shrink-0 rounded-xl bg-surface-3" />

@@ -74,7 +74,6 @@ function actionLabel(action: CardAction) {
 					:color="buttonColor(action)"
 					:interaction="buttonInteraction(action)"
 					:disabled="action.disabled"
-					animate-width
 					@pointerenter="hoveredKey = action.key"
 					@pointerleave="hoveredKey = hoveredKey === action.key ? null : hoveredKey"
 					@focus="focusedKey = action.key"
@@ -82,7 +81,13 @@ function actionLabel(action: CardAction) {
 					@click.stop="action.onClick"
 				>
 					<component :is="actionIcon(action)" :class="action.iconClass" aria-hidden="true" />
-					{{ actionLabel(action) }}
+					<span v-if="action.hoverLabel && action.hoverLabel !== action.label" class="inline-grid">
+						<span class="col-start-1 row-start-1">{{ actionLabel(action) }}</span>
+						<span aria-hidden="true" class="invisible col-start-1 row-start-1">
+							{{ isHoverActive(action) ? action.label : action.hoverLabel }}
+						</span>
+					</span>
+					<template v-else>{{ action.label }}</template>
 				</Button>
 				<IconButton
 					v-if="action.dropdown"
@@ -109,8 +114,7 @@ function actionLabel(action: CardAction) {
 
 <style scoped>
 .split-transition {
-	transition-property:
-		background-color, color, box-shadow, filter, opacity, transform, border-radius, width, margin;
+	transition-property: background-color, color, box-shadow, opacity, border-radius;
 	transition-duration: 200ms;
 	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }

@@ -29,6 +29,7 @@ import { traceStartupStep } from '@/helpers/startup-debug'
 import { injectOnboardingChecklist } from '@/providers/onboarding-checklist'
 import { useRootBreadcrumb } from '@/shared/breadcrumbs'
 
+import LibraryGridSkeleton from './components/LibraryGridSkeleton.vue'
 import LibrarySection from './components/LibrarySection.vue'
 import RecentWorldsList from './components/recent-worlds-list/index.vue'
 import WelcomeScreen from './components/WelcomeScreen.vue'
@@ -105,7 +106,7 @@ const { sharedInstances } = uninstalledSharedInstances
 useSharedInstanceLibrarySync(uninstalledSharedInstances)
 
 if (hasCreatedInstance.value) {
-	await traceStartupStep('Load library instances', () => instancesQuery.suspense()).catch(
+	void traceStartupStep('Load library instances', () => instancesQuery.suspense()).catch(
 		handleError,
 	)
 }
@@ -167,9 +168,11 @@ function openPageContextMenu(event: MouseEvent) {
 		<LibrarySection
 			ref="librarySection"
 			:instances="instances"
+			:loading="instancesQuery.isPending.value"
 			:shared-instances="sharedInstances"
 			@ready="restoreScroll"
 		/>
 		<ContextMenu ref="pageOptions" :label="formatMessage(messages.libraryActionsLabel)" />
 	</div>
+	<LibraryGridSkeleton v-else class="m-6" />
 </template>

@@ -363,7 +363,8 @@ export function useAppBrowseManager({
 
 	function prefetchCurseforgeProject(hit: BrowseHit) {
 		clearTimeout(hoverPrefetchTimer)
-		if (!isCurseforgeId(hit.project_id)) return
+		if (document.documentElement.classList.contains('os-linux') || !isCurseforgeId(hit.project_id))
+			return
 		hoverPrefetchTimer = setTimeout(
 			() => void queryClient.prefetchQuery(curseforgeProjectQueryOptions(hit.project_id)),
 			250,
@@ -934,7 +935,8 @@ export function useAppBrowseManager({
 				),
 				icon: isInstalling || isRemoving ? SpinnerIcon : installed ? CheckIcon : PlusIcon,
 				iconClass: isInstalling || isRemoving ? 'animate-spin' : undefined,
-				hoverLabel: canRemove && !isRemoving ? formatMessage(commonMessages.removeButton) : undefined,
+				hoverLabel:
+					canRemove && !isRemoving ? formatMessage(commonMessages.removeButton) : undefined,
 				hoverIcon: canRemove && !isRemoving ? TrashIcon : undefined,
 				hoverColor: canRemove && !isRemoving ? 'red' : undefined,
 				disabled: (installed && !canRemove) || isInstalling || isRemoving,
@@ -987,7 +989,9 @@ export function useAppBrowseManager({
 					pluginItem?: { sourceId: string; projectId: string; installable: boolean }
 				}
 			).pluginItem
-			const source = availablePluginSources.value.find(({ pluginId }) => pluginId === item?.sourceId)
+			const source = availablePluginSources.value.find(
+				({ pluginId }) => pluginId === item?.sourceId,
+			)
 			if (!item?.installable || !source?.installAction) return []
 			const { pluginId, installAction } = source
 			return [

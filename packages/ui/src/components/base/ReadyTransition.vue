@@ -11,7 +11,7 @@ import { injectLoadingState } from '#ui/providers/loading-state'
 
 const props = withDefaults(
 	defineProps<{
-		/** True while the wrapped content is still loading. Slot stays blank, loading bar runs. */
+		/** True while the wrapped content is still loading. The loading bar runs during this phase. */
 		pending: boolean | Ref<boolean>
 		/** Fade duration applied to the slot when content reveals. */
 		duration?: number
@@ -65,7 +65,13 @@ onBeforeUnmount(release)
 </script>
 
 <template>
-	<template v-if="useShell">
+	<template v-if="$slots.pending">
+		<div v-if="resolvedPending" class="ready-transition-pending" aria-hidden="true">
+			<slot name="pending" />
+		</div>
+		<slot v-else />
+	</template>
+	<template v-else-if="useShell">
 		<Transition name="ready-fade" mode="out-in" :duration="props.duration">
 			<div v-if="!resolvedPending" key="content" class="ready-transition-content">
 				<slot />

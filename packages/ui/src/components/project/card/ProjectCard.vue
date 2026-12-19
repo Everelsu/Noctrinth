@@ -1,6 +1,6 @@
 <template>
-	<SmartClickable class="w-full project-card-container">
-		<template v-if="link" #clickable>
+	<SmartClickable class="w-full project-card-container" :aria-hidden="placeholder || undefined">
+		<template v-if="link && !placeholder" #clickable>
 			<AutoLink
 				:to="link"
 				class="rounded-xl no-outline no-click-animation custom-focus-indicator"
@@ -8,7 +8,61 @@
 				@mouseleave="$emit('mouseleave')"
 			></AutoLink>
 		</template>
-		<div v-if="layout === 'grid'" :class="[baseCardStyle, 'flex flex-col']">
+		<template v-if="placeholder">
+			<div v-if="layout === 'grid'" :class="[baseCardStyle, 'flex flex-col']">
+				<div class="aspect-[2/1] border-0 border-b border-surface-4 bg-surface-2" />
+				<div class="flex grow flex-col gap-3 p-4">
+					<div class="flex gap-3">
+						<div
+							class="project-card__icon project-card__icon-placeholder shrink-0 rounded-2xl bg-surface-5 [--_size:96px]"
+						/>
+						<div class="flex min-w-0 flex-1 flex-col gap-2">
+							<div class="h-5 w-44 max-w-[85%] rounded-md bg-surface-5" />
+							<div class="h-4 w-24 max-w-[70%] rounded bg-surface-5/80" />
+							<div class="h-3 w-full rounded bg-surface-5/75" />
+							<div class="h-3 w-4/5 rounded bg-surface-5/75" />
+						</div>
+					</div>
+					<slot name="actions" />
+					<div class="mt-auto flex flex-wrap items-center justify-between gap-3">
+						<div class="flex gap-2">
+							<div class="h-5 w-16 rounded-full bg-surface-5/80" />
+							<div class="h-5 w-12 rounded-full bg-surface-5/80" />
+						</div>
+						<div class="h-4 w-24 rounded bg-surface-5/80" />
+					</div>
+				</div>
+			</div>
+			<div v-else :class="listCardStyle()">
+				<div
+					class="project-card__icon project-card__icon-placeholder grid-project-card-list__icon rounded-2xl bg-surface-5 [--_size:100px]"
+				/>
+				<div class="grid-project-card-list__info flex min-w-0 flex-col gap-2">
+					<div class="flex items-center gap-2">
+						<div class="h-5 w-44 max-w-[65%] rounded-md bg-surface-5" />
+						<div class="h-4 w-20 max-w-[25%] rounded bg-surface-5/80" />
+					</div>
+					<div class="h-4 w-96 max-w-full rounded bg-surface-5/75" />
+					<div class="h-4 w-64 max-w-[85%] rounded bg-surface-5/75" />
+				</div>
+				<div v-if="$slots.actions" class="grid-project-card-list__actions ml-auto">
+					<slot name="actions" />
+				</div>
+				<div
+					class="grid-project-card-list__stats ml-auto flex flex-col items-end gap-3"
+					:class="{ 'mt-3': !!$slots.actions }"
+				>
+					<div class="h-4 w-20 rounded bg-surface-5/80" />
+					<div class="h-4 w-24 rounded bg-surface-5/75" />
+				</div>
+				<div class="grid-project-card-list__tags mt-auto flex items-center gap-2">
+					<div class="h-5 w-16 rounded-full bg-surface-5/80" />
+					<div class="h-5 w-12 rounded-full bg-surface-5/80" />
+					<div class="h-5 w-14 rounded-full bg-surface-5/80" />
+				</div>
+			</div>
+		</template>
+		<div v-else-if="layout === 'grid'" :class="[baseCardStyle, 'flex flex-col']">
 			<div
 				:style="{ '--_project-color': cssColor }"
 				class="relative bg-project-gradient overflow-clip aspect-[2/1] w-full border-0 border-b border-surface-4"
@@ -17,18 +71,22 @@
 					v-if="banner"
 					:src="banner"
 					alt=""
+					loading="lazy"
+					decoding="async"
 					class="absolute w-full h-full inset-0 object-cover object-center"
 				/>
 				<img
 					v-else
 					src="https://cdn.modrinth.com/landing-new/landing.webp"
 					alt=""
-					class="absolute w-full h-full inset-0 object-cover object-center placeholder-banner scale-[200%]"
+					loading="lazy"
+					decoding="async"
+					class="absolute object-cover object-center placeholder-banner"
 				/>
 			</div>
 			<div class="p-4 flex flex-col gap-3 grow">
 				<div class="flex gap-3">
-					<Avatar :src="iconUrl" size="96px" class="project-card__icon ease-brightness" no-shadow />
+					<Avatar :src="iconUrl" size="96px" loading="lazy" class="project-card__icon" no-shadow />
 					<div class="flex flex-col gap-2 w-full">
 						<div class="grid grid-cols-[1fr_auto] gap-4">
 							<div class="flex flex-col gap-1">
@@ -97,18 +155,12 @@
 				</div>
 			</div>
 		</div>
-		<div
-			v-else
-			:class="[
-				baseCardStyle,
-				'p-4 grid grid-project-card-list gap-x-3 gap-y-2',
-				{ 'has-actions': !!$slots.actions },
-			]"
-		>
+		<div v-else :class="listCardStyle()">
 			<Avatar
 				:src="iconUrl"
 				size="100px"
-				class="project-card__icon grid-project-card-list__icon ease-brightness"
+				loading="lazy"
+				class="project-card__icon grid-project-card-list__icon"
 				no-shadow
 			/>
 			<div class="flex flex-col gap-2 grid-project-card-list__info">
@@ -191,7 +243,7 @@
 <script setup lang="ts">
 import type { ProjectStatus } from '@modrinth/utils'
 import dayjs from 'dayjs'
-import { computed } from 'vue'
+import { computed, useSlots } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 import { AutoLink, Avatar } from '../../base'
@@ -216,8 +268,10 @@ defineEmits<{
 	mouseleave: []
 }>()
 
+const slots = useSlots()
 const props = defineProps<{
 	layout: 'list' | 'grid'
+	placeholder?: boolean
 	link?: string | RouteLocationRaw | (() => void)
 	iconUrl?: string
 	title: string
@@ -256,9 +310,15 @@ const props = defineProps<{
 }>()
 
 const baseCardStyle = computed(() => [
-	'w-full h-full card-surface overflow-hidden transition-[transform,opacity,background-color,border-color] smart-clickable:outline-on-focus smart-clickable:highlight-on-hover',
+	'w-full h-full card-surface overflow-hidden smart-clickable:outline-on-focus smart-clickable:highlight-on-hover',
 	{ 'shadow-none': props.noShadow },
 ])
+
+const listCardStyle = () => [
+	baseCardStyle.value,
+	'p-4 grid grid-project-card-list gap-x-3 gap-y-2',
+	{ 'has-actions': !!slots.actions },
+]
 
 const updatedDate = computed(() =>
 	props.dateUpdated ? dayjs(props.dateUpdated).toDate() : undefined,
@@ -329,6 +389,11 @@ const cssColor = computed(() => {
 
 .grid-project-card-list__icon {
 	grid-area: icon;
+}
+
+.project-card__icon-placeholder {
+	width: var(--_override-size, var(--_size));
+	height: var(--_override-size, var(--_size));
 }
 
 .grid-project-card-list__info {
@@ -422,6 +487,10 @@ const cssColor = computed(() => {
 }
 
 .placeholder-banner {
+	inset: -50%;
+	width: 200%;
+	max-width: none;
+	height: 200%;
 	opacity: 0.7;
 }
 </style>

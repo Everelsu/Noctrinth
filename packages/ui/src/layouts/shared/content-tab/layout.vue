@@ -55,9 +55,11 @@ const props = withDefaults(
 	defineProps<{
 		bottomPadding?: boolean
 		highlightedItemId?: string
+		virtualized?: boolean
 	}>(),
 	{
 		bottomPadding: true,
+		virtualized: true,
 	},
 )
 
@@ -167,8 +169,11 @@ const { toRow, toDisplayRow } = useContentRows({
 		ctx.disableWhileMutating !== false &&
 		(isChanging(item.id) || (isBulkOperating.value && !isBulkToggling.value)),
 })
-const rows = computed(() => visibleItems.value.map(toRow))
 const layoutRows = computed(() => typeItems.value.map(toRow))
+const rowsById = computed(() => new Map(layoutRows.value.map((row) => [row.id, row])))
+const rows = computed(() =>
+	visibleItems.value.map((item) => rowsById.value.get(item.id) ?? toRow(item)),
+)
 
 const grouping = useContentGrouping({
 	manager: ctx.groups,
@@ -189,14 +194,13 @@ const tableSections = computed<ContentTableSection[]>(() => {
 	if (!grouping.grouped.value || sections.length === 0) {
 		return [{ id: activeType.value, items: rows.value }]
 	}
-	const rowsById = new Map(rows.value.map((row) => [row.id, row]))
 	return sections.map((section) => ({
 		id: section.id,
 		label: section.name,
 		collapsed: grouping.isCollapsed(section.id),
 		emptyLabel: section.groupId ? formatMessage(messages.emptyGroup) : undefined,
 		items: section.items
-			.map((item) => rowsById.get(item.id))
+			.map((item) => rowsById.value.get(item.id))
 			.filter((row): row is ContentTableItem => !!row),
 	}))
 })
@@ -509,6 +513,7 @@ async function setEnabledFor(id: string, side: ContentSide, enabled: boolean) {
 						v-else
 						v-model:selected-ids="selectedIds"
 						:sections="tableSections"
+						:virtualized="virtualized"
 						:layout-rows="layoutRows"
 						:draggable="grouping.customGrouped.value"
 						:drag-disabled="isBulkOperating"

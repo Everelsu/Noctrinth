@@ -1,15 +1,16 @@
 <template>
 	<div
 		ref="root"
-		class="sticky-browse-header sticky top-0 z-20 -mx-6 -mt-6 rounded-tl-[--radius-xl] border-0 bg-surface-1 px-6 pt-6 border-surface-5"
-		:class="{ 'border-t is-stuck': isStuck }"
+		class="sticky-browse-header sticky top-0 z-20 -mx-6 -mt-6 rounded-tl-[--radius-xl] bg-surface-1 px-6 pt-6"
+		:class="{ 'is-stuck': isStuck }"
 	>
-		<slot />
 		<div
+			v-if="isStuck"
 			aria-hidden="true"
-			class="mt-4 h-px bg-surface-4 transition-[margin] duration-200 ease-out motion-reduce:transition-none"
-			:class="{ '-mx-6': isStuck }"
+			class="pointer-events-none absolute inset-x-0 top-0 h-px bg-surface-5"
 		/>
+		<slot />
+		<div aria-hidden="true" class="mt-4 h-px bg-surface-4" :class="{ '-mx-6': isStuck }" />
 	</div>
 </template>
 

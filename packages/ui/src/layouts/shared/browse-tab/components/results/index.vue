@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import LoadingIndicator from '#ui/components/base/LoadingIndicator.vue'
 import Pagination from '#ui/components/base/Pagination.vue'
 import ProjectCardList from '#ui/components/project/ProjectCardList.vue'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
@@ -7,6 +6,7 @@ import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { useResultActions } from '../../composables/use-result-actions'
 import { injectBrowseManager } from '../../providers/browse-manager'
 import ProjectResult from './project.vue'
+import ResultsSkeleton from './results-skeleton.vue'
 import ServerResult from './server.vue'
 
 defineProps<{
@@ -31,10 +31,19 @@ const messages = defineMessages({
 </script>
 
 <template>
-	<div class="search mt-2 [overflow-anchor:none]">
-		<section v-if="view.loading.value" class="offline">
-			<component :is="ctx.loadingComponent ?? LoadingIndicator" />
+	<div
+		data-browse-results
+		class="search mt-2 [overflow-anchor:none]"
+		:aria-busy="view.loading.value"
+	>
+		<section v-if="view.loading.value && ctx.loadingComponent" class="offline">
+			<component :is="ctx.loadingComponent" />
 		</section>
+		<ResultsSkeleton
+			v-else-if="view.loading.value"
+			:layout="view.layout.value"
+			:show-actions="!!(ctx.install || ctx.actions)"
+		/>
 		<section v-else-if="ctx.offline?.value && view.totalHits.value === 0" class="offline">
 			{{ formatMessage(messages.offline) }}
 		</section>

@@ -2,6 +2,7 @@ import type { Ref } from 'vue'
 import { computed, ref, watch, watchEffect } from 'vue'
 
 export interface ScrollViewportOptions {
+	enabled?: Readonly<Ref<boolean>>
 	onScroll?: () => void
 	onResize?: () => void
 }
@@ -91,7 +92,7 @@ export function useScrollViewport(options: ScrollViewportOptions = {}) {
 	}
 
 	watchEffect((onCleanup) => {
-		if (typeof window === 'undefined') return
+		if (typeof window === 'undefined' || options.enabled?.value === false) return
 
 		const listEl = listContainer.value
 		if (!listEl) return
@@ -153,6 +154,7 @@ export function useVirtualScroll<T>(items: Ref<T[]>, options: VirtualScrollOptio
 		syncScrollState,
 		viewportHeight,
 	} = useScrollViewport({
+		enabled,
 		onScroll: checkNearEnd,
 	})
 
@@ -213,7 +215,7 @@ export function useVirtualScroll<T>(items: Ref<T[]>, options: VirtualScrollOptio
 	}
 
 	watch(items, () => {
-		syncScrollState()
+		if (enabled?.value !== false) syncScrollState()
 	})
 
 	return {

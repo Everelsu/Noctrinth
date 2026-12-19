@@ -37,11 +37,6 @@ defineOptions({
 	pointer-events: all;
 }
 
-.smart-clickable .smart-clickable__contents :deep(.ease-brightness) {
-	opacity: 1;
-	transition: opacity 0.125s ease-out;
-}
-
 .smart-clickable.smart-clickable--has-clickable .smart-clickable__contents {
 	transition: scale 0.125s ease-out;
 }
@@ -60,18 +55,13 @@ defineOptions({
 	text-decoration: underline;
 }
 
+.smart-clickable.smart-clickable--has-clickable:hover
+	:deep(.smart-clickable\:highlight-on-hover:not(:has([data-no-card-click]:hover))),
 .smart-clickable.smart-clickable--has-clickable
-	:first-child:hover
+	> :first-child:focus-visible
 	+ .smart-clickable__contents
-	:deep(.smart-clickable\:highlight-on-hover),
-.smart-clickable.smart-clickable--has-clickable
-	:first-child:focus-visible
-	+ .smart-clickable__contents
-	:deep(.smart-clickable\:highlight-on-hover),
-.smart-clickable.smart-clickable--has-clickable
-	.smart-clickable__contents:hover:not(:has(:any-link:hover, button:hover))
 	:deep(.smart-clickable\:highlight-on-hover) {
-	filter: brightness(var(--hover-brightness, 1.25));
+	background-color: var(--surface-4);
 }
 
 .smart-clickable.smart-clickable--has-clickable
@@ -103,21 +93,6 @@ defineOptions({
 }
 
 .smart-clickable.smart-clickable--has-clickable
-	:first-child:hover
-	+ .smart-clickable__contents
-	:deep(.ease-brightness),
-.smart-clickable.smart-clickable--has-clickable
-	:first-child:focus-visible
-	+ .smart-clickable__contents
-	:deep(.ease-brightness),
-.smart-clickable.smart-clickable--has-clickable
-	.smart-clickable__contents:hover:not(:has(:any-link:hover, button:hover))
-	:deep(.ease-brightness) {
-	opacity: 0.85;
-	transition: opacity 0.125s ease-out;
-}
-
-.smart-clickable.smart-clickable--has-clickable
 	:first-child:focus-visible
 	+ .smart-clickable__contents
 	:deep(.smart-clickable\:outline-on-focus) {
@@ -127,6 +102,6 @@ defineOptions({
 .smart-clickable.smart-clickable--has-clickable
 	:first-child:active
 	+ .smart-clickable__contents:not(.smart-clickable__contents--disabled) {
-	scale: var(--active-scale, 0.98);
+	scale: var(--smart-clickable-press-scale, var(--active-scale, 0.98));
 }
 </style>

@@ -13,6 +13,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
+import InstanceListSkeleton from '@/features/instances/InstanceListSkeleton.vue'
 import { injectInstancePage } from '@/features/instances/instance-context'
 import { showWorldInFolder } from '@/features/worlds/actions'
 import { gameVersionsQueryOptions } from '@/features/worlds/queries'
@@ -178,6 +179,9 @@ function worldKey(world: World) {
 		@confirm="(server, mode) => desyncServerMutation.mutate({ server, mode })"
 	/>
 	<ReadyTransition :pending="readyPending">
+		<template #pending>
+			<InstanceListSkeleton variant="worlds" />
+		</template>
 		<div class="flex flex-col gap-4">
 			<QuickplayToolbar
 				v-if="hasAnyWorlds"

@@ -105,7 +105,6 @@ a {
 	color: inherit;
 	text-decoration: none;
 	-webkit-font-smoothing: antialiased;
-	will-change: filter;
 }
 
 .badge {
@@ -224,12 +223,30 @@ html.disable-advanced-rendering {
 	}
 }
 
-/* WebKitGTK composites backdrop-filter on the CPU; disable it on full-screen
-   overlays and blur utilities on Linux so modals and panels never stall. */
-:root.os-linux .backdrop-blur,
-:root.os-linux .backdrop-blur-sm,
-:root.os-linux [class*='backdrop-blur'],
-:root.os-linux .modal-overlay {
+/* Overlay tints avoid a full-window filter pass on Linux and over custom backdrops. */
+:root:is(.os-linux, .noctrinth-backdrop-active) [class*='backdrop-blur'],
+:root:is(.os-linux, .noctrinth-backdrop-active) .modal-overlay {
 	backdrop-filter: none !important;
 	-webkit-backdrop-filter: none !important;
+}
+
+:root.os-linux
+	:is([data-content-card-item], [data-content-card-item] .grayscale, [data-library-instance-card]) {
+	filter: none;
+}
+
+:root.os-linux .nm-page-enter {
+	animation: none;
+}
+
+:root.os-linux .card-surface {
+	box-shadow: none;
+}
+
+:root.os-linux .smart-clickable {
+	--smart-clickable-press-scale: none;
+}
+
+:root.os-linux [data-browse-results] [class*='button-frame--'] {
+	filter: none !important;
 }

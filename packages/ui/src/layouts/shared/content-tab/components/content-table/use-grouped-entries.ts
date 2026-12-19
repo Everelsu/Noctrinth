@@ -48,7 +48,7 @@ export function useGroupedEntries(options: GroupedEntriesOptions) {
 		scrollContainer,
 		containerOffset,
 		syncScrollState,
-	} = useScrollViewport()
+	} = useScrollViewport({ enabled: options.enabled })
 
 	const layout = computed(() => {
 		const entries: GroupedTableEntry[] = []
@@ -130,7 +130,12 @@ export function useGroupedEntries(options: GroupedEntriesOptions) {
 		syncScrollState()
 	}
 
-	watch(() => layout.value.totalHeight, syncScrollState)
+	watch(
+		() => layout.value.totalHeight,
+		() => {
+			if (options.enabled.value) syncScrollState()
+		},
+	)
 
 	return {
 		listContainer,

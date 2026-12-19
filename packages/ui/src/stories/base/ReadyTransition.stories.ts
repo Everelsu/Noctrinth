@@ -149,3 +149,29 @@ export const Silent: Story = {
 		`,
 	}),
 }
+
+export const StaticPlaceholder: Story = {
+	render: () => ({
+		components: { ReadyTransition, LoadingBar },
+		setup() {
+			provideLoadingState(createLoadingStateCore())
+			const pending = ref(true)
+			return { pending }
+		},
+		template: `
+			<div class="relative">
+				<LoadingBar />
+				<button class="mb-4" @click="pending = !pending">Toggle loading</button>
+				<ReadyTransition :pending="pending">
+					<template #pending>
+						<div class="flex gap-4 rounded-lg bg-surface-2 p-4">
+							<div class="size-12 rounded-lg bg-surface-4" />
+							<div class="h-5 w-48 rounded bg-surface-4" />
+						</div>
+					</template>
+					<div class="rounded-lg bg-surface-2 p-4 text-contrast">Content is ready.</div>
+				</ReadyTransition>
+			</div>
+		`,
+	}),
+}

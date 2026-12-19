@@ -3,7 +3,6 @@ import { PointerActivationConstraints } from '@dnd-kit/dom'
 import { KeyboardSensor, PointerSensor, useDraggable } from '@dnd-kit/vue'
 import { DownloadIcon, PlayIcon, SpinnerIcon, StopCircleIcon } from '@modrinth/assets'
 import { defineMessages, IconButton, injectNotificationManager, useVIntl } from '@modrinth/ui'
-import { useEventListener } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 
 import { type InstanceCard, useInstanceActions } from '@/features/instances/use-instance-actions'
@@ -56,9 +55,9 @@ const emit = defineEmits<{
 }>()
 
 const instanceCardElement = ref<InstanceType<typeof InstanceCardView> | null>(null)
-const isPrimaryPointerDown = ref(false)
-const { playing, modLoading, installing, checkProcess, play, stop, seeInstance, openFolder } =
-	useInstanceActions(() => props.instance)
+const { playing, modLoading, installing, play, stop, seeInstance, openFolder } = useInstanceActions(
+	() => props.instance,
+)
 const installed = computed(() => props.instance.install_stage === 'installed')
 const loadingIndicatorRequested = computed(
 	() => !playing.value && (modLoading.value || installing.value),
@@ -103,20 +102,6 @@ const { isDragging } = useDraggable({
 const toggleSelection = (event?: MouseEvent) => {
 	emit('toggle-selection', event?.shiftKey ?? false)
 }
-
-const handlePointerDown = (event: PointerEvent) => {
-	isPrimaryPointerDown.value =
-		event.button === 0 &&
-		!(event.target instanceof Element && event.target.closest('.selection-button'))
-}
-
-const resetPrimaryPointer = () => {
-	isPrimaryPointerDown.value = false
-}
-
-useEventListener(window, 'pointerup', resetPrimaryPointer)
-useEventListener(window, 'pointercancel', resetPrimaryPointer)
-useEventListener(window, 'blur', resetPrimaryPointer)
 
 const activateCard = (event: MouseEvent) => {
 	if (isLibraryInstanceSelectionActive.value || event.shiftKey) {
@@ -186,7 +171,6 @@ const openContextMenu = (event: MouseEvent) =>
 		:class="{
 			'!scale-100': isDragging,
 			'opacity-50': isPartOfActiveDrag,
-			'scale-[0.95]': isPrimaryPointerDown && !isLibraryInstanceSelectionActive,
 			'!cursor-default opacity-50': !selectable,
 		}"
 		:instance="instance"
@@ -212,8 +196,6 @@ const openContextMenu = (event: MouseEvent) =>
 		@click="activateCard"
 		@contextmenu.prevent.stop="openContextMenu"
 		@keydown="handleCardKeydown"
-		@mouseenter="checkProcess"
-		@pointerdown="handlePointerDown"
 	>
 		<template #icon-overlay="{ compact }">
 			<InstanceSharedBadge
@@ -253,7 +235,6 @@ const openContextMenu = (event: MouseEvent) =>
 						color="red"
 						:size="compact ? 'md' : 'lg'"
 						@click="(e) => stop(e)"
-						@mouseenter="checkProcess"
 					>
 						<StopCircleIcon aria-hidden="true" />
 					</IconButton>
@@ -289,7 +270,6 @@ const openContextMenu = (event: MouseEvent) =>
 						:size="compact ? 'md' : 'lg'"
 						class="opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-visible/card:opacity-100 group-has-[:focus-visible]/card:opacity-100"
 						@click="(e) => play(e)"
-						@mouseenter="checkProcess"
 					>
 						<PlayIcon aria-hidden="true" class="translate-x-px" />
 					</IconButton>

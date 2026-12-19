@@ -28,9 +28,7 @@ defineProps<{
 					: ''
 			"
 		>
-			<span
-				class="group-focus:underline group-focus:brightness-[--hover-brightness] group-hover:brightness-[--hover-brightness] group-hover:underline"
-			>
+			<span class="group-focus:underline group-hover:text-contrast group-hover:underline">
 				{{ author.name }}
 			</span>
 			<ExternalIcon v-if="author.link?.startsWith('http')" class="shrink-0 ml-1" />

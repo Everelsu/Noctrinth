@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 
 import Avatar from '#ui/components/base/Avatar.vue'
+import { useVisibleOnce } from '#ui/composables/visible-once'
 
 import type { ContentCardEmbeddedIcon } from '../types'
 
@@ -14,6 +15,8 @@ const props = defineProps<{
 	tintBy?: string
 }>()
 
+const icon = useTemplateRef<HTMLElement>('icon')
+const seen = useVisibleOnce(icon)
 const queryKey = computed(
 	() => props.embeddedIcon?.queryKey ?? (['content', 'embedded-icon', 'disabled'] as const),
 )
@@ -24,9 +27,7 @@ const embeddedIconQuery = useQuery({
 		if (!props.embeddedIcon) throw new Error('Missing embedded icon request')
 		return props.embeddedIcon.queryFn()
 	},
-	enabled: computed(
-		() => typeof window !== 'undefined' && !props.src && props.embeddedIcon !== undefined,
-	),
+	enabled: computed(() => seen.value && !props.src && props.embeddedIcon !== undefined),
 	staleTime: Infinity,
 })
 
@@ -35,7 +36,7 @@ let pendingIconUrl: string | undefined
 let validationId = 0
 
 watch(
-	() => embeddedIconQuery.data.value,
+	() => (seen.value && !props.src ? embeddedIconQuery.data.value : undefined),
 	(blob) => {
 		validationId += 1
 		const currentValidationId = validationId
@@ -80,12 +81,15 @@ const resolvedSrc = computed(
 </script>
 
 <template>
-	<Avatar
-		:src="resolvedSrc"
-		:alt="alt"
-		:tint-by="tintBy"
-		size="3rem"
-		no-shadow
-		class="!rounded-[14px] !outline-white/10"
-	/>
+	<span ref="icon" class="inline-flex size-12 shrink-0">
+		<Avatar
+			:src="resolvedSrc"
+			:alt="alt"
+			:tint-by="tintBy"
+			size="3rem"
+			loading="lazy"
+			no-shadow
+			class="!rounded-[14px] !outline-white/10"
+		/>
+	</span>
 </template>

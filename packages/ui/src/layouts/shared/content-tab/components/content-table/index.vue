@@ -61,6 +61,7 @@ const props = withDefaults(
 )
 
 const selectedIds = defineModel<string[]>('selectedIds', { default: () => [] })
+const selectedIdSet = computed(() => new Set(selectedIds.value))
 
 const emit = defineEmits<{
 	toggle: [id: string, value: boolean]
@@ -154,7 +155,9 @@ watch(
 	([id, container], _, onCleanup) => {
 		if (!id || !container) return
 		const frame = requestAnimationFrame(() => {
-			if (grouped.value) {
+			if (!props.virtualized) {
+				rowElement(id)?.scrollIntoView({ block: 'center', inline: 'nearest' })
+			} else if (grouped.value) {
 				groupedEntries.scrollToRow(id)
 			} else {
 				const index = rows.value.findIndex((row) => row.id === id)
@@ -172,11 +175,10 @@ const selectableRows = computed(() => rows.value.filter((row) => !row.disabled))
 const allSelected = computed(
 	() =>
 		selectableRows.value.length > 0 &&
-		selectableRows.value.every((row) => selectedIds.value.includes(row.id)),
+		selectableRows.value.every((row) => selectedIdSet.value.has(row.id)),
 )
 const someSelected = computed(
-	() =>
-		!allSelected.value && selectableRows.value.some((row) => selectedIds.value.includes(row.id)),
+	() => !allSelected.value && selectableRows.value.some((row) => selectedIdSet.value.has(row.id)),
 )
 
 function toggleSelectAll() {
@@ -196,7 +198,7 @@ function toggleRowSelection(id: string, selected: boolean, index: number, event?
 			.map((row) => row.id)
 		selectedIds.value = [...new Set([...selectedIds.value, ...rangeIds])]
 	} else if (selected) {
-		if (!selectedIds.value.includes(id)) selectedIds.value = [...selectedIds.value, id]
+		if (!selectedIdSet.value.has(id)) selectedIds.value = [...selectedIds.value, id]
 	} else {
 		selectedIds.value = selectedIds.value.filter((selectedId) => selectedId !== id)
 	}
@@ -259,9 +261,9 @@ function handleDragStart(event: DragStartEvent) {
 }
 
 function rowElement(rowId: string) {
-	const ownerDocument = tableRef.value?.ownerDocument ?? document
-	return Array.from(ownerDocument.querySelectorAll<HTMLElement>('[data-content-card-item]')).find(
-		(element) => element.dataset.contentCardItem === rowId,
+	const elements = tableRef.value?.querySelectorAll<HTMLElement>('[data-content-card-item]')
+	return (
+		elements && Array.from(elements).find((element) => element.dataset.contentCardItem === rowId)
 	)
 }
 
@@ -305,7 +307,7 @@ function toggleSection(section: ContentTableSection) {
 
 function rowBackground(row: ContentTableItem, index: number, sectionId?: string) {
 	if (sectionId && dropSectionId.value === sectionId) return 'bg-surface-3'
-	if (selectedIds.value.includes(row.id)) return 'bg-surface-2.5'
+	if (selectedIdSet.value.has(row.id)) return 'bg-surface-2.5'
 	return index % 2 === 1 ? 'bg-surface-1.5' : 'bg-surface-2'
 }
 
@@ -440,7 +442,7 @@ function rowClass(row: ContentTableItem, index: number, isLast: boolean, section
 								:layout="layout"
 								:actions="actionSet"
 								:selection="showSelection"
-								:selected="selectedIds.includes(entry.row.id)"
+								:selected="selectedIdSet.has(entry.row.id)"
 								:show-version="showVersion"
 								:show-enabled-for="showEnabledFor"
 								:show-actions="hasActionsColumn"
@@ -527,7 +529,7 @@ function rowClass(row: ContentTableItem, index: number, isLast: boolean, section
 					:layout="layout"
 					:actions="actionSet"
 					:selection="showSelection"
-					:selected="selectedIds.includes(row.id)"
+					:selected="selectedIdSet.has(row.id)"
 					:show-version="showVersion"
 					:show-enabled-for="showEnabledFor"
 					:show-actions="hasActionsColumn"

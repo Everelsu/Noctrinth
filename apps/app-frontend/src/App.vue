@@ -191,7 +191,6 @@ import {
 	setPluginNotificationHandler,
 } from '@/helpers/noctrinth-plugins'
 import { prefetchRouteChunks, startProjectHoverPrefetch } from '@/helpers/noctrinth-prefetch'
-import { markSidebarMoving } from '@/helpers/noctrinth-sidebar-motion'
 import { cacheSplashCubeChoice } from '@/helpers/noctrinth-splash-cube'
 import { markThemeSettled, revealMainWindow } from '@/helpers/noctrinth-window-reveal'
 import { mergeUrlQuery, parseModrinthLink } from '@/helpers/project-links.ts'
@@ -322,14 +321,6 @@ function handleToggleSidebar() {
 		sidebarToggled.value = !sidebarToggled.value
 	}
 }
-watch(
-	() => [sidebarVisible.value, forceSidebar.value],
-	([visible, forced], [prevVisible, prevForced]) => {
-		if (visible !== prevVisible && forced === prevForced) {
-			markSidebarMoving(visible)
-		}
-	},
-)
 const hostingRouteActive = computed(() => route.path.startsWith('/hosting'))
 const hostingUpdateRequired = computed(
 	() =>
@@ -591,7 +582,7 @@ const splashRevealing = ref(false)
 
 function onSplashDismissed() {
 	splashRevealing.value = false
-	prefetchRouteChunks(router)
+	if (!document.documentElement.classList.contains('os-linux')) prefetchRouteChunks(router)
 }
 
 watch([os, isFullscreen], ([osName, fullscreen]) => {
@@ -651,6 +642,7 @@ const authUnreachable = computed(
 )
 
 let unlistenEditMenu
+let stopProjectHoverPrefetch
 
 function handleEditMenuAction(action) {
 	const event = new CustomEvent(`edit-menu:${action}`, { cancelable: true })
@@ -703,6 +695,7 @@ onUnmounted(async () => {
 	document.querySelector('body').removeEventListener('contextmenu', handleContextMenu)
 	document.removeEventListener('fullscreenchange', handleFullscreenChange)
 	unlistenEditMenu?.()
+	stopProjectHoverPrefetch?.()
 	clearDelayedUpdatePopup()
 
 	if (fullscreenAdsWindowHold) {
@@ -958,9 +951,6 @@ async function setupApp() {
 	os.value = osType
 	isDevEnvironment.value = windowState.dev
 	document.documentElement.classList.add(osType === 'macos' ? 'mac' : 'windows')
-	if (osType === 'linux') {
-		document.documentElement.classList.add('os-linux')
-	}
 	appSettings.nativeDecorations = native_decorations
 
 	appTheme.advancedRendering = advanced_rendering
@@ -1002,7 +992,7 @@ async function setupApp() {
 		}),
 	)
 
-	const prefetchCoreRoutes = () => {
+	const initPluginsAndPrefetch = () => {
 		setPluginNotificationHandler(addNotification)
 		setPluginLaunchAccountProvider(() => {
 			const account = minecraftAccounts.value?.selectedAccount
@@ -1010,6 +1000,8 @@ async function setupApp() {
 			return 'auth_provider' in account ? account.auth_provider : 'microsoft'
 		})
 		void initNoctrinthPlugins()
+		if (osType === 'linux') return
+
 		const loaders = [
 			() => import('@/features/browse/pages/BrowsePage.vue'),
 			() => import('@/pages/instance/layout.vue'),
@@ -1024,9 +1016,9 @@ async function setupApp() {
 		}
 	}
 	if (typeof requestIdleCallback === 'function') {
-		requestIdleCallback(prefetchCoreRoutes, { timeout: 1500 })
+		requestIdleCallback(initPluginsAndPrefetch, { timeout: 1500 })
 	} else {
-		setTimeout(prefetchCoreRoutes, 400)
+		setTimeout(initPluginsAndPrefetch, 400)
 	}
 
 	fetch(`https://api.modrinth.com/appCriticalAnnouncement.json?version=${version}`)
@@ -1650,7 +1642,9 @@ watch(
 
 onMounted(() => {
 	void revealMainWindow()
-	startProjectHoverPrefetch(queryClient)
+	if (!document.documentElement.classList.contains('os-linux')) {
+		stopProjectHoverPrefetch = startProjectHoverPrefetch(queryClient)
+	}
 
 	error.setErrorModal(errorModal.value)
 	error.setMinecraftAuthErrorModal(minecraftAuthErrorModal.value)
@@ -2773,7 +2767,7 @@ registerGuideActions({
 				<template v-if="Component">
 					<Suspense @pending="onSuspensePending" @resolve="onSuspenseResolve">
 						<RouteScope :key="viewRoute.matched[0]?.path ?? viewRoute.path" :route="viewRoute">
-							<component :is="Component" class="nm-page-enter" />
+							<component :is="Component" />
 						</RouteScope>
 					</Suspense>
 				</template>
@@ -2949,6 +2943,10 @@ registerGuideActions({
 			transition: none;
 		}
 	}
+}
+
+:global(:root:is(.os-linux, .noctrinth-backdrop-active)) .app-contents {
+	transition: none;
 }
 
 .loading-indicator-container {

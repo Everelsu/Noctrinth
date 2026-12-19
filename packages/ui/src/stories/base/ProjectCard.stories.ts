@@ -213,3 +213,20 @@ export const DisplayModes: StoryObj = {
 		`,
 	}),
 }
+
+export const Loading: Story = {
+	render: () => ({
+		components: { ProjectCard },
+		template: `
+			<div class="flex flex-col gap-3">
+				<ProjectCard layout="list" title="" placeholder>
+					<template #actions><div class="h-9 w-28 rounded-xl bg-surface-5/80" /></template>
+				</ProjectCard>
+				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+					<ProjectCard layout="grid" title="" placeholder />
+					<ProjectCard layout="grid" title="" placeholder />
+				</div>
+			</div>
+		`,
+	}),
+}

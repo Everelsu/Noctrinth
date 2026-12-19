@@ -194,7 +194,7 @@ onMounted(() => {
 <template>
 	<template v-if="compact">
 		<div
-			class="card-surface border-0 grid grid-cols-[auto_1fr_auto] bg-bg-raised rounded-xl p-3 pl-4 gap-2 cursor-pointer hover:bg-surface-4 transition-[transform,opacity,background-color,border-color] [contain:layout_style]"
+			class="card-surface border-0 grid grid-cols-[auto_1fr_auto] bg-bg-raised rounded-xl p-3 pl-4 gap-2 cursor-pointer hover:bg-surface-4 transition-[transform,opacity,background-color,border-color]"
 			@click="seeInstance"
 			@mouseenter="checkProcess"
 		>
@@ -258,7 +258,7 @@ onMounted(() => {
 	</template>
 	<div v-else>
 		<div
-			class="card-surface group flex cursor-pointer gap-3 rounded-xl border-0 bg-bg-raised p-4 transition-[transform,background-color,border-color] hover:bg-surface-4 focus-visible:bg-surface-4 active:scale-95 [contain:layout_style]"
+			class="card-surface group flex cursor-pointer gap-3 rounded-xl border-0 bg-bg-raised p-4 transition-[transform,background-color,border-color] hover:bg-surface-4 focus-visible:bg-surface-4 active:scale-95"
 			@click="seeInstance"
 			@mouseenter="checkProcess"
 		>

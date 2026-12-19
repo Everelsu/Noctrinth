@@ -14,7 +14,6 @@ import type { MinecraftAccountsActions } from '@/features/minecraft-accounts/con
 import NewsSidebar from '@/features/news/news-sidebar.vue'
 import OnboardingChecklist from '@/features/onboarding/checklist.vue'
 import type { ModrinthCredentials } from '@/helpers/mr_auth'
-import { SIDEBAR_MOTION_MS } from '@/helpers/noctrinth-sidebar-motion'
 import { injectOnboardingChecklist } from '@/providers/onboarding-checklist'
 
 import Promotion from './promotion.vue'
@@ -32,6 +31,7 @@ const props = defineProps<{
  * closing (App.vue's `.app-contents` transition), so what slides away is the
  * sidebar and not an empty panel.
  */
+const SIDEBAR_MOTION_MS = 450
 const contentVisible = ref(props.visible)
 let hideContentTimer: ReturnType<typeof setTimeout> | undefined
 watch(

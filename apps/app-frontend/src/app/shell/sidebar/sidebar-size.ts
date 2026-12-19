@@ -19,7 +19,7 @@ export const useSidebarSize = createSharedComposable((hasPlus?: MaybeRefOrGetter
 	onScopeDispose(widthValue.on('change', (value) => (animatedWidth.value = value)))
 
 	watch(width, (target) => {
-		if (reducedMotion.value) {
+		if (reducedMotion.value || document.documentElement.classList.contains('os-linux')) {
 			widthValue.set(target)
 			return
 		}

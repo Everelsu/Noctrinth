@@ -1,6 +1,9 @@
 <template>
 	<ReadyTransition :pending="loading">
-		<ContentPageLayout :highlighted-item-id="highlightedItemId">
+		<template #pending>
+			<InstanceListSkeleton variant="content" />
+		</template>
+		<ContentPageLayout :highlighted-item-id="highlightedItemId" :virtualized="false">
 			<template v-if="contentQuery.isError.value || curseforgePending.length > 0" #notices>
 				<Admonition
 					v-if="contentQuery.isError.value"
@@ -107,6 +110,7 @@ import { ref } from 'vue'
 import CurseforgePendingFilesModal from '@/components/ui/curseforge/CurseforgePendingFilesModal.vue'
 import ExportModal from '@/components/ui/ExportModal.vue'
 import SyncedContentModal from '@/components/ui/instance/SyncedContentModal.vue'
+import InstanceListSkeleton from '@/features/instances/InstanceListSkeleton.vue'
 import { useInstanceContentManager } from '@/features/instances/content/use-instance-content-manager'
 
 const { formatMessage } = useVIntl()

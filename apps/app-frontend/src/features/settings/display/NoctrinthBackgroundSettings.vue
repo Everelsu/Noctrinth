@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** The background picture, GIF or video, under the accent in Appearance. */
-import { ImageIcon, TrashIcon } from '@modrinth/assets'
+import { ImageIcon, PlayIcon, TrashIcon } from '@modrinth/assets'
 import {
 	Button,
 	defineMessages,
@@ -112,7 +112,10 @@ onUnmounted(() => {
 				class="relative aspect-video w-48 shrink-0 overflow-hidden rounded-xl border border-solid bg-surface-2 bg-cover bg-center transition-colors"
 				:class="[
 					dragging ? 'border-brand' : 'border-surface-5',
-					{ 'grid place-items-center text-secondary': !backgroundUrl || dragging },
+					{
+						'grid place-items-center text-secondary':
+							!backgroundUrl || backgroundIsVideo || dragging,
+					},
 				]"
 				:style="
 					backgroundUrl && !backgroundIsVideo
@@ -120,21 +123,13 @@ onUnmounted(() => {
 						: undefined
 				"
 			>
-				<video
-					v-if="backgroundUrl && backgroundIsVideo"
-					class="absolute inset-0 size-full object-cover"
-					:src="backgroundUrl"
-					autoplay
-					muted
-					loop
-					playsinline
-				/>
 				<span
 					v-if="dragging"
 					class="absolute inset-0 grid place-items-center bg-black/60 text-sm font-semibold text-contrast"
 				>
 					{{ formatMessage(messages.dropHere) }}
 				</span>
+				<PlayIcon v-else-if="backgroundIsVideo" class="size-8" aria-hidden="true" />
 				<ImageIcon v-else-if="!backgroundUrl" class="size-8" />
 			</div>
 			<div class="flex flex-col gap-2">

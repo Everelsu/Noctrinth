@@ -5,10 +5,12 @@ import '@/assets/stylesheets/noctrinth-themes.css'
 import { installTooltipDirective } from '@modrinth/ui'
 import { focusManager, VueQueryPlugin } from '@tanstack/vue-query'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { type as osType } from '@tauri-apps/plugin-os'
 import { createApp } from 'vue'
 
 import App from '@/App.vue'
 import { setupMarkdownYoutubeEmbeds } from '@/app/runtime/markdown-youtube-embeds'
+import { setupScrollDiagnostics } from '@/app/runtime/scroll-diagnostics'
 import { overlayScrollbarsDirective } from '@/directives/overlayScrollbars'
 import { setupErrorReporting } from '@/helpers/error-reporting'
 import { installTooltipCleanup } from '@/helpers/noctrinth-tooltip-cleanup'
@@ -17,8 +19,10 @@ import i18nPlugin from '@/plugins/i18n'
 import i18nDebugPlugin from '@/plugins/i18n-debug'
 import router from '@/routes'
 
+document.documentElement.classList.toggle('os-linux', osType() === 'linux')
 debugStartup('Frontend entry module evaluated')
 setupMarkdownYoutubeEmbeds()
+if (import.meta.env.DEV) setupScrollDiagnostics()
 const app = createApp(App)
 setupErrorReporting(app, router)
 

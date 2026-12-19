@@ -6,7 +6,7 @@ export const PLUGINS_REPO = 'https://github.com/Everelsu/Noctrinth-Plugins'
 export const TEMPLATE_REPO = 'https://github.com/Everelsu/Noctrinth-Plugin-Template'
 export const CATALOG_URL = 'https://everelsu.github.io/Noctrinth-Plugins/index.json'
 /** Where the site is published, for the links that have to be absolute (the news feed). */
-export const SITE_URL = 'https://everelsu.github.io/Noctrinth'
+export const SITE_URL = 'https://noctrinth.com'
 export const DISCORD_INVITE_URL = 'https://discord.gg/jfsRQ2Qu9G'
 
 /** One string in both languages; the stylesheet shows the one the page is in. */

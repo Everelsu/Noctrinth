@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import type { NoctrinthVersionEntry } from '@/helpers/noctrinth-changelog'
 import { proxiedFetch } from '@/helpers/proxy-fetch'
 
-const CHANGELOG_SITE = 'https://everelsu.github.io/Noctrinth/'
+const CHANGELOG_SITE = 'https://noctrinth.com/'
 const CHANGELOG_FEED = `${CHANGELOG_SITE}changelog.json`
 export const NOCTRINTH_NEWS_URL = new URL('news/', CHANGELOG_SITE).href
 const NEWS_FEED = `${NOCTRINTH_NEWS_URL}feed/articles.json`

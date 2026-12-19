@@ -194,7 +194,7 @@ onMounted(() => {
 <template>
 	<template v-if="compact">
 		<div
-			class="card-surface border-0 grid grid-cols-[auto_1fr_auto] bg-bg-raised rounded-xl p-3 pl-4 gap-2 cursor-pointer hover:brightness-90 transition-all"
+			class="card-surface border-0 grid grid-cols-[auto_1fr_auto] bg-bg-raised rounded-xl p-3 pl-4 gap-2 cursor-pointer hover:bg-surface-4 transition-[transform,opacity,background-color,border-color] [contain:layout_style]"
 			@click="seeInstance"
 			@mouseenter="checkProcess"
 		>
@@ -258,7 +258,7 @@ onMounted(() => {
 	</template>
 	<div v-else>
 		<div
-			class="card-surface border-0 button-base bg-bg-raised p-4 rounded-xl flex gap-3 group"
+			class="card-surface group flex cursor-pointer gap-3 rounded-xl border-0 bg-bg-raised p-4 transition-[transform,background-color,border-color] hover:bg-surface-4 focus-visible:bg-surface-4 active:scale-95 [contain:layout_style]"
 			@click="seeInstance"
 			@mouseenter="checkProcess"
 		>
@@ -268,7 +268,7 @@ onMounted(() => {
 					:src="getInstanceIconUrl(instance.icon_path)"
 					:tint-by="instance.id"
 					:alt="formatMessage(messages.instanceIcon)"
-					:class="`transition-all ${modLoading || installing ? `brightness-[0.25] scale-[0.85]` : `group-hover:brightness-75`}`"
+					:class="`transition-[transform,opacity,filter] ${modLoading || installing ? `brightness-[0.25] scale-[0.85]` : `group-hover:brightness-75`}`"
 					pad-transparent-corners
 				/>
 				<div class="absolute inset-0 flex items-center justify-center">
@@ -280,7 +280,7 @@ onMounted(() => {
 						size="xl"
 						:label="formatMessage(messages.stop)"
 						:class="{ 'scale-100 opacity-100': playing }"
-						class="transition-all scale-75 origin-bottom opacity-0 card-shadow"
+						class="transition-[transform,opacity] scale-75 origin-bottom opacity-0 shadow-card"
 						@click="(e) => stop(e)"
 						@mouseenter="checkProcess"
 					>
@@ -299,7 +299,7 @@ onMounted(() => {
 						color="brand"
 						size="xl"
 						:label="formatMessage(messages.repair)"
-						class="transition-all scale-75 group-hover:scale-100 group-focus-within:scale-100 origin-bottom opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 card-shadow"
+						class="transition-[transform,opacity] scale-75 group-hover:scale-100 group-focus-within:scale-100 origin-bottom opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 shadow-card"
 						@click="(e) => repair(e)"
 					>
 						<DownloadIcon />
@@ -311,7 +311,7 @@ onMounted(() => {
 						color="brand"
 						size="xl"
 						:label="formatMessage(messages.play)"
-						class="transition-all scale-75 group-hover:scale-100 group-focus-within:scale-100 origin-bottom opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 card-shadow"
+						class="transition-[transform,opacity] scale-75 group-hover:scale-100 group-focus-within:scale-100 origin-bottom opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 shadow-card"
 						@click="(e) => play(e)"
 						@mouseenter="checkProcess"
 					>

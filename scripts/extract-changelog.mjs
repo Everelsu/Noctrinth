@@ -51,7 +51,7 @@ const body =
 		: builds.map((entry) => `## ${entry.version}\n\n${entry.body.trim()}`).join('\n\n')
 
 const REPO = 'Everelsu/Noctrinth'
-const SITE = 'https://everelsu.github.io/Noctrinth'
+const SITE = 'https://noctrinth.com'
 const tag = process.env.TAG || `v${version}`
 // Pictures from main rather than the tag: the buttons are newer than some of
 // the releases they go on, and a tag from before them has none to show.

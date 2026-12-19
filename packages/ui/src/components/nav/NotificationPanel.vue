@@ -18,7 +18,7 @@
 				@mouseleave="setNotificationTimer(item)"
 			>
 				<div
-					class="flex w-full gap-2 overflow-hidden rounded-lg bg-bg-raised border border-solid border-surface-5"
+					class="flex w-full gap-2 overflow-hidden rounded-lg bg-bg-raised border border-surface-5"
 					:class="item.containerClass"
 				>
 					<div
@@ -161,7 +161,7 @@ async function handleButtonClick(item: WebNotification, button: WebNotificationB
 }
 
 function createNotifText(notif: WebNotification): string {
-	return [notif.title, notif.text, notif.errorCode].filter(Boolean).join('\n')
+	return notif.copyText ?? [notif.title, notif.text, notif.errorCode].filter(Boolean).join('\n')
 }
 
 function getCopyKey(notif: WebNotification): string {
@@ -219,7 +219,7 @@ withDefaults(
 )
 </script>
 
-<style lang="scss" scoped>
+<style scoped>
 .vue-notification-group {
 	position: fixed;
 	bottom: 1.5rem;
@@ -232,7 +232,7 @@ withDefaults(
 		transition: right 0.25s ease-in-out;
 
 		&.has-sidebar {
-			right: 325px;
+			right: calc(var(--right-bar-width, 300px) + 1.5rem);
 		}
 	}
 

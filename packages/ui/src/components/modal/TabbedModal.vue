@@ -82,6 +82,7 @@ const props = withDefaults(
 		header?: string
 		maxWidth?: string
 		width?: string
+		height?: string
 		closable?: boolean
 		onHide?: () => void
 		onAfterHide?: () => void
@@ -97,6 +98,7 @@ const props = withDefaults(
 		header: undefined,
 		maxWidth: '1200px',
 		width: '1200px',
+		height: 'min(1024px, calc(100dvh - 6rem))',
 		closable: true,
 		onHide: undefined,
 		onAfterHide: undefined,
@@ -410,33 +412,25 @@ defineExpose({ show, hide, selectedTab, setTab, openTab, scrollContentTo })
 			'!bg-surface-3 [&>[data-modal-content]]:flex [&>[data-modal-content]]:flex-1',
 			{ '!rounded-[20px]': !isMobile },
 		]"
-		:style="
-			!isMobile
-				? {
-						height: 'min(1024px, calc(100dvh - 6rem))',
-						maxHeight: 'calc(100dvh - 6rem)',
-						maxWidth: 'min(var(--modal-max-width), 1200px, calc(100vw - 6rem))',
-					}
-				: undefined
-		"
+		:style="!isMobile ? { height } : undefined"
 		mobile-sheet
 		no-padding
 	>
 		<template v-if="$slots.title || $slots.breadcrumb" #title>
 			<slot name="title">
-				<span class="flex min-w-0 items-center gap-2 text-lg font-semibold text-primary">
-					<span class="flex min-w-0 items-center gap-2">
+				<span class="flex min-w-0 items-center gap-2.5 text-2xl font-semibold text-primary">
+					<span class="flex min-w-0 items-center gap-2.5">
 						<slot name="breadcrumb" />
 					</span>
-					<ChevronRightIcon class="shrink-0" aria-hidden="true" />
-					<span class="font-extrabold text-contrast">{{ header }}</span>
+					<ChevronRightIcon class="size-6 shrink-0" aria-hidden="true" />
+					<span class="text-contrast">{{ header }}</span>
 				</span>
 			</slot>
 		</template>
 		<div
 			v-if="isMobile"
 			data-sheet-drag-handle
-			class="flex touch-none items-center gap-3 border-0 border-b border-solid border-surface-5 pb-4 pr-4 pt-2.5"
+			class="flex touch-none items-center gap-3 border-0 border-b border-surface-5 pb-4 pr-4 pt-2.5"
 			:class="showMobileDetail ? 'pl-3' : 'pl-5'"
 		>
 			<button
@@ -485,7 +479,7 @@ defineExpose({ show, hide, selectedTab, setTab, openTab, scrollContentTo })
 				<div
 					v-if="!isMobile"
 					aria-hidden="true"
-					class="pointer-events-none absolute inset-y-0 right-0 border-0 border-r border-solid border-surface-5"
+					class="pointer-events-none absolute inset-y-0 right-0 border-0 border-r border-surface-5"
 				/>
 				<slot name="sidebar-header" />
 				<div v-if="layout === 'rail'" class="flex shrink-0 flex-col gap-1 px-3 pb-1">
@@ -611,7 +605,7 @@ defineExpose({ show, hide, selectedTab, setTab, openTab, scrollContentTo })
 								{{ formatMessage(group[0].tab.category) }}
 							</div>
 							<div
-								class="flex flex-col overflow-hidden rounded-2xl border border-solid border-surface-5 bg-surface-2"
+								class="flex flex-col overflow-hidden rounded-2xl border border-surface-5 bg-surface-2"
 							>
 								<component
 									:is="tab.href ? 'a' : 'button'"
@@ -619,7 +613,7 @@ defineExpose({ show, hide, selectedTab, setTab, openTab, scrollContentTo })
 									:key="index"
 									:ref="(element) => setMobileTabRef(index, element)"
 									v-bind="tabElementAttrs(tab)"
-									class="flex min-h-[52px] w-full cursor-pointer items-center gap-3.5 border-0 border-solid border-surface-4 bg-transparent py-0 pl-4 pr-3.5 text-left text-base font-semibold text-contrast no-underline transition-colors hover:bg-surface-3 active:bg-surface-4"
+									class="flex min-h-[52px] w-full cursor-pointer items-center gap-3.5 border-0 border-surface-4 bg-transparent py-0 pl-4 pr-3.5 text-left text-base font-semibold text-contrast no-underline transition-colors hover:bg-surface-3 active:bg-surface-4"
 									:class="{ 'border-b': rowIndex < group.length - 1 }"
 									@click="!tab.href && openTab(index)"
 								>

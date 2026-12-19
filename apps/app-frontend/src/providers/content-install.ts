@@ -174,6 +174,7 @@ export interface ContentInstallContext {
 		fileId: string,
 	) => Promise<string[]>
 	instances: Ref<ContentInstallInstance[]>
+	loaders: string[]
 	compatibleLoaders: Ref<string[]>
 	gameVersions: Ref<string[]>
 	loading: Ref<boolean>
@@ -199,6 +200,7 @@ export interface ContentInstallContext {
 	handleModpackDuplicateGoToInstance: (instanceId: string) => void
 	setIncompatibilityWarningModal: (ref: ModalRef) => void
 	setCurseforgePendingModal: (ref: CurseforgePendingModalRef) => void
+	incompatibilityWarningMode: Ref<'incompatibility-warning' | 'install'>
 	incompatibilityWarningVersions: Ref<Labrinth.Versions.v2.Version[]>
 	incompatibilityWarningCurrentGameVersion: Ref<string>
 	incompatibilityWarningCurrentLoader: Ref<string>
@@ -216,7 +218,13 @@ export interface ContentInstallContext {
 		source?: string,
 		callback?: ContentInstallCallback,
 		createInstanceCallback?: (instanceId: string) => void,
-		hints?: { preferredLoader?: string; preferredGameVersion?: string; showProjectInfo?: boolean },
+		hints?: {
+			preferredLoader?: string
+			preferredGameVersion?: string
+			showProjectInfo?: boolean
+			chooseVersion?: boolean
+			onInstallStart?: () => void
+		},
 	) => Promise<void>
 	installingItems: Ref<Map<string, ContentItem[]>>
 	installRevisionByInstance: Ref<Map<string, number>>
@@ -251,6 +259,9 @@ export function createContentInstall(opts: {
 	const installingItems = ref<Map<string, ContentItem[]>>(new Map())
 	const installRevisionByInstance = ref<Map<string, number>>(new Map())
 	const installFailureRevisionByInstance = ref<Map<string, number>>(new Map())
+	const incompatibilityWarningMode = ref<'incompatibility-warning' | 'install'>(
+		'incompatibility-warning',
+	)
 	const incompatibilityWarningVersions = ref<Labrinth.Versions.v2.Version[]>([])
 	const incompatibilityWarningCurrentGameVersion = ref('')
 	const incompatibilityWarningCurrentLoader = ref('')
@@ -551,6 +562,7 @@ export function createContentInstall(opts: {
 	let incompatibilityWarningInstance: InstallTargetInstance | null = null
 	let incompatibilityWarningProject: Labrinth.Projects.v2.Project | null = null
 	let incompatibilityWarningCallback: ContentInstallCallback = () => {}
+	let incompatibilityWarningOnInstallStart: (() => void) | undefined
 	let incompatibilityWarningInstalled = false
 
 	let pendingModpackInstall: {
@@ -843,10 +855,14 @@ export function createContentInstall(opts: {
 		versions: Labrinth.Versions.v2.Version[],
 		version: Labrinth.Versions.v2.Version,
 		callback: ContentInstallCallback,
+		mode: 'incompatibility-warning' | 'install' = 'incompatibility-warning',
+		onInstallStart?: () => void,
 	) {
+		incompatibilityWarningMode.value = mode
 		incompatibilityWarningInstance = instance
 		incompatibilityWarningProject = project
 		incompatibilityWarningCallback = callback
+		incompatibilityWarningOnInstallStart = onInstallStart
 		incompatibilityWarningInstalled = false
 		incompatibilityWarningInstalling.value = false
 		incompatibilityWarningVersions.value = versions
@@ -860,9 +876,10 @@ export function createContentInstall(opts: {
 			project.project_type === 'resourcepack' || project.project_type === 'datapack'
 				? (instance.game_version ?? '')
 				: `${instance.loader ?? ''} ${instance.game_version ?? ''}`.trim()
-		incompatibilityWarningMessage.value = formatMessage(noCompatibleVersionsMessage, {
-			compatibilityLabel,
-		})
+		incompatibilityWarningMessage.value =
+			mode === 'incompatibility-warning'
+				? formatMessage(noCompatibleVersionsMessage, { compatibilityLabel })
+				: undefined
 
 		await nextTick()
 		incompatibilityWarningModalRef?.show(version.id)
@@ -873,6 +890,35 @@ export function createContentInstall(opts: {
 
 		incompatibilityWarningInstalling.value = true
 		const isCurseforge = isCurseforgeId(incompatibilityWarningProject.id)
+		if (
+			!isCurseforge &&
+			isVersionCompatible(version, incompatibilityWarningProject, incompatibilityWarningInstance)
+		) {
+			const callback = incompatibilityWarningCallback
+			try {
+				const installedProjectIds = await installWithDependencies(
+					incompatibilityWarningInstance.id,
+					incompatibilityWarningProject,
+					version,
+					() => {
+						incompatibilityWarningInstalling.value = false
+						incompatibilityWarningInstalled = true
+						incompatibilityWarningModalRef?.hide()
+						incompatibilityWarningOnInstallStart?.()
+					},
+				)
+				callback(
+					installedProjectIds ? version.id : undefined,
+					installedProjectIds ?? undefined,
+					incompatibilityWarningInstance.id,
+				)
+			} catch (err) {
+				incompatibilityWarningInstalling.value = false
+				opts.handleError(err)
+			}
+			return
+		}
+
 		if (!isCurseforge) {
 			addInstallingItem(incompatibilityWarningInstance.id, incompatibilityWarningProject, version)
 		}
@@ -978,6 +1024,40 @@ export function createContentInstall(opts: {
 		currentCallback?.()
 	}
 
+	async function installWithDependencies(
+		instanceId: string,
+		project: Labrinth.Projects.v2.Project,
+		version: Labrinth.Versions.v2.Version,
+		onQueued?: () => void,
+	) {
+		const instanceProjects = await get_projects(instanceId)
+		for (const [path, file] of Object.entries(instanceProjects)) {
+			if (file.metadata?.project_id === project.id) {
+				await remove_project(instanceId, path)
+			}
+		}
+
+		let plannedProjectIds: string[] = [project.id]
+		addInstallingItem(instanceId, project, version)
+		const installWaiter = waitForContentInstall(instanceId, project.id)
+		try {
+			const plan = await install_project_with_dependencies(instanceId, {
+				project_id: project.id,
+				version_id: version.id,
+				content_type: resolveContentType(project.project_type),
+			})
+			plannedProjectIds = resolvedProjectIds(plan)
+			await addInstallingItemsForPlan(instanceId, plan, project, version)
+			onQueued?.()
+			return (await installWaiter.result) ? plannedProjectIds : null
+		} catch (err) {
+			installWaiter.cancel()
+			removeInstallingItems(instanceId, plannedProjectIds)
+			markInstanceContentInstallFailed(instanceId)
+			throw err
+		}
+	}
+
 	async function install(
 		projectId: string,
 		versionId?: string | null,
@@ -985,7 +1065,13 @@ export function createContentInstall(opts: {
 		_source: string = 'unknown',
 		callback: ContentInstallCallback = () => {},
 		createInstanceCallback: (instanceId: string) => void = () => {},
-		hints?: { preferredLoader?: string; preferredGameVersion?: string; showProjectInfo?: boolean },
+		hints?: {
+			preferredLoader?: string
+			preferredGameVersion?: string
+			showProjectInfo?: boolean
+			chooseVersion?: boolean
+			onInstallStart?: () => void
+		},
 	) {
 		const packId = ftbId(projectId)
 		if (packId !== null) {
@@ -1068,9 +1154,8 @@ export function createContentInstall(opts: {
 			}
 			callback(version)
 		} else if (instanceId) {
-			const [instanceOrNull, instanceProjects, versions] = await Promise.all([
+			const [instanceOrNull, versions] = await Promise.all([
 				get(instanceId),
-				get_projects(instanceId),
 				get_version_many(project.versions, 'must_revalidate') as Promise<
 					Labrinth.Versions.v2.Version[]
 				>,
@@ -1087,44 +1172,23 @@ export function createContentInstall(opts: {
 				: findPreferredVersion(projectVersions, project, instance)
 			if (!version) version = projectVersions[0]
 
-			if (isVersionCompatible(version, project, instance)) {
-				for (const [path, file] of Object.entries(instanceProjects)) {
-					if (file.metadata?.project_id === project.id) {
-						await remove_project(instance.id, path)
-					}
-				}
-
-				const installedProjectIds: string[] = [project.id]
-				let plannedProjectIds: string[] = [project.id]
-				addInstallingItem(instanceId, project, version)
-				const installWaiter = waitForContentInstall(instance.id, project.id)
-				try {
-					const request = {
-						project_id: project.id,
-						version_id: version.id,
-						content_type: resolveContentType(project.project_type),
-					}
-					const plan = await install_project_with_dependencies(instance.id, request)
-					plannedProjectIds = resolvedProjectIds(plan)
-					await addInstallingItemsForPlan(instanceId, plan, project, version)
-					installedProjectIds.splice(
-						0,
-						installedProjectIds.length,
-						plan.primary.project_id,
-						...plan.dependencies.map((dependency) => dependency.project_id),
-					)
-					if (!(await installWaiter.result)) {
-						callback()
-						return
-					}
-
-					callback(version.id, installedProjectIds, instance.id)
-				} catch (err) {
-					installWaiter.cancel()
-					removeInstallingItems(instanceId, plannedProjectIds)
-					markInstanceContentInstallFailed(instanceId)
-					throw err
-				}
+			if (hints?.chooseVersion) {
+				await showIncompatibilityWarning(
+					instance,
+					project,
+					projectVersions,
+					version,
+					callback,
+					'install',
+					hints.onInstallStart,
+				)
+			} else if (isVersionCompatible(version, project, instance)) {
+				const installedProjectIds = await installWithDependencies(instance.id, project, version)
+				callback(
+					installedProjectIds ? version.id : undefined,
+					installedProjectIds ?? undefined,
+					instance.id,
+				)
 			} else {
 				await showIncompatibilityWarning(instance, project, projectVersions, version, callback)
 			}
@@ -1195,6 +1259,7 @@ export function createContentInstall(opts: {
 	return {
 		installCurseforgeFile,
 		instances,
+		loaders: LOADER_ORDER,
 		compatibleLoaders,
 		gameVersions,
 		loading,
@@ -1241,6 +1306,7 @@ export function createContentInstall(opts: {
 		setCurseforgePendingModal(ref: CurseforgePendingModalRef) {
 			curseforgePendingModalRef = ref
 		},
+		incompatibilityWarningMode,
 		incompatibilityWarningVersions,
 		incompatibilityWarningCurrentGameVersion,
 		incompatibilityWarningCurrentLoader,

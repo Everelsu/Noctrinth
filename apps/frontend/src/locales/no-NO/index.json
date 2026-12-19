@@ -119,15 +119,6 @@
   "analytics.chart.tooltip.dependent-project-version": {
     "message": "{dependentProject} avhengig av {dependencyProject}, {version}"
   },
-  "analytics.chart.tooltip.duration.days": {
-    "message": "{count, plural, one {# dag} other {# dager}}"
-  },
-  "analytics.chart.tooltip.duration.hours": {
-    "message": "{count, plural, one {# time} other {# timer}}"
-  },
-  "analytics.chart.tooltip.duration.minutes": {
-    "message": "{count, plural, one {# minutt} other {# minutter}}"
-  },
   "analytics.chart.tooltip.hide-entry": {
     "message": "Skjul {name} i graf"
   },
@@ -289,9 +280,6 @@
   },
   "analytics.project.your": {
     "message": "Dine prosjekter"
-  },
-  "analytics.query.filter.add": {
-    "message": "Legg til filter"
   },
   "analytics.query.label.grouped-by": {
     "message": "Gruppert etter"
@@ -1361,9 +1349,6 @@
   "dashboard.revenue.available-now": {
     "message": "Tilgjengelig nå"
   },
-  "dashboard.revenue.balance": {
-    "message": "Balanse"
-  },
   "dashboard.revenue.estimated-tooltip.msg1": {
     "message": "Estimerte inntekter kan endre seg etter at det har blitt gjort tilgjengelig."
   },
@@ -1549,15 +1534,6 @@
   },
   "dashboard.withdraw.error.tax-form.title": {
     "message": "Vær så snill å fullfør skatteskjemaet"
-  },
-  "discover.install.back-to-server": {
-    "message": "Tilbake til server"
-  },
-  "discover.install.back-to-setup": {
-    "message": "Tilbake til oppsett"
-  },
-  "discover.install.error.no-server-world": {
-    "message": "Ingen serververden er tilgjengelig for installasjon."
   },
   "discover.seo.title": {
     "message": "Søk etter {projectType}"
@@ -2243,9 +2219,6 @@
   "layout.nav.upgrade-to-modrinth-plus": {
     "message": "Oppgrader til Modrinth+"
   },
-  "moderation.moderate": {
-    "message": "Moderer"
-  },
   "moderation.page.external-projects": {
     "message": "Eksterne prosjekter"
   },
@@ -2741,51 +2714,6 @@
   "project.notification.updated.title": {
     "message": "Prosjekt oppdatert"
   },
-  "project.settings.general.name.description": {
-    "message": "Unngå forstavelser, avledningsendelser, parantesisering, eller lagt til beskrivelser—bare det aktuelle navnet til prosjeket."
-  },
-  "project.settings.general.name.placeholder.1": {
-    "message": "Til dømes Nether Overhaul 2"
-  },
-  "project.settings.general.name.placeholder.2": {
-    "message": "Til dømes Construction Equipment"
-  },
-  "project.settings.general.name.placeholder.3": {
-    "message": "Til dømes Better than Caving"
-  },
-  "project.settings.general.name.placeholder.4": {
-    "message": "Til dømes Enhanced Portals"
-  },
-  "project.settings.general.name.placeholder.5": {
-    "message": "Til dømes dangerous Mobs"
-  },
-  "project.settings.general.name.title": {
-    "message": "Navn"
-  },
-  "project.settings.general.tagline.description": {
-    "message": "Oppsummer prosjektet ditt med maks ei setning."
-  },
-  "project.settings.general.tagline.placeholder.1": {
-    "message": "Til dømes overhaler spillprogresjonen sånn at det omgår the Nether."
-  },
-  "project.settings.general.tagline.placeholder.2": {
-    "message": "Til dømes Legger til konstruksjonsutstyr du kan ta på deg."
-  },
-  "project.settings.general.tagline.placeholder.3": {
-    "message": "Til dømes Legger til en realistisk mineshaft-byggemekanikk."
-  },
-  "project.settings.general.tagline.placeholder.4": {
-    "message": "Til dømes forbedrer hvordan Nether-portaler linker mellom hverandre."
-  },
-  "project.settings.general.tagline.placeholder.5": {
-    "message": "Til dømes Legger til en kraftig bossversjon av de normale mobsa som kan bli møtt om natta."
-  },
-  "project.settings.general.tagline.title": {
-    "message": "Slagord"
-  },
-  "project.settings.general.url.title": {
-    "message": "URL"
-  },
   "project.settings.permissions.learn-more": {
     "message": "Lær mer"
   },
@@ -3151,18 +3079,6 @@
   },
   "search.filter.game-version-shader-message": {
     "message": "Shader-packs for eldre versjoner kommer mest sannsynlig til å fungere på nyere versjoner med bare mindre problem."
-  },
-  "search.filter.locked.server": {
-    "message": "Gitt av serveren"
-  },
-  "search.filter.locked.server-game-version.title": {
-    "message": "Spillversjon er gitt av serveren"
-  },
-  "search.filter.locked.server-loader.title": {
-    "message": "Oppstarter er gitt av serveren"
-  },
-  "search.filter.locked.server.sync": {
-    "message": "Synkroniser med server"
   },
   "servers.manage.content.title": {
     "message": "Innhold - {serverName} - Modrinth"

@@ -14,7 +14,7 @@ import { defaultLicenseIds } from '@modrinth/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
-import { Chips, Combobox, type ComboboxOption, Input, Textarea } from '#ui/components'
+import { Combobox, type ComboboxOption, Input, SegmentedControl, Textarea } from '#ui/components'
 import { FileInput } from '#ui/components/base'
 import { Button, IconButton } from '#ui/components/base/buttons'
 import { commonMessages } from '#ui/utils'
@@ -493,11 +493,10 @@ function cancelEditing() {
 		<span class="text-contrast font-semibold">
 			{{ formatMessage(messages.typeLabel) }}
 		</span>
-		<Chips
+		<SegmentedControl
 			v-model="selectedKind"
 			:items="permissionKinds.filter((kind) => kind !== 'globally_allowed')"
 			:format-label="(kind) => formatMessage(PERMISSION_REASONS[kind].label)"
-			:capitalize="false"
 		/>
 		<span>{{ formatMessage(PERMISSION_REASONS[selectedKind].description) }}</span>
 		<div v-if="permissionReasonFields.includes('link_to_work')" class="flex flex-col gap-2">
@@ -602,7 +601,7 @@ function cancelEditing() {
 							<div
 								v-for="(src, idx) in proofImageUrls"
 								:key="`${src}-${idx}`"
-								class="relative rounded-xl border-[1px] border-solid border-surface-5 overflow-hidden shrink-0"
+								class="relative rounded-xl border border-surface-5 overflow-hidden shrink-0"
 							>
 								<img
 									:src="src"

@@ -328,8 +328,8 @@ defineExpose({ show, hide })
 		:before-tab-change="changeCategory"
 		:hide-tab-selection="search.trim().length > 0"
 		:on-after-hide="reset"
-		max-width="min(1080px, calc(95vw - 2rem))"
-		width="min(1080px, calc(95vw - 2rem))"
+		max-width="1080px"
+		width="1080px"
 	>
 		<template #sidebar-header>
 			<div class="pb-4">
@@ -349,7 +349,7 @@ defineExpose({ show, hide })
 			<div class="flex min-h-full min-w-0 flex-col">
 				<div
 					v-if="!isLocalEditor && (loading || loadError || categorySettings.length > 0)"
-					class="mb-4 flex shrink-0 flex-wrap items-start justify-between gap-4 border-0 border-b border-solid border-surface-4 pb-4"
+					class="mb-4 flex shrink-0 flex-wrap items-start justify-between gap-4 border-0 border-b border-surface-4 pb-4"
 				>
 					<p class="m-0 min-w-60 flex-1 text-primary">
 						{{ formatMessage(messages.syncedOptionsDescription) }}

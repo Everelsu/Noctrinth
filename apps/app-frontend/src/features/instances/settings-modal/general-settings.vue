@@ -1,25 +1,17 @@
 <script setup lang="ts">
 import type { IconConfig } from '@modrinth/api-client'
+import { CopyIcon, SpinnerIcon, TrashIcon } from '@modrinth/assets'
 import {
-	CopyIcon,
-	EditIcon,
-	PaletteIcon,
-	SpinnerIcon,
-	TrashIcon,
-	UploadIcon,
-} from '@modrinth/assets'
-import {
-	Avatar,
 	Button,
-	Chips,
 	defineMessages,
+	injectFilePicker,
 	injectNotificationManager,
 	Input,
-	TeleportOverflowMenu,
+	InstanceIconPicker,
+	SegmentedControl,
 	useVIntl,
 } from '@modrinth/ui'
 import { useQueryClient } from '@tanstack/vue-query'
-import { open } from '@tauri-apps/plugin-dialog'
 import { computed, type Ref, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -29,12 +21,13 @@ import NoctrinthIconCropModal from '@/components/ui/NoctrinthIconCropModal.vue'
 import { injectInstanceActions } from '@/features/instances/instance-actions/context'
 import { edit, edit_icon, getInstanceIconUrl, remove } from '@/helpers/instance'
 import type { GameInstance } from '@/helpers/types'
-import { instanceKeys } from '@/pages/instance/query-options'
+import { instanceKeys } from '@/features/instances/queries'
 
 import { injectInstanceSettings } from './instance-settings-context'
 
 const { handleError } = injectNotificationManager()
 const { formatMessage } = useVIntl()
+const filePicker = injectFilePicker()
 const router = useRouter()
 const queryClient = useQueryClient()
 const { duplicateInstance: openDuplicateModal } = injectInstanceActions()
@@ -50,6 +43,7 @@ const releaseChannelOptions: ReleaseChannel[] = ['release', 'beta', 'alpha']
 const title = ref(instance.value.name)
 const icon: Ref<string | undefined> = ref(instance.value.icon_path)
 const iconConfig = ref<IconConfig | null>(instance.value.icon_config ?? null)
+const randomizingIcon = ref(false)
 const savingReleaseChannel = ref(false)
 const selectedReleaseChannel = ref<ReleaseChannel>(instance.value.update_channel)
 const releaseChannelDisabledItems = computed<ReleaseChannel[]>(() =>
@@ -131,26 +125,17 @@ async function resetIcon() {
 }
 
 async function setIcon() {
-	const value = await open({
-		multiple: false,
-		filters: [
-			{
-				name: 'Image',
-				extensions: ['png', 'jpeg', 'webp', 'gif', 'jpg'],
-			},
-		],
-	})
+	const picked = await filePicker.pickImage()
+	if (!picked?.path) return
 
-	if (!value || Array.isArray(value)) return
-
-	if (/\.(png|jpe?g|webp)$/i.test(value) && iconCropModal.value) {
-		iconCropModal.value.show(value)
+	if (/\.(png|jpe?g|webp)$/i.test(picked.path) && iconCropModal.value) {
+		iconCropModal.value.show(picked.path)
 		return
 	}
 
 	try {
-		await edit_icon(instance.value.id, value)
-		icon.value = value
+		await edit_icon(instance.value.id, picked.path)
+		icon.value = picked.path
 		iconConfig.value = null
 	} catch (error) {
 		handleError(error)
@@ -160,6 +145,21 @@ async function setIcon() {
 function onCroppedIconSaved(iconPath: string) {
 	icon.value = iconPath
 	iconConfig.value = null
+}
+
+async function randomizeIcon() {
+	if (randomizingIcon.value) return
+	randomizingIcon.value = true
+	try {
+		const generated = await iconEditorModal.value?.randomizeAndSave()
+		if (!generated) return
+		icon.value = generated.iconPath
+		iconConfig.value = generated.config
+	} catch (error) {
+		handleError(error)
+	} finally {
+		randomizingIcon.value = false
+	}
 }
 
 function openIconEditor() {
@@ -204,34 +204,6 @@ const messages = defineMessages({
 	name: {
 		id: 'instance.settings.tabs.general.name',
 		defaultMessage: 'Name',
-	},
-	icon: {
-		id: 'instance.settings.tabs.general.icon',
-		defaultMessage: 'Icon',
-	},
-	editIcon: {
-		id: 'instance.settings.tabs.general.edit-icon',
-		defaultMessage: 'Edit icon',
-	},
-	selectIcon: {
-		id: 'instance.settings.tabs.general.edit-icon.select',
-		defaultMessage: 'Select icon',
-	},
-	replaceIcon: {
-		id: 'instance.settings.tabs.general.edit-icon.replace',
-		defaultMessage: 'Replace icon',
-	},
-	createIcon: {
-		id: 'instance.settings.tabs.general.edit-icon.create',
-		defaultMessage: 'Create an icon',
-	},
-	editCreatedIcon: {
-		id: 'instance.settings.tabs.general.edit-icon.edit-created',
-		defaultMessage: 'Edit icon',
-	},
-	removeIcon: {
-		id: 'instance.settings.tabs.general.edit-icon.remove',
-		defaultMessage: 'Remove icon',
 	},
 	duplicateInstance: {
 		id: 'instance.settings.tabs.general.duplicate-instance',
@@ -323,63 +295,15 @@ const messages = defineMessages({
 		@saved="onCroppedIconSaved"
 	/>
 	<div class="block">
-		<div class="float-end ml-10 relative group w-fit">
-			<div class="flex flex-col gap-1">
-				<span class="text-lg font-semibold text-contrast">
-					{{ formatMessage(messages.icon) }}
-				</span>
-				<div class="group relative w-fit">
-					<TeleportOverflowMenu
-						:label="formatMessage(messages.editIcon)"
-						:icon-only="false"
-						type="quiet"
-						interaction="none"
-						class="m-0 !h-auto cursor-pointer appearance-none border-none bg-transparent !p-0 transition-transform group-active:scale-95"
-						:options="[
-							{
-								id: 'select',
-								label: icon
-									? formatMessage(messages.replaceIcon)
-									: formatMessage(messages.selectIcon),
-								action: () => setIcon(),
-							},
-							{
-								id: 'create',
-								action: () => openIconEditor(),
-							},
-							{
-								id: 'remove',
-								label: formatMessage(messages.removeIcon),
-								action: () => resetIcon(),
-								shown: !!icon,
-							},
-						]"
-					>
-						<Avatar
-							:src="getInstanceIconUrl(icon)"
-							size="108px"
-							class="transition-[filter] group-hover:brightness-75"
-							:tint-by="instance.id"
-							no-shadow
-							pad-transparent-corners
-						/>
-						<div
-							class="absolute top-0 h-full w-full flex items-center justify-center opacity-0 transition-all group-hover:opacity-100"
-						>
-							<EditIcon aria-hidden="true" class="h-10 w-10 text-white opacity-70" />
-						</div>
-						<template #select>
-							<UploadIcon />
-							{{ icon ? formatMessage(messages.replaceIcon) : formatMessage(messages.selectIcon) }}
-						</template>
-						<template #create>
-							<PaletteIcon />
-							{{ formatMessage(iconConfig ? messages.editCreatedIcon : messages.createIcon) }}
-						</template>
-						<template #remove> <TrashIcon /> {{ formatMessage(messages.removeIcon) }} </template>
-					</TeleportOverflowMenu>
-				</div>
-			</div>
+		<div class="float-end ml-10 w-fit">
+			<InstanceIconPicker
+				:src="getInstanceIconUrl(icon)"
+				:randomizing="randomizingIcon"
+				@upload="setIcon"
+				@remove="resetIcon"
+				@randomize="randomizeIcon"
+				@customize="openIconEditor"
+			/>
 		</div>
 		<label for="instance-name" class="m-0 text-lg font-semibold text-contrast block">
 			{{ formatMessage(messages.name) }}
@@ -390,11 +314,11 @@ const messages = defineMessages({
 				v-model="title"
 				autocomplete="off"
 				:maxlength="80"
-				wrapper-class="flex-grow"
+				wrapper-class="w-full max-w-md"
 			/>
 		</div>
 		<template v-if="instance.install_stage == 'installed'">
-			<div class="flex flex-col gap-2.5 mt-6">
+			<div class="mt-6 flex flex-col gap-2.5">
 				<h2 id="duplicate-instance-label" class="m-0 text-lg font-semibold text-contrast block">
 					{{ formatMessage(messages.duplicateInstance) }}
 				</h2>
@@ -412,15 +336,14 @@ const messages = defineMessages({
 				</p>
 			</div>
 		</template>
-		<div class="flex flex-col gap-2.5 mt-6">
+		<div class="mt-6 flex flex-col gap-2.5">
 			<h2 class="m-0 text-lg font-semibold text-contrast block">
 				{{ formatMessage(messages.updateChannel) }}
 			</h2>
-			<Chips
+			<SegmentedControl
 				v-model="selectedReleaseChannel"
 				:items="releaseChannelOptions"
 				:format-label="formatReleaseChannelLabel"
-				:capitalize="false"
 				:disabled-items="releaseChannelDisabledItems"
 				:aria-label="formatMessage(messages.selectUpdateChannelAriaLabel)"
 			/>
@@ -429,7 +352,7 @@ const messages = defineMessages({
 			</p>
 		</div>
 
-		<div class="flex flex-col gap-2.5 mt-6">
+		<div class="mt-6 flex flex-col gap-2.5">
 			<h2 id="delete-instance-label" class="m-0 text-lg font-semibold text-contrast block">
 				{{ formatMessage(messages.deleteInstance) }}
 			</h2>
@@ -455,8 +378,3 @@ const messages = defineMessages({
 		</div>
 	</div>
 </template>
-<style scoped lang="scss">
-.hovering-icon-shadow {
-	box-shadow: var(--shadow-inset-sm), var(--shadow-raised);
-}
-</style>

@@ -2,8 +2,8 @@
 import { BoxIcon, TerminalSquareIcon } from '@modrinth/assets'
 import {
 	ConsolePageLayout,
-	ContentCardTable,
-	type ContentCardTableItem,
+	ContentTable,
+	type ContentTableItem,
 	NavTabs,
 	provideConsoleManager,
 	useVIntl,
@@ -64,7 +64,7 @@ const tabs = computed(() => [
 	},
 ])
 
-const demoItems: ContentCardTableItem[] = [
+const demoItems: ContentTableItem[] = [
 	{
 		id: 'P7dR8mSH',
 		projectType: 'mod',
@@ -209,7 +209,11 @@ const demoFindings: CrashFinding[] = [
 			</div>
 
 			<div v-else data-guide="instance-content">
-				<ContentCardTable :items="demoItems" />
+				<ContentTable
+					:sections="[{ id: 'content', items: demoItems }]"
+					:columns="{ version: true }"
+					:virtualized="false"
+				/>
 			</div>
 		</div>
 	</div>

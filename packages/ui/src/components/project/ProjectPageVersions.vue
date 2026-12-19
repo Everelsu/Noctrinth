@@ -1,50 +1,44 @@
 <template>
-	<div class="mb-3 flex flex-col gap-3">
-		<div class="flex flex-wrap justify-between gap-2">
-			<VersionFilterControl
-				ref="versionFilters"
-				:versions="normalizedVersions"
-				:game-versions="gameVersions"
-				:base-id="`${baseId}-filter`"
-				@update:query="updateQuery"
-			/>
-
+	<VersionFilterControl
+		ref="versionFilters"
+		v-model:search="searchQuery"
+		class="mb-4"
+		:versions="normalizedVersions"
+		:game-versions="gameVersions"
+		:search-placeholder="
+			formatMessage(commonMessages.searchVersionsCountPlaceholder, { count: versions.length })
+		"
+		:page="currentPage"
+		:page-count="pageCount"
+		@update:query="updateQuery"
+		@switch-page="switchPage"
+	>
+		<template #controls>
+			<SortMenu v-model="sortMode" :fields="sortFields" />
+		</template>
+		<template v-if="refresh || openModal" #actions>
+			<IconButton
+				v-if="refresh"
+				v-tooltip="refreshLabel"
+				type="outlined"
+				size="lg"
+				:label="refreshLabel"
+				:disabled="refreshing"
+				@click="runRefresh"
+			>
+				<RefreshCwIcon :class="{ 'animate-spin': refreshing }" aria-hidden="true" />
+			</IconButton>
 			<Button
 				v-if="openModal"
 				:type="createVersionButtonSecondary ? 'base' : 'colored'"
 				:color="createVersionButtonSecondary ? undefined : 'green'"
+				size="lg"
 				@click="openModal"
 			>
 				<PlusIcon /> Create version
 			</Button>
-
-			<Pagination
-				v-if="!openModal"
-				:page="currentPage"
-				class="mt-auto"
-				:count="Math.ceil(filteredVersions.length / pageSize)"
-				@switch-page="switchPage"
-			/>
-		</div>
-
-		<div
-			v-if="openModal && filteredVersions.length > pageSize"
-			class="flex flex-wrap items-center justify-between gap-2"
-		>
-			<span>
-				Showing {{ (currentPage - 1) * pageSize + 1 }} to
-				{{ Math.min(currentPage * pageSize, filteredVersions.length) }} of
-				{{ filteredVersions.length }}
-			</span>
-
-			<Pagination
-				:page="currentPage"
-				class="mt-auto"
-				:count="Math.ceil(filteredVersions.length / pageSize)"
-				@switch-page="switchPage"
-			/>
-		</div>
-	</div>
+		</template>
+	</VersionFilterControl>
 
 	<Table
 		v-if="versions.length > 0"
@@ -57,7 +51,15 @@
 		:row-below-visible="isFileRowVisible"
 		table-layout="auto"
 		@row-click="openVersionRow"
+		@row-hover="(version) => emit('versionHover', version)"
 	>
+		<template #empty-state>
+			<EmptyState
+				:icon="SearchXIcon"
+				:heading="formatMessage(commonMessages.noVersionsFoundLabel)"
+				hide-pattern
+			/>
+		</template>
 		<template #cell-channel="{ row: version }">
 			<div class="flex items-center justify-center">
 				<VersionChannelIndicator
@@ -101,14 +103,14 @@
 						</div>
 					</div>
 				</AutoLink>
-				<div data-no-row-click>
+				<div data-no-row-click class="empty:hidden">
 					<slot name="version-issue" :version="version" />
 				</div>
 			</div>
 		</template>
 
 		<template #row-below="{ row: version }">
-			<div class="tag-list px-4 pb-3 -mt-0.5">
+			<div class="flex flex-wrap gap-1 px-4 pb-3 -mt-0.5">
 				<div
 					v-for="(file, fileIdx) in version.files"
 					:key="`file-tag-${fileIdx}`"
@@ -165,7 +167,7 @@
 		<template #cell-platforms="{ row: version }">
 			<div class="flex min-w-0 w-full max-w-[12rem] flex-wrap gap-1">
 				<template v-if="version.noModLoader">
-					<TagItem class="w-fit max-w-full truncate border !border-solid border-surface-5">
+					<TagItem class="w-fit max-w-full truncate border border-surface-5">
 						<span class="min-w-0 truncate">No mod loader</span>
 					</TagItem>
 				</template>
@@ -265,6 +267,12 @@
 		v-if="versions.length > 0"
 		class="card-surface flex flex-col gap-4 bg-bg-raised p-5 sm:hidden"
 	>
+		<EmptyState
+			v-if="currentVersions.length === 0"
+			:icon="SearchXIcon"
+			:heading="formatMessage(commonMessages.noVersionsFoundLabel)"
+			hide-pattern
+		/>
 		<template v-for="(version, index) in currentVersions" :key="version.id ?? index">
 			<div
 				class="h-px w-[calc(100%+2.5rem)] bg-surface-5 -ml-5"
@@ -272,7 +280,11 @@
 					hidden: index === 0,
 				}"
 			></div>
-			<SmartClickable class="group">
+			<SmartClickable
+				class="group"
+				@mouseenter="emit('versionHover', version)"
+				@focusin="emit('versionHover', version)"
+			>
 				<template v-if="versionLink" #clickable>
 					<AutoLink
 						:to="versionLink(version)"
@@ -363,7 +375,7 @@
 								</template>
 							</FloatingMenu>
 							<template v-if="version.noModLoader">
-								<TagItem class="border !border-solid border-surface-5"> No mod loader </TagItem>
+								<TagItem class="border border-surface-5"> No mod loader </TagItem>
 							</template>
 							<template v-else>
 								<TagItem
@@ -426,10 +438,10 @@
 							</div>
 						</div>
 					</div>
-					<div class="smart-clickable:allow-pointer-events">
+					<div class="smart-clickable:allow-pointer-events empty:hidden">
 						<slot name="version-issue" :version="version" />
 					</div>
-					<div v-if="showFiles" class="tag-list">
+					<div v-if="showFiles" class="flex flex-wrap gap-1">
 						<div
 							v-for="(file, fileIdx) in version.files"
 							:key="`file-tag-${fileIdx}`"
@@ -445,12 +457,7 @@
 	</div>
 
 	<div class="mt-3 flex">
-		<Pagination
-			:page="currentPage"
-			class="ml-auto"
-			:count="Math.ceil(filteredVersions.length / pageSize)"
-			@switch-page="switchPage"
-		/>
+		<Pagination :page="currentPage" class="ml-auto" :count="pageCount" @switch-page="switchPage" />
 	</div>
 </template>
 <script setup lang="ts">
@@ -461,10 +468,13 @@ import {
 	DownloadIcon,
 	getLoaderIcon,
 	PlusIcon,
+	RefreshCwIcon,
+	SearchXIcon,
 	StarIcon,
 } from '@modrinth/assets'
 import {
 	AutoLink,
+	EmptyState,
 	Pagination,
 	SmartClickable,
 	Table,
@@ -481,19 +491,53 @@ import {
 	getVersionGroupsForDisplay,
 	type VersionDisplayGroup,
 } from '@modrinth/utils'
-import { computed, type Ref, ref } from 'vue'
+import { computed, type Ref, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { Button } from '#ui/components/base/buttons'
+import { Button, IconButton } from '#ui/components/base/buttons'
+import SortMenu from '#ui/components/base/SortMenu.vue'
+import { useVersionSort } from '#ui/components/version/version-sort'
+import { useContentSearch } from '#ui/layouts/shared/content-tab/composables/content-search'
+import { commonMessages } from '#ui/utils/common-messages'
 
 import { useRelativeTime } from '../../composables'
 import { defineMessages, useVIntl } from '../../composables/i18n'
-import { commonMessages } from '../../utils/common-messages'
 import { formatTag } from '../../utils/tag-messages'
 import FloatingMenu from '../floating/FloatingMenu.vue'
 import { getEnvironmentFilterValue, getEnvironmentTags } from './settings/environment/environments'
 
 const { formatMessage } = useVIntl()
+
+const messages = defineMessages({
+	environmentColumn: {
+		id: 'project.versions.column.environment',
+		defaultMessage: 'Environment',
+	},
+	publishedColumn: {
+		id: 'project.versions.column.published',
+		defaultMessage: 'Published',
+	},
+	downloadsColumn: {
+		id: 'project.versions.column.downloads',
+		defaultMessage: 'Downloads',
+	},
+	withheld: {
+		id: 'project.versions.version.withheld',
+		defaultMessage: 'Withheld',
+	},
+	withheldTooltip: {
+		id: 'project.versions.version.withheld.tooltip',
+		defaultMessage: 'Version withheld due to missing permissions',
+	},
+	toggleFilterTooltip: {
+		id: 'project.versions.filter.toggle-tooltip',
+		defaultMessage: 'Toggle filter for {filter}',
+	},
+	modloaderShort: {
+		id: 'project.versions.platform.modloader.short',
+		defaultMessage: 'ModLoader',
+	},
+})
 const formatRelativeTime = useRelativeTime({ style: 'narrow' })
 const { formatCompactNumber } = useCompactNumber()
 const formatDateTime = useFormatDateTime({
@@ -544,6 +588,7 @@ const props = withDefaults(
 		versionLink?: (version: Labrinth.Versions.v3.Version) => string
 		openModal?: () => void
 		createVersionButtonSecondary?: boolean
+		refresh?: () => unknown
 	}>(),
 	{
 		baseId: undefined,
@@ -552,8 +597,13 @@ const props = withDefaults(
 		showEnvironmentColumn: false,
 		currentMember: false,
 		versionLink: undefined,
+		refresh: undefined,
 	},
 )
+
+const emit = defineEmits<{
+	versionHover: [version: VersionWithDisplayUrlEnding]
+}>()
 
 const visibleCellClass = '!overflow-visible py-3 align-middle pr-2.5'
 
@@ -568,7 +618,7 @@ const versionColumns = computed<TableColumn<VersionTableColumn>[]>(() => {
 		{
 			key: 'name',
 			label: formatMessage(commonMessages.versionLabel),
-			cellClass: '!overflow-visible py-3 pr-4 min-w-[7rem]',
+			cellClass: '!overflow-visible py-3 pr-4 align-middle min-w-[7rem]',
 		},
 		{
 			key: 'gameVersions',
@@ -700,9 +750,15 @@ const selectedEnvironments: Ref<string[]> = computed(
 	() => versionFilters.value?.selectedEnvironments ?? [],
 )
 
+const { searchQuery, search } = useContentSearch(normalizedVersions, ['version_number', 'name'], {
+	threshold: 0.2,
+})
+const searchMatches = computed(() => new Set(search(normalizedVersions.value)))
+
 const filteredVersions = computed(() => {
 	return normalizedVersions.value.filter(
 		(version) =>
+			searchMatches.value.has(version) &&
 			hasAnySelected(version.game_versions, selectedGameVersions.value) &&
 			hasAnySelected(version.loaders, selectedPlatforms.value) &&
 			isAnySelected(version.version_type, selectedChannels.value) &&
@@ -721,8 +777,15 @@ function isAnySelected(value: string, selected: string[]) {
 	return selected.length === 0 || selected.includes(value)
 }
 
+const route = useRoute()
+
+const { sortFields, sortMode, sortedVersions, sortQuery } = useVersionSort(filteredVersions, {
+	field: route.query.sort,
+	direction: route.query.dir,
+})
+
 const currentVersions = computed(() =>
-	filteredVersions.value
+	sortedVersions.value
 		.slice((currentPage.value - 1) * pageSize.value, currentPage.value * pageSize.value)
 		.map((version) => ({
 			...version,
@@ -732,13 +795,40 @@ const currentVersions = computed(() =>
 const currentVersionRows = computed<VersionTableRow[]>(
 	() => currentVersions.value as VersionTableRow[],
 )
+const pageCount = computed(() => Math.ceil(filteredVersions.value.length / pageSize.value))
 
-const route = useRoute()
+const refreshing = ref(false)
+const refreshLabel = computed(() =>
+	formatMessage(refreshing.value ? commonMessages.refreshingLabel : commonMessages.refreshButton),
+)
+
+async function runRefresh() {
+	if (!props.refresh || refreshing.value) return
+	refreshing.value = true
+	try {
+		await props.refresh()
+	} finally {
+		refreshing.value = false
+	}
+}
+
 const router = useRouter()
 
 if (route.query.page) {
 	currentPage.value = Number(route.query.page) || 1
 }
+
+if (typeof route.query.q === 'string') {
+	searchQuery.value = route.query.q
+}
+
+watch(sortQuery, (query) => {
+	updateQuery({ ...query, page: undefined })
+})
+
+watch(searchQuery, (query) => {
+	updateQuery({ q: query.trim() ? query : undefined, page: undefined })
+})
 
 function switchPage(page: number) {
 	currentPage.value = page
@@ -778,36 +868,6 @@ function updateQuery(newQueries: Record<string, string | string[] | undefined | 
 	})
 }
 
-const messages = defineMessages({
-	environmentColumn: {
-		id: 'project.versions.column.environment',
-		defaultMessage: 'Environment',
-	},
-	publishedColumn: {
-		id: 'project.versions.column.published',
-		defaultMessage: 'Published',
-	},
-	downloadsColumn: {
-		id: 'project.versions.column.downloads',
-		defaultMessage: 'Downloads',
-	},
-	withheld: {
-		id: 'project.versions.version.withheld',
-		defaultMessage: 'Withheld',
-	},
-	withheldTooltip: {
-		id: 'project.versions.version.withheld.tooltip',
-		defaultMessage: 'Version withheld due to missing permissions',
-	},
-	toggleFilterTooltip: {
-		id: 'project.versions.filter.toggle-tooltip',
-		defaultMessage: 'Toggle filter for {filter}',
-	},
-	modloaderShort: {
-		id: 'project.versions.platform.modloader.short',
-		defaultMessage: 'ModLoader',
-	},
-})
 </script>
 
 <style scoped>

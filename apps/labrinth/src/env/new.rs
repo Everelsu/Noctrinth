@@ -7,10 +7,33 @@ use serde::Deserialize;
 use serde_with::{DurationSeconds, serde_as};
 use url::Url;
 
+use super::StringCsv;
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Config {
     #[serde(default)]
     pub project_flags: ProjectFlags,
+    /// Restriction lists that soft-restrict payouts for users logging in
+    /// from a matching location or locale, unless a stricter restriction
+    /// already applies.
+    #[serde(default)]
+    pub payout_restrictions: PayoutRestrictions,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct PayoutRestrictions {
+    /// ISO 3166-1 alpha-2 country codes, comma-separated and case-insensitive.
+    #[serde(default)]
+    pub countries: StringCsv,
+    /// Region codes in ISO 3166-2 form (`<country>-<subdivision code>`),
+    /// built from the Cloudflare `cf-ipcountry`
+    /// and `cf-region-code` headers, comma-separated and case-insensitive.
+    #[serde(default)]
+    pub region_codes: StringCsv,
+    /// Browser locale tags (the preferred `Accept-Language` tag, e.g.
+    /// `en-US`), comma-separated and case-insensitive.
+    #[serde(default)]
+    pub locales: StringCsv,
 }
 
 impl Config {
@@ -50,6 +73,8 @@ pub struct ProjectFlags {
     /// Maximum total bytes of string data in a single rule script value,
     /// including strings nested in arrays and maps.
     pub script_max_string_bytes: usize,
+    /// Maximum operations per rule script evaluation.
+    pub script_max_operations: NonZero<u64>,
 }
 
 impl Default for ProjectFlags {
@@ -66,6 +91,7 @@ impl Default for ProjectFlags {
             inference_requests_limit: NonZero::new(20).unwrap(),
             inference_requests_window: Duration::from_secs(3600),
             script_max_string_bytes: 16 * 1024 * 1024,
+            script_max_operations: NonZero::new(100_000_000).unwrap(),
         }
     }
 }

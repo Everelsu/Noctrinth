@@ -5,10 +5,13 @@ import {
 	ExternalIcon,
 	EyeIcon,
 	InfoIcon,
+	PlusIcon,
 	RotateCounterClockwiseIcon,
+	SearchIcon,
 	ShirtIcon,
 	SpinnerIcon,
 	UpdatedIcon,
+	UploadIcon,
 	WindowsIcon,
 	XIcon,
 } from '@modrinth/assets'
@@ -21,18 +24,22 @@ import {
 	injectAuth,
 	injectModrinthClient,
 	injectNotificationManager,
+	Input,
 	SkinPreviewRenderer,
 	Toggle,
+	useFileDropTarget,
 	useVIntl,
 } from '@modrinth/ui'
 import { arrayBufferToBase64 } from '@modrinth/utils'
 import { useQuery } from '@tanstack/vue-query'
 import { listen } from '@tauri-apps/api/event'
+import { open } from '@tauri-apps/plugin-dialog'
 import { computedAsync, useStorage } from '@vueuse/core'
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 
 import EarsModIcon from '@/assets/skins/ears-mod.png'
 import EditSkinModal from '@/components/ui/skin/EditSkinModal.vue'
+import { skinMessages } from '@/components/ui/skin/messages'
 import NoctrinthElySkinModal from '@/components/ui/skin/NoctrinthElySkinModal.vue'
 import VirtualSkinSectionList from '@/components/ui/skin/VirtualSkinSectionList.vue'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
@@ -93,11 +100,6 @@ useRootBreadcrumb({
 	to: '/skins',
 	visual: { type: 'icon', component: ShirtIcon },
 })
-
-type UnlistenFn = () => void
-type VirtualSkinSectionListExpose = {
-	getAddSkinButtonElement: () => HTMLElement | null | undefined
-}
 
 const PENDING_SKIN_REFRESH_DELAY_MS = 11_000
 const USER_CHECK_INTERVAL_MS = 1_000
@@ -286,12 +288,20 @@ const messages = defineMessages({
 		defaultMessage:
 			"This account has no custom skin uploaded (or it couldn't be loaded), so the default skin is shown.",
 	},
+	searchPlaceholder: {
+		id: 'app.skins.search-placeholder',
+		defaultMessage: 'Search skins',
+	},
+	dropToAddSkin: {
+		id: 'app.skins.drop-to-add',
+		defaultMessage: 'Drop a skin file to add it',
+	},
 })
 
 const editSkinModal = useTemplateRef('editSkinModal')
-const addSkinFileInput = useTemplateRef<HTMLInputElement>('addSkinFileInput')
-const skinSectionList = useTemplateRef<VirtualSkinSectionListExpose>('skinSectionList')
-const elySkinSectionList = useTemplateRef<VirtualSkinSectionListExpose>('elySkinSectionList')
+const skinDropTarget = useTemplateRef<HTMLElement>('skinDropTarget')
+const elySkinDropTarget = useTemplateRef<HTMLElement>('elySkinDropTarget')
+const skinSearch = ref('')
 
 const notifications = injectNotificationManager()
 const { addNotification, handleError } = notifications
@@ -580,7 +590,7 @@ async function onElyDrop(event: DragEvent) {
 	if (elyWearingId.value !== null) return
 
 	const file = Array.from(event.dataTransfer?.files ?? []).find(
-		(candidate) => candidate.type === 'image/png' || isSkinImagePath(candidate.name),
+		(candidate) => candidate.type === 'image/png' || isSkinImageName(candidate.name),
 	)
 	if (!file) return
 
@@ -1058,11 +1068,7 @@ const hasPendingSkinChange = computed(
 
 let userCheckInterval: number | null = null
 let pendingSkinRefreshTimeout: number | null = null
-let unlistenAddSkinDragDrop: UnlistenFn | null = null
 let isUnmounted = false
-
-const isDraggingSkinFile = ref(false)
-const isAddSkinButtonDragActive = ref(false)
 
 const deleteSkinModal = ref()
 const skinToDelete = ref<Skin | null>(null)
@@ -1556,179 +1562,68 @@ async function login() {
 	minecraftAccounts.value?.setLoginDisabled(false)
 }
 
-function openAddSkinFileBrowser() {
+async function openAddSkinFileBrowser() {
 	if (isSkinManagementReadOnly.value) return
 
-	addSkinFileInput.value?.click()
-}
+	const path = await open({
+		multiple: false,
+		directory: false,
+		filters: [{ name: 'PNG', extensions: ['png'] }],
+	})
 
-async function onAddSkinFileInputChange(e: Event) {
-	if (isSkinManagementReadOnly.value) return
-
-	const files = (e.target as HTMLInputElement).files
-	const file = files?.[0]
-
-	if (!file) {
-		return
-	}
-
-	await processSkinFileBuffer(await file.arrayBuffer())
-
-	if (addSkinFileInput.value) {
-		addSkinFileInput.value.value = ''
-	}
-}
-
-function isSkinImagePath(path: string) {
-	return path.toLowerCase().endsWith('.png')
-}
-
-function isSkinFileDrag(event: DragEvent) {
-	const items = Array.from(event.dataTransfer?.items ?? [])
-	const files = Array.from(event.dataTransfer?.files ?? [])
-
-	return (
-		items.some((item) => item.kind === 'file' && item.type === 'image/png') ||
-		files.some((file) => file.type === 'image/png' || isSkinImagePath(file.name))
-	)
-}
-
-function isPositionOverAddSkinButton(position: { x: number; y: number }) {
-	// Only one of the two grids is ever mounted: an Ely.by account replaces the
-	// Microsoft one outright.
-	const element =
-		skinSectionList.value?.getAddSkinButtonElement() ??
-		elySkinSectionList.value?.getAddSkinButtonElement()
-
-	if (!element) {
-		return false
-	}
-
-	const { x, y } = position
-	const rect = element.getBoundingClientRect()
-
-	return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
-}
-
-/** Whichever grid is on screen owns the drag highlight on its add tile. */
-function setAddSkinDragActive(active: boolean) {
-	if (elyAccount.value) {
-		isElyDragActive.value = active
-	} else {
-		isAddSkinButtonDragActive.value = active
-	}
-}
-
-/** True while the visible grid cannot take a new skin right now. */
-const isSkinDropBusy = computed(() =>
-	elyAccount.value ? elyWearingId.value !== null : isSkinManagementReadOnly.value,
-)
-
-/**
- * The only drop path that works in the app.
- *
- * Tauri swallows OS file drops before the page sees them, so `dragover` and
- * `drop` on an element never carry the file — the webview reports the paths
- * through this event instead, and the backend reads the bytes. Both grids go
- * through here; only the destination differs.
- */
-async function handleAddSkinNativeDragDrop(event: NativeDragDropEvent) {
-	if (isSkinDropBusy.value) return
-
-	if (event.type === 'leave') {
-		isDraggingSkinFile.value = false
-		setAddSkinDragActive(false)
-		return
-	}
-
-	if (event.type === 'enter') {
-		isDraggingSkinFile.value = event.paths.some(isSkinImagePath)
-	}
-
-	if (event.type === 'enter' || event.type === 'over') {
-		setAddSkinDragActive(isDraggingSkinFile.value && isPositionOverAddSkinButton(event.position))
-		return
-	}
-
-	const hasSkinPath = event.paths.some(isSkinImagePath)
-	const shouldUpload =
-		(isDraggingSkinFile.value || hasSkinPath) && isPositionOverAddSkinButton(event.position)
-
-	isDraggingSkinFile.value = false
-	setAddSkinDragActive(false)
-
-	if (!shouldUpload) {
-		return
-	}
-
-	const skinPath = event.paths.find(isSkinImagePath)
-
-	if (!skinPath) {
-		return
-	}
+	if (typeof path !== 'string') return
 
 	try {
-		const data = await get_dragged_skin_data(skinPath)
-		if (elyAccount.value) {
-			await openElyAddDialog(data)
-		} else {
-			await processSkinFileBuffer(data)
-		}
+		await processSkinFileBuffer(await get_dragged_skin_data(path))
 	} catch (error) {
+		handleError(error as Error)
+	}
+}
+
+function isSkinImageName(name: string) {
+	return name.toLowerCase().endsWith('.png')
+}
+
+const { isDragging: isDraggingSkinFile, dropTargetProps: skinDropTargetProps } = useFileDropTarget({
+	target: skinDropTarget,
+	disabled: isSkinManagementReadOnly,
+	async onFiles(files) {
+		const file = files.find((file) => file.type === 'image/png' || isSkinImageName(file.name))
+		if (file) await processSkinFileBuffer(await file.arrayBuffer())
+	},
+	async onLocalFiles(files) {
+		const file = files.find((file) => isSkinImageName(file.path))
+		if (file) await processSkinFileBuffer(await get_dragged_skin_data(file.path))
+	},
+	onError(error) {
 		addNotification({
 			title: formatMessage(messages.droppedFileErrorTitle),
 			text: getErrorMessage(error) || formatMessage(messages.droppedFileErrorText),
 			type: 'error',
 		})
-	}
-}
+	},
+})
 
-function onAddSkinDragOver(event: DragEvent) {
-	if (isSkinManagementReadOnly.value) return
-
-	if (!isSkinFileDrag(event)) {
-		return
-	}
-
-	isAddSkinButtonDragActive.value = true
-}
-
-function onAddSkinDragLeave() {
-	if (isSkinManagementReadOnly.value) return
-
-	isAddSkinButtonDragActive.value = false
-}
-
-async function onAddSkinDrop(event: DragEvent) {
-	if (isSkinManagementReadOnly.value) return
-
-	isAddSkinButtonDragActive.value = false
-
-	const file = Array.from(event.dataTransfer?.files ?? []).find(
-		(file) => file.type === 'image/png' || isSkinImagePath(file.name),
-	)
-
-	if (!file) {
-		return
-	}
-
-	await processSkinFileBuffer(await file.arrayBuffer())
-}
-
-async function setupAddSkinDragDropListener() {
-	try {
-		const unlisten = await listenNativeDragDrop(handleAddSkinNativeDragDrop)
-
-		if (isUnmounted) {
-			unlisten()
-			return
-		}
-
-		unlistenAddSkinDragDrop = unlisten
-	} catch (error) {
-		handleError(error as Error)
-	}
-}
+const { isDragging: isDraggingElySkinFile, dropTargetProps: elySkinDropTargetProps } =
+	useFileDropTarget({
+		target: elySkinDropTarget,
+		disabled: computed(() => elyWearingId.value !== null),
+		async onFiles(files) {
+			const file = files.find((file) => file.type === 'image/png' || isSkinImageName(file.name))
+			if (file) await uploadElySkinFile(file)
+		},
+		async onLocalFiles(files) {
+			const file = files.find((file) => isSkinImageName(file.path))
+			if (file) await openElyAddDialog(await get_dragged_skin_data(file.path))
+		},
+		onError(error) {
+			addNotification({
+				title: formatMessage(messages.droppedFileErrorTitle),
+				text: getErrorMessage(error) || formatMessage(messages.droppedFileErrorText),
+				type: 'error',
+			})
+		},
+	})
 
 async function processSkinFileBuffer(buffer: Uint8Array | ArrayBuffer) {
 	if (isSkinManagementReadOnly.value) return
@@ -1765,14 +1660,6 @@ watch(
 		void loadSkins()
 	},
 )
-
-watch(isSkinManagementReadOnly, (readOnly) => {
-	if (readOnly) {
-		isDraggingSkinFile.value = false
-		isAddSkinButtonDragActive.value = false
-	}
-})
-
 onMounted(() => {
 	window.addEventListener('offline', onOffline)
 	window.addEventListener('online', onOnline)
@@ -1786,7 +1673,6 @@ onMounted(() => {
 	// avoids hammering the backend with a get_default_user IPC call 4×/second.
 	userCheckInterval = window.setInterval(checkUserChanges, USER_CHECK_INTERVAL_MS)
 	document.addEventListener('visibilitychange', onVisibilityChange)
-	void setupAddSkinDragDropListener()
 	void setupElySkinWindowListener()
 	deleteLegacySkinPreviewStorage()
 })
@@ -1809,11 +1695,6 @@ onUnmounted(() => {
 	if (unlistenElySkinWindow) {
 		unlistenElySkinWindow()
 		unlistenElySkinWindow = null
-	}
-
-	if (unlistenAddSkinDragDrop) {
-		unlistenAddSkinDragDrop()
-		unlistenAddSkinDragDrop = null
 	}
 })
 
@@ -1860,13 +1741,6 @@ async function checkUserChanges() {
 		@deleted="() => loadSkins()"
 	/>
 	<input
-		ref="addSkinFileInput"
-		type="file"
-		accept="image/png"
-		class="hidden"
-		@change="onAddSkinFileInputChange"
-	/>
-	<input
 		ref="elyUploadInput"
 		type="file"
 		accept="image/png"
@@ -1890,15 +1764,15 @@ async function checkUserChanges() {
 
 	<div
 		v-if="!elyAccount"
-		class="skin-layout box-border grow p-4"
+		class="skin-layout box-border grow p-6"
 		:class="{ 'pb-40': !canManageBuiltInSkins }"
 	>
-		<div class="sticky top-6 self-start p-2 pt-0">
-			<h1 class="m-0 text-2xl font-bold flex items-center gap-2">
+		<div class="sticky top-6 self-start">
+			<h1 class="m-0 text-2xl font-semibold text-contrast flex items-center gap-2">
 				{{ formatMessage(appMessages.skinSelectorLabel) }}
 			</h1>
 			<div
-				class="ml-5 mt-4 flex h-[calc(80vh-1rem)] items-center justify-center max-[700px]:h-[calc(50vh-1rem)]"
+				class="ml-5 mt-3 flex h-[calc(80vh-1rem)] items-center justify-center max-[700px]:h-[calc(50vh-1rem)]"
 			>
 				<SkinPreviewRenderer
 					:cape-src="capeTexture"
@@ -1929,7 +1803,7 @@ async function checkUserChanges() {
 					</template>
 					<template v-else-if="hasPendingSkinChange" #nametag-badge>
 						<div
-							class="flex items-center justify-center gap-1.5 rounded-full border border-solid border-brand-blue bg-bg-blue px-3 py-1 text-base font-semibold leading-6 text-brand-blue"
+							class="flex items-center justify-center gap-1.5 rounded-full border border-brand-blue bg-bg-blue px-3 py-1 text-base font-semibold leading-6 text-brand-blue"
 						>
 							<EyeIcon class="size-5 shrink-0" />
 							{{ formatMessage(messages.previewingBadge) }}
@@ -2005,7 +1879,7 @@ async function checkUserChanges() {
 									<img
 										:src="EarsModIcon"
 										alt=""
-										class="size-10 shrink-0 rounded-[7px] border border-solid border-surface-5 object-cover"
+										class="size-10 shrink-0 rounded-[7px] border border-surface-5 object-cover"
 									/>
 									<p
 										class="ears-feature-description m-0 min-w-0 flex-1 text-sm font-medium leading-5 text-primary"
@@ -2072,25 +1946,52 @@ async function checkUserChanges() {
 			overlay scrollbar — which sits ON TOP of the right padding and
 			would otherwise eat into our 4px focus ring.
 		-->
-		<div class="pt-3 px-3 pb-3">
+		<div
+			ref="skinDropTarget"
+			class="relative flex flex-col gap-4 pt-3 px-3 pb-3"
+			@dragenter="skinDropTargetProps.onDragenter"
+			@dragover="skinDropTargetProps.onDragover"
+			@dragleave="skinDropTargetProps.onDragleave"
+			@drop="skinDropTargetProps.onDrop"
+		>
+			<div class="flex w-full flex-row items-center justify-end gap-2">
+				<Input
+					v-model="skinSearch"
+					:icon="SearchIcon"
+					type="text"
+					autocomplete="off"
+					:spellcheck="false"
+					size="medium"
+					wrapper-class="w-full md:w-72 !bg-transparent !shadow-[0_1px_1px_rgba(0,0,0,0.12)]"
+					input-class="!text-sm"
+					clearable
+					:clear-label="formatMessage(commonMessages.clearButton)"
+					:aria-label="formatMessage(messages.searchPlaceholder)"
+					:placeholder="formatMessage(messages.searchPlaceholder)"
+				/>
+				<Button
+					type="colored"
+					color="brand"
+					size="lg"
+					:disabled="isSkinManagementReadOnly"
+					@click="openAddSkinFileBrowser"
+				>
+					<PlusIcon aria-hidden="true" />
+					{{ formatMessage(skinMessages.addSkin) }}
+				</Button>
+			</div>
 			<VirtualSkinSectionList
-				ref="skinSectionList"
 				:saved-skins="savedSkins"
 				:default-skin-sections="defaultSkinSections"
 				:capes="capes"
 				:is-skin-selected="isSkinSelected"
 				:is-skin-active="isSkinActive"
-				:is-add-skin-button-drag-active="isAddSkinButtonDragActive"
+				:search="skinSearch"
 				:read-only="isSkinManagementReadOnly"
 				@select="changeSkin"
 				@edit="(skin, event) => editSkinModal?.show(event, skin)"
 				@delete="confirmDeleteSkin"
 				@reorder-saved-skins="reorderSavedSkins"
-				@add-skin="openAddSkinFileBrowser"
-				@add-skin-dragenter="onAddSkinDragOver"
-				@add-skin-dragover="onAddSkinDragOver"
-				@add-skin-dragleave="onAddSkinDragLeave"
-				@add-skin-drop="onAddSkinDrop"
 			>
 				<template v-if="yggdrasilAccount" #saved-actions>
 					<div class="ml-auto flex flex-wrap items-center justify-end gap-2">
@@ -2101,12 +2002,21 @@ async function checkUserChanges() {
 					</div>
 				</template>
 			</VirtualSkinSectionList>
+			<div
+				v-if="isDraggingSkinFile"
+				class="pointer-events-none absolute -inset-3 z-10 flex items-center justify-center rounded-[20px] border-2 border-dashed border-brand bg-surface-1/80"
+			>
+				<div class="flex flex-col items-center gap-2 text-contrast">
+					<UploadIcon class="size-12" />
+					<p class="m-0 text-xl font-semibold">{{ formatMessage(messages.dropToAddSkin) }}</p>
+				</div>
+			</div>
 		</div>
 	</div>
 
-	<div v-else class="skin-layout box-border min-h-full p-4">
-		<div class="sticky top-6 self-start p-2 pt-0">
-			<h1 class="m-0 text-2xl font-bold flex items-center gap-2">
+	<div v-else class="skin-layout box-border min-h-full p-6">
+		<div class="sticky top-6 self-start">
+			<h1 class="m-0 text-2xl font-semibold text-contrast flex items-center gap-2">
 				{{ formatMessage(messages.elySkinsPageTitle) }}
 			</h1>
 			<p v-if="elySkinIsFallback" class="m-0 mt-2 text-sm text-secondary">
@@ -2129,7 +2039,7 @@ async function checkUserChanges() {
 				>
 					<template v-if="elyHasPendingChange" #nametag-badge>
 						<div
-							class="flex items-center justify-center gap-1.5 rounded-full border border-solid border-brand-blue bg-bg-blue px-3 py-1 text-base font-semibold leading-6 text-brand-blue"
+							class="flex items-center justify-center gap-1.5 rounded-full border border-brand-blue bg-bg-blue px-3 py-1 text-base font-semibold leading-6 text-brand-blue"
 						>
 							<EyeIcon class="size-5 shrink-0" />
 							{{ formatMessage(messages.previewingBadge) }}
@@ -2161,28 +2071,37 @@ async function checkUserChanges() {
 			</div>
 		</div>
 
-		<div class="pt-3 px-3 pb-3">
+		<div
+			ref="elySkinDropTarget"
+			class="relative flex flex-col gap-4 pt-3 px-3 pb-3"
+			@dragenter="elySkinDropTargetProps.onDragenter"
+			@dragover="elySkinDropTargetProps.onDragover"
+			@dragleave="elySkinDropTargetProps.onDragleave"
+			@drop="elySkinDropTargetProps.onDrop"
+		>
 			<section class="flex flex-col gap-4">
 				<VirtualSkinSectionList
-					ref="elySkinSectionList"
 					:saved-skins="elySkinsAsSkins"
 					:default-skin-sections="[]"
 					:capes="[]"
 					:is-skin-selected="isElySkinSelected"
 					:is-skin-active="isElySkinActive"
-					:is-add-skin-button-drag-active="isElyDragActive"
 					:read-only="elyWearingId !== null"
 					@select="requestElySkin"
 					@edit="openElyEdit"
 					@delete="deleteElySkin"
-					@add-skin="openElyUpload"
-					@add-skin-dragenter="onElyDragOver"
-					@add-skin-dragover="onElyDragOver"
-					@add-skin-dragleave="onElyDragLeave"
-					@add-skin-drop="onElyDrop"
 				>
 					<template #saved-actions>
 						<div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+							<Button
+								type="colored"
+								color="brand"
+								:disabled="elyWearingId !== null"
+								@click="openElyUpload"
+							>
+								<PlusIcon aria-hidden="true" />
+								{{ formatMessage(skinMessages.addSkin) }}
+							</Button>
 							<Button :loading="elySkinsLoading" @click="refreshElySkin">
 								<UpdatedIcon :class="{ 'animate-spin': elySkinsLoading }" />
 								{{ formatMessage(messages.refreshPreviewButton) }}
@@ -2198,6 +2117,15 @@ async function checkUserChanges() {
 					</template>
 				</VirtualSkinSectionList>
 			</section>
+			<div
+				v-if="isDraggingElySkinFile"
+				class="pointer-events-none absolute -inset-3 z-10 flex items-center justify-center rounded-[20px] border-2 border-dashed border-brand bg-surface-1/80"
+			>
+				<div class="flex flex-col items-center gap-2 text-contrast">
+					<UploadIcon class="size-12" />
+					<p class="m-0 text-xl font-semibold">{{ formatMessage(messages.dropToAddSkin) }}</p>
+				</div>
+			</div>
 		</div>
 	</div>
 
@@ -2246,7 +2174,7 @@ async function checkUserChanges() {
 	</Transition>
 </template>
 
-<style lang="scss" scoped>
+<style scoped>
 .skin-preview-subtitle {
 	container-type: inline-size;
 }

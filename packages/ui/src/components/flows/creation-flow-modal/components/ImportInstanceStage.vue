@@ -37,7 +37,7 @@
 				class="!h-6"
 				:class="{ invisible: totalSelectedCount === 0 }"
 				@click="clearAll"
-				>{{ formatMessage(messages.clearAll) }}</Button
+				>{{ formatMessage(commonMessages.clearAllButton) }}</Button
 			>
 		</div>
 
@@ -87,7 +87,7 @@
 						<div class="flex flex-col">
 							<template v-for="(instance, i) in filteredInstances(launcher)" :key="instance">
 								<div
-									class="flex items-center gap-3 border-0 border-t border-solid border-surface-4 py-3 pr-3"
+									class="flex items-center gap-3 border-0 border-t border-surface-4 py-3 pr-3"
 									:class="i % 2 === 0 ? 'bg-surface-2' : 'bg-surface-1.5'"
 									style="padding-left: 2.75rem"
 								>
@@ -149,6 +149,7 @@ import { defineMessages, useVIntl } from '@modrinth/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 
 import { Button, IconButton } from '#ui/components/base/buttons'
+import { commonMessages } from '#ui/utils/common-messages'
 import { createSearchMatcher } from '#ui/utils/search-text'
 
 import { injectInstanceImport, injectNotificationManager } from '../../../../providers'
@@ -173,10 +174,6 @@ const messages = defineMessages({
 	launcherInstancesTitle: {
 		id: 'creation-flow.modal.import-instance.launcher-instances.title',
 		defaultMessage: 'Launcher instances',
-	},
-	clearAll: {
-		id: 'creation-flow.modal.import-instance.selection.clear-all',
-		defaultMessage: 'Clear all',
 	},
 	detectingLauncherInstances: {
 		id: 'creation-flow.modal.import-instance.detecting-launcher-instances',

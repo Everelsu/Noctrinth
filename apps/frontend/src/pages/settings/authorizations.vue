@@ -20,7 +20,7 @@
 					:key="`authorization-skeleton-${i}`"
 					class="card-surface overflow-hidden"
 				>
-					<div class="flex items-center gap-3 border-0 border-b border-solid border-surface-4 p-4">
+					<div class="flex items-center gap-3 border-0 border-b border-surface-4 p-4">
 						<div class="size-12 shrink-0 animate-pulse rounded-xl bg-surface-4" />
 						<div class="flex flex-1 flex-col gap-2">
 							<div class="h-4 w-36 animate-pulse rounded-lg bg-surface-4" />
@@ -43,7 +43,7 @@
 		</template>
 		<EmptyState
 			v-else-if="showEmptyState"
-			type="done"
+			:icon="PlugIcon"
 			:heading="formatMessage(messages.emptyStateHeading)"
 			:description="formatMessage(messages.emptyStateDescription)"
 		/>
@@ -59,6 +59,7 @@
 </template>
 <script setup>
 import { getApiErrorMessage } from '@modrinth/api-client'
+import { PlugIcon } from '@modrinth/assets'
 import {
 	commonMessages,
 	commonSettingsMessages,

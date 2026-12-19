@@ -46,6 +46,7 @@ defineEmits<{
 	togglePause: [id: string]
 	dismiss: [id: string]
 	copyDetails: [id: string]
+	reveal: [id: string]
 	open: []
 }>()
 
@@ -65,7 +66,14 @@ const messages = defineMessages({
 	dismiss: { id: 'app.action-bar.install.dismiss', defaultMessage: 'Dismiss' },
 	cancel: { id: 'app.download-manager.cancel', defaultMessage: 'Cancel installation' },
 	remove: { id: 'app.download-manager.remove', defaultMessage: 'Remove from history' },
-	openInstance: { id: 'app.action-bar.install.open-instance', defaultMessage: 'Open instance' },
+	openInstanceLabel: {
+		id: 'app.download-manager.open-instance-label',
+		defaultMessage: 'Open instance: {title}',
+	},
+	openInFolderLabel: {
+		id: 'app.download-manager.open-in-folder-label',
+		defaultMessage: 'Open in folder: {title}',
+	},
 	eta: {
 		id: 'app.download-manager.eta',
 		defaultMessage: 'Estimated time remaining for this download',
@@ -86,9 +94,16 @@ const cancelLabel = computed(() =>
 	),
 )
 const instanceLink = computed(() =>
-	props.job.status === 'succeeded' && props.job.instanceId
+	props.job.status === 'succeeded' && props.job.instanceId && !props.job.revealPath
 		? `/instance/${encodeURIComponent(props.job.instanceId)}`
 		: undefined,
+)
+const rowLabel = computed(() =>
+	instanceLink.value
+		? formatMessage(messages.openInstanceLabel, { title: props.job.title })
+		: props.job.revealPath
+			? formatMessage(messages.openInFolderLabel, { title: props.job.title })
+			: undefined,
 )
 </script>
 
@@ -100,24 +115,24 @@ const instanceLink = computed(() =>
 	>
 		<div class="flex items-center justify-between gap-2">
 			<component
-				:is="instanceLink ? RouterLink : 'div'"
+				:is="instanceLink ? RouterLink : job.revealPath ? 'button' : 'div'"
 				:to="instanceLink"
-				:aria-label="
-					instanceLink ? `${formatMessage(messages.openInstance)}: ${job.title}` : undefined
-				"
-				class="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-inherit no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-				@click="instanceLink && $emit('open')"
+				:type="!instanceLink && job.revealPath ? 'button' : undefined"
+				:aria-label="rowLabel"
+				class="flex min-w-0 flex-1 items-center gap-2 rounded-lg border-none bg-transparent p-0 text-left text-inherit no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+				:class="{ 'cursor-pointer': !instanceLink && job.revealPath }"
+				@click="instanceLink ? $emit('open') : job.revealPath && $emit('reveal', job.id)"
 			>
 				<Avatar
 					v-if="displayIcon"
 					:src="displayIcon"
 					size="36px"
 					no-shadow
-					class="!rounded-xl border border-solid border-surface-5"
+					class="!rounded-xl border border-surface-5"
 				/>
 				<div
 					v-else
-					class="flex size-9 shrink-0 items-center justify-center rounded-xl border border-solid border-surface-5 bg-purple/10"
+					class="flex size-9 shrink-0 items-center justify-center rounded-xl border border-surface-5 bg-purple/10"
 				>
 					<component
 						:is="

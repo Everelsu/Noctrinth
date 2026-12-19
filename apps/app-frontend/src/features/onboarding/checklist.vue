@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { BookOpenIcon, CheckIcon, RadioButtonIcon, XIcon } from '@modrinth/assets'
 import { Accordion, commonMessages, defineMessages, useVIntl } from '@modrinth/ui'
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 import { guideMessages } from '@/features/guides/guide-messages'
 import { useInteractiveGuide } from '@/features/guides/use-interactive-guide'
@@ -16,6 +17,7 @@ const emit = defineEmits<{
 
 const { formatMessage } = useVIntl()
 const { openHub: openGuideHub } = useInteractiveGuide()
+const route = useRoute()
 const {
 	hasCreatedInstance,
 	hasLoggedIntoMinecraft,
@@ -23,7 +25,8 @@ const {
 	isReady,
 	showChecklist,
 } = injectOnboardingChecklist()
-const collapsedCornersVisible = ref(false)
+const onLibrary = computed(() => route.path === '/')
+const collapsedCornersVisible = ref(!onLibrary.value)
 let collapseTimer: ReturnType<typeof setTimeout> | undefined
 
 const messages = defineMessages({
@@ -68,7 +71,7 @@ const steps = computed(() => [
 
 const accordionButtonClass = computed(
 	() =>
-		`flex w-full cursor-pointer items-center justify-between !pr-12 rounded-t-2xl border border-solid border-button-border bg-button-bg p-3 text-left text-contrast transition-[filter] hover:brightness-110${collapsedCornersVisible.value ? ' rounded-b-2xl' : ''}`,
+		`flex w-full cursor-pointer items-center justify-between !pr-12 rounded-t-2xl border border-button-border bg-button-bg p-3 text-left text-contrast transition-[filter] hover:brightness-110${collapsedCornersVisible.value ? ' rounded-b-2xl' : ''}`,
 )
 
 function handleAccordionOpen() {
@@ -83,6 +86,8 @@ function handleAccordionClose() {
 	}, 300)
 }
 
+watch(onLibrary, (library) => (library ? handleAccordionOpen() : handleAccordionClose()))
+
 onUnmounted(() => clearTimeout(collapseTimer))
 </script>
 
@@ -90,13 +95,13 @@ onUnmounted(() => clearTimeout(collapseTimer))
 	<div
 		v-if="isReady && showChecklist"
 		data-guide="onboarding-checklist"
-		class="border-0 border-b-[1px] border-solid border-[--brand-gradient-border] relative px-3 p-4"
+		class="border-0 border-b border-[--brand-gradient-border] relative px-3 p-4"
 	>
 		<Accordion
-			open-by-default
+			:open-by-default="onLibrary"
 			class="card-surface border-0 bg-transparent w-full overflow-hidden text-base"
 			:button-class="accordionButtonClass"
-			content-class="flex flex-col gap-2 rounded-b-2xl border border-t-0 border-solid border-surface-5 bg-button-bg p-3"
+			content-class="flex flex-col gap-2 rounded-b-2xl border border-t-0 border-surface-5 bg-button-bg p-3"
 			@on-open="handleAccordionOpen"
 			@on-close="handleAccordionClose"
 		>
@@ -108,7 +113,7 @@ onUnmounted(() => clearTimeout(collapseTimer))
 				:key="step.id"
 				:data-guide="`onboarding-${step.id}`"
 				type="button"
-				class="flex h-10 w-full items-center gap-2 rounded-xl border border-solid border-button-border bg-button-bg px-4 py-2.5 text-left text-primary shadow-[0_1px_0.5px_rgb(0_0_0_/_12%)] transition-[filter]"
+				class="flex h-10 w-full items-center gap-2 rounded-xl border border-button-border bg-button-bg px-4 py-2.5 text-left text-primary shadow-[0_1px_0.5px_rgb(0_0_0_/_12%)] transition-[filter]"
 				:class="
 					step.complete
 						? '!cursor-default opacity-50'

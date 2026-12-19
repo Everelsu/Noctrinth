@@ -10,7 +10,13 @@ import {
 import { injectInstanceSettings } from './instance-settings-context'
 import type { SettingsSource } from './use-settings-source'
 
-const props = defineProps<{ title: string; tab: InstanceDefaultsTab }>()
+const props = defineProps<{
+	title: string
+	tab?: InstanceDefaultsTab
+	description?: string
+	customizeDisabled?: boolean
+	openAppSettings?: () => void
+}>()
 const source = defineModel<SettingsSource>({ required: true })
 
 const { formatMessage } = useVIntl()
@@ -41,7 +47,13 @@ const messages = defineMessages({
 })
 
 function showDefaultSettings() {
-	const openSettings = () => openInstanceDefaults(props.tab)
+	const openSettings = () => {
+		if (props.openAppSettings) {
+			props.openAppSettings()
+		} else if (props.tab) {
+			openInstanceDefaults(props.tab)
+		}
+	}
 	if (closeModal) {
 		closeModal(openSettings)
 	} else {
@@ -51,15 +63,16 @@ function showDefaultSettings() {
 </script>
 
 <template>
-	<div
-		class="flex items-center justify-between gap-4 border-0 border-b border-solid border-surface-5 pb-6"
-	>
+	<div class="flex items-center justify-between gap-4 border-0 border-b border-surface-5 pb-6">
 		<div class="flex min-w-0 flex-col gap-1">
 			<h2 class="m-0 text-lg font-semibold text-contrast">
 				{{ title }}
 			</h2>
 			<p class="m-0 text-secondary">
-				{{ formatMessage(source === 'app' ? messages.usingDefaults : messages.usingCustom) }}
+				{{
+					description ??
+					formatMessage(source === 'app' ? messages.usingDefaults : messages.usingCustom)
+				}}
 			</p>
 		</div>
 		<div v-if="source === 'app'" class="flex shrink-0 items-center gap-2">
@@ -67,7 +80,12 @@ function showDefaultSettings() {
 				<SettingsIcon aria-hidden="true" />
 				{{ formatMessage(messages.appSettings) }}
 			</Button>
-			<Button type="colored" color="brand" @click="source = 'custom'">
+			<Button
+				type="colored"
+				color="brand"
+				:disabled="customizeDisabled"
+				@click="source = 'custom'"
+			>
 				<EditIcon aria-hidden="true" />
 				{{ formatMessage(messages.customize) }}
 			</Button>

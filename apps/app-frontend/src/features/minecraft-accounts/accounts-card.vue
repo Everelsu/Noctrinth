@@ -1,7 +1,7 @@
 <template>
 	<div
 		v-if="allAccounts.length === 0"
-		class="card-surface flex flex-col gap-3 bg-button-bg border-surface-5 rounded-xl p-3 mt-2"
+		class="card-surface flex flex-col gap-3 bg-button-bg border-surface-5 rounded-xl p-3 shadow-none"
 	>
 		<span>{{ formatMessage(messages.notSignedIn) }}</span>
 		<Button type="colored" color="brand" :disabled="loginDisabled" @click="emit('add-account')">
@@ -10,127 +10,75 @@
 			{{ formatMessage(messages.signInToMinecraft) }}
 		</Button>
 	</div>
-	<Accordion
+	<TeleportOverflowMenu
 		v-else
-		class="card-surface w-full mt-2 bg-button-bg border-surface-5 rounded-xl overflow-clip"
-		button-class="button-base w-full bg-transparent px-3 py-2 border-0 cursor-pointer"
-		:open-by-default="false"
+		:label="formatMessage(commonMessages.switchAccountButton)"
+		:options="menuOptions"
+		:icon-only="false"
+		type="quiet"
+		placement="bottom"
+		match-trigger-width
+		class="card-surface !h-auto w-full !justify-start gap-2 rounded-xl !border border-surface-5 !bg-button-bg !px-3 !py-2 text-left shadow-none"
+		@open="open = true"
+		@close="open = false"
 	>
-		<template #title>
-			<div class="flex gap-2 w-full min-w-0">
-				<YggdrasilAvatar
-					v-if="isYggdrasilAccount(selectedAccount)"
-					:account="selectedAccount"
-					:fallback="STEVE_HEAD_URL"
-					size="36px"
-				/>
-				<Avatar
-					v-else
-					size="36px"
-					:src="
-						selectedAccount
-							? avatarUrl
-							: 'https://launcher-files.modrinth.com/assets/steve_head.png'
-					"
-				/>
-				<div class="flex flex-col items-start w-full min-w-0">
-					<span class="truncate text-left w-full">{{
-						selectedAccount ? selectedAccount.profile.name : formatMessage(messages.selectAccount)
-					}}</span>
-					<span class="text-secondary text-xs">{{ selectedAccountTypeLabel }}</span>
-				</div>
-			</div>
+		<YggdrasilAvatar
+			v-if="selectedAccount && isYggdrasilAccount(selectedAccount)"
+			:account="selectedAccount"
+			:fallback="STEVE_HEAD_URL"
+			size="36px"
+		/>
+		<Avatar v-else size="36px" :src="selectedAccount ? avatarUrl : STEVE_HEAD_URL" />
+		<span class="flex w-full min-w-0 flex-col items-start">
+			<span class="w-full truncate text-left text-contrast">{{
+				selectedAccount ? selectedAccount.profile.name : formatMessage(messages.selectAccount)
+			}}</span>
+			<span class="text-xs font-normal text-secondary">{{ selectedAccountTypeLabel }}</span>
+		</span>
+		<ChevronDownIcon
+			class="ml-auto shrink-0 text-secondary transition-transform duration-150"
+			:class="{ 'rotate-180': open }"
+			aria-hidden="true"
+		/>
+		<template
+			v-for="account in allAccounts"
+			:key="accountKey(account)"
+			#[accountOptionId(account)]
+		>
+			<YggdrasilAvatar
+				v-if="isYggdrasilAccount(account)"
+				:account="account"
+				:fallback="STEVE_HEAD_URL"
+				size="24px"
+			/>
+			<Avatar v-else :src="getAccountAvatarUrl(account)" size="24px" />
+			<span class="truncate">{{ account.profile.name }}</span>
+			<span
+				class="ml-1 max-w-[40%] shrink-0 truncate rounded px-1.5 py-0.5 text-xs font-medium"
+				:class="
+					isElyAccount(account) ? 'bg-brand-highlight text-brand' : 'bg-surface-3 text-secondary'
+				"
+				:title="
+					isYggdrasilAccount(account) ? account.server.api_root : accountProviderLabel(account)
+				"
+			>
+				{{ accountProviderLabel(account) }}
+			</span>
 		</template>
-		<div class="bg-button-bg pt-1 pb-2 border-0 border-t border-solid border-surface-5">
-			<template v-if="allAccounts.length > 0">
-				<div
-					v-for="account in allAccounts"
-					:key="accountKey(account)"
-					class="flex gap-1 items-center"
-				>
-					<button
-						class="flex items-center flex-shrink flex-grow overflow-clip gap-2 p-2 border-0 bg-transparent cursor-pointer button-base min-w-0"
-						@click="setAccount(account)"
-					>
-						<RadioButtonCheckedIcon
-							v-if="isAccountSelected(account)"
-							class="w-5 h-5 text-brand shrink-0"
-						/>
-						<RadioButtonIcon v-else class="w-5 h-5 text-secondary shrink-0" />
-						<YggdrasilAvatar
-							v-if="isYggdrasilAccount(account)"
-							:account="account"
-							:fallback="STEVE_HEAD_URL"
-							size="24px"
-						/>
-						<Avatar v-else :src="getAccountAvatarUrl(account)" size="24px" />
-						<p
-							class="m-0 truncate min-w-0"
-							:class="isAccountSelected(account) ? 'text-contrast font-semibold' : 'text-primary'"
-						>
-							{{ account.profile.name }}
-						</p>
-						<span
-							class="ml-1 max-w-[40%] shrink-0 truncate rounded px-1.5 py-0.5 text-xs font-medium"
-							:class="
-								isElyAccount(account)
-									? 'bg-brand-highlight text-brand'
-									: 'bg-surface-3 text-secondary'
-							"
-							:title="
-								isYggdrasilAccount(account)
-									? account.server.api_root
-									: accountProviderLabel(account)
-							"
-						>
-							{{ accountProviderLabel(account) }}
-						</span>
-					</button>
-					<IconButton
-						v-tooltip="formatMessage(messages.removeAccount)"
-						type="quiet"
-						color="red"
-						:label="formatMessage(messages.removeAccount)"
-						class="mr-2 !bg-button-bg !text-primary ![box-shadow:var(--shadow-button)] hover:!bg-red focus-visible:!bg-red hover:!text-[var(--color-accent-contrast)] focus-visible:!text-[var(--color-accent-contrast)]"
-						@click="logoutAccount(account)"
-					>
-						<TrashIcon />
-					</IconButton>
-				</div>
-			</template>
-			<div class="flex flex-col gap-2 px-2 pt-2">
-				<Button
-					v-if="allAccounts.length > 0"
-					class="w-full !bg-button-bg !text-primary ![box-shadow:var(--shadow-button)]"
-					:disabled="loginDisabled"
-					@click="emit('add-account')"
-				>
-					<SpinnerIcon v-if="loginDisabled" class="animate-spin" />
-					<PlusIcon v-else />
-					{{ formatMessage(messages.addAccount) }}
-				</Button>
-			</div>
-		</div>
-	</Accordion>
+	</TeleportOverflowMenu>
 	<ElyLoginModal ref="elyLoginModal" @logged-in="refreshValues" />
 </template>
 
 <script setup lang="ts">
+import { ChevronDownIcon, LogInIcon, PlusIcon, SpinnerIcon, XIcon } from '@modrinth/assets'
 import {
-	LogInIcon,
-	PlusIcon,
-	RadioButtonCheckedIcon,
-	RadioButtonIcon,
-	SpinnerIcon,
-	TrashIcon,
-} from '@modrinth/assets'
-import {
-	Accordion,
 	Avatar,
 	Button,
+	type ButtonMenuOption,
+	commonMessages,
 	defineMessages,
-	IconButton,
 	injectNotificationManager,
+	TeleportOverflowMenu,
 	useVIntl,
 } from '@modrinth/ui'
 import { useMutation, useQuery } from '@tanstack/vue-query'
@@ -232,6 +180,7 @@ const { mutateAsync: deleteYggdrasilAccount } = useMutation({
 
 const accounts: Ref<MinecraftCredential[]> = ref([])
 const elyAccounts: Ref<ElyCredentials[]> = ref([])
+const open = ref(false)
 const loginDisabled = ref(false)
 const defaultUser = ref<string | undefined>()
 const elyDefaultUser = ref<string | undefined>()
@@ -316,6 +265,7 @@ async function loadElyAccounts() {
 }
 const equippedHeadUrl = ref<string>()
 let headRequest = 0
+let skinRequest = 0
 
 async function updateHeadUrl(skin: Skin | null) {
 	const request = ++headRequest
@@ -327,14 +277,16 @@ async function updateHeadUrl(skin: Skin | null) {
 
 onUnmounted(() => {
 	headRequest++
+	skinRequest++
 })
 
-async function refreshValues() {
+async function refreshAccounts() {
 	await refreshYggdrasilAccounts()
 	// Microsoft accounts — the primary provider. Behavior left unchanged.
 	defaultUser.value = (await get_default_user().catch(handleError)) ?? undefined
 	const userList = await users().catch(handleError)
 	accounts.value = Array.isArray(userList) ? [...userList] : []
+	accounts.value.sort((a, b) => (a.profile?.name ?? '').localeCompare(b.profile?.name ?? ''))
 	loadMicrosoftHeads()
 
 	// Ely.by accounts — isolated, optional, never blocks the above.
@@ -359,27 +311,39 @@ async function refreshValues() {
 			selectedProvider.value = 'offline'
 		}
 	}
+}
 
+/** Fetching skins can wait on Mojang for a long time when offline, so the card never blocks on it. */
+async function refreshEquippedSkin() {
+	const request = ++skinRequest
 	// The Mojang skin system only works for the active Microsoft account.
 	// Skip the call entirely when a Microsoft account is not the active one
 	// (e.g. an Ely.by account is selected) to avoid spurious backend errors.
 	if (!defaultUser.value) {
 		equippedSkin.value = null
 		void updateHeadUrl(null)
-	} else {
-		try {
-			const skins = await get_available_skins()
-			equippedSkin.value = skins.find((skin) => skin.is_equipped) ?? null
+		return
+	}
+	try {
+		const skins = await get_available_skins()
+		if (request !== skinRequest) return
+		equippedSkin.value = skins.find((skin) => skin.is_equipped) ?? null
 
-			await updateHeadUrl(equippedSkin.value)
-		} catch {
-			equippedSkin.value = null
-			void updateHeadUrl(null)
-		}
+		await updateHeadUrl(equippedSkin.value)
+	} catch {
+		if (request !== skinRequest) return
+		equippedSkin.value = null
+		void updateHeadUrl(null)
 	}
 }
 
+async function refreshValues() {
+	await refreshAccounts()
+	await refreshEquippedSkin()
+}
+
 async function setEquippedSkin(skin: Skin) {
+	skinRequest++
 	equippedSkin.value = skin
 
 	try {
@@ -418,7 +382,8 @@ defineExpose({
 	selectedAccount,
 })
 
-await refreshValues()
+await refreshAccounts()
+void refreshEquippedSkin()
 
 const STEVE_HEAD_URL = 'https://launcher-files.modrinth.com/assets/steve_head.png'
 
@@ -455,6 +420,35 @@ const avatarUrl = computed(() => {
 	}
 	return STEVE_HEAD_URL
 })
+
+function accountOptionId(account: AnyCredential) {
+	return `account-${accountKey(account)}`
+}
+
+const menuOptions = computed<ButtonMenuOption[]>(() => [
+	...allAccounts.value.map((account) => ({
+		id: accountOptionId(account),
+		label: account.profile.name,
+		selected: isAccountSelected(account),
+		action: () => {
+			if (!isAccountSelected(account)) void setAccount(account)
+		},
+		trailingAction: {
+			label: formatMessage(messages.removeAccount),
+			icon: XIcon,
+			color: 'red' as const,
+			action: () => void logoutAccount(account),
+		},
+	})),
+	{ type: 'divider' },
+	{
+		id: 'add-account',
+		label: formatMessage(messages.addAccount),
+		icon: PlusIcon,
+		disabled: loginDisabled.value,
+		action: () => emit('add-account'),
+	},
+])
 
 function getAccountAvatarUrl(account: AnyCredential) {
 	if (isOfflineAccount(account)) {

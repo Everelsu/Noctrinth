@@ -5,6 +5,7 @@
 			:game-versions="gameVersionTags"
 			:versions="versions"
 			:project="project"
+			:refresh="refreshVersions"
 			:show-environment-column="appSettings.featureFlags.show_version_environment_column"
 			:version-link="(version) => buildProjectHref(`/project/${project.id}/version/${version.id}`)"
 		>
@@ -106,6 +107,10 @@ defineProps({
 		type: Array,
 		required: true,
 	},
+	refreshVersions: {
+		type: Function,
+		default: null,
+	},
 	install: {
 		type: Function,
 		required: true,
@@ -164,7 +169,7 @@ function buildProjectHref(path) {
 }
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 .filter-header {
 	display: flex;
 	flex-wrap: wrap;
@@ -239,7 +244,7 @@ function buildProjectHref(path) {
 }
 
 .filter-checkbox {
-	:deep(.checkbox) {
+	& :deep(.checkbox) {
 		border: none;
 	}
 }

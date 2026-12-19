@@ -8,11 +8,11 @@ import { useRoute, useRouter } from 'vue-router'
 import IconEditorModal from '@/components/ui/instance_settings/InstanceIconEditorModal.vue'
 import ConfirmDeleteInstanceModal from '@/components/ui/modal/ConfirmDeleteInstanceModal.vue'
 import DuplicateInstanceModal from '@/features/instances/duplicate-instance-modal.vue'
+import { instanceDetailQueryOptions, instanceKeys } from '@/features/instances/queries'
 import InstanceSettingsModal from '@/features/instances/settings-modal/index.vue'
 import { toError } from '@/helpers/errors'
 import { remove } from '@/helpers/instance'
 import type { GameInstance } from '@/helpers/types'
-import { instanceDetailQueryOptions, instanceKeys } from '@/pages/instance/query-options'
 
 const { handleError } = injectNotificationManager()
 const queryClient = useQueryClient()

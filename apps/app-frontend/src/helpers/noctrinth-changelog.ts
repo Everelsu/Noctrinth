@@ -715,7 +715,7 @@ export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 		version: '0.21.9+1',
 		date: '2026-10-15T12:00:00+00:00',
 		body: `### Added
-- Noctrinth's own news shows up in the News feed on the home page next to Modrinth's, in Russian when the launcher is. The articles live on the [new site](https://everelsu.github.io/Noctrinth/news/), which has the changelog on a page of its own now.
+- Noctrinth's own news shows up in the News feed on the home page next to Modrinth's, in Russian when the launcher is. The articles live on the [new site](https://noctrinth.com/news/), which has the changelog on a page of its own now.
 - Stop on an instance running more than once asks which copy to stop, each named by its account and the time it started, or stops all of them.
 - In-game skins and capes come from more places: LittleSkin for skins, and LabyMod, MinecraftCapes and SkinMC for capes, after Mojang and OptiFine.
 - The player in the skin preview turns its head to follow the pointer, and looks ahead again once it stops.
@@ -740,7 +740,7 @@ export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 - The splash cube chosen in the developer flags no longer goes back to the default: it is kept in the launcher's settings instead of the webview's storage alone.
 - Closing the game no longer ends every session with an error about the launcher's connection to it.`,
 		body_ru: `### Добавлено
-- Новости самого Noctrinth появляются в ленте новостей на главной рядом с новостями Modrinth — на русском, если лаунчер на русском. Статьи живут на [новом сайте](https://everelsu.github.io/Noctrinth/news/), где у списка изменений теперь своя страница.
+- Новости самого Noctrinth появляются в ленте новостей на главной рядом с новостями Modrinth — на русском, если лаунчер на русском. Статьи живут на [новом сайте](https://noctrinth.com/news/), где у списка изменений теперь своя страница.
 - «Остановить» у сборки, запущенной несколько раз, спрашивает, какую копию остановить — каждая подписана аккаунтом и временем запуска, — или останавливает все.
 - Скины и плащи в игре берутся из большего числа мест: LittleSkin для скинов и LabyMod, MinecraftCapes и SkinMC для плащей, после Mojang и OptiFine.
 - Персонаж в превью скина поворачивает голову за указателем и снова смотрит прямо, когда тот замирает.

@@ -96,10 +96,10 @@
 						<div class="flex min-w-0 flex-col items-start gap-1">
 							<button
 								type="button"
-								class="max-w-full cursor-pointer truncate border-0 bg-transparent p-0 text-left font-semibold text-contrast hover:underline"
+								class="min-w-0 max-w-full cursor-pointer border-0 bg-transparent p-0 text-left font-semibold text-contrast hover:underline"
 								@click="inspect(row)"
 							>
-								{{ row.name }}
+								<TruncatedText :text="row.name" />
 							</button>
 							<CopyCode :text="row.id" />
 						</div>
@@ -144,7 +144,7 @@
 							v-if="row.openReports.length"
 							:to="`/moderation/reports/${row.openReports[0].id}`"
 							target="_blank"
-							class="border-blue/60 inline-flex items-center whitespace-nowrap rounded-full border border-solid bg-highlight-blue px-2 py-0.5 text-xs font-semibold text-blue hover:underline"
+							class="inline-flex items-center whitespace-nowrap rounded-full border border-blue bg-highlight-blue px-2 py-0.5 text-xs font-semibold text-blue hover:underline"
 						>
 							{{
 								row.openReports.length === 1
@@ -214,6 +214,7 @@ import {
 } from '~/helpers/shared-instance-moderation'
 
 import SharedInstanceQuarantineModal from './SharedInstanceQuarantineModal.vue'
+import TruncatedText from './TruncatedText.vue'
 
 type ColumnKey = 'instance' | 'role' | 'version' | 'members' | 'lastPlayed' | 'status' | 'actions'
 type InstanceRow = UserSharedInstance & { openReports: { id: string; version?: number }[] }

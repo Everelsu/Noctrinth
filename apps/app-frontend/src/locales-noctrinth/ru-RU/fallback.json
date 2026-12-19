@@ -5038,5 +5038,659 @@
 	},
 	"version.uploaded-by": {
 		"message": "Загрузил"
+	},
+	"app.browse.breadcrumb.hosting": {
+		"message": "Хостинг"
+	},
+	"app.download-manager.open-in-folder-label": {
+		"message": "Открыть в папке: {title}"
+	},
+	"app.download-manager.open-instance-label": {
+		"message": "Открыть сборку: {title}"
+	},
+	"app.features-settings.show-quickplay-tab.title": {
+		"message": "Показывать вкладку быстрого запуска в сборках"
+	},
+	"app.instance.tab.quickplay": {
+		"message": "Быстрый запуск"
+	},
+	"app.instance.worlds.no-servers-description": {
+		"message": "Добавьте сервер по адресу или найдите серверы, чтобы начать."
+	},
+	"app.instance.worlds.no-servers-heading": {
+		"message": "Серверы не добавлены"
+	},
+	"app.instance.worlds.search-servers-label": {
+		"message": "Поиск серверов"
+	},
+	"app.instance.worlds.search-servers-placeholder": {
+		"message": "Поиск среди {count, number} серверов..."
+	},
+	"app.instance.worlds.search-worlds-label": {
+		"message": "Поиск миров"
+	},
+	"app.instance.worlds.tab.worlds": {
+		"message": "Миры"
+	},
+	"app.instance.worlds.tabs-label": {
+		"message": "Разделы быстрого запуска"
+	},
+	"app.library.drag.already-in-group": {
+		"message": "Уже в этой группе"
+	},
+	"app.library.drag.duplicate-into-group": {
+		"message": "{count, plural, one {Дублировать в группу} few {Дублировать # сборки в группу} many {Дублировать # сборок в группу} other {Дублировать # сборок в группу}}"
+	},
+	"app.library.drag.duplicate-to-group": {
+		"message": "Дублировать в группу"
+	},
+	"app.library.empty.available.description": {
+		"message": "Здесь появятся совместные сборки, не установленные на этом устройстве."
+	},
+	"app.library.empty.available.heading": {
+		"message": "Нет доступных совместных сборок"
+	},
+	"app.library.empty.description": {
+		"message": "Создайте сборку, чтобы начать играть."
+	},
+	"app.library.empty.heading": {
+		"message": "Сборок пока нет"
+	},
+	"app.library.group.instance.add-with-name": {
+		"message": "Добавить {name}"
+	},
+	"app.library.group.instances-modal.title-ungrouped": {
+		"message": "Добавить сборки в «Без группы»"
+	},
+	"app.library.instance.pending-install": {
+		"message": "Ожидает установки"
+	},
+	"app.library.search.instances-placeholder": {
+		"message": "Поиск среди {count, plural, one {# сборки} few {# сборок} many {# сборок} other {# сборок}}..."
+	},
+	"app.library.search.label": {
+		"message": "Поиск сборок"
+	},
+	"app.library.tabs.cloud": {
+		"message": "Облако"
+	},
+	"app.library.tabs.label": {
+		"message": "Разделы библиотеки"
+	},
+	"app.modal.install-to-play.install-and-review-next": {
+		"message": "Установить и перейти к следующему"
+	},
+	"app.modal.install-to-play.queue-header": {
+		"message": "Установка для запуска ({current} из {total})"
+	},
+	"app.modal.install-to-play.skip-button": {
+		"message": "Пропустить"
+	},
+	"app.screenshots.search.label": {
+		"message": "Поиск скриншотов"
+	},
+	"app.screenshots.search.placeholder": {
+		"message": "Поиск среди {count, plural, one {# скриншота} few {# скриншотов} many {# скриншотов} other {# скриншотов}}..."
+	},
+	"app.screenshots.sort.date": {
+		"message": "Дата съёмки"
+	},
+	"app.skins.drop-to-add": {
+		"message": "Перетащите файл скина, чтобы добавить его"
+	},
+	"app.skins.search-placeholder": {
+		"message": "Поиск скинов"
+	},
+	"browse.change-display-mode": {
+		"message": "Изменить вид отображения"
+	},
+	"browse.filters.advanced": {
+		"message": "Расширенные"
+	},
+	"browse.filters.exclude": {
+		"message": "Исключить {option}"
+	},
+	"browse.filters.hide-options": {
+		"message": "Скрыть параметры «{option}»"
+	},
+	"browse.filters.locked-by": {
+		"message": "Зафиксировано под {name}"
+	},
+	"browse.filters.may-not-run": {
+		"message": "Результаты могут не запуститься в {name}"
+	},
+	"browse.filters.more": {
+		"message": "Ещё"
+	},
+	"browse.filters.remove": {
+		"message": "Убрать {option}"
+	},
+	"browse.filters.show-options": {
+		"message": "Показать параметры «{option}»"
+	},
+	"browse.filters.unlock": {
+		"message": "Разблокировать"
+	},
+	"browse.install.back-to-server": {
+		"message": "Вернуться к серверу"
+	},
+	"browse.install.back-to-setup": {
+		"message": "Вернуться к настройке"
+	},
+	"browse.install.cancel-reset": {
+		"message": "Отменить сброс"
+	},
+	"browse.install.choose-version": {
+		"message": "Выбрать версию"
+	},
+	"browse.install.error.no-server-world": {
+		"message": "Нет доступного мира сервера для установки."
+	},
+	"browse.install.error.setup-modal-unavailable": {
+		"message": "Настройка сервера недоступна."
+	},
+	"browse.install.heading.reset-modpack": {
+		"message": "Выбор контента для установки после сброса"
+	},
+	"browse.project-types": {
+		"message": "Типы проектов"
+	},
+	"browse.results-per-page": {
+		"message": "Результатов на странице"
+	},
+	"browse.results-per-page.current": {
+		"message": "Результатов на странице: {count}"
+	},
+	"browse.sort.current": {
+		"message": "Сортировка: {mode}"
+	},
+	"browse.view-prefix": {
+		"message": "Вид:"
+	},
+	"button.add": {
+		"message": "Добавить"
+	},
+	"button.add-filter": {
+		"message": "Добавить фильтр"
+	},
+	"button.clear-all": {
+		"message": "Очистить всё"
+	},
+	"button.new-instance": {
+		"message": "Новая сборка"
+	},
+	"button.show-less": {
+		"message": "Свернуть"
+	},
+	"button.show-more-count": {
+		"message": "Ещё {count}"
+	},
+	"button.switch-account": {
+		"message": "Сменить аккаунт"
+	},
+	"button.upload-files": {
+		"message": "Загрузить файлы"
+	},
+	"content.card.installing-progress": {
+		"message": "Установка... ({progress, number}%)"
+	},
+	"content.confirm-disable.header-by-type": {
+		"message": "Отключить {itemType, select, mod {{count, plural, one {мод} few {моды} many {моды} other {моды}}} plugin {{count, plural, one {плагин} few {плагины} many {плагины} other {плагины}}} resourcepack {{count, plural, one {набор ресурсов} few {наборы ресурсов} many {наборы ресурсов} other {наборы ресурсов}}} datapack {{count, plural, one {датапак} few {датапаки} many {датапаки} other {датапаки}}} shader {{count, plural, one {шейдер} few {шейдеры} many {шейдеры} other {шейдеры}}} other {{count, plural, one {проект} few {проекты} many {проекты} other {проекты}}}}"
+	},
+	"content.groups.delete-description": {
+		"message": "Контент из группы «{name}» останется без группы. Из вашей сборки ничего не будет удалено."
+	},
+	"content.groups.rename": {
+		"message": "Переименовать группу"
+	},
+	"content.metadata-filter.category": {
+		"message": "Категория"
+	},
+	"content.metadata-filter.quick.updates": {
+		"message": "Обновления"
+	},
+	"content.page-layout.add-content": {
+		"message": "Добавить контент"
+	},
+	"content.page-layout.empty.browse-content": {
+		"message": "Найти контент"
+	},
+	"content.page-layout.empty.browse-type": {
+		"message": "Найти {contentType, select, mod {моды} plugin {плагины} resourcepack {наборы ресурсов} datapack {датапаки} shader {шейдеры} other {контент}}"
+	},
+	"content.page-layout.empty.no-type-installed": {
+		"message": "{contentType, select, mod {Моды не установлены} plugin {Плагины не установлены} resourcepack {Наборы ресурсов не установлены} datapack {Датапаки не установлены} shader {Шейдеры не установлены} other {Контент не установлен}}"
+	},
+	"content.page-layout.empty.projects-hint": {
+		"message": "Загрузите или найдите контент, чтобы начать."
+	},
+	"content.page-layout.empty.type-hint": {
+		"message": "Загрузите или найдите {contentType, select, mod {моды} plugin {плагины} resourcepack {наборы ресурсов} datapack {датапаки} shader {шейдеры} other {контент}}, чтобы начать."
+	},
+	"content.page-layout.group-by.custom": {
+		"message": "Свои группы"
+	},
+	"content.page-layout.group-by.environment": {
+		"message": "Среда"
+	},
+	"content.page-layout.groups.empty": {
+		"message": "Перетащите контент сюда, чтобы добавить его в эту группу"
+	},
+	"content.page-layout.more-add-options": {
+		"message": "Другие способы добавить контент"
+	},
+	"content.page-layout.sort.direction.alphabetical-ascending": {
+		"message": "А–Я"
+	},
+	"content.page-layout.sort.direction.alphabetical-descending": {
+		"message": "Я–А"
+	},
+	"content.page-layout.sort.direction.date-ascending": {
+		"message": "Сначала старые"
+	},
+	"content.page-layout.sort.direction.date-descending": {
+		"message": "Сначала новые"
+	},
+	"content.page-layout.sort.direction.label": {
+		"message": "Направление сортировки"
+	},
+	"content.page-layout.sort.field.added": {
+		"message": "Дата добавления"
+	},
+	"content.page-layout.sort.field.author": {
+		"message": "Автор"
+	},
+	"content.page-layout.sort.field.updated": {
+		"message": "Последнее обновление"
+	},
+	"content.page-layout.type-tabs.label": {
+		"message": "Типы контента"
+	},
+	"creation-flow.modal.custom-setup.content-loader.locked": {
+		"message": "Этот {projectType} доступен только для {loader}"
+	},
+	"duration.days": {
+		"message": "{count, plural, one {# день} few {# дня} many {# дней} other {# дней}}"
+	},
+	"duration.hours": {
+		"message": "{count, plural, one {# час} few {# часа} many {# часов} other {# часов}}"
+	},
+	"duration.minutes": {
+		"message": "{count, plural, one {# минута} few {# минуты} many {# минут} other {# минут}}"
+	},
+	"duration.seconds": {
+		"message": "{count, plural, one {# секунда} few {# секунды} many {# секунд} other {# секунд}}"
+	},
+	"files.navbar.more-create-options": {
+		"message": "Другие способы добавить файлы"
+	},
+	"friends.add-friend.description": {
+		"message": "Смотрите, когда ваши друзья в сети и во что они играют."
+	},
+	"friends.add-friend.heading": {
+		"message": "Оставайтесь на связи с друзьями"
+	},
+	"friends.add-friend.helper": {
+		"message": "Ищите по имени пользователя Modrinth — оно может отличаться от имени в Minecraft."
+	},
+	"friends.add-friend.inline.no-results": {
+		"message": "Пользователи не найдены"
+	},
+	"friends.add-friend.inline.placeholder": {
+		"message": "Имя пользователя Modrinth"
+	},
+	"friends.add-friend.inline.remove-user": {
+		"message": "Убрать {username}"
+	},
+	"friends.add-friend.inline.send": {
+		"message": "Отправить {count, plural, one {запрос} few {запроса} many {запросов} other {запросов}} в друзья"
+	},
+	"friends.add-friend.inline.send-short": {
+		"message": "Отправить"
+	},
+	"friends.friend.ignore-request": {
+		"message": "Отклонить"
+	},
+	"friends.friend.request-received": {
+		"message": "Хочет добавить вас в друзья"
+	},
+	"friends.friend.status.last-online": {
+		"message": "Был в сети {time}"
+	},
+	"friends.friend.status.offline": {
+		"message": "Не в сети"
+	},
+	"friends.friend.status.online": {
+		"message": "В сети"
+	},
+	"friends.friend.status.playing": {
+		"message": "Играет в {instance}"
+	},
+	"friends.heading.requests": {
+		"message": "Запросы"
+	},
+	"friends.profile-card.friends-since": {
+		"message": "В друзьях с {date}"
+	},
+	"friends.profile-card.joined": {
+		"message": "На Modrinth с {date}"
+	},
+	"friends.profile-card.label": {
+		"message": "Профиль {username}"
+	},
+	"group-menu.label": {
+		"message": "Группировать по"
+	},
+	"grouping.collapse": {
+		"message": "Свернуть группу"
+	},
+	"grouping.default-name": {
+		"message": "Группа {number}"
+	},
+	"grouping.delete": {
+		"message": "Удалить группу"
+	},
+	"grouping.expand": {
+		"message": "Развернуть группу"
+	},
+	"grouping.group": {
+		"message": "Группа"
+	},
+	"grouping.move-down": {
+		"message": "Переместить группу ниже"
+	},
+	"grouping.move-up": {
+		"message": "Переместить группу выше"
+	},
+	"grouping.new-group": {
+		"message": "Новая группа"
+	},
+	"grouping.none": {
+		"message": "Без группировки"
+	},
+	"grouping.ungroup": {
+		"message": "Убрать из группы"
+	},
+	"grouping.ungrouped": {
+		"message": "Без группы"
+	},
+	"input.search-game-version.placeholder": {
+		"message": "Поиск версии игры..."
+	},
+	"instance-icon-picker.customize": {
+		"message": "Настроить"
+	},
+	"instance-icon-picker.randomize": {
+		"message": "Случайная"
+	},
+	"instance-icon-picker.upload": {
+		"message": "Загрузить"
+	},
+	"instance.header-badge.locked": {
+		"message": "Заблокирована"
+	},
+	"instance.header-badge.locked-label": {
+		"message": "Информация о заблокированной сборке"
+	},
+	"instance.header-badge.shared": {
+		"message": "Совместная"
+	},
+	"instance.header-badge.shared-label": {
+		"message": "Информация о совместной сборке"
+	},
+	"instance.metadata.playtime-tooltip": {
+		"message": "Общее время в игре"
+	},
+	"instance.settings.tabs.behavior.quickplay": {
+		"message": "Показывать вкладку быстрого запуска"
+	},
+	"instance.settings.tabs.synced-options.list.command-history": {
+		"message": "историю команд"
+	},
+	"instance.settings.tabs.synced-options.list.creative-hotbars": {
+		"message": "сохранённые панели инструментов"
+	},
+	"instance.settings.tabs.synced-options.list.data-packs": {
+		"message": "датапаки"
+	},
+	"instance.settings.tabs.synced-options.list.game-settings": {
+		"message": "настройки игры"
+	},
+	"instance.settings.tabs.synced-options.list.multiplayer-servers": {
+		"message": "сетевые серверы"
+	},
+	"instance.settings.tabs.synced-options.list.resource-packs": {
+		"message": "наборы ресурсов"
+	},
+	"instance.settings.tabs.synced-options.resync.button": {
+		"message": "Синхронизировать заново"
+	},
+	"instance.settings.tabs.synced-options.resync.title": {
+		"message": "Синхронизировать эту сборку заново?"
+	},
+	"instance.settings.tabs.synced-options.resync.warning-body": {
+		"message": "Сборка снова начнёт использовать ваши синхронизированные {list}, а все изменения, сделанные в ней после отключения синхронизации, будут перезаписаны."
+	},
+	"instance.settings.tabs.synced-options.resync.warning-header": {
+		"message": "Синхронизированные данные этой сборки будут заменены"
+	},
+	"instance.settings.tabs.synced-options.sync-command-history": {
+		"message": "Синхронизировать историю команд"
+	},
+	"instance.settings.tabs.synced-options.sync-command-history.description": {
+		"message": "Использовать синхронизированную историю команд в этой сборке."
+	},
+	"instance.settings.tabs.synced-options.sync-creative-hotbars": {
+		"message": "Синхронизировать сохранённые панели инструментов"
+	},
+	"instance.settings.tabs.synced-options.sync-creative-hotbars.description": {
+		"message": "Использовать синхронизированные панели инструментов творческого режима в этой сборке."
+	},
+	"instance.settings.tabs.synced-options.sync-data-packs": {
+		"message": "Синхронизировать датапаки"
+	},
+	"instance.settings.tabs.synced-options.sync-data-packs.description": {
+		"message": "Использовать синхронизированные датапаки в этой сборке."
+	},
+	"instance.settings.tabs.synced-options.sync-game-settings": {
+		"message": "Синхронизировать настройки игры"
+	},
+	"instance.settings.tabs.synced-options.sync-game-settings.description": {
+		"message": "Использовать синхронизированный файл options.txt в этой сборке."
+	},
+	"instance.settings.tabs.synced-options.sync-multiplayer-servers": {
+		"message": "Синхронизировать сетевые серверы"
+	},
+	"instance.settings.tabs.synced-options.sync-multiplayer-servers.description": {
+		"message": "Использовать синхронизированный список серверов в этой сборке."
+	},
+	"instance.settings.tabs.synced-options.sync-resource-packs": {
+		"message": "Синхронизировать наборы ресурсов"
+	},
+	"instance.settings.tabs.synced-options.sync-resource-packs.description": {
+		"message": "Использовать синхронизированные наборы ресурсов в этой сборке."
+	},
+	"instance.settings.tabs.synced-options.syncing-off-in-app": {
+		"message": "Синхронизация отключена в настройках приложения."
+	},
+	"instance.settings.tabs.troubleshooting.content-list.copy": {
+		"message": "Скопировать список контента"
+	},
+	"instance.settings.tabs.troubleshooting.content-list.description": {
+		"message": "Скопируйте ссылку со списком всего установленного в этой сборке — удобно при обращении за помощью."
+	},
+	"instance.settings.tabs.troubleshooting.content-list.file-names": {
+		"message": "Имена файлов"
+	},
+	"instance.settings.tabs.troubleshooting.content-list.link-copied.title": {
+		"message": "Ссылка на список контента скопирована"
+	},
+	"instance.settings.tabs.troubleshooting.content-list.markdown-links": {
+		"message": "Ссылки Markdown"
+	},
+	"instance.settings.tabs.troubleshooting.content-list.more-options": {
+		"message": "Другие форматы списка"
+	},
+	"instance.settings.tabs.troubleshooting.content-list.project-links": {
+		"message": "Ссылки на проекты"
+	},
+	"instance.settings.tabs.troubleshooting.content-list.project-names": {
+		"message": "Названия проектов"
+	},
+	"instance.settings.tabs.troubleshooting.content-list.text-copied.text": {
+		"message": "Не удалось создать ссылку, поэтому список скопирован как текст."
+	},
+	"instance.settings.tabs.troubleshooting.content-list.text-copied.title": {
+		"message": "Список контента скопирован"
+	},
+	"instance.settings.tabs.troubleshooting.content-list.title": {
+		"message": "Список контента"
+	},
+	"instance.settings.tabs.troubleshooting.debug-info.description": {
+		"message": "Экспортируйте журналы и диагностические данные этой сборки в ZIP-архив для отправки."
+	},
+	"instance.worlds.desync-server.keep-elsewhere": {
+		"message": "Оставить в других сборках"
+	},
+	"instance.worlds.desync-server.remove-elsewhere": {
+		"message": "Удалить из других сборок"
+	},
+	"instances.content-install.unsupported-loader-tooltip": {
+		"message": "Этот проект не поддерживает данный загрузчик."
+	},
+	"instances.updater-modal.install-version": {
+		"message": "Установить {version}"
+	},
+	"label.failed-to-load-changelog": {
+		"message": "Не удалось загрузить список изменений"
+	},
+	"label.failed-to-load-versions": {
+		"message": "Не удалось загрузить версии"
+	},
+	"label.item-count": {
+		"message": "{count, plural, one {# элемент} few {# элемента} many {# элементов} other {# элементов}}"
+	},
+	"label.name": {
+		"message": "Название"
+	},
+	"label.no-results-found": {
+		"message": "Ничего не найдено"
+	},
+	"label.no-versions-available": {
+		"message": "Нет доступных версий"
+	},
+	"label.no-versions-found": {
+		"message": "Версии не найдены"
+	},
+	"label.refreshing": {
+		"message": "Обновление..."
+	},
+	"label.searching": {
+		"message": "Поиск..."
+	},
+	"label.version-number": {
+		"message": "Номер версии"
+	},
+	"project.about.compatibility.environments-title": {
+		"message": "Среды"
+	},
+	"project.about.compatibility.game-versions": {
+		"message": "Версии игры"
+	},
+	"project.about.compatibility.loaders": {
+		"message": "Загрузчики"
+	},
+	"project.about.compatibility.no-mod-loader": {
+		"message": "Без загрузчика модов"
+	},
+	"project.creators.card.organization": {
+		"message": "Организация"
+	},
+	"project.creators.card.organization-label": {
+		"message": "Организация {name}"
+	},
+	"project.creators.card.view-organization": {
+		"message": "Открыть организацию"
+	},
+	"project.versions.search-placeholder": {
+		"message": "Поиск среди {count, number} версий..."
+	},
+	"project.versions.sort.downloads": {
+		"message": "Загрузки"
+	},
+	"project.versions.sort.published": {
+		"message": "Дата публикации"
+	},
+	"search.filter.dependency_type.count": {
+		"message": "{count, plural, one {# тип} few {# типа} many {# типов} other {# типов}}"
+	},
+	"search.filter.excluded_category": {
+		"message": "{name} (исключено)"
+	},
+	"search.filter.locked.server": {
+		"message": "Задаётся сервером"
+	},
+	"search.filter.locked.server-game-version.title": {
+		"message": "Версия игры задаётся сервером"
+	},
+	"search.filter.locked.server-loader.title": {
+		"message": "Загрузчик задаётся сервером"
+	},
+	"search.filter.locked.server.sync": {
+		"message": "Синхронизировать с сервером"
+	},
+	"search.filter_type.disclosures": {
+		"message": "Раскрытие сведений"
+	},
+	"search.filter_type.file_types": {
+		"message": "Дополнительные файлы"
+	},
+	"search.filter_type.license.osi_approved": {
+		"message": "Лицензия, одобренная OSI"
+	},
+	"search.filter_type.project_details": {
+		"message": "Сведения о проекте"
+	},
+	"servers.header.address-copied.text": {
+		"message": "Адрес вашего сервера скопирован в буфер обмена."
+	},
+	"servers.header.linked-to": {
+		"message": "Привязан к {project}"
+	},
+	"servers.manage.connection.error": {
+		"message": "Что-то пошло не так..."
+	},
+	"servers.manage.connection.reconnecting": {
+		"message": "Подождите, переподключаемся к вашему серверу."
+	},
+	"servers.manage.header.configuring": {
+		"message": "Настройка сервера..."
+	},
+	"servers.manage.header.more-options": {
+		"message": "Другие параметры сервера"
+	},
+	"servers.manage.header.server-settings": {
+		"message": "Настройки сервера"
+	},
+	"servers.manage.shared-servers-title": {
+		"message": "Совместные серверы"
+	},
+	"servers.manage.your-servers-title": {
+		"message": "Ваши серверы"
+	},
+	"settings.social.activity-status.description": {
+		"message": "Управляйте тем, кто видит, когда вы в сети и во что играете."
+	},
+	"settings.social.activity-status.title": {
+		"message": "Статус активности"
+	},
+	"sort-menu.current-mode": {
+		"message": "Сортировка: {field}, {direction}"
+	},
+	"sort-menu.direction.numeric-ascending": {
+		"message": "По возрастанию"
+	},
+	"sort-menu.direction.numeric-descending": {
+		"message": "По убыванию"
 	}
 }

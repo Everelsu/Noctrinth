@@ -176,15 +176,6 @@
   "analytics.chart.tooltip.dependent-project-version": {
     "message": "{dependentProject} dépend de {dependencyProject}, {version}"
   },
-  "analytics.chart.tooltip.duration.days": {
-    "message": "{count, plural, one {# jour} other {# jours}}"
-  },
-  "analytics.chart.tooltip.duration.hours": {
-    "message": "{count, plural, one {# heure} other {# heures}}"
-  },
-  "analytics.chart.tooltip.duration.minutes": {
-    "message": "{count, plural, one {# minute} other {# minutes}}"
-  },
   "analytics.chart.tooltip.hide-entry": {
     "message": "Masquer {name} dans le graphique"
   },
@@ -398,9 +389,6 @@
   "analytics.project.your": {
     "message": "Vos projets"
   },
-  "analytics.query.filter.add": {
-    "message": "Ajouter un filtre"
-  },
   "analytics.query.label.breakdown": {
     "message": "Répartition :"
   },
@@ -463,15 +451,6 @@
   },
   "analytics.table.csv.selected-range": {
     "message": "Plage sélectionnée"
-  },
-  "analytics.table.duration.days": {
-    "message": "{count, plural, one {# jour} other {# jours}}"
-  },
-  "analytics.table.duration.hours": {
-    "message": "{count, plural, one {# heure} other {# heures}}"
-  },
-  "analytics.table.duration.minutes": {
-    "message": "{count, plural, one {# minute} other {# minutes}}"
   },
   "analytics.table.empty.no-matching-rows": {
     "message": "Aucune ligne d’analyse correspondante"
@@ -1259,9 +1238,6 @@
   "create-project-version.create-modal.stage.details.version-changelog": {
     "message": "Journal des modifications de la version"
   },
-  "create-project-version.create-modal.stage.details.version-number": {
-    "message": "Numéro de version"
-  },
   "create-project-version.create-modal.stage.details.version-number-description": {
     "message": "Le numéro de version différencie cette version en particulier des autres."
   },
@@ -1503,7 +1479,7 @@
     "message": "Voir l'état du compte"
   },
   "create.version.restricted-text": {
-    "message": "Un modérateur a enlevé cette permission de votre compte. Pour plus de détails, reportez-vous à la section État du compte dans les paramètres de votre compte. "
+    "message": "Un modérateur a enlevé cette permission de votre compte. Pour plus de détails, reportez-vous à la section État du compte dans les paramètres de votre compte."
   },
   "create.version.restricted-title": {
     "message": "Action restreinte"
@@ -1854,7 +1830,7 @@
     "message": "Vous avez atteint votre limite de retrait de <b>{withdrawLimit}</b>. Vous devez remplir un formulaire fiscal pour effectuer un retrait supplémentaire."
   },
   "dashboard.discord-roles.banner.body": {
-    "message": "Vous êtes éligible aux rôles {roles}. Associez votre compte Discord via Modrinth et nous les synchroniserons automatiquement."
+    "message": "Vous êtes éligible pour l' {roles} {count, plural, one {rôle} other {rôles}} sur Discord. Associez votre compte Discord via Modrinth et nous synchroniserons {count, plural, one {ça} other {eux}} automatiquement."
   },
   "dashboard.discord-roles.banner.cta": {
     "message": "Associer Discord"
@@ -2029,9 +2005,6 @@
   },
   "dashboard.revenue.available-now": {
     "message": "Disponible maintenant"
-  },
-  "dashboard.revenue.balance": {
-    "message": "Solde"
   },
   "dashboard.revenue.estimated-tooltip.msg1": {
     "message": "Les revenus estimés peuvent changer jusqu’à leur disponibilité."
@@ -2228,23 +2201,8 @@
   "dashboard.withdraw.error.tax-form.title": {
     "message": "Veuillez remplir le formulaire fiscal"
   },
-  "discover.install.back-to-server": {
-    "message": "Retour au serveur"
-  },
-  "discover.install.back-to-setup": {
-    "message": "Retour au setup"
-  },
-  "discover.install.cancel-reset": {
-    "message": "Annuler la réinitialisation"
-  },
-  "discover.install.error.no-server-world": {
-    "message": "Aucun monde serveur n'est disponible pour l'installation."
-  },
   "discover.install.error.unsupported-content-type": {
     "message": "Ce type de contenu ne peut pas être installé sur un serveur depuis Découvrir."
-  },
-  "discover.install.heading.reset-modpack": {
-    "message": "Sélection du contenu à installer après la réinitialisation"
   },
   "discover.seo.description": {
     "message": "Recherchez et explorez des milliers de {projectType} Minecraft sur Modrinth avec des résultats instantanés et précis. Nos filtres vous aident à trouver rapidement les meilleurs {projectType}."
@@ -3002,9 +2960,6 @@
   "layout.nav.search": {
     "message": "Rechercher"
   },
-  "layout.nav.switch-account": {
-    "message": "Changer de compte"
-  },
   "layout.nav.switch-account-failed": {
     "message": "Impossible de changer de compte. Veuillez essayer à nouveau."
   },
@@ -3091,9 +3046,6 @@
   },
   "moderation.c2pa-scan.no-ai-files": {
     "message": "Aucun fichier généré par IA trouvé."
-  },
-  "moderation.exclude-technical-review": {
-    "message": "Exclure la révision technique"
   },
   "moderation.keybinds.change": {
     "message": "{setting} : {binding}. Activer pour modifier la touche."
@@ -3202,9 +3154,6 @@
   },
   "moderation.keybinds.transfer.too-large": {
     "message": "Ces raccourcis dépassent l'espace disponible dans vos paramètres de modération enregistrés. Réduisez le nombre de liaisons personnalisées et réessayez."
-  },
-  "moderation.moderate": {
-    "message": "Modérer"
   },
   "moderation.page.delphi-rules": {
     "message": "Règles Delphi"
@@ -3689,6 +3638,15 @@
   "organization.projects.none-with-create-prompt": {
     "message": "Cette organisation n'a pas encore de projet. Souhaitez-vous en <create-link>créer un</create-link> ?"
   },
+  "organization.settings.back-to-organization-page": {
+    "message": "Retour à la page d'organisation"
+  },
+  "organization.settings.editing-organization": {
+    "message": "Modifier une organisation"
+  },
+  "organization.settings.organization-page": {
+    "message": "Page d'organisation"
+  },
   "project-member-header.error-decline": {
     "message": "Échec du refus de l’invitation à l’équipe"
   },
@@ -3726,7 +3684,7 @@
     "message": "Votre projet à été {status, select, rejected {rejeté} withheld {retenue} other {{status}}} par un employé de Modrinth. La plupart des cas vous pouvez renvoyer votre projet pour l'examination après avoir compris et appliqué la consigne du message de l'employé."
   },
   "project-moderation-nags.submission-withdrawn": {
-    "message": "Votre requête a été retirée"
+    "message": "Votre requête a été retirée."
   },
   "project-moderation-nags.submit-checklist-tooltip": {
     "message": "Vous devez compléter les étapes obligatoires dans la liste de contrôle de publication !"
@@ -4113,7 +4071,7 @@
     "message": "Projet en cours d'examen"
   },
   "project.moderation.admonition.withheld.body": {
-    "message": "Votre projet n'apparaîtra pas en public et ne peut être accédé qu'avec un lien direct. {requestedStatus, select, unlisted {Vu vos <visibility-settings-link>paramètres de visibilité </visibility-settings-link> sélectionnés, il est fort probable qu'aucune action ne soit nécessaire.} other {Veuillez répondre à toutes les préoccupations de modération, y compris tout problème énuméré dans les messages ci-dessous avant de soumettre à nouveau ce projet.}}"
+    "message": "Votre projet n'apparaîtra pas en public et ne peut être accédé qu'avec un lien direct.{requestedStatus, select, unlisted { Vu vos <visibility-settings-link>paramètres de visibilité</visibility-settings-link> sélectionnés, il est fort probable qu'aucune action ne soit nécessaire.} other { Veuillez répondre à toutes les préoccupations de modération, y compris tout problème énuméré dans les messages ci-dessous avant de soumettre à nouveau ce projet.}}"
   },
   "project.moderation.admonition.withheld.header": {
     "message": "Non répertorié par le personnel"
@@ -4421,51 +4379,6 @@
   "project.settings.editing-project": {
     "message": "Modification d'un {projectType}"
   },
-  "project.settings.general.name.description": {
-    "message": "Évitez les préfixes, suffixes, parenthèses, ou les descriptions - juste le nom actuel du projet."
-  },
-  "project.settings.general.name.placeholder.1": {
-    "message": "ex. Nether Overhaul 2"
-  },
-  "project.settings.general.name.placeholder.2": {
-    "message": "ex. Équipement de construction"
-  },
-  "project.settings.general.name.placeholder.3": {
-    "message": "ex. Better than Caving"
-  },
-  "project.settings.general.name.placeholder.4": {
-    "message": "ex. Portails améliorés"
-  },
-  "project.settings.general.name.placeholder.5": {
-    "message": "ex. Mobs dangereux"
-  },
-  "project.settings.general.name.title": {
-    "message": "Nom"
-  },
-  "project.settings.general.tagline.description": {
-    "message": "Résumez votre projet en moins d'une phrase."
-  },
-  "project.settings.general.tagline.placeholder.1": {
-    "message": "ex. Révise la progression du jeu pour la centrer autour du Nether."
-  },
-  "project.settings.general.tagline.placeholder.2": {
-    "message": "e.g. Ajoute des équipements de chantier à porter."
-  },
-  "project.settings.general.tagline.placeholder.3": {
-    "message": "ex. Ajoute des mécaniques réalistes de construction de mineshaft."
-  },
-  "project.settings.general.tagline.placeholder.4": {
-    "message": "ex. Améliore la connexion entre les portails du Nether."
-  },
-  "project.settings.general.tagline.placeholder.5": {
-    "message": "ex. Ajoute des versions boss plus puissantes des mobs normaux rencontrés la nuit."
-  },
-  "project.settings.general.tagline.title": {
-    "message": "Slogan"
-  },
-  "project.settings.general.url.title": {
-    "message": "URL"
-  },
   "project.settings.license.all-rights": {
     "message": "Tous droits réservés / Aucune licence"
   },
@@ -4482,7 +4395,7 @@
     "message": "Entrez le nom de votre licence personnalisée."
   },
   "project.settings.license.custom-url-description": {
-    "message": ""
+    "message": "L'adresse web du texte complet de la licence. Vous devez fournir un lien puisqu'il s'agit d'une licence personnalisée."
   },
   "project.settings.license.intro": {
     "message": "Il est important de choisir une licence appropriée pour votre {type}. Vous pouvez choisir une licence dans notre liste ou en choisir une personnalisée. Vous devez également inclure un lien vers la licence choisie ; dans le cas contraire, le texte de la licence sera affiché. Visitez notre <guide>guide des licences</guide> pour plus d'informations."
@@ -4596,7 +4509,7 @@
     "message": "Code source"
   },
   "project.settings.links.source-description": {
-    "message": "Une page/repository avec le code source de votre projet."
+    "message": "Une page ou un dépôt contenant le code source de votre projet"
   },
   "project.settings.links.store": {
     "message": "Boutique"
@@ -5267,18 +5180,6 @@
   "search.filter.game-version-shader-message": {
     "message": "Les packs de shaders pour des versions antérieures ont moins de dysfonctionnements dans les versions supérieures."
   },
-  "search.filter.locked.server": {
-    "message": "Fournis par le serveur"
-  },
-  "search.filter.locked.server-game-version.title": {
-    "message": "La version du jeu est fournie par l'instance"
-  },
-  "search.filter.locked.server-loader.title": {
-    "message": "Le chargeur est fourni par le serveur"
-  },
-  "search.filter.locked.server.sync": {
-    "message": "Synchroniser avec le serveur"
-  },
   "servers.manage.content.title": {
     "message": "Contenu - {serverName} - Modrinth"
   },
@@ -5380,6 +5281,12 @@
   },
   "settings.account.email.action.save": {
     "message": "Enregistrer l'e-mail"
+  },
+  "settings.account.email.confirmation-sent.text": {
+    "message": "Nous avons envoyé un lien de confirmation à {email}. L'e-mail de votre compte changera une fois que vous l'aurez ouvert."
+  },
+  "settings.account.email.confirmation-sent.title": {
+    "message": "Vérifiez votre boîte de réception"
   },
   "settings.account.email.field.label": {
     "message": "Adresse e-mail"
@@ -5738,8 +5645,38 @@
   "settings.authorizations.unofficial-disclosure": {
     "message": "Cette application n'est pas affiliée avec Modrinth de quelque manière que ce soit, malgré le nom."
   },
+  "settings.billing.charges.back-to-billing": {
+    "message": "Retour aux paramètres de facturation"
+  },
+  "settings.billing.charges.load-error": {
+    "message": "Impossible de charger les frais."
+  },
+  "settings.billing.charges.loading": {
+    "message": "Chargement des frais..."
+  },
+  "settings.billing.charges.none": {
+    "message": "Pas de frais"
+  },
+  "settings.billing.charges.none.description": {
+    "message": "Vos frais pour l'année sélectionnée apparaîtront ici."
+  },
+  "settings.billing.charges.period.last-month": {
+    "message": "Dernier mois"
+  },
+  "settings.billing.charges.period.this-month": {
+    "message": "Ce mois-ci"
+  },
+  "settings.billing.charges.retry": {
+    "message": "Réessayez"
+  },
   "settings.billing.charges.title": {
-    "message": "Charges passées"
+    "message": "Frais"
+  },
+  "settings.billing.charges.view-all": {
+    "message": "Voir tous les frais"
+  },
+  "settings.billing.charges.year.all": {
+    "message": "Tous les ans"
   },
   "settings.billing.expires": {
     "message": "Expire le {date}"
@@ -5752,6 +5689,9 @@
   },
   "settings.billing.interval.year": {
     "message": "an"
+  },
+  "settings.billing.load-error": {
+    "message": "Certaines informations de facturation n'ont pas pu être chargées."
   },
   "settings.billing.midas.benefits.ad-free": {
     "message": "Navigation sans publicité sur modrinth.com et Modrinth App"
@@ -5837,6 +5777,9 @@
   "settings.billing.pyro.cpu": {
     "message": "{shared} processeurs partagés (pics jusqu’à {bursts} processeurs)"
   },
+  "settings.billing.pyro.inactive": {
+    "message": "Inactif"
+  },
   "settings.billing.pyro.linked-server.not-found": {
     "message": "Un serveur lié n’a pas pu être trouvé pour cet abonnement. Il y a plusieurs explications possibles. Si vous venez d’acheter votre serveur, c’est normal. Il peut prendre jusqu’à une heure pour que votre serveur soit provisionné. Sinon, si vous avez acheté ce serveur il y a un certain temps, il a probablement été suspendu depuis. Si ce n’est pas ce à quoi vous vous attendiez, veuillez contacter le support Modrinth avec les informations suivantes :"
   },
@@ -5888,6 +5831,9 @@
   "settings.billing.resubscribe": {
     "message": "Se réabonner"
   },
+  "settings.billing.retry": {
+    "message": "Réessayez"
+  },
   "settings.billing.since": {
     "message": "Depuis {date}"
   },
@@ -5902,6 +5848,12 @@
   },
   "settings.billing.switches-to-billing-on": {
     "message": "Passe à la facturation {interval, select, monthly {mensuelle} yearly {annuelle} other {{interval}}} le {date}"
+  },
+  "settings.billing.upcoming-charges.none": {
+    "message": "Vous n'avez pas de frais à venir."
+  },
+  "settings.billing.upcoming-charges.title": {
+    "message": "Frais à venir"
   },
   "settings.billing.update-method": {
     "message": "Mettre à jour le moyen de paiement"
@@ -6216,7 +6168,7 @@
     "message": "a examiné le projet et défini son statut à <status>status</status>."
   },
   "thread.message.review-with-issues": {
-    "message": "a révisé le projet et mis son statut à <status>status</status> avec {count, plural, one {# problème} other {# problèmes}}"
+    "message": "a révisé le projet et mis son statut à <status>status</status> avec {count, plural, one {# problème} other {# problèmes}}."
   },
   "thread.message.sent-image": {
     "message": "a envoyé une image."

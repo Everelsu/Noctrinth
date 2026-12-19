@@ -2,10 +2,10 @@
 import { CheckCheckIcon, HistoryIcon } from '@modrinth/assets'
 import {
 	Button,
-	Chips,
 	defineMessages,
 	injectNotificationManager,
 	Pagination,
+	SegmentedControl,
 	useVIntl,
 } from '@modrinth/ui'
 import { computed, ref } from 'vue'
@@ -250,12 +250,11 @@ function formatType(t: string) {
 				</Button>
 			</div>
 
-			<Chips
+			<SegmentedControl
 				v-if="notifTypes.length > 1"
 				v-model="selectedType"
 				:items="notifTypes"
 				:format-label="formatType"
-				:capitalize="false"
 			/>
 
 			<div v-if="!signedIn" class="empty-state">

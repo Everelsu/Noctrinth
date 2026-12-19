@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
  * The background picture, behind the whole window. While there is one, the
- * window's frame lets it through, and the cards on a page a little of it.
+ * window's frame and surfaces let it through via translucent surface tokens.
  *
  * Static images are pre-blurred (and downscaled if oversized) once into an
  * offscreen canvas so scrolling and overlays never pay a live full-window
- * CSS Gaussian blur cost on the GPU.
+ * CSS Gaussian blur cost on the GPU or CPU.
  *
  * A video is played under the same veil, muted and looping, and paused while
  * the window cannot be seen so it costs nothing in the tray.
@@ -109,14 +109,9 @@ onBeforeUnmount(() => {
 	revokeActiveBlob()
 })
 
-/** The darkening is a veil over the picture: in the same layer, or over the video. */
-const veil = computed(
-	() => `rgba(0, 0, 0, ${Math.min(100, Math.max(0, backgroundDim.value)) / 100})`,
-)
+/** Dimming is a separate compositor-only opacity layer so sliding dim never repaints the image. */
+const veilOpacity = computed(() => Math.min(100, Math.max(0, backgroundDim.value)) / 100)
 const effectiveImageUrl = computed(() => bakedUrl.value ?? backgroundUrl.value)
-const backgroundImage = computed(
-	() => `linear-gradient(${veil.value}, ${veil.value}), url(${effectiveImageUrl.value})`,
-)
 const needsLiveBlur = computed(
 	() => backgroundBlur.value && (backgroundIsVideo.value || !bakedIsBlurred.value),
 )
@@ -141,17 +136,14 @@ watchEffect(() => {
 
 <template>
 	<Transition name="noctrinth-backdrop">
-		<div
-			v-if="backgroundUrl"
-			:key="backgroundUrl"
-			class="noctrinth-backdrop"
-			:class="{ 'noctrinth-backdrop--blur': needsLiveBlur }"
-			:style="backgroundIsVideo ? undefined : { backgroundImage }"
-		>
-			<template v-if="backgroundIsVideo">
+		<div v-if="backgroundUrl" class="noctrinth-backdrop" aria-hidden="true">
+			<Transition name="noctrinth-backdrop">
 				<video
+					v-if="backgroundIsVideo"
+					:key="`video:${backgroundUrl}`"
 					ref="video"
-					class="noctrinth-backdrop__video"
+					class="noctrinth-backdrop__media"
+					:class="{ 'noctrinth-backdrop__media--blur': needsLiveBlur }"
 					:src="backgroundUrl"
 					autoplay
 					muted
@@ -159,8 +151,17 @@ watchEffect(() => {
 					playsinline
 					disablepictureinpicture
 				/>
-				<span class="noctrinth-backdrop__video" :style="{ background: veil }" />
-			</template>
+				<img
+					v-else
+					:key="`image:${backgroundUrl}`"
+					class="noctrinth-backdrop__media"
+					:class="{ 'noctrinth-backdrop__media--blur': needsLiveBlur }"
+					:src="effectiveImageUrl ?? undefined"
+					alt=""
+					decoding="async"
+				/>
+			</Transition>
+			<div class="noctrinth-backdrop__veil" :style="{ opacity: veilOpacity }" />
 		</div>
 	</Transition>
 </template>
@@ -171,27 +172,41 @@ watchEffect(() => {
 	inset: 0;
 	z-index: 0;
 	pointer-events: none;
-	background-position: center;
-	background-size: cover;
-	background-repeat: no-repeat;
+	overflow: hidden;
 	contain: strict;
-	will-change: transform;
+	transform: translate3d(0, 0, 0);
+	backface-visibility: hidden;
 }
 
-.noctrinth-backdrop__video {
+.noctrinth-backdrop__media {
 	position: absolute;
 	inset: 0;
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
+	transform: translate3d(0, 0, 0);
+}
+
+.noctrinth-backdrop__media--blur {
+	filter: blur(14px);
+	/* The blur pulls the edges in; scaled up so they stay off-screen. */
+	transform: translate3d(0, 0, 0) scale(1.08);
+}
+
+.noctrinth-backdrop__veil {
+	position: absolute;
+	inset: 0;
+	background-color: #000;
+	pointer-events: none;
 }
 
 .noctrinth-backdrop::after {
-	/* A glow of the accent from the top corner, so the picture sits in the
-	   same colour as everything over it. */
+	/* A subtle glow of the accent from the corners so the picture sits in the
+	   same colour family as the chrome over it. */
 	content: '';
 	position: absolute;
 	inset: 0;
+	pointer-events: none;
 	background:
 		radial-gradient(
 			ellipse at 15% 0%,
@@ -205,12 +220,6 @@ watchEffect(() => {
 		);
 }
 
-.noctrinth-backdrop--blur {
-	filter: blur(14px);
-	/* The blur pulls the edges in; scaled up so they stay off-screen. */
-	transform: scale(1.08);
-}
-
 .noctrinth-backdrop-enter-active,
 .noctrinth-backdrop-leave-active {
 	transition: opacity 0.4s ease;
@@ -221,14 +230,79 @@ watchEffect(() => {
 	opacity: 0;
 }
 
+@media (prefers-reduced-motion: reduce) {
+	.noctrinth-backdrop-enter-active,
+	.noctrinth-backdrop-leave-active {
+		transition: none;
+	}
+}
+
+/* Capture the theme's (and accent preset's) solid surface tokens on :root so
+   `body` can derive translucent tokens from them without circularity and
+   without interfering with `use-accent.ts` reading solid tokens off `html`. */
+:root.noctrinth-backdrop-active {
+	--noctrinth-solid-surface-1: var(--surface-1);
+	--noctrinth-solid-surface-1-5: var(--surface-1-5);
+	--noctrinth-solid-surface-2: var(--surface-2);
+	--noctrinth-solid-surface-2-5: var(--surface-2-5);
+	--noctrinth-solid-surface-3: var(--surface-3);
+	--noctrinth-solid-surface-4: var(--surface-4);
+	--noctrinth-solid-surface-5: var(--surface-5);
+}
+
+/* Full-app surface translucency: every panel, sidebar, card, toolbar, header,
+   and control inherits consistent translucent tokens across the entire UI. */
+:root.noctrinth-backdrop-active body {
+	isolation: isolate;
+	background-color: transparent;
+
+	--surface-1: color-mix(in srgb, var(--noctrinth-solid-surface-1) 52%, transparent);
+	--surface-1-5: color-mix(in srgb, var(--noctrinth-solid-surface-1-5) 58%, transparent);
+	--surface-2: color-mix(in srgb, var(--noctrinth-solid-surface-2) 66%, transparent);
+	--surface-2-5: color-mix(in srgb, var(--noctrinth-solid-surface-2-5) 70%, transparent);
+	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 74%, transparent);
+	--surface-4: color-mix(in srgb, var(--noctrinth-solid-surface-4) 72%, transparent);
+	--surface-5: color-mix(in srgb, var(--noctrinth-solid-surface-5) 65%, transparent);
+
+	/* Redeclare semantic aliases on body so they re-evaluate against the
+	   translucent `--surface-*` values instead of inheriting solid `:root` values. */
+	--color-bg: var(--surface-1);
+	--color-raised-bg: var(--surface-3);
+	--color-super-raised-bg: var(--surface-4);
+	--color-button-bg: var(--surface-4);
+	--color-checkbox-bg: var(--surface-2);
+	--color-divider: var(--surface-5);
+	--color-divider-dark: var(--surface-5);
+}
+
+/* Light themes need slightly higher surface opacity to keep dark text crisp
+   over arbitrary user backdrops. */
+:root.light-mode.noctrinth-backdrop-active body {
+	--surface-1: color-mix(in srgb, var(--noctrinth-solid-surface-1) 64%, transparent);
+	--surface-1-5: color-mix(in srgb, var(--noctrinth-solid-surface-1-5) 68%, transparent);
+	--surface-2: color-mix(in srgb, var(--noctrinth-solid-surface-2) 74%, transparent);
+	--surface-2-5: color-mix(in srgb, var(--noctrinth-solid-surface-2-5) 76%, transparent);
+	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 80%, transparent);
+	--surface-4: color-mix(in srgb, var(--noctrinth-solid-surface-4) 78%, transparent);
+	--surface-5: color-mix(in srgb, var(--noctrinth-solid-surface-5) 72%, transparent);
+}
+
+/* Outer window frame: translucent wash; child chrome bars stay transparent so
+   they never double-compound alpha over `.app-grid-layout`. */
 :root.noctrinth-backdrop-active .app-grid-layout {
-	background-color: color-mix(in srgb, var(--color-raised-bg) 45%, transparent);
+	background-color: color-mix(in srgb, var(--noctrinth-solid-surface-3) 42%, transparent);
 }
 
 :root.noctrinth-backdrop-active .app-grid-navbar,
 :root.noctrinth-backdrop-active .app-title-bar,
 :root.noctrinth-backdrop-active .app-window-controls {
 	background-color: transparent;
+}
+
+/* Frame buttons lit on hover with a softer translucent surface. */
+:root.noctrinth-backdrop-active .app-grid-layout,
+:root.noctrinth-backdrop-active .app-window-controls {
+	--color-button-bg: color-mix(in srgb, var(--noctrinth-solid-surface-4) 55%, transparent);
 }
 
 :root.noctrinth-backdrop-active .modal-overlay.standard {
@@ -255,81 +329,75 @@ watchEffect(() => {
 	mask-composite: subtract, add, add;
 }
 
-:root.noctrinth-backdrop-active body {
-	/* The theme's solid surfaces, kept here so the page can mix from them. */
-	--noctrinth-solid-surface-2: var(--surface-2);
-	--noctrinth-solid-surface-3: var(--surface-3);
-	--noctrinth-solid-surface-4: var(--surface-4);
+/* Right sidebar sits inside `.app-contents`: let the subtle brand wash layer
+   cleanly over `.app-contents` without an extra opaque fill. */
+:root.noctrinth-backdrop-active .app-sidebar {
+	background: var(--brand-gradient-bg);
 }
 
-:root.noctrinth-backdrop-active .app-contents {
-	background-color: color-mix(in srgb, var(--color-bg) 50%, transparent);
-
-	/* The cards on a page let the picture through too, a little. */
-	--surface-2: color-mix(in srgb, var(--noctrinth-solid-surface-2) 72%, transparent);
-	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 72%, transparent);
-	--surface-4: color-mix(in srgb, var(--noctrinth-solid-surface-4) 72%, transparent);
-	--color-raised-bg: var(--surface-3);
-	--color-button-bg: var(--surface-4);
+/* Winter and holiday themes define opaque hex `--brand-gradient-bg` values;
+   replace them with a translucent brand wash when a custom backdrop is active. */
+:root.noctrinth-backdrop-active.winter-mode .app-sidebar,
+:root.noctrinth-backdrop-active.holiday-mode .app-sidebar {
+	background: linear-gradient(
+		0deg,
+		color-mix(in srgb, var(--color-brand) 16%, transparent) 0%,
+		color-mix(in srgb, var(--color-brand) 8%, transparent) 100%
+	);
 }
 
-/* The frame's buttons — the sidebar's, the title bar's, the window's own — lit
-   on hover with a veil rather than a solid grey disc. */
-:root.noctrinth-backdrop-active .app-grid-layout,
-:root.noctrinth-backdrop-active .app-window-controls {
-	--color-button-bg: color-mix(in srgb, var(--noctrinth-solid-surface-4) 55%, transparent);
+:root.noctrinth-backdrop-active .app-sidebar .sidebar-scroll-fade {
+	background: linear-gradient(
+		to bottom,
+		transparent 0%,
+		color-mix(in srgb, var(--noctrinth-solid-surface-1) 65%, transparent) 85%
+	);
 }
 
-/* What opens over everything is frosted glass: mostly solid, so it reads as
-   easily as before, with a lighter blur radius that stays smooth while gaming. */
+/* Sticky browse/install header: transparent at rest to avoid double-compounding
+   over `.app-contents`, and higher-alpha when stuck so scrolling cards stay
+   legible underneath without any expensive live `backdrop-filter`. */
+:root.noctrinth-backdrop-active .sticky-browse-header {
+	background-color: transparent;
+}
+
+:root.noctrinth-backdrop-active .sticky-browse-header.is-stuck {
+	background-color: color-mix(in srgb, var(--noctrinth-solid-surface-1) 88%, transparent);
+}
+
+/* Floating overlays, modals, menus, tooltips, and open combobox dropdowns:
+   crisp high-alpha surfaces with zero `backdrop-filter` cost (especially
+   important on Linux/WebKitGTK where backdrop blurs composite on CPU). */
 :root.noctrinth-backdrop-active .modal-body,
-:root.noctrinth-backdrop-active .download-manager-panel {
-	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 82%, transparent);
-	--color-raised-bg: var(--surface-3);
-	backdrop-filter: blur(12px);
-}
-
-/* The header pinned over the browse results while adding to an instance. */
-:root.noctrinth-backdrop-active .browse-install-header {
-	background-color: color-mix(in srgb, var(--color-bg) 62%, transparent);
-	backdrop-filter: blur(12px);
-}
-
-/* Menus and tooltips stay crisp without spinning up a GPU blur pass on every hover. */
+:root.noctrinth-backdrop-active .download-manager-panel,
 :root.noctrinth-backdrop-active [role='menu'],
+:root.noctrinth-backdrop-active [role='listbox'],
+:root.noctrinth-backdrop-active :has(> .combobox-options-scrollbar),
 :root.noctrinth-backdrop-active .v-popper--theme-dropdown .v-popper__inner,
-:root.noctrinth-backdrop-active .v-popper__inner.v-popper--theme-tooltip {
-	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 92%, transparent);
+:root.noctrinth-backdrop-active .v-popper__inner.v-popper--theme-tooltip,
+:root.noctrinth-backdrop-active .v-popper__inner {
+	--surface-1: color-mix(in srgb, var(--noctrinth-solid-surface-1) 92%, transparent);
+	--surface-1-5: color-mix(in srgb, var(--noctrinth-solid-surface-1-5) 92%, transparent);
+	--surface-2: color-mix(in srgb, var(--noctrinth-solid-surface-2) 92%, transparent);
+	--surface-2-5: color-mix(in srgb, var(--noctrinth-solid-surface-2-5) 92%, transparent);
+	--surface-3: color-mix(in srgb, var(--noctrinth-solid-surface-3) 94%, transparent);
+	--surface-4: color-mix(in srgb, var(--noctrinth-solid-surface-4) 94%, transparent);
+	--surface-5: color-mix(in srgb, var(--noctrinth-solid-surface-5) 90%, transparent);
+	--color-bg: var(--surface-1);
+	--color-raised-bg: var(--surface-3);
+	--color-super-raised-bg: var(--surface-4);
+	--color-button-bg: var(--surface-4);
+	--color-divider: var(--surface-5);
+	--color-divider-dark: var(--surface-5);
 	--_popper-arrow-bg: var(--surface-3);
 	backdrop-filter: none;
 }
 
-/* An open dropdown list is drawn inside the page; it stays solid to be read. */
-:root.noctrinth-backdrop-active .app-contents :has(> .combobox-options-scrollbar) {
-	--surface-4: var(--noctrinth-solid-surface-4);
-}
-
-:root.noctrinth-backdrop-active .app-sidebar {
-	/* The accent's own wash, which is see-through already, over a light veil. */
-	background:
-		var(--brand-gradient-bg),
-		linear-gradient(
-			color-mix(in srgb, var(--noctrinth-solid-surface-3) 45%, transparent),
-			color-mix(in srgb, var(--noctrinth-solid-surface-3) 45%, transparent)
-		);
-}
-
-/* Lighter compositing over live video so menus and modals stay smooth on integrated GPUs. */
-:root.noctrinth-backdrop-video .modal-body,
-:root.noctrinth-backdrop-video .download-manager-panel,
-:root.noctrinth-backdrop-video .browse-install-header {
-	backdrop-filter: blur(8px);
-}
-
-/* WebKitGTK on Linux composites large high-radius backdrop blurs on the CPU. */
-:root.os-linux.noctrinth-backdrop-active .modal-body,
-:root.os-linux.noctrinth-backdrop-active .download-manager-panel,
-:root.os-linux.noctrinth-backdrop-active .browse-install-header {
-	backdrop-filter: blur(8px);
+/* Avoid live backdrop-filter compositing on modal overlays over video backdrops
+   or on Linux/WebKitGTK where backdrop-filter falls back to CPU compositing. */
+:root.os-linux.noctrinth-backdrop-active .modal-overlay.shown,
+:root.noctrinth-backdrop-video .modal-overlay.shown {
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
 }
 </style>

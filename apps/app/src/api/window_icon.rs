@@ -51,6 +51,7 @@ pub async fn sync_taskbar_icon<R: Runtime>(
 }
 
 /// One size of the accent icon, as a PNG.
+#[cfg_attr(not(windows), allow(dead_code))]
 #[derive(serde::Deserialize)]
 pub struct IconImage {
     size: u32,
@@ -123,6 +124,7 @@ pub async fn paint_shortcut_icons<R: Runtime>(
 
 /// An `.ico` holding each size as the PNG it already is, which every Windows
 /// since Vista reads.
+#[cfg_attr(not(windows), allow(dead_code))]
 fn encode_ico(images: &[IconImage]) -> Vec<u8> {
     let count = images.len() as u16;
     let mut out = Vec::new();

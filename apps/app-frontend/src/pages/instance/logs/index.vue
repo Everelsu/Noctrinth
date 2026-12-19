@@ -1,12 +1,12 @@
 <template>
-	<div data-guide="instance-logs" class="flex h-full min-h-0 min-w-0 flex-col gap-3">
+	<div data-guide="instance-logs" class="flex flex-1 min-h-0 min-w-0 flex-col gap-3">
 		<!--
 			One console is two games talking over each other once an instance is
 			running twice, so each copy gets its own. One copy, or none, is the page
 			as it has always been: the live log alongside every log kept on disk.
 		-->
 		<NoctrinthCopiesConsole v-if="runningCopies.length > 1" :copies="runningCopies" />
-		<ConsolePageLayout v-else hide-share />
+		<ConsolePageLayout v-else hide-share min-log-height="550px" />
 	</div>
 </template>
 
@@ -24,13 +24,12 @@ import { computed, onBeforeUnmount, ref, shallowRef, triggerRef, watch, watchEff
 import NoctrinthCopiesConsole from '@/components/ui/NoctrinthCopiesConsole.vue'
 import { useAppEvent } from '@/composables/use-app-event'
 import { useInstanceConsole } from '@/composables/useInstanceConsole'
+import { injectInstancePage } from '@/features/instances/instance-context'
 import { useHistoricalLog } from '@/features/instances/logs/use-historical-log'
+import { instanceKeys, instanceProcessesQueryOptions } from '@/features/instances/queries'
 import { get_full_path } from '@/helpers/instance'
 import { delete_logs_by_filename } from '@/helpers/logs.js'
 import { highlightInFolder, openPath } from '@/helpers/utils.js'
-
-import { injectInstancePage } from '../instance-context'
-import { instanceKeys, instanceProcessesQueryOptions } from '../query-options'
 
 const { formatMessage } = useVIntl()
 
@@ -40,7 +39,6 @@ const messages = defineMessages({
 	openLogFile: { id: 'noctrinth.instance.logs.open-file', defaultMessage: 'Open file' },
 	openLogsFolder: { id: 'noctrinth.instance.logs.open-folder', defaultMessage: 'Logs folder' },
 })
-
 const { handleError } = injectNotificationManager()
 const instancePage = injectInstancePage()
 const instanceId = instancePage.instanceId

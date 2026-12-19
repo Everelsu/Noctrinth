@@ -26,6 +26,7 @@ export interface WebNotification {
 	buttons?: WebNotificationButton[]
 	dismissible?: boolean
 	copyable?: boolean
+	copyText?: string
 }
 
 export type NotificationPanelLocation = 'left' | 'right'
@@ -62,13 +63,22 @@ export abstract class AbstractWebNotificationManager {
 	 *
 	 * @deprecated You should use `addNotification` instead to provide a more human-readable error message to the user.
 	 */
-	handleError = (error: Error): void => {
+	handleError = (error: unknown): void => {
 		if (isCancelledError(error)) return
 
 		console.error(error)
+		const message =
+			error instanceof Error
+				? error.message
+				: typeof error === 'object' &&
+					  error !== null &&
+					  'message' in error &&
+					  typeof (error as { message?: unknown }).message === 'string'
+					? (error as { message: string }).message
+					: String(error)
 		this.addNotification({
 			title: 'An error occurred',
-			text: error.message ?? error,
+			text: message,
 			type: 'error',
 		})
 	}

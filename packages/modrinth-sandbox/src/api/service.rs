@@ -499,6 +499,20 @@ impl SandboxApiService {
             Some(params)
         };
 
+        let Some(method) = request.method else {
+            RequestStatus::MethodNotAllowed.write(stream).await;
+            return;
+        };
+        if !matches!(
+            method,
+            "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"
+        ) {
+            // Only allow a reasonable set of http methods. We don't want something like
+            // TRACE for example which might leak headers back to the application
+            RequestStatus::MethodNotAllowed.write(stream).await;
+            return;
+        }
+
         if let Some(path) = path.strip_prefix(YGGDRASIL_PATH) {
             let (route, endpoint) = path.split_once('/').unwrap_or((path, ""));
             let child =
@@ -1069,11 +1083,14 @@ impl SandboxApiService {
         child_state: Option<ServiceChildState>,
     ) -> RequestStatus {
         let mut uri = None;
+        let mut select = false;
         for (key, value) in
             params.split("&").filter_map(|arg| arg.split_once('='))
         {
             if key == "uri" {
                 uri = Some(value);
+            } else if key == "select" {
+                select = true;
             } else {
                 warn!("unrecognized option for open-uri: {key}");
             }
@@ -1131,8 +1148,8 @@ impl SandboxApiService {
                 return RequestStatus::OK;
             }
             if let Ok(path) = path.canonicalize() {
-                if path.is_dir() {
-                    tokio::task::spawn(super::desktop::open_dir(path));
+                if path.is_dir() || select {
+                    tokio::task::spawn(super::desktop::open_dir(path, select));
                 } else {
                     tokio::task::spawn(super::desktop::launch_file_safe(
                         path,

@@ -441,7 +441,7 @@ mod tests {
             playing_state: "{loader} {loader_version} · {version}".to_string(),
             large_image_text: "Noctrinth ({account})".to_string(),
             button_label: "Get Noctrinth".to_string(),
-            button_url: "https://everelsu.github.io/Noctrinth/".to_string(),
+            button_url: "https://noctrinth.com/".to_string(),
             ..DiscordRpcConfig::default()
         };
         let ctx = TemplateContext {
@@ -460,7 +460,7 @@ mod tests {
             payload.button,
             Some((
                 "Get Noctrinth".to_string(),
-                "https://everelsu.github.io/Noctrinth/".to_string()
+                "https://noctrinth.com/".to_string()
             ))
         );
     }

@@ -4,13 +4,14 @@ import type {
 	CreationFlowContextValue,
 	CreationFlowModal,
 } from '@modrinth/ui'
-import { provide, ref, useTemplateRef } from 'vue'
+import { ref, useTemplateRef } from 'vue'
 import type { ComponentExposed } from 'vue-component-type-helpers'
 import { useRouter } from 'vue-router'
 
 import type UnknownPackWarningModal from '@/components/ui/install_flow/UnknownPackWarningModal.vue'
 import type ModpackAlreadyInstalledModal from '@/components/ui/modal/ModpackAlreadyInstalledModal.vue'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { provideInstanceCreation } from '@/features/instances/instance-creation-context'
 import { get_project, get_search_results } from '@/helpers/cache.js'
 import { import_instance, remove_source_instance } from '@/helpers/import.js'
 import {
@@ -65,18 +66,20 @@ export function setupCreationModal(
 			}))
 	}
 
-	provide('showCreationModal', async (options?: { importMode?: boolean }) => {
-		await installationModal.value?.show()
-		if (!options?.importMode) return
+	provideInstanceCreation({
+		showCreationModal: async (options?: { importMode?: boolean }) => {
+			await installationModal.value?.show()
+			if (!options?.importMode) return
 
-		const flow = installationModal.value?.ctx
-		if (!flow) return
-		flow.isImportMode.value = true
-		flow.modal.value?.setStage('import-instance')
-	})
-	provide('showImportModal', async () => {
-		await installationModal.value?.show()
-		installationModal.value?.ctx.setImportMode()
+			const flow = installationModal.value?.ctx
+			if (!flow) return
+			flow.isImportMode.value = true
+			flow.modal.value?.setStage('import-instance')
+		},
+		showImportModal: async () => {
+			await installationModal.value?.show()
+			installationModal.value?.ctx.setImportMode()
+		},
 	})
 
 	async function navigateToCreatedInstance(

@@ -1,4 +1,4 @@
-import { BoxIcon } from '@modrinth/assets'
+import { BoxIcon, FilterIcon } from '@modrinth/assets'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 
@@ -299,6 +299,36 @@ export const WithFilterIcon: Story = {
 	},
 }
 
+export const IconTrigger: Story = {
+	render: () => ({
+		components: { DropdownFilterBar, FilterIcon },
+		setup() {
+			const selected = ref<Record<string, string[]>>({})
+			return { categories: defaultCategories, selected }
+		},
+		template: /* html */ `
+			<div class="flex flex-wrap items-center justify-end gap-2">
+				<DropdownFilterBar
+					v-model="selected"
+					:categories="categories"
+					:show-label="false"
+					add-label="Filter"
+					add-button-class="!size-10 !p-0 !border-0 !shadow-none"
+					apply-immediately
+				>
+					<template #add-button>
+						<FilterIcon />
+					</template>
+				</DropdownFilterBar>
+			</div>
+		`,
+	}),
+	args: {
+		modelValue: {},
+		categories: defaultCategories,
+	},
+}
+
 export const SearchableCategories: Story = {
 	render: () => ({
 		components: { BoxIcon, DropdownFilterBar },
@@ -583,7 +613,7 @@ export const CustomControls: Story = {
 						</label>
 					</template>
 					<template #category-footer="{ setSelectedValues }">
-						<div class="border-0 border-t border-solid border-surface-5 px-6 py-2.5">
+						<div class="border-0 border-t border-surface-5 px-6 py-2.5">
 							<button
 								type="button"
 								class="border-0 bg-transparent p-0 text-sm font-semibold text-secondary shadow-none transition-colors hover:bg-transparent hover:text-contrast"
@@ -596,7 +626,7 @@ export const CustomControls: Story = {
 					<template #preview-footer="{ category, setSelectedValues, closeMenu }">
 						<div
 							v-if="category.key === 'version'"
-							class="flex flex-wrap items-center gap-3 border-0 border-t border-solid border-surface-5 px-6 py-2.5"
+							class="flex flex-wrap items-center gap-3 border-0 border-t border-surface-5 px-6 py-2.5"
 						>
 							<span class="shrink-0 whitespace-nowrap text-sm font-semibold text-primary">
 								Versions above
@@ -605,7 +635,7 @@ export const CustomControls: Story = {
 								v-model="minimumDownloads"
 								type="text"
 								inputmode="numeric"
-								class="h-8 w-16 rounded-lg border border-solid border-surface-5 bg-surface-3 px-2 text-center text-sm font-semibold text-primary outline-none"
+								class="h-8 w-16 rounded-lg border border-surface-5 bg-surface-3 px-2 text-center text-sm font-semibold text-primary outline-none"
 								aria-label="Version downloads threshold"
 								@keydown.enter.prevent.stop="setSelectedValues(['1.21.5', '1.21.4']); closeMenu($event)"
 							/>

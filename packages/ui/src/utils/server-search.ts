@@ -102,6 +102,15 @@ export const SERVER_LANGUAGES = {
 	zu: defineMessage({ id: 'project.server.language.zu', defaultMessage: 'Zulu' }),
 }
 
+export const SERVER_SORT_TYPES: SortType[] = [
+	{ display: 'Relevance', name: 'relevance' },
+	{ display: 'Verified Plays', name: 'minecraft_java_server.verified_plays_2w' },
+	{ display: 'Players', name: 'minecraft_java_server.ping.data.players_online' },
+	{ display: 'Followers', name: 'follows' },
+	{ display: 'Date Published', name: 'date_created' },
+	{ display: 'Date Updated', name: 'date_modified' },
+]
+
 const SERVER_SORT_TYPE_MESSAGES = {
 	relevance: defineMessage({ id: 'search.sort.relevance', defaultMessage: 'Relevance' }),
 	verifiedPlays: defineMessage({
@@ -373,8 +382,8 @@ export function useServerSearch(opts: {
 				id: 'advanced',
 				formatted_name: formatMessage(
 					defineMessage({
-						id: 'search.filter_type.advanced',
-						defaultMessage: 'Advanced exclusions',
+						id: 'search.filter_type.disclosures',
+						defaultMessage: 'Disclosures',
 					}),
 				),
 				supported_project_types: ['server'],
@@ -382,6 +391,7 @@ export function useServerSearch(opts: {
 				query_param: 'a',
 				supports: ['exclude'],
 				searchable: false,
+				advanced: true,
 				ordering: -1000,
 				options: createDisclosureFilterOptions(formatMessage, ['server']),
 			},

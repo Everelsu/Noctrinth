@@ -4,7 +4,9 @@
 		class="card-surface flex min-w-0 flex-col gap-2 rounded-xl border-surface-3 bg-surface-2 p-2.5 text-sm shadow-none"
 	>
 		<div class="flex min-w-0 flex-col gap-2">
-			<div class="flex items-center gap-2">
+			<div
+				class="sticky top-0 z-10 -mx-2.5 -mb-2 -mt-2.5 flex items-center gap-2 rounded-t-xl bg-surface-2 px-2.5 pb-2 pt-2.5"
+			>
 				<button
 					type="button"
 					class="text-normal flex min-w-0 flex-1 items-center gap-1 border-0 bg-transparent p-0 text-left font-medium text-contrast"
@@ -161,7 +163,7 @@
 									/>
 									<IssueMessage
 										v-else
-										class="issue-message markdown-body min-h-12 rounded-xl border border-solid border-surface-4 px-2.5 pb-2.5 text-xs [overflow-wrap:anywhere]"
+										class="issue-message min-h-12 rounded-xl border border-surface-4 px-2.5 pb-2.5 text-xs [overflow-wrap:anywhere]"
 										:message="displayMessage"
 										highlighted
 									/>

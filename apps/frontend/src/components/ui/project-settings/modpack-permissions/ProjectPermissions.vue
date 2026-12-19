@@ -4,10 +4,12 @@ import {
 	ArrowDown10Icon,
 	ArrowDownWideNarrowIcon,
 	ClockArrowDownIcon,
+	FileSearchCornerIcon,
 	FoldVerticalIcon,
 	PauseIcon,
 	ScaleIcon,
 	SearchIcon,
+	ShieldCheckIcon,
 	SpinnerIcon,
 	TrashIcon,
 	UnfoldVerticalIcon,
@@ -525,7 +527,11 @@ function dismissInfoBanner() {
 	>
 		<IntlFormatted :message-id="messages.infoBannerDescription">
 			<template #link="{ children }">
-				<nuxt-link class="text-link" to="/news/article/modpack-permissions/" target="_blank">
+				<nuxt-link
+					class="text-link hover:underline"
+					to="/news/article/modpack-permissions/"
+					target="_blank"
+				>
 					<component :is="() => children" />
 				</nuxt-link>
 			</template>
@@ -724,7 +730,7 @@ function dismissInfoBanner() {
 				<EmptyState
 					v-if="filteredGroups.length === 0"
 					:heading="formatMessage(messages.noResults)"
-					type="no-search-result"
+					:icon="FileSearchCornerIcon"
 				/>
 			</TransitionGroup>
 		</div>
@@ -738,7 +744,7 @@ function dismissInfoBanner() {
 		<EmptyState
 			:heading="formatMessage(messages.emptyStateHeading)"
 			:description="formatMessage(messages.emptyStateDescription)"
-			type="done"
+			:icon="ShieldCheckIcon"
 		/>
 	</template>
 </template>

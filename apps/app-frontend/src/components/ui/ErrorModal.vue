@@ -18,6 +18,7 @@ import {
 	defineMessages,
 	injectNotificationManager,
 	IntlFormatted,
+	MarkdownBody,
 	useVIntl,
 } from '@modrinth/ui'
 import { computed, ref } from 'vue'
@@ -333,7 +334,7 @@ async function inspectDebugInfo(text) {
 <template>
 	<ModalWrapper ref="errorModal" :header="title" :closable="closable">
 		<div class="modal-body max-w-[550px]">
-			<div class="markdown-body">
+			<MarkdownBody>
 				<template v-if="errorType === 'minecraft_auth'">
 					<template v-if="metadata.serviceOutage">
 						<h3>{{ formatMessage(messages.serviceOutageHeading) }}</h3>
@@ -371,9 +372,14 @@ async function inspectDebugInfo(text) {
 						<h3>{{ formatMessage(messages.otherAccountHeading) }}</h3>
 						<p>{{ formatMessage(messages.otherAccountBody) }}</p>
 						<div class="cta-button">
-							<button class="btn btn-primary" :disabled="loadingMinecraft" @click="loginMinecraft">
+							<Button
+								type="colored"
+								color="brand"
+								:disabled="loadingMinecraft"
+								@click="loginMinecraft"
+							>
 								<LogInIcon /> {{ formatMessage(messages.tryAnotherAccount) }}
-							</button>
+							</Button>
 						</div>
 						<h3>{{ formatMessage(messages.gamePassHeading) }}</h3>
 						<p>
@@ -387,9 +393,14 @@ async function inspectDebugInfo(text) {
 						</p>
 					</template>
 					<div class="cta-button">
-						<button class="btn btn-primary" :disabled="loadingMinecraft" @click="loginMinecraft">
+						<Button
+							type="colored"
+							color="brand"
+							:disabled="loadingMinecraft"
+							@click="loginMinecraft"
+						>
 							<LogInIcon /> {{ formatMessage(messages.trySigningInAgain) }}
-						</button>
+						</Button>
 					</div>
 				</template>
 				<template v-if="errorType === 'directory_move'">
@@ -406,12 +417,12 @@ async function inspectDebugInfo(text) {
 					</template>
 
 					<div class="cta-button">
-						<button class="btn" @click="retryDirectoryChange">
+						<Button @click="retryDirectoryChange">
 							<UpdatedIcon /> {{ formatMessage(messages.retryDirectoryChange) }}
-						</button>
-						<button class="btn btn-danger" @click="cancelDirectoryChange">
+						</Button>
+						<Button type="colored" color="red" @click="cancelDirectoryChange">
 							<XIcon /> {{ formatMessage(messages.cancelDirectoryChange) }}
-						</button>
+						</Button>
 					</div>
 				</template>
 				<template v-else-if="errorType === 'state_init'">
@@ -426,9 +437,9 @@ async function inspectDebugInfo(text) {
 					<p>{{ formatMessage(messages.noLoaderBody) }}</p>
 					<p>{{ formatMessage(messages.noLoaderFix) }}</p>
 					<div class="cta-button">
-						<button class="btn btn-primary" :disabled="loadingRepair" @click="repairInstance">
+						<Button type="colored" color="brand" :disabled="loadingRepair" @click="repairInstance">
 							<HammerIcon /> {{ formatMessage(messages.repairInstance) }}
-						</button>
+						</Button>
 					</div>
 				</template>
 				<template v-else>
@@ -446,7 +457,7 @@ async function inspectDebugInfo(text) {
 						</IntlFormatted>
 					</p>
 				</template>
-			</div>
+			</MarkdownBody>
 			<div class="flex items-center gap-2">
 				<ButtonLink :href="supportLink" @click="errorModal.hide()"
 					><ChatIcon /> {{ formatMessage(messages.getSupport) }}</ButtonLink
@@ -521,7 +532,7 @@ async function inspectDebugInfo(text) {
 }
 </style>
 
-<style scoped lang="scss">
+<style scoped>
 .cta-button {
 	display: flex;
 	align-items: center;

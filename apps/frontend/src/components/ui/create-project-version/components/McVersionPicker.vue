@@ -5,12 +5,10 @@
 				Minecraft versions <span class="text-red">*</span>
 			</span>
 
-			<Chips
+			<SegmentedControl
 				v-model="versionType"
 				:items="['release', 'all']"
-				:never-empty="true"
-				:capitalize="true"
-				size="small"
+				:format-label="capitalizeString"
 			/>
 		</div>
 		<Input
@@ -21,7 +19,7 @@
 			wrapper-class="w-full"
 		/>
 		<div
-			class="flex h-72 select-none flex-col gap-3 overflow-y-auto rounded-xl border border-solid border-surface-5 p-3 py-4"
+			class="flex h-72 select-none flex-col gap-3 overflow-y-auto rounded-xl border border-surface-5 p-3 py-4"
 		>
 			<div v-for="group in groupedGameVersions" :key="group.key" class="space-y-1.5">
 				<span class="font-semibold">{{ group.key }}</span>
@@ -92,7 +90,8 @@
 <script lang="ts" setup>
 import type { Labrinth } from '@modrinth/api-client'
 import { SearchIcon } from '@modrinth/assets'
-import { Button, Chips, Input } from '@modrinth/ui'
+import { Button, Input, SegmentedControl } from '@modrinth/ui'
+import { capitalizeString } from '@modrinth/utils'
 import { useMagicKeys } from '@vueuse/core'
 import { computed, nextTick, onMounted, ref } from 'vue'
 

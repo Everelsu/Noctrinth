@@ -65,7 +65,7 @@ const messages = defineMessages({
 
 <template>
 	<div class="flex flex-col gap-6">
-		<div class="flex flex-col gap-6 border-0 border-b border-solid border-surface-5 pb-6">
+		<div class="flex flex-col gap-6 border-0 border-b border-surface-5 pb-6">
 			<template v-if="settings">
 				<div data-settings-search="memory" class="flex flex-col gap-2.5 rounded-lg">
 					<h2 class="m-0 text-lg font-semibold text-contrast">

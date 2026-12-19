@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NewspaperIcon } from '@modrinth/assets'
+import { ExternalIcon } from '@modrinth/assets'
 import { ButtonLink, defineMessages, NewsArticleCard, useVIntl } from '@modrinth/ui'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, watch } from 'vue'
@@ -38,24 +38,25 @@ watch(error, (error) => {
 </script>
 
 <template>
-	<div class="p-4 flex flex-col items-center">
-		<h3 class="text-base mb-4 text-primary font-medium m-0 text-left w-full">
-			{{ formatMessage(messages.news) }}
-		</h3>
-		<div class="space-y-4 flex flex-col items-center w-full">
+	<section class="px-4 py-2">
+		<div class="mb-2 flex h-6 items-center">
+			<h3 class="m-0 min-w-0 truncate text-base font-semibold text-contrast">
+				{{ formatMessage(messages.news) }}
+			</h3>
+		</div>
+		<div class="flex flex-col gap-4">
 			<NewsArticleCard v-for="item in news" :key="item.path" :article="item" />
 		</div>
-		<div class="my-4 flex w-full flex-col gap-2">
+		<div class="mt-4 flex w-full flex-col gap-2">
 			<ButtonLink
 				type="colored"
 				color="brand"
-				size="xl"
 				:href="NOCTRINTH_NEWS_URL"
 				target="_blank"
 				class="justify-center"
 			>
-				<NewspaperIcon />
 				{{ formatMessage(messages.noctrinthNews) }}
+				<ExternalIcon />
 			</ButtonLink>
 			<ButtonLink
 				type="quiet"
@@ -64,7 +65,8 @@ watch(error, (error) => {
 				class="justify-center"
 			>
 				{{ formatMessage(messages.modrinthNews) }}
+				<ExternalIcon />
 			</ButtonLink>
 		</div>
-	</div>
+	</section>
 </template>

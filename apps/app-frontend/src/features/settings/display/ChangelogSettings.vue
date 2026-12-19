@@ -270,7 +270,7 @@ const entries = computed<ChangelogEntry[]>(() =>
 			<p class="m-0 text-sm text-secondary">
 				{{ formatMessage(messages.noctrinthNote) }}
 			</p>
-			<Button @click="openUrl('https://everelsu.github.io/Noctrinth/changelog/')">
+			<Button @click="openUrl('https://noctrinth.com/changelog/')">
 				<ExternalIcon />
 				{{ formatMessage(messages.openNoctrinthChangelog) }}
 			</Button>

@@ -11,7 +11,7 @@
 		<div v-if="layout === 'grid'" :class="[baseCardStyle, 'flex flex-col']">
 			<div
 				:style="{ '--_project-color': cssColor }"
-				class="relative bg-project-gradient overflow-clip aspect-[2/1] w-full border-0 border-b-[1px] border-solid border-surface-4"
+				class="relative bg-project-gradient overflow-clip aspect-[2/1] w-full border-0 border-b border-surface-4"
 			>
 				<img
 					v-if="banner"
@@ -89,7 +89,7 @@
 						v-if="downloads !== undefined || followers !== undefined"
 						class="flex items-center gap-3 justify-between flex-wrap"
 					>
-						<div class="flex items-center gap-3 no-wrap flex-wrap">
+						<div class="flex flex-wrap items-center gap-3 whitespace-nowrap">
 							<ProjectCardStats :downloads="downloads" :followers="followers" />
 						</div>
 						<ProjectCardDate v-if="date && autoDisplayDate" :type="autoDisplayDate" :date="date" />
@@ -256,7 +256,7 @@ const props = defineProps<{
 }>()
 
 const baseCardStyle = computed(() => [
-	'w-full h-full card-surface overflow-hidden transition-all smart-clickable:outline-on-focus smart-clickable:highlight-on-hover',
+	'w-full h-full card-surface overflow-hidden transition-[transform,opacity,background-color,border-color] smart-clickable:outline-on-focus smart-clickable:highlight-on-hover',
 	{ 'shadow-none': props.noShadow },
 ])
 

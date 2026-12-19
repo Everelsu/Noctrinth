@@ -1,22 +1,29 @@
 <template>
 	<ProjectCreateModal ref="projectCreateModal" />
 	<CollectionCreateModal ref="collectionCreateModal" />
-	<UserProfilePageLayout
-		:user-id="userId"
-		:project-type="projectType"
-		:display-mode="cosmetics.searchDisplayMode.user"
-		:sidebar-position="cosmetics.leftContentLayout ? 'left' : 'right'"
-		:site-url="config.public.siteUrl"
-		:on-create-project="openProjectCreateModal"
-		:on-create-collection="openCollectionCreateModal"
+	<div
+		:class="{
+			'min-[1060px]:[--ad-slot-height:280px] min-[1060px]:[--ad-slot-width:336px] min-[1060px]:[--page-sidebar-width:21rem]':
+				!auth.user,
+		}"
 	>
-		<template v-if="showCreatorStats" #header-details="{ user }">
-			<CreatorStatusStats :id="user.id" kind="user" class="!mt-0 !text-base" />
-		</template>
-		<template #sidebar>
-			<AdPlaceholder v-if="!auth.user" />
-		</template>
-	</UserProfilePageLayout>
+		<UserProfilePageLayout
+			:user-id="userId"
+			:project-type="projectType"
+			:display-mode="cosmetics.searchDisplayMode.user"
+			:sidebar-position="cosmetics.leftContentLayout ? 'left' : 'right'"
+			:site-url="config.public.siteUrl"
+			:on-create-project="openProjectCreateModal"
+			:on-create-collection="openCollectionCreateModal"
+		>
+			<template v-if="showCreatorStats" #header-details="{ user }">
+				<CreatorStatusStats :id="user.id" kind="user" class="!mt-0 !text-base" />
+			</template>
+			<template #sidebar>
+				<AdPlaceholder v-if="!auth.user" />
+			</template>
+		</UserProfilePageLayout>
+	</div>
 </template>
 
 <script setup lang="ts">
@@ -44,7 +51,7 @@ const userProfile = provideUserProfile({
 	getCollections: (userId) => client.labrinth.users_v2.getCollections(userId),
 	patchUser: (userId, patch) => {
 		const request = () => client.labrinth.users_v2.patch(userId, patch)
-		if (patch.username != null) {
+		if (patch.username != null || patch.role != null) {
 			return runPrivileged(request)
 		}
 		return request()

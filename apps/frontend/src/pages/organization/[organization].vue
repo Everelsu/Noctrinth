@@ -5,7 +5,11 @@
 	<div
 		v-else-if="organization"
 		class="new-page sidebar"
-		:class="{ 'alt-layout': cosmetics.leftContentLayout || routeHasSettings }"
+		:class="{
+			'alt-layout': cosmetics.leftContentLayout || routeHasSettings,
+			'min-[1060px]:[--ad-slot-height:280px] min-[1060px]:[--ad-slot-width:336px] min-[1060px]:[--page-sidebar-width:21rem]':
+				!auth.user && !routeHasSettings,
+		}"
 	>
 		<ModalCreation ref="modal_creation" :organization-id="organization.id" />
 		<template v-if="routeHasSettings">
@@ -492,7 +496,7 @@ async function copyPermalink() {
 }
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 .page-header__settings {
 	display: flex;
 	flex-direction: row;
@@ -637,7 +641,7 @@ async function copyPermalink() {
 		background-color: transparent;
 		box-shadow: none;
 
-		:deep(.title) {
+		& :deep(.title) {
 			font-size: var(--font-size-nm) !important;
 		}
 	}

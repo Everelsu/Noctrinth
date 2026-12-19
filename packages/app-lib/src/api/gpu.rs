@@ -41,6 +41,7 @@ pub enum GpuPreference {
     HighPerformance,
 }
 
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 impl GpuPreference {
     fn from_registry_value(value: &str) -> Self {
         // Stored as `GpuPreference=N;`, sometimes alongside other fields.
@@ -85,6 +86,7 @@ pub struct JavaGpuStatus {
 /// Integrated parts are named for the CPU line rather than a card, and vendors
 /// are consistent enough about it for a hint. It only ever changes wording, so
 /// a wrong guess costs nothing.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn looks_integrated(name: &str) -> bool {
     let name = name.to_lowercase();
     const INTEGRATED_MARKERS: [&str; 7] = [

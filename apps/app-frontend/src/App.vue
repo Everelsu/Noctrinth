@@ -37,6 +37,7 @@ import {
 	I18nDebugPanel,
 	IconButton,
 	LoadingBar,
+	MarkdownBody,
 	NotificationPanel,
 	PopupNotificationPanel,
 	provideFileDownload,
@@ -71,10 +72,13 @@ import { saveWindowState, StateFlags } from '@tauri-apps/plugin-window-state'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 
+import { getReusableStoredAccount } from '@/app/runtime/reusable-stored-account'
 import { useAppZoom } from '@/app/runtime/use-app-zoom'
 import { useRouteLoading } from '@/app/runtime/use-route-loading'
 import { useSharedInstanceLockSync } from '@/app/runtime/use-shared-instance-lock-sync'
+import RouteScope from '@/app/shell/RouteScope.vue'
 import AppSidebar from '@/app/shell/sidebar/index.vue'
+import { useSidebarSize } from '@/app/shell/sidebar/sidebar-size'
 import AppTitleBar from '@/app/shell/title-bar/index.vue'
 import CurseforgePendingFilesModal from '@/components/ui/curseforge/CurseforgePendingFilesModal.vue'
 import { trackExternalFileDownload } from '@/components/ui/download-manager/external-file-downloads'
@@ -111,6 +115,7 @@ import { useInstanceMetadataRefresh } from '@/composables/use-instance-metadata-
 import { useQuickInstanceLimit } from '@/composables/use-quick-instance-limit.ts'
 import { isDarkTheme, useTheme } from '@/composables/use-theme.ts'
 import { config } from '@/config'
+import { useBrowseRoutePrefetch } from '@/features/browse/use-browse-route-prefetch'
 import { guideMessages } from '@/features/guides/guide-messages'
 import GuideHubModal from '@/features/guides/GuideHubModal.vue'
 import GuideSpotlightOverlay from '@/features/guides/GuideSpotlightOverlay.vue'
@@ -122,9 +127,14 @@ import {
 	createInstanceLaunchState,
 	provideInstanceLaunchState,
 } from '@/features/instances/launch-state'
+import {
+	instanceKeys,
+	instanceListQueryOptions,
+	screenshotKeys,
+} from '@/features/instances/queries'
+import SharedInstanceLockNotice from '@/features/instances/SharedInstanceLockNotice.vue'
 import { maxMemoryQueryOptions } from '@/features/java/queries'
-import SharedInstanceLockNotice from '@/features/library/shared-instances/shared-instance-lock-notice.vue'
-import SharedInstanceModals from '@/features/library/shared-instances/shared-instance-modals.vue'
+import SharedInstanceModals from '@/features/library/shared-instances/SharedInstanceModals.vue'
 import { provideMinecraftAccounts } from '@/features/minecraft-accounts/context'
 import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
 import WinterSnow from '@/features/settings/display/WinterSnow.vue'
@@ -212,15 +222,10 @@ import {
 	isNetworkMetered,
 	setRestartAfterPendingUpdate,
 } from '@/helpers/utils.js'
-import { start_join_server, start_join_singleplayer_world } from '@/helpers/worlds.ts'
 import i18n, { setLocale } from '@/i18n.config'
-import {
-	instanceKeys,
-	instanceListQueryOptions,
-	screenshotKeys,
-} from '@/pages/instance/query-options'
 import { createFileDownload } from '@/platform/adapters/file-download'
 import { createIconCache } from '@/platform/adapters/icon-cache'
+import { startJoinServer, startJoinSingleplayerWorld } from '@/platform/app-lib/worlds/commands'
 import { createAppClient } from '@/platform/modrinth-client'
 import { initializeStartupWindow } from '@/platform/startup-window'
 import {
@@ -279,7 +284,6 @@ async function handleFullscreenChange() {
 }
 
 const APP_LEFT_NAV_WIDTH = '4rem'
-const APP_SIDEBAR_WIDTH = 300
 const INTERCOM_BUBBLE_DEFAULT_PADDING = 20
 const credentials = ref()
 const storedModrinthAccounts = ref([])
@@ -348,7 +352,7 @@ const hostingIntercom = useHostingIntercom({
 	identityKey: hostingIntercomIdentityKey,
 	horizontalPadding: computed(() =>
 		sidebarVisible.value
-			? APP_SIDEBAR_WIDTH + INTERCOM_BUBBLE_DEFAULT_PADDING
+			? sidebarWidth.value + INTERCOM_BUBBLE_DEFAULT_PADDING
 			: INTERCOM_BUBBLE_DEFAULT_PADDING,
 	),
 })
@@ -377,6 +381,7 @@ useAppEvent('ads_consent_required', handleAdsConsentRequired, appEvents)
 
 const tauriApiClient = createAppClient()
 provideModrinthClient(tauriApiClient)
+useBrowseRoutePrefetch(tauriApiClient)
 provideServerOnboardingFlow(createServerOnboardingFlow())
 provideServerInviteHandoff(createServerInviteHandoff())
 provideFileDownload(createFileDownload(tauriApiClient, trackExternalFileDownload))
@@ -417,8 +422,25 @@ const hasPlus = computed(
 // behind this flag so the sync stays a one-line diff — flip it to re-enable
 // the ad window, the consent popup and the Modrinth+ upsell.
 const ADS_ENABLED = false
+const { width: sidebarWidth, animatedWidth: animatedSidebarWidth } = useSidebarSize(hasPlus)
+const sidebarWidthPx = computed(() => `${animatedSidebarWidth.value}px`)
+const offline = ref(!navigator.onLine)
+function handleWindowOffline() {
+	offline.value = true
+}
+function handleWindowOnline() {
+	offline.value = false
+}
+window.addEventListener('offline', handleWindowOffline)
+window.addEventListener('online', handleWindowOnline)
+
 const showAd = computed(
-	() => ADS_ENABLED && sidebarVisible.value && !hasPlus.value && credentials.value !== undefined,
+	() =>
+		ADS_ENABLED &&
+		sidebarVisible.value &&
+		!hasPlus.value &&
+		credentials.value !== undefined &&
+		!offline.value,
 )
 const adConsentAvailable = computed(
 	() => ADS_ENABLED && credentials.value !== undefined && !hasPlus.value,
@@ -429,7 +451,7 @@ providePageContext({
 	adConsentAvailable,
 	floatingActionBarOffsets: {
 		left: ref(APP_LEFT_NAV_WIDTH),
-		right: computed(() => (sidebarVisible.value ? `${APP_SIDEBAR_WIDTH}px` : '0px')),
+		right: computed(() => (sidebarVisible.value ? sidebarWidthPx.value : '0px')),
 	},
 	intercomBubble: hostingIntercom.intercomBubble,
 	featureFlags: {
@@ -532,18 +554,8 @@ watch(
 	{ immediate: true },
 )
 
-const offline = ref(!navigator.onLine)
-function handleWindowOffline() {
-	offline.value = true
-}
-function handleWindowOnline() {
-	offline.value = false
-}
-window.addEventListener('offline', handleWindowOffline)
-window.addEventListener('online', handleWindowOnline)
 let linuxUpdateCheckInterval = null
 let updateCheckTimeout = null
-
 const os = ref('')
 const isDevEnvironment = ref(false)
 
@@ -792,10 +804,6 @@ const messages = defineMessages({
 		id: 'app.nav.loading-profile',
 		defaultMessage: 'Loading profile...',
 	},
-	switchAccount: {
-		id: 'app.nav.switch-account',
-		defaultMessage: 'Switch account',
-	},
 	addAccount: {
 		id: 'app.nav.add-account',
 		defaultMessage: 'Add account',
@@ -868,6 +876,7 @@ function handleAdsConsentRequired(required) {
 }
 
 async function setupApp() {
+	const startupCredentials = traceStartupStep('Refresh startup credentials', fetchCredentials)
 	tags.initialize()
 	await traceStartupStep('Initialize onboarding checklist', () => onboardingChecklist.initialize())
 
@@ -900,6 +909,7 @@ async function setupApp() {
 		friends_online_collapsed,
 		friends_offline_collapsed,
 		friends_pending_collapsed,
+		friends_requests_collapsed,
 		developer_mode,
 		feature_flags,
 		pending_update_toast_for_version,
@@ -977,7 +987,9 @@ async function setupApp() {
 	appSettings.friendsOnlineCollapsed = friends_online_collapsed
 	appSettings.friendsOfflineCollapsed = friends_offline_collapsed
 	appSettings.friendsPendingCollapsed = friends_pending_collapsed
+	appSettings.friendsRequestsCollapsed = friends_requests_collapsed
 	appSettings.devMode = developer_mode
+	await startupCredentials
 	stateInitialized.value = true
 	debugStartup('App state initialized')
 	await traceStartupStep('Render initialized app', nextTick)
@@ -999,9 +1011,9 @@ async function setupApp() {
 		})
 		void initNoctrinthPlugins()
 		const loaders = [
-			() => import('@/platform/adapters/browse/browse-page.vue'),
+			() => import('@/features/browse/pages/BrowsePage.vue'),
 			() => import('@/pages/instance/layout.vue'),
-			() => import('@/pages/instance/content/index.vue'),
+			() => import('@/features/instances/pages/ContentPage.vue'),
 			() => import('@/pages/project/Index.vue'),
 			() => import('@/pages/curseforge/Index.vue'),
 			() => import('@/pages/Skins.vue'),
@@ -1031,7 +1043,6 @@ async function setupApp() {
 		})
 
 	traceStartupStep('Read opening command', get_opening_command).then(handleCommand)
-	traceStartupStep('Refresh startup credentials', fetchCredentials)
 
 	if (pending_update_toast_for_version !== null) {
 		const settings = await traceStartupStep(
@@ -1111,6 +1122,7 @@ const contentInstall = createContentInstall({
 provideContentInstall(contentInstall)
 const {
 	instances: contentInstallInstances,
+	loaders: contentInstallAllLoaders,
 	compatibleLoaders: contentInstallLoaders,
 	gameVersions: contentInstallGameVersions,
 	loading: contentInstallLoading,
@@ -1129,6 +1141,7 @@ const {
 	handleModpackDuplicateCreateAnyway: handleContentInstallModpackDuplicateCreateAnyway,
 	handleModpackDuplicateGoToInstance: handleContentInstallModpackDuplicateGoToInstance,
 	setIncompatibilityWarningModal: setContentIncompatibilityWarningModal,
+	incompatibilityWarningMode: contentInstallIncompatibilityWarningMode,
 	incompatibilityWarningVersions: contentInstallIncompatibilityWarningVersions,
 	incompatibilityWarningCurrentGameVersion: contentInstallIncompatibilityWarningCurrentGameVersion,
 	incompatibilityWarningCurrentLoader: contentInstallIncompatibilityWarningCurrentLoader,
@@ -1384,7 +1397,7 @@ async function fetchCredentials(verifiedCredentials) {
 			return
 		}
 		creds.user = await traceStartupStep('Fetch signed-in user', () =>
-			get_user(creds.user_id, 'bypass'),
+			get_user(creds.user_id, 'bypass').catch(() => get_user(creds.user_id)),
 		).catch(() => undefined)
 		creds.user ??= storedModrinthAccounts.value.find((account) => account.user_id === creds.user_id)
 			?.user ?? { id: creds.user_id, username: creds.user_id, avatar_url: null }
@@ -1411,6 +1424,15 @@ async function signIn(flow = 'sign-in', addAccount = false) {
 }
 
 async function requestSignIn(flow = 'sign-in', addAccount = false) {
+	const reusableAccount = getReusableStoredAccount(
+		{ flow, addAccount, hasSession: !!credentials.value?.session },
+		storedModrinthAccounts.value,
+	)
+	if (reusableAccount) {
+		await switchModrinthAccount(reusableAccount)
+		return
+	}
+
 	await modrinthLoginModal.value?.showSigningIn(flow, addAccount)
 }
 
@@ -1568,7 +1590,7 @@ const modrinthAccountMenuOptions = computed(() => [
 	},
 	{
 		id: 'switch-account',
-		label: formatMessage(messages.switchAccount),
+		label: formatMessage(commonMessages.switchAccountButton),
 		icon: ArrowLeftRightIcon,
 		type: 'submenu',
 		options: accountSwitcherOptions.value,
@@ -1796,9 +1818,9 @@ async function handleCommand(e) {
 		if (!instance || instance.launch_blocked) return
 
 		if (e.server) {
-			await start_join_server(e.id, e.server).catch(handleError)
+			await startJoinServer(e.id, e.server).catch(handleError)
 		} else if (e.singleplayer_world) {
-			await start_join_singleplayer_world(e.id, e.singleplayer_world).catch(handleError)
+			await startJoinSingleplayerWorld(e.id, e.singleplayer_world).catch(handleError)
 		} else {
 			await run(e.id).catch(handleError)
 		}
@@ -2314,7 +2336,7 @@ async function installUpdate() {
 setAppUpdateActions({
 	download: downloadAvailableUpdate,
 	install: installUpdate,
-	changelog: () => openUrl('https://everelsu.github.io/Noctrinth/changelog/'),
+	changelog: () => openUrl('https://noctrinth.com/changelog/'),
 })
 
 async function openModrinthProjectLinkInApp(parsed) {
@@ -2450,6 +2472,7 @@ registerGuideActions({
 			'disable-advanced-rendering': !appTheme.advancedRendering,
 			'is-splash-revealing': splashRevealing,
 		}"
+		:style="{ '--right-bar-width': sidebarWidthPx }"
 	>
 		<Transition name="fade">
 			<div
@@ -2519,13 +2542,6 @@ registerGuideActions({
 				data-guide="nav-home"
 				to="/"
 				:is-primary="(route) => route.path === '/'"
-				:is-subpage="
-					() =>
-						(route.path.startsWith('/browse') ||
-							route.path.startsWith('/project') ||
-							route.path.startsWith('/curseforge')) &&
-						route.query.i
-				"
 			>
 				<PlayIcon class="ml-0.5" />
 			</NavButton>
@@ -2696,6 +2712,7 @@ registerGuideActions({
 			'sidebar-enabled': sidebarVisible,
 			'disable-advanced-rendering': !appTheme.advancedRendering,
 		}"
+		:style="{ '--right-bar-width': sidebarWidthPx }"
 	>
 		<div data-noctrinth-main class="app-viewport flex-grow router-view">
 			<WinterSnow v-if="appTheme.showWinterSnow" :sidebar-visible="sidebarVisible" />
@@ -2729,10 +2746,7 @@ registerGuideActions({
 				:header="criticalErrorMessage.header"
 				class="m-6 mb-0"
 			>
-				<div
-					class="markdown-body text-primary"
-					v-html="renderString(criticalErrorMessage.body ?? '')"
-				></div>
+				<MarkdownBody class="text-primary" :html="renderString(criticalErrorMessage.body ?? '')" />
 			</Admonition>
 			<Transition name="nm-rise">
 				<Admonition
@@ -2755,17 +2769,13 @@ registerGuideActions({
 				</Admonition>
 			</Transition>
 			<HostingUpdateRequired v-if="hostingUpdateRequired" />
-			<RouterView v-else v-slot="{ Component, route: currentRoute }">
+			<RouterView v-else v-slot="{ Component, route: viewRoute }">
 				<template v-if="Component">
-					<KeepAlive :include="['LibraryPage']">
-						<Suspense @pending="onSuspensePending" @resolve="onSuspenseResolve">
-							<component
-								:is="Component"
-								:key="currentRoute.matched[0]?.path ?? currentRoute.path"
-								class="nm-page-enter"
-							/>
-						</Suspense>
-					</KeepAlive>
+					<Suspense @pending="onSuspensePending" @resolve="onSuspenseResolve">
+						<RouteScope :key="viewRoute.matched[0]?.path ?? viewRoute.path" :route="viewRoute">
+							<component :is="Component" class="nm-page-enter" />
+						</RouteScope>
+					</Suspense>
 				</template>
 			</RouterView>
 		</div>
@@ -2782,7 +2792,10 @@ registerGuideActions({
 		/>
 	</div>
 	<I18nDebugPanel />
-	<NotificationPanel :has-sidebar="sidebarVisible" />
+	<NotificationPanel
+		:has-sidebar="sidebarVisible"
+		:style="{ '--right-bar-width': sidebarWidthPx }"
+	/>
 	<PopupNotificationPanel :has-sidebar="sidebarVisible" />
 	<ErrorModal ref="errorModal" />
 	<NoctrinthCrashModal />
@@ -2794,6 +2807,7 @@ registerGuideActions({
 	<ContentInstallModal
 		ref="modInstallModal"
 		:instances="contentInstallInstances"
+		:loaders="contentInstallAllLoaders"
 		:compatible-loaders="contentInstallLoaders"
 		:game-versions="contentInstallGameVersions"
 		:loading="contentInstallLoading"
@@ -2818,7 +2832,7 @@ registerGuideActions({
 	<AddServerToInstanceModal ref="addServerToInstanceModal" />
 	<ContentUpdaterModal
 		ref="incompatibilityWarningModal"
-		mode="incompatibility-warning"
+		:mode="contentInstallIncompatibilityWarningMode"
 		:versions="contentInstallIncompatibilityWarningVersions"
 		:current-game-version="contentInstallIncompatibilityWarningCurrentGameVersion"
 		:current-loader="contentInstallIncompatibilityWarningCurrentLoader"
@@ -2846,12 +2860,11 @@ registerGuideActions({
 	<GuideSpotlightOverlay />
 </template>
 
-<style lang="scss" scoped>
+<style scoped>
 .app-grid-layout,
 .app-contents {
 	--top-bar-height: 3rem;
 	--left-bar-width: 4rem;
-	--right-bar-width: 300px;
 }
 
 .app-grid-layout {
@@ -2860,7 +2873,7 @@ registerGuideActions({
 	grid-template-columns: auto 1fr;
 	grid-template-rows: auto minmax(0, 1fr);
 	position: relative;
-	//z-index: 0;
+	/*z-index: 0; */
 	background-color: var(--color-raised-bg);
 	height: 100vh;
 }
@@ -2894,7 +2907,7 @@ registerGuideActions({
 	position: relative;
 	z-index: 2;
 
-	> :deep(*) {
+	& > :deep(*) {
 		flex-shrink: 0;
 	}
 }
@@ -2916,13 +2929,13 @@ registerGuideActions({
 
 	display: grid;
 	grid-template-columns: 1fr 0px;
-	// The column itself opens and closes: the page narrows and widens in step
-	// with the sidebar sliding in, rather than jumping before or after it. The
-	// sidebar keeps its width and is uncovered by the column, which is the slide.
+	/* The column itself opens and closes: the page narrows and widens in step
+	 * with the sidebar sliding in, rather than jumping before or after it. The
+	 * sidebar keeps its width and is uncovered by the column, which is the slide. */
 	transition: grid-template-columns 0.42s var(--nm-sheet);
 
 	&.sidebar-enabled {
-		grid-template-columns: 1fr 300px;
+		grid-template-columns: 1fr var(--right-bar-width);
 
 		.app-sidebar {
 			opacity: 1;
@@ -2953,8 +2966,8 @@ registerGuideActions({
 		box-shadow: none;
 	}
 
-	*,
-	:deep(*) {
+	& *,
+	& :deep(*) {
 		box-shadow: none !important;
 		--tw-drop-shadow:;
 	}
@@ -2965,7 +2978,10 @@ registerGuideActions({
 	height: 100%;
 	overflow: auto;
 	overflow-x: hidden;
+	overscroll-behavior: none;
 	scrollbar-gutter: stable;
+	contain: layout style;
+	will-change: scroll-position;
 }
 
 .app-contents::before {
@@ -2984,13 +3000,37 @@ registerGuideActions({
 	pointer-events: none;
 }
 
+:global(:root.os-linux) .app-contents::before,
+:global(:root.noctrinth-backdrop-active) .app-contents::before {
+	box-shadow: none;
+}
+
+@keyframes pop {
+	0% {
+		scale: 0.5;
+	}
+	50% {
+		opacity: 0.5;
+	}
+	100% {
+		scale: 1.5;
+	}
+}
+
 @media (prefers-reduced-motion: no-preference) {
 	.nav-button-animated-enter-active {
-		transition: all 0.5s cubic-bezier(0.15, 1.4, 0.64, 0.96);
+		transition:
+			transform 0.5s cubic-bezier(0.15, 1.4, 0.64, 0.96),
+			scale 0.5s cubic-bezier(0.15, 1.4, 0.64, 0.96),
+			translate 0.5s cubic-bezier(0.15, 1.4, 0.64, 0.96),
+			opacity 0.5s cubic-bezier(0.15, 1.4, 0.64, 0.96);
 	}
 
 	.nav-button-animated-leave-active {
-		transition: all 0.25s ease;
+		transition:
+			transform 0.25s ease,
+			scale 0.25s ease,
+			opacity 0.25s ease;
 	}
 
 	.nav-button-animated-enter-active {
@@ -3007,18 +3047,6 @@ registerGuideActions({
 		opacity: 0;
 	}
 
-	@keyframes pop {
-		0% {
-			scale: 0.5;
-		}
-		50% {
-			opacity: 0.5;
-		}
-		100% {
-			scale: 1.5;
-		}
-	}
-
 	.nav-button-animated-enter-from {
 		scale: 0.5;
 		translate: -2rem 0;
@@ -3031,7 +3059,7 @@ registerGuideActions({
 	}
 
 	.fade-enter-active {
-		transition: 0.25s ease-in-out;
+		transition: opacity 0.25s ease-in-out;
 	}
 
 	.fade-enter-from {

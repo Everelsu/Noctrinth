@@ -13,13 +13,13 @@
 						<IntlFormatted :message-id="hostingMessages.propertiesHelp"
 							><template #files="{ children }"
 								><AutoLink
-									class="goto-link !inline-block"
+									class="text-blue hover:underline focus-visible:underline"
 									:to="filesTabLink"
 									@click="onFilesTabLinkClick"
 									><component :is="() => children" /></AutoLink></template
 							><template #wiki="{ children }"
 								><AutoLink
-									class="goto-link !inline-block"
+									class="text-blue hover:underline focus-visible:underline"
 									to="https://minecraft.wiki/w/Server.properties"
 									target="_blank"
 									><component :is="() => children" /></AutoLink></template
@@ -55,7 +55,7 @@
 									<span class="font-semibold text-contrast">{{
 										formatMessage(hostingMessages.gamemode)
 									}}</span>
-									<Chips
+									<SegmentedControl
 										v-model="combinedGamemode"
 										:items="gamemodeItems"
 										:format-label="(value) => formatMessage(hostingMessages.mode, { value })"
@@ -71,7 +71,7 @@
 									<span class="font-semibold text-contrast">{{
 										formatMessage(hostingMessages.difficulty)
 									}}</span>
-									<Chips
+									<SegmentedControl
 										v-model="selectedDifficulty"
 										:items="difficultyItems"
 										:format-label="(value) => formatMessage(hostingMessages.mode, { value })"
@@ -280,7 +280,7 @@
 								<IntlFormatted :message-id="hostingMessages.otherProperties"
 									><template #files="{ children }"
 										><AutoLink
-											class="goto-link !inline-block"
+											class="text-blue hover:underline focus-visible:underline"
 											:to="filesTabLink"
 											@click="onFilesTabLinkClick"
 											><component :is="() => children" /></AutoLink></template
@@ -330,9 +330,9 @@ import {
 	Accordion,
 	Admonition,
 	AutoLink,
-	Chips,
 	InlineValidationMessage,
 	Input,
+	SegmentedControl,
 	Toggle,
 } from '#ui/components'
 import IntlFormatted from '#ui/components/base/IntlFormatted.vue'

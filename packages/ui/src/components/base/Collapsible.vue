@@ -8,6 +8,7 @@
 				open: isOpen,
 				'no-transition': !shouldAnimate,
 				'overflow-visible': overflowVisible && isFullyOpen,
+				fade,
 			},
 		]"
 		:style="isHidden ? { display: 'none' } : {}"
@@ -20,27 +21,37 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { usePreferredReducedMotion } from '@vueuse/core'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 
-const props = defineProps<{
-	baseClass?: string
-	collapsed: boolean
-	overflowVisible?: boolean
-}>()
+const props = withDefaults(
+	defineProps<{
+		baseClass?: string
+		collapsed: boolean
+		overflowVisible?: boolean
+		fade?: boolean
+		durationMs?: number
+	}>(),
+	{ baseClass: undefined, durationMs: 300 },
+)
+
+const transitionDuration = computed(() => `${props.durationMs}ms`)
 
 defineOptions({
 	inheritAttrs: false,
 })
 
-const shouldAnimate = ref(false)
 const accordion = useTemplateRef<HTMLElement>('accordion')
+const reducedMotion = usePreferredReducedMotion()
+const mounted = ref(false)
+const shouldAnimate = computed(() => mounted.value && reducedMotion.value !== 'reduce')
 const isHidden = ref(props.collapsed)
 const isOpen = ref(!props.collapsed)
 const isFullyOpen = ref(!props.collapsed)
 
 onMounted(() => {
 	requestAnimationFrame(() => {
-		shouldAnimate.value = true
+		mounted.value = true
 	})
 })
 
@@ -85,17 +96,20 @@ function onTransitionEnd(e: TransitionEvent) {
 .accordion-content {
 	display: grid;
 	grid-template-rows: 0fr;
-	transition: grid-template-rows 0.3s ease-in-out;
+	transition: grid-template-rows v-bind(transitionDuration) ease-in-out;
 }
 
-.accordion-content.no-transition {
+.accordion-content.fade > div {
+	transition: opacity v-bind(transitionDuration) ease-in-out;
+}
+
+.accordion-content.fade:not(.open) > div {
+	opacity: 0;
+}
+
+.accordion-content.no-transition,
+.accordion-content.no-transition.fade > div {
 	transition: none !important;
-}
-
-@media (prefers-reduced-motion) {
-	.accordion-content {
-		transition: none !important;
-	}
 }
 
 .accordion-content.open {

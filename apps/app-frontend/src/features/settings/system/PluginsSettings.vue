@@ -267,7 +267,7 @@ const messages = defineMessages({
 	},
 })
 
-const PLUGIN_DOCS_URL = 'https://everelsu.github.io/Noctrinth/docs/'
+const PLUGIN_DOCS_URL = 'https://noctrinth.com/docs/'
 const DISCLAIMER_DISMISSED_KEY = 'noctrinth.plugins.disclaimerDismissed'
 const disclaimerDismissed = ref(
 	typeof localStorage !== 'undefined' && localStorage.getItem(DISCLAIMER_DISMISSED_KEY) === '1',

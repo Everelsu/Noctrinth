@@ -8,7 +8,7 @@
 			:aria-label="titleId ? undefined : label"
 			:data-review-panel="anchor.id"
 			tabindex="-1"
-			class="review-popover z-[100] box-border flex w-max min-w-[min(280px,calc(100vw-1rem))] flex-col gap-2 overflow-y-auto rounded-xl border-solid p-2.5 pb-3 text-sm text-primary"
+			class="review-popover z-[100] box-border flex w-max min-w-[min(280px,calc(100vw-1rem))] flex-col gap-2 overflow-y-auto rounded-xl p-2.5 pb-3 text-sm text-primary"
 			:style="[
 				floatingStyles,
 				appearanceStyle,
@@ -40,7 +40,7 @@
 					</IconButton>
 				</div>
 			</div>
-			<div class="space-y-4 break-words [&_a]:break-all">
+			<div class="flex flex-col gap-3 break-words [&_a]:break-all">
 				<slot />
 			</div>
 		</div>

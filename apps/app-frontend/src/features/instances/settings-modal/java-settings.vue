@@ -11,6 +11,7 @@ import { Button, defineMessages, injectNotificationManager, Input, useVIntl } fr
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 
+import { instanceKeys, instanceRecommendedJavaQueryOptions } from '@/features/instances/queries'
 import JavaSelector from '@/features/java/java-selector/index.vue'
 import MemorySlider from '@/features/java/memory-slider.vue'
 import { javaKeys, javaVersionsQueryOptions } from '@/features/java/queries'
@@ -22,7 +23,6 @@ import {
 	remove_modern_java,
 } from '@/helpers/instance'
 import { appSettingsQueryOptions, parseEnvVars, serializeEnvVars } from '@/helpers/settings.ts'
-import { instanceKeys, instanceRecommendedJavaQueryOptions } from '@/pages/instance/query-options'
 import { autoInstallJava, getJre } from '@/platform/app-lib/jre/commands'
 
 import { injectInstanceSettings } from './instance-settings-context'

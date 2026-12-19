@@ -1,6 +1,12 @@
 <template>
-	<PageHeader :title="instance.name">
+	<PageHeader :title="instance.name" row-class="md:items-center">
 		<template #leading>
+			<PageHeaderBackButton
+				:label="formatMessage(commonMessages.backButton)"
+				:hidden="!browseTransition.active"
+				inert
+				aria-hidden="true"
+			/>
 			<Avatar
 				:src="iconSrc"
 				:alt="instance.name"
@@ -10,27 +16,8 @@
 			/>
 		</template>
 
-		<template
-			v-if="instance.launch_blocked || (instance.shared_instance && !instance.launch_blocked)"
-			#badges
-		>
-			<PageHeaderBadgeItem
-				v-if="instance.launch_blocked"
-				:icon="LockIcon"
-				:aria-label="formatMessage(messages.lockedBadgeLabel)"
-				class="!border-orange !bg-highlight-orange !text-orange"
-			>
-				{{ formatMessage(messages.lockedBadge) }}
-			</PageHeaderBadgeItem>
-			<PageHeaderBadgeItem
-				v-else
-				:tooltip="sharedInstanceTooltip"
-				:aria-label="formatMessage(messages.sharedBadgeLabel)"
-				class="!border-blue !bg-highlight-blue !text-blue"
-			>
-				{{ formatMessage(messages.sharedBadge) }}
-				<UnknownIcon class="block size-4 shrink-0 text-current" aria-hidden="true" />
-			</PageHeaderBadgeItem>
+		<template #badges>
+			<InstanceHeaderBadges :instance="instance" />
 		</template>
 
 		<template #metadata>
@@ -43,41 +30,25 @@
 				:ping="ping"
 				:minecraft-server="minecraftServer"
 				:show-instance-play-time="showInstancePlayTime"
-				:playtime-label="playtimeLabel ?? formatMessage(messages.neverPlayed)"
-			/>
+				:playtime-label="playtimeLabel ?? formatMessage(playtimeMessages.neverPlayed)"
+			>
+				<PageHeaderMetadataFadeItem :shown="browseTransition.active">
+					{{ browseHeading }}
+				</PageHeaderMetadataFadeItem>
+			</InstanceHeaderServerMetadata>
 			<PageHeaderMetadata v-else>
-				<PageHeaderMetadataItem
-					:icon="TagIcon"
-					:icon-props="{ tag: loaderDisplayName, enforceType: 'loader' }"
-					:tooltip="formatMessage(messages.loaderTooltip)"
-				>
-					{{ loaderLabel }}
-				</PageHeaderMetadataItem>
-				<PageHeaderMetadataItem
-					v-if="showInstancePlayTime && playtimeLabel"
-					:icon="TimerIcon"
-					:tooltip="formatMessage(messages.totalPlaytime)"
-				>
-					{{ playtimeLabel }}
-				</PageHeaderMetadataItem>
-				<PageHeaderMetadataTimeItem
-					v-if="instance.last_played"
-					:icon="ClockIcon"
-					:date="instance.last_played"
-					:label="formatMessage(messages.lastPlayed)"
+				<InstanceMetadataItems
+					:instance="instance"
+					:show-instance-play-time="showInstancePlayTime"
 				/>
-				<PageHeaderMetadataItem
-					v-else
-					:icon="ClockIcon"
-					:tooltip="formatMessage(messages.lastPlayed)"
-				>
-					{{ formatMessage(messages.neverPlayed) }}
-				</PageHeaderMetadataItem>
+				<PageHeaderMetadataFadeItem :shown="browseTransition.active">
+					{{ browseHeading }}
+				</PageHeaderMetadataFadeItem>
 			</PageHeaderMetadata>
 		</template>
 
 		<template v-if="!hideActions" #actions>
-			<PageHeaderActions>
+			<PageHeaderActions :fade-in="browseTransition.arrived" :fade-out="browseTransition.leaving">
 				<!--
 					Play, Starting, Installing and Stop are one shape that flows between
 					them, with the second copy's button running out of it; see
@@ -178,16 +149,12 @@
 <script setup lang="ts">
 import type { Labrinth, SharedInstances } from '@modrinth/api-client'
 import {
-	ClockIcon,
 	DownloadIcon,
-	LockIcon,
 	MoreVerticalIcon,
 	PackageIcon,
 	PlayIcon,
 	ReportIcon,
 	SettingsIcon,
-	TimerIcon,
-	UnknownIcon,
 } from '@modrinth/assets'
 import { Button, IconButton, SplitButton, TeleportOverflowMenu } from '@modrinth/ui'
 import {
@@ -195,20 +162,21 @@ import {
 	type ButtonMenuOption,
 	commonMessages,
 	defineMessages,
-	formatLoaderLabel,
 	PageHeader,
 	PageHeaderActions,
-	PageHeaderBadgeItem,
+	PageHeaderBackButton,
 	PageHeaderMetadata,
-	PageHeaderMetadataItem,
-	PageHeaderMetadataTimeItem,
-	type ServerLoader,
-	TagIcon,
+	PageHeaderMetadataFadeItem,
+	type RouteLinkTransition,
 	useVIntl,
 } from '@modrinth/ui'
 import { computed } from 'vue'
 
 import NoctrinthLaunchButton, { type LaunchState } from '@/components/ui/NoctrinthLaunchButton.vue'
+import { instanceBrowseHeadingMessage } from '@/features/browse/use-instance-browse-target'
+import InstanceHeaderBadges from '@/features/instances/InstanceHeaderBadges.vue'
+import InstanceMetadataItems from '@/features/instances/InstanceMetadataItems.vue'
+import { formatPlaytime, playtimeMessages } from '@/features/instances/playtime'
 import { useInstanceMenu } from '@/features/instances/use-instance-menu'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import { invokePluginAction, pluginActions } from '@/helpers/noctrinth-plugins'
@@ -237,14 +205,6 @@ const messages = defineMessages({
 		id: 'instance.action.more-actions',
 		defaultMessage: 'More actions',
 	},
-	neverPlayed: {
-		id: 'instance.playtime.never-played',
-		defaultMessage: 'Never played',
-	},
-	lastPlayed: {
-		id: 'instance.last-played',
-		defaultMessage: 'Last played',
-	},
 	repair: {
 		id: 'instance.action.repair',
 		defaultMessage: 'Repair',
@@ -265,50 +225,6 @@ const messages = defineMessages({
 		id: 'instance.action.play-again',
 		defaultMessage: 'Launch another copy',
 	},
-	lockedBadge: {
-		id: 'instance.badge.locked',
-		defaultMessage: 'Locked',
-	},
-	lockedBadgeLabel: {
-		id: 'instance.badge.locked.label',
-		defaultMessage: 'Locked instance information',
-	},
-	sharedBadge: {
-		id: 'instance.badge.shared',
-		defaultMessage: 'Shared',
-	},
-	sharedBadgeLabel: {
-		id: 'instance.badge.shared.label',
-		defaultMessage: 'Shared instance information',
-	},
-	loaderTooltip: {
-		id: 'instance.metadata.loader-tooltip',
-		defaultMessage: 'Mod loader and Minecraft version',
-	},
-	totalPlaytime: {
-		id: 'instance.metadata.total-playtime',
-		defaultMessage: 'Total playtime',
-	},
-	playtimeHours: {
-		id: 'instance.playtime.hours',
-		defaultMessage: '{hours, plural, one {# hour} other {# hours}}',
-	},
-	playtimeMinutes: {
-		id: 'instance.playtime.minutes',
-		defaultMessage: '{minutes, plural, one {# minute} other {# minutes}}',
-	},
-	playtimeSeconds: {
-		id: 'instance.playtime.seconds',
-		defaultMessage: '{seconds, plural, one {# second} other {# seconds}}',
-	},
-	sharedInstanceTooltip: {
-		id: 'instance.shared-instance.tooltip',
-		defaultMessage: "This instance's content is being managed by someone else.",
-	},
-	sharedInstanceOwnerTooltip: {
-		id: 'instance.shared-instance.owner-tooltip',
-		defaultMessage: "This instance's content is being shared to other users.",
-	},
 })
 
 const props = withDefaults(
@@ -328,6 +244,7 @@ const props = withDefaults(
 		ping?: number
 		minecraftServer?: Labrinth.Projects.v3.Project['minecraft_server']
 		hideActions?: boolean
+		browseTransition: RouteLinkTransition
 	}>(),
 	{
 		iconSrc: null,
@@ -365,39 +282,15 @@ const { getDuplicateOption, getCreateShortcutOption, getOpenFolderOption, getEdi
 	useInstanceMenu()
 const { getVisibilityOption } = useHiddenInstances()
 
-const isInstalling = computed(() => installingStages.includes(props.instance.install_stage))
-
-const loaderDisplayName = computed(() => formatLoaderLabel(props.instance.loader) as ServerLoader)
-const loaderLabel = computed(() =>
-	[loaderDisplayName.value, props.instance.game_version].filter(Boolean).join(' '),
-)
-const sharedInstanceTooltip = computed(() =>
+const browseHeading = computed(() =>
 	formatMessage(
-		props.instance.shared_instance?.role === 'owner'
-			? messages.sharedInstanceOwnerTooltip
-			: messages.sharedInstanceTooltip,
+		instanceBrowseHeadingMessage(props.browseTransition.route?.query.from === 'worlds'),
 	),
 )
-const playtimeLabel = computed(() => {
-	const seconds = Math.floor(props.timePlayed)
-	if (seconds <= 0) {
-		return undefined
-	}
 
-	// Through the message catalogue rather than an English suffix, so that a
-	// language with more than one plural form gets them all.
-	const hours = Math.floor(seconds / 3600)
-	if (hours >= 1) {
-		return formatMessage(messages.playtimeHours, { hours })
-	}
+const isInstalling = computed(() => installingStages.includes(props.instance.install_stage))
+const playtimeLabel = computed(() => formatPlaytime(props.timePlayed, formatMessage))
 
-	const minutes = Math.floor(seconds / 60)
-	if (minutes >= 1) {
-		return formatMessage(messages.playtimeMinutes, { minutes })
-	}
-
-	return formatMessage(messages.playtimeSeconds, { seconds })
-})
 /**
  * Which state the launch button is in, or null where an upstream button stands
  * instead: a locked instance, one to repair, and a server's split button.
@@ -419,7 +312,6 @@ const launchLabels = computed(() => ({
 	stopping: formatMessage(messages.stopping),
 	again: formatMessage(messages.playAgain),
 }))
-
 const serverPlayOptions = computed<ButtonMenuOption[]>(() => [
 	{
 		id: 'launch_instance',

@@ -5,9 +5,7 @@
 			class="flex items-center gap-2.5 rounded-[20px] bg-surface-2 p-3"
 		>
 			<div class="shrink-0">
-				<div
-					class="size-14 shrink-0 overflow-hidden rounded-2xl border border-solid border-surface-5"
-				>
+				<div class="size-14 shrink-0 overflow-hidden rounded-2xl border border-surface-5">
 					<Avatar
 						v-if="ctx.projectInstall.value.iconUrl"
 						:src="ctx.projectInstall.value.iconUrl"
@@ -18,15 +16,22 @@
 					/>
 				</div>
 			</div>
-			<div class="flex flex-col gap-1">
-				<span class="font-semibold text-contrast">
+			<div class="flex min-w-0 flex-col gap-1">
+				<span class="truncate font-semibold text-contrast">
 					{{ ctx.projectInstall.value.title }}
 				</span>
 				<div
-					v-if="ctx.projectInstall.value.owner"
-					class="flex items-center gap-2 text-sm text-secondary"
+					v-if="
+						ctx.projectInstall.value.owner ||
+						ctx.projectInstall.value.contentType ||
+						ctx.projectInstall.value.versionNumber
+					"
+					class="flex min-w-0 items-center gap-1.5 text-sm text-secondary"
 				>
-					<div class="flex items-center gap-1.5 text-inherit">
+					<div
+						v-if="ctx.projectInstall.value.owner"
+						class="flex min-w-0 items-center gap-1.5 text-inherit"
+					>
 						<Avatar
 							:src="ctx.projectInstall.value.owner.iconUrl"
 							:alt="ctx.projectInstall.value.owner.name"
@@ -34,60 +39,40 @@
 							:circle="ctx.projectInstall.value.owner.circle"
 							no-shadow
 						/>
-						<span class="font-medium">{{ ctx.projectInstall.value.owner.name }}</span>
+						<span class="truncate font-medium">{{ ctx.projectInstall.value.owner.name }}</span>
 					</div>
+					<template v-if="ctx.projectInstall.value.contentType">
+						<BulletDivider v-if="ctx.projectInstall.value.owner" class="!mx-0 shrink-0" />
+						<span class="shrink-0 whitespace-nowrap">
+							{{
+								formatMessage(getProjectTypeTitleMessage(ctx.projectInstall.value.contentType), {
+									count: 1,
+								})
+							}}
+						</span>
+					</template>
+					<template v-if="ctx.projectInstall.value.versionNumber">
+						<BulletDivider
+							v-if="ctx.projectInstall.value.owner || ctx.projectInstall.value.contentType"
+							class="!mx-0 shrink-0"
+						/>
+						<span class="truncate">{{ ctx.projectInstall.value.versionNumber }}</span>
+					</template>
 				</div>
 			</div>
 		</div>
 
 		<!-- Instance-specific: Icon upload -->
-		<div
+		<InstanceIconPicker
 			v-if="ctx.flowType === 'instance'"
 			data-guide="create-icon"
-			class="flex items-center gap-2.5"
-		>
-			<div class="group relative size-[7.75rem] shrink-0">
-				<Avatar
-					:src="ctx.instanceIconUrl.value ?? undefined"
-					size="100%"
-					no-shadow
-					pad-transparent-corners
-				/>
-				<div
-					v-if="ctx.instanceIconUrl.value"
-					class="pointer-events-none absolute right-1.5 top-1.5 opacity-0 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
-				>
-					<Button
-						size="sm"
-						class="!p-2"
-						:aria-label="formatMessage(commonMessages.removeImageButton)"
-						@click="removeIcon"
-					>
-						<XIcon />
-					</Button>
-				</div>
-			</div>
-			<div class="flex flex-col gap-1.5">
-				<Button type="outlined" @click="triggerIconInput">
-					<UploadIcon />
-					{{ formatMessage(messages.uploadIcon) }}
-				</Button>
-				<Button
-					type="outlined"
-					:disabled="randomizing"
-					class="disabled:!cursor-defcaault"
-					@click="randomizeIcon"
-				>
-					<SpinnerIcon v-if="randomizing" class="animate-spin" />
-					<RefreshCwIcon v-else />
-					{{ formatMessage(messages.randomizeIcon) }}
-				</Button>
-				<Button type="outlined" @click="ctx.customizeInstanceIcon?.()">
-					<PaletteIcon />
-					{{ formatMessage(messages.customizeIcon) }}
-				</Button>
-			</div>
-		</div>
+			:src="ctx.instanceIconUrl.value"
+			:randomizing="randomizing"
+			@upload="triggerIconInput"
+			@remove="removeIcon"
+			@randomize="randomizeIcon"
+			@customize="ctx.customizeInstanceIcon?.()"
+		/>
 
 		<!-- Instance-specific: Name field -->
 		<div v-if="ctx.flowType === 'instance'" data-guide="create-name" class="flex flex-col gap-2">
@@ -105,11 +90,27 @@
 					? formatMessage(messages.loaderLabel)
 					: formatMessage(messages.contentLoaderLabel)
 			}}</span>
-			<Chips
+			<span
+				v-if="lockedLoader"
+				v-tooltip="
+					formatMessage(messages.contentLoaderLocked, {
+						projectType: formatProjectTypeSentence(
+							formatMessage,
+							ctx.projectInstall.value?.contentType,
+						),
+						loader: formatLoaderLabel(lockedLoader),
+					})
+				"
+				class="inline-flex h-9 w-fit cursor-default items-center gap-1.5 rounded-xl border border-brand bg-brand-highlight px-[13px] text-sm font-medium text-brand"
+			>
+				<LockIcon class="size-4 shrink-0" aria-hidden="true" />
+				{{ formatLoaderLabel(lockedLoader) }}
+			</span>
+			<SegmentedControl
+				v-else
 				v-model="selectedLoader"
 				:items="effectiveLoaders"
 				:format-label="formatLoaderLabel"
-				:never-empty="false"
 			/>
 			<div
 				v-if="ctx.flowType === 'instance' && ctx.customInstanceActions?.().length"
@@ -133,32 +134,21 @@
 			}}</span>
 			<Combobox
 				v-model="selectedGameVersion"
+				class="max-w-72"
 				:options="gameVersionOptions"
 				:no-options-message="
 					gameVersionsLoading
 						? formatMessage(commonMessages.loadingLabel)
-						: formatMessage(messages.noVersionsAvailable)
+						: formatMessage(commonMessages.noVersionsAvailableLabel)
 				"
 				searchable
 				sync-with-selection
 				:placeholder="formatMessage(messages.selectGameVersion)"
-				:search-placeholder="formatMessage(messages.searchGameVersion)"
+				:search-placeholder="formatMessage(commonMessages.searchGameVersionPlaceholder)"
 				@option-hover="handleGameVersionHover"
 			>
 				<template v-if="ctx.showSnapshotToggle" #dropdown-footer>
-					<button
-						class="flex w-full cursor-pointer items-center justify-center gap-1.5 border-0 border-t border-solid border-surface-5 bg-transparent py-3 text-center text-sm font-semibold text-secondary transition-colors hover:text-contrast"
-						@mousedown.prevent
-						@click="ctx.showSnapshots.value = !ctx.showSnapshots.value"
-					>
-						<EyeOffIcon v-if="ctx.showSnapshots.value" class="size-4" />
-						<EyeIcon v-else class="size-4" />
-						{{
-							ctx.showSnapshots.value
-								? formatMessage(commonMessages.hideSnapshotsButton)
-								: formatMessage(commonMessages.showAllVersionsButton)
-						}}
-					</button>
+					<ComboboxSnapshotToggle v-model="ctx.showSnapshots.value" />
 				</template>
 			</Combobox>
 		</div>
@@ -172,7 +162,7 @@
 							? formatMessage(messages.buildNumberLabel)
 							: formatMessage(messages.loaderVersionLabel)
 					}}</span>
-					<Chips
+					<SegmentedControl
 						v-if="!isPaperLike"
 						v-model="loaderVersionType"
 						:items="loaderVersionTypeItems"
@@ -183,11 +173,12 @@
 					<div v-if="isPaperLike || loaderVersionType === 'other'">
 						<Combobox
 							v-model="selectedLoaderVersion"
+							class="max-w-72"
 							:options="loaderVersionOptions"
 							:no-options-message="
 								loaderVersionsLoading
 									? formatMessage(commonMessages.loadingLabel)
-									: formatMessage(messages.noVersionsAvailable)
+									: formatMessage(commonMessages.noVersionsAvailableLabel)
 							"
 							searchable
 							sync-with-selection
@@ -232,28 +223,24 @@
 
 <script setup lang="ts">
 import type { Paper } from '@modrinth/api-client'
-import {
-	EyeIcon,
-	EyeOffIcon,
-	PaletteIcon,
-	RefreshCwIcon,
-	SpinnerIcon,
-	UploadIcon,
-	XIcon,
-} from '@modrinth/assets'
+import { LockIcon } from '@modrinth/assets'
 import { commonMessages, defineMessages, useVIntl } from '@modrinth/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 
 import { Button } from '#ui/components/base/buttons'
 import { useDebugLogger } from '#ui/composables/debug-logger'
+import { formatProjectTypeSentence, getProjectTypeTitleMessage } from '#ui/utils/common-messages'
 
 import { injectFilePicker, injectModrinthClient, injectTags } from '../../../../providers'
 import Avatar from '../../../base/Avatar.vue'
-import Chips from '../../../base/Chips.vue'
+import BulletDivider from '../../../base/BulletDivider.vue'
 import Collapsible from '../../../base/Collapsible.vue'
 import Combobox, { type ComboboxOption } from '../../../base/Combobox.vue'
+import ComboboxSnapshotToggle from '../../../base/ComboboxSnapshotToggle.vue'
 import Input from '../../../base/inputs/Input.vue'
+import InstanceIconPicker from '../../../base/InstanceIconPicker.vue'
 import PaperChannelBadge from '../../../base/PaperChannelBadge.vue'
+import SegmentedControl from '../../../base/tabs/SegmentedControl.vue'
 import type { LoaderVersionEntry, LoaderVersionType } from '../creation-flow-context'
 import { injectCreationFlowContext } from '../creation-flow-context'
 import { formatLoaderLabel } from '../shared'
@@ -272,18 +259,6 @@ const {
 } = ctx
 
 const messages = defineMessages({
-	uploadIcon: {
-		id: 'creation-flow.modal.custom-setup.icon.select',
-		defaultMessage: 'Upload',
-	},
-	randomizeIcon: {
-		id: 'creation-flow.modal.custom-setup.icon.randomize',
-		defaultMessage: 'Randomize',
-	},
-	customizeIcon: {
-		id: 'creation-flow.modal.custom-setup.icon.customize',
-		defaultMessage: 'Customize',
-	},
 	nameLabel: {
 		id: 'creation-flow.modal.custom-setup.name.label',
 		defaultMessage: 'Name',
@@ -300,17 +275,13 @@ const messages = defineMessages({
 		id: 'creation-flow.modal.custom-setup.content-loader.label',
 		defaultMessage: 'Content loader',
 	},
-	noVersionsAvailable: {
-		id: 'creation-flow.modal.custom-setup.options.no-versions-available',
-		defaultMessage: 'No versions available',
+	contentLoaderLocked: {
+		id: 'creation-flow.modal.custom-setup.content-loader.locked',
+		defaultMessage: 'This {projectType} is only available for {loader}',
 	},
 	selectGameVersion: {
 		id: 'creation-flow.modal.custom-setup.game-version.placeholder',
 		defaultMessage: 'Select game version',
-	},
-	searchGameVersion: {
-		id: 'creation-flow.modal.custom-setup.game-version.search-placeholder',
-		defaultMessage: 'Search game version...',
 	},
 	buildNumberLabel: {
 		id: 'creation-flow.modal.custom-setup.build-number.label',
@@ -375,6 +346,12 @@ const effectiveLoaders = computed(() => {
 	}
 	return ctx.availableLoaders
 })
+
+const lockedLoader = computed(() =>
+	ctx.projectInstall.value?.compatibleLoaders.length === 1
+		? ctx.projectInstall.value.compatibleLoaders[0]
+		: null,
+)
 
 // Pre-select loader and game version from initial values
 onMounted(() => {

@@ -36,7 +36,7 @@
 ### Ссылки
 
 - [Исходный код](https://github.com/Everelsu/Noctrinth) — лицензия GPL-3.0
-- [Список изменений](https://everelsu.github.io/Noctrinth/)
+- [Список изменений](https://noctrinth.com/)
 - [Сообщить об ошибке](https://github.com/Everelsu/Noctrinth/issues)
 
 > Noctrinth — независимый форк, он не связан с Rinth, Inc. и не одобрен ею.

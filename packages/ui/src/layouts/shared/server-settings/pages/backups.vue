@@ -7,9 +7,7 @@
 		</div>
 
 		<div v-else class="flex flex-col gap-6">
-			<div
-				class="flex items-center justify-between gap-4 border-0 border-b border-solid border-surface-5 pb-6"
-			>
+			<div class="flex items-center justify-between gap-4 border-0 border-b border-surface-5 pb-6">
 				<div>
 					<h3 id="auto-backups-label" class="m-0 text-lg font-semibold text-contrast">
 						{{ formatMessage(messages.autoTitle) }}
@@ -82,8 +80,8 @@ import { SpinnerIcon } from '@modrinth/assets'
 import { useMutation } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 
-import SegmentedControl from '#ui/components/base/SegmentedControl.vue'
 import Slider from '#ui/components/base/Slider.vue'
+import SegmentedControl from '#ui/components/base/tabs/SegmentedControl.vue'
 import Toggle from '#ui/components/base/Toggle.vue'
 import BackupRotationModal from '#ui/components/servers/backups/BackupRotationModal.vue'
 import SaveBanner from '#ui/components/servers/SaveBanner.vue'

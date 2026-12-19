@@ -198,7 +198,7 @@
 							{{ formatMessage(messages.availableDenominationsLabel) }}
 						</span>
 						<div class="p-[2px]">
-							<Chips
+							<SegmentedControl
 								v-model="selectedDenomination"
 								:items="useDenominationSuggestions ? displayedSuggestions : denominationOptions"
 								:format-label="
@@ -209,8 +209,6 @@
 											selectedMethodExchangeRate,
 										)
 								"
-								:never-empty="false"
-								:capitalize="false"
 							/>
 						</div>
 						<span
@@ -303,7 +301,7 @@
 				<span>
 					<IntlFormatted :message-id="financialMessages.rewardsProgramTermsAgreement">
 						<template #terms-link="{ children }">
-							<nuxt-link to="/legal/cmp" class="text-link">
+							<nuxt-link to="/legal/cmp" class="text-link hover:underline">
 								<component :is="() => normalizeChildren(children)" />
 							</nuxt-link>
 						</template>
@@ -319,7 +317,6 @@ import { SearchIcon } from '@modrinth/assets'
 import {
 	Admonition,
 	Checkbox,
-	Chips,
 	Combobox,
 	defineMessages,
 	financialMessages,
@@ -329,6 +326,7 @@ import {
 	IntlFormatted,
 	normalizeChildren,
 	paymentMethodMessages,
+	SegmentedControl,
 	useDebugLogger,
 	useFormatMoney,
 	useVIntl,

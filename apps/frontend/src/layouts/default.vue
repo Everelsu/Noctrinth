@@ -27,13 +27,13 @@
 			>
 				<div>
 					<div
-						class="animation-ring-3 flex items-center justify-center rounded-full border-4 border-solid border-brand bg-brand-highlight opacity-40"
+						class="animation-ring-3 flex items-center justify-center rounded-full border-4 border-brand bg-brand-highlight opacity-40"
 					></div>
 					<div
-						class="animation-ring-2 flex items-center justify-center rounded-full border-4 border-solid border-brand bg-brand-highlight opacity-60"
+						class="animation-ring-2 flex items-center justify-center rounded-full border-4 border-brand bg-brand-highlight opacity-60"
 					></div>
 					<div
-						class="animation-ring-1 flex items-center justify-center rounded-full border-4 border-solid border-brand bg-brand-highlight text-9xl font-extrabold text-contrast"
+						class="animation-ring-1 flex items-center justify-center rounded-full border-4 border-brand bg-brand-highlight text-9xl font-extrabold text-contrast"
 					>
 						?
 					</div>
@@ -413,6 +413,22 @@
 							to: '/moderation/technical-review/rules',
 							tone: 'orange',
 						},
+						{
+							id: 'flag-rules',
+							label: 'Flag rules',
+							icon: TagCategoryFlagIcon,
+							type: 'link',
+							to: '/moderation/project-flag',
+							tone: 'orange',
+						},
+						{
+							id: 'copyright-archives',
+							label: 'Copyright archives',
+							icon: FileSearchCornerIcon,
+							type: 'link',
+							to: '/moderation/copyright-archives',
+							tone: 'orange',
+						},
 						{ type: 'divider' },
 						{
 							id: 'file-lookup',
@@ -474,14 +490,6 @@
 							icon: ChartIcon,
 							type: 'link',
 							to: '/admin/analytics/events',
-							shown: isAdmin(auth.user),
-						},
-						{
-							id: 'copyright-archives',
-							label: 'Copyright archives',
-							icon: ChartIcon,
-							type: 'link',
-							to: '/admin/copyright-archives',
 							shown: isAdmin(auth.user),
 						},
 						{ type: 'divider' },
@@ -848,6 +856,7 @@ import {
 	ServerStackIcon,
 	SettingsIcon,
 	SunIcon,
+	TagCategoryFlagIcon,
 	ToggleRightIcon,
 	TransferIcon,
 	UserIcon,
@@ -1155,10 +1164,6 @@ const messages = defineMessages({
 		id: 'layout.nav.my-servers',
 		defaultMessage: 'My servers',
 	},
-	switchAccount: {
-		id: 'layout.nav.switch-account',
-		defaultMessage: 'Switch account',
-	},
 	addAccount: {
 		id: 'layout.nav.add-account',
 		defaultMessage: 'Add account',
@@ -1434,7 +1439,7 @@ const userMenuOptions = computed(() => {
 		},
 		{
 			id: 'switch-account',
-			label: formatMessage(messages.switchAccount),
+			label: formatMessage(commonMessages.switchAccountButton),
 			icon: ArrowLeftRightIcon,
 			type: 'submenu',
 			options: accountSwitcherOptions.value,
@@ -1589,9 +1594,9 @@ function changeTheme() {
 }
 </script>
 
-<style lang="scss">
-@import '~/assets/styles/global.scss';
-// @import '@modrinth/assets';
+<style>
+@import '~/assets/styles/global.css';
+/* @import '@modrinth/assets'; */
 
 .layout {
 	min-height: 100vh;
@@ -1636,7 +1641,7 @@ function changeTheme() {
 		padding-bottom: var(--size-rounded-card);
 		left: 0;
 		background-color: var(--color-raised-bg);
-		z-index: 11; // 20 = modals, 10 = svg icons
+		z-index: 11; /* 20 = modals, 10 = svg icons */
 		transform: translateY(calc(100% + env(safe-area-inset-bottom)));
 		transition: transform 0.4s cubic-bezier(0.54, 0.84, 0.42, 1);
 		border-radius: var(--size-rounded-card) var(--size-rounded-card) 0 0;
@@ -1672,14 +1677,14 @@ function changeTheme() {
 			}
 		}
 
-		&-browse {
+		&.nav-menu-browse {
 			&.expanded {
 				transform: translateY(0);
 				box-shadow: 0 0 20px 2px rgba(0, 0, 0, 0.3);
 			}
 		}
 
-		&-mobile {
+		&.nav-menu-mobile {
 			.account-container {
 				opacity: 0;
 				padding-bottom: 0;
@@ -1728,7 +1733,7 @@ function changeTheme() {
 		bottom: 0;
 		background-color: var(--color-raised-bg);
 		box-shadow: 0 0 20px 2px rgba(0, 0, 0, 0.3);
-		z-index: 11; // 20 = modals, 10 = svg icons
+		z-index: 11; /* 20 = modals, 10 = svg icons */
 		width: 100%;
 		align-items: center;
 		justify-content: space-between;
@@ -1826,7 +1831,7 @@ function changeTheme() {
 				margin-right: 2rem;
 			}
 
-			&.router-link-exact-active:not(&.no-active) {
+			&.router-link-exact-active:not(.no-active) {
 				svg {
 					color: var(--color-brand);
 				}

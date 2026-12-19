@@ -84,6 +84,7 @@ pub struct LabrinthConfig {
     pub kafka_client: web::Data<util::kafka::KafkaClientState>,
     pub temporal_client: web::Data<TemporalClient>,
     pub webauthn: web::Data<Webauthn>,
+    pub config: web::Data<crate::env::Config>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -218,8 +219,9 @@ pub fn app_setup(
         let ro_pool = ro_pool.clone();
         let pubsub_messages = redis_pool.subscribe(FRIENDS_CHANNEL_NAME);
         let sockets = active_sockets.clone();
+        let redis = redis_pool.clone();
         actix_rt::spawn(async move {
-            handle_pubsub(pubsub_messages, ro_pool, sockets).await;
+            handle_pubsub(pubsub_messages, ro_pool, sockets, redis).await;
         });
     }
 
@@ -246,6 +248,8 @@ pub fn app_setup(
         .expect("failed to create project flag engine"),
     );
 
+    let config = web::Data::new(config);
+
     LabrinthConfig {
         pool,
         ro_pool,
@@ -261,7 +265,7 @@ pub fn app_setup(
         project_mutations: web::Data::new(
             routes::v3::projects::mutation::ProjectMutations {
                 temporal: temporal_client.clone(),
-                project_flags: config.project_flags,
+                project_flags: config.project_flags.clone(),
             },
         ),
         payouts_queue: web::Data::new(PayoutsQueue::new()),
@@ -279,6 +283,7 @@ pub fn app_setup(
         ),
         email_queue: web::Data::new(email_queue),
         webauthn,
+        config,
     }
 }
 
@@ -331,7 +336,8 @@ pub fn app_data_config(
     .app_data(labrinth_config.kafka_client.clone())
     .app_data(labrinth_config.temporal_client.clone())
     .app_data(labrinth_config.search_state.clone())
-    .app_data(labrinth_config.webauthn.clone());
+    .app_data(labrinth_config.webauthn.clone())
+    .app_data(labrinth_config.config.clone());
 }
 
 pub fn app_fallback_config(cfg: &mut web::ServiceConfig) {

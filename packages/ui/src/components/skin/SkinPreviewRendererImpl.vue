@@ -478,7 +478,7 @@ defineExpose({
 })
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 /* A narrow preview, like the one in the edit dialog, stacks the two hints
    rather than breaking each of them over three lines. */
 .skin-hints {

@@ -29,6 +29,20 @@
 		:class="{ circle: circle, 'no-shadow': noShadow, raised: raised }"
 		aria-hidden="true"
 	/>
+	<span
+		v-else-if="!!$slots.default"
+		class="avatar avatar--icon shrink-0"
+		:style="`--_size: ${cssSize}${tint ? `;--_tint:oklch(50% 75% ${tint})` : ''}`"
+		:class="{
+			tint: tint,
+			circle: circle,
+			'no-shadow': noShadow,
+			raised: raised,
+		}"
+		aria-hidden="true"
+	>
+		<slot />
+	</span>
 	<svg
 		v-else
 		class="avatar shrink-0"
@@ -136,17 +150,34 @@ watch(
 	{ immediate: true },
 )
 
+function applyCachedDetection(source: string | undefined) {
+	const cached = source ? detectionCache.get(source) : undefined
+	pixelated.value = cached?.pixelated ?? false
+	hasTransparentCorners.value = cached?.transparentCorners ?? false
+	hasDetectedCorners.value = cached?.transparentCorners !== undefined
+}
+
+function cacheDetection(source: string | undefined, transparentCorners?: boolean) {
+	if (!source) return
+	const cached = detectionCache.get(source)
+	detectionCache.set(source, {
+		pixelated: pixelated.value,
+		transparentCorners: transparentCorners ?? cached?.transparentCorners,
+	})
+}
+
+applyCachedDetection(cachedSrc.value)
+
 const isCachedIcon = computed(
 	() => props.cacheIcon && !!cachedSrc.value && cachedSrc.value !== props.src,
 )
 
-watch(cachedSrc, () => {
+watch(cachedSrc, (source) => {
 	clearDetectionTimeout()
 	detectingSource = undefined
 	failed.value = false
 	imageLoaded.value = false
-	hasTransparentCorners.value = false
-	hasDetectedCorners.value = false
+	applyCachedDetection(source)
 })
 
 onMounted(() => {
@@ -183,13 +214,18 @@ function onLoad() {
 	const source = image.currentSrc
 	if (detectingSource === source) return
 
-	if (image.naturalWidth && image.naturalWidth < 32) {
-		pixelated.value = true
-	} else {
-		pixelated.value = false
-	}
+	const cacheKey = cachedSrc.value
+	pixelated.value = !!image.naturalWidth && image.naturalWidth < 32
+	cacheDetection(cacheKey)
 
 	if (!props.padTransparentCorners) {
+		return
+	}
+
+	const cachedCorners = cacheKey ? detectionCache.get(cacheKey)?.transparentCorners : undefined
+	if (cachedCorners !== undefined) {
+		hasTransparentCorners.value = cachedCorners
+		hasDetectedCorners.value = true
 		return
 	}
 
@@ -202,6 +238,7 @@ function onLoad() {
 			detectingSource = undefined
 			hasTransparentCorners.value = transparentCorners
 			hasDetectedCorners.value = true
+			cacheDetection(cacheKey, transparentCorners)
 			return
 		}
 	}
@@ -216,6 +253,7 @@ function onLoad() {
 		clearDetectionTimeout()
 		hasTransparentCorners.value = detectTransparentCorners(probe) ?? false
 		hasDetectedCorners.value = true
+		cacheDetection(cacheKey, hasTransparentCorners.value)
 	}
 	probe.onerror = () => {
 		if (detectionFinished || img.value?.currentSrc !== source) return
@@ -223,6 +261,7 @@ function onLoad() {
 		detectingSource = undefined
 		clearDetectionTimeout()
 		hasDetectedCorners.value = true
+		cacheDetection(cacheKey, false)
 	}
 	detectionTimeout = window.setTimeout(() => {
 		if (img.value?.currentSrc !== source) return
@@ -308,7 +347,11 @@ function hash(str: string): number {
 }
 </script>
 
-<style lang="scss" scoped>
+<script lang="ts">
+const detectionCache = new Map<string, { pixelated: boolean; transparentCorners?: boolean }>()
+</script>
+
+<style scoped>
 .avatar {
 	--_size: 2rem;
 
@@ -361,6 +404,17 @@ function hash(str: string): number {
 
 	&.tint {
 		background-color: color-mix(in oklch, var(--color-button-bg) 100%, var(--_tint) 5%);
+	}
+
+	&.avatar--icon {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+
+		& :deep(svg) {
+			width: calc(0.6 * var(--_override-size, var(--_size)));
+			height: calc(0.6 * var(--_override-size, var(--_size)));
+		}
 	}
 }
 </style>

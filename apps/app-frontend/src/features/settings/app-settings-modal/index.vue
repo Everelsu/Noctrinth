@@ -34,36 +34,73 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { getVersion } from '@tauri-apps/api/app'
 import { platform as getOsPlatform, version as getOsVersion } from '@tauri-apps/plugin-os'
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 
 import NoctrinthIcon from '@/assets/noctrinth-icon.svg?component'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { troubleshootingMessages } from '@/features/debug-info/messages'
-import PrivacySettings from '@/features/settings/account/privacy-settings.vue'
-import ProfileSettings from '@/features/settings/account/profile-settings.vue'
-import SocialSettings from '@/features/settings/account/social-settings.vue'
-import AppearanceSettings from '@/features/settings/display/appearance-settings.vue'
-import BehaviorSettings from '@/features/settings/display/behavior-settings.vue'
-import ChangelogSettings from '@/features/settings/display/ChangelogSettings.vue'
-import FeatureFlagSettings from '@/features/settings/display/feature-flag-settings.vue'
-import FeaturesSettings from '@/features/settings/display/features-settings.vue'
-import LanguageSettings from '@/features/settings/display/language-settings.vue'
-import JavaAndMemorySettings from '@/features/settings/instance-defaults/java-and-memory-settings/index.vue'
-import LaunchHooksSettings from '@/features/settings/instance-defaults/launch-hooks-settings.vue'
-import SandboxSettings from '@/features/settings/instance-defaults/sandbox-settings.vue'
-import WindowSettings from '@/features/settings/instance-defaults/window-settings.vue'
 import type { InstanceDefaultsTab } from '@/features/settings/settings-actions'
 import type { SettingsField, SettingsTabEntry } from '@/features/settings/settings-search'
-import SyncingSettings from '@/features/settings/syncing/syncing-settings.vue'
-import CurseforgeSettings from '@/features/settings/system/CurseforgeSettings.vue'
-import PluginsSettings from '@/features/settings/system/PluginsSettings.vue'
-import ResourceManagementSettings from '@/features/settings/system/resource-management-settings/index.vue'
-import TroubleshootingSettings from '@/features/settings/system/troubleshooting-settings.vue'
 import { appSettingsKeys, appSettingsQueryOptions, set } from '@/helpers/settings.ts'
 import { injectAppUpdateDownloadProgress } from '@/providers/download-progress.ts'
 import { useUnsavedChangesHost } from '@/shared/unsaved-changes/use-unsaved-changes-host'
 
 import { provideAppSettingsModal } from './context'
+
+const PrivacySettings = defineAsyncComponent(
+	() => import('@/features/settings/account/privacy-settings.vue'),
+)
+const ProfileSettings = defineAsyncComponent(
+	() => import('@/features/settings/account/profile-settings.vue'),
+)
+const SocialSettings = defineAsyncComponent(
+	() => import('@/features/settings/account/social-settings.vue'),
+)
+const AppearanceSettings = defineAsyncComponent(
+	() => import('@/features/settings/display/appearance-settings.vue'),
+)
+const BehaviorSettings = defineAsyncComponent(
+	() => import('@/features/settings/display/behavior-settings.vue'),
+)
+const ChangelogSettings = defineAsyncComponent(
+	() => import('@/features/settings/display/ChangelogSettings.vue'),
+)
+const FeatureFlagSettings = defineAsyncComponent(
+	() => import('@/features/settings/display/feature-flag-settings.vue'),
+)
+const FeaturesSettings = defineAsyncComponent(
+	() => import('@/features/settings/display/features-settings.vue'),
+)
+const LanguageSettings = defineAsyncComponent(
+	() => import('@/features/settings/display/language-settings.vue'),
+)
+const JavaAndMemorySettings = defineAsyncComponent(
+	() => import('@/features/settings/instance-defaults/java-and-memory-settings/index.vue'),
+)
+const LaunchHooksSettings = defineAsyncComponent(
+	() => import('@/features/settings/instance-defaults/launch-hooks-settings.vue'),
+)
+const SandboxSettings = defineAsyncComponent(
+	() => import('@/features/settings/instance-defaults/sandbox-settings.vue'),
+)
+const WindowSettings = defineAsyncComponent(
+	() => import('@/features/settings/instance-defaults/window-settings.vue'),
+)
+const SyncingSettings = defineAsyncComponent(
+	() => import('@/features/settings/syncing/syncing-settings.vue'),
+)
+const CurseforgeSettings = defineAsyncComponent(
+	() => import('@/features/settings/system/CurseforgeSettings.vue'),
+)
+const PluginsSettings = defineAsyncComponent(
+	() => import('@/features/settings/system/PluginsSettings.vue'),
+)
+const ResourceManagementSettings = defineAsyncComponent(
+	() => import('@/features/settings/system/resource-management-settings/index.vue'),
+)
+const TroubleshootingSettings = defineAsyncComponent(
+	() => import('@/features/settings/system/troubleshooting-settings.vue'),
+)
 
 // TODO: Apply COMPONENT_STRUCTURE.md here and extract out common setting option components
 const appSettings = useAppSettings()

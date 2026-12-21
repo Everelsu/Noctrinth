@@ -69,7 +69,7 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { saveWindowState, StateFlags } from '@tauri-apps/plugin-window-state'
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 
 import { getReusableStoredAccount } from '@/app/runtime/reusable-stored-account'
@@ -96,11 +96,7 @@ import ModrinthAccountRequiredModal from '@/components/ui/modal/ModrinthAccountR
 import UpdateToPlayModal from '@/components/ui/modal/UpdateToPlayModal.vue'
 import NavButton from '@/components/ui/NavButton.vue'
 import NoctrinthBackdrop from '@/components/ui/NoctrinthBackdrop.vue'
-import NoctrinthCrashModal from '@/components/ui/NoctrinthCrashModal.vue'
-import NoctrinthPluginModal from '@/components/ui/NoctrinthPluginModal.vue'
-import NoctrinthPluginPanel from '@/components/ui/NoctrinthPluginPanel.vue'
 import NoctrinthSwipeNavigation from '@/components/ui/NoctrinthSwipeNavigation.vue'
-import QuickSearchPalette from '@/components/ui/quick-search/QuickSearchPalette.vue'
 import QuickInstanceSwitcher from '@/components/ui/QuickInstanceSwitcher.vue'
 import SharedInstanceInviteHandler from '@/components/ui/shared-instances/shared-instance-invite-handler/index.vue'
 import SplashScreen from '@/components/ui/SplashScreen.vue'
@@ -117,8 +113,6 @@ import { isDarkTheme, useTheme } from '@/composables/use-theme.ts'
 import { config } from '@/config'
 import { useBrowseRoutePrefetch } from '@/features/browse/use-browse-route-prefetch'
 import { guideMessages } from '@/features/guides/guide-messages'
-import GuideHubModal from '@/features/guides/GuideHubModal.vue'
-import GuideSpotlightOverlay from '@/features/guides/GuideSpotlightOverlay.vue'
 import { useInteractiveGuide } from '@/features/guides/use-interactive-guide'
 import ServerPlayHandler from '@/features/hosting/play-handler.vue'
 import { prefetchHostingData } from '@/features/hosting/prefetch'
@@ -137,7 +131,6 @@ import { maxMemoryQueryOptions } from '@/features/java/queries'
 import SharedInstanceModals from '@/features/library/shared-instances/SharedInstanceModals.vue'
 import { provideMinecraftAccounts } from '@/features/minecraft-accounts/context'
 import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
-import WinterSnow from '@/features/settings/display/WinterSnow.vue'
 import { provideSettingsActions } from '@/features/settings/settings-actions'
 import NewUpdateModal from '@/features/updates/new-update-modal/index.vue'
 import { getAccountAppearance, rememberAccountAppearance } from '@/helpers/account-appearance.ts'
@@ -252,6 +245,24 @@ import { appMessages } from '@/utils/app-messages'
 
 import { AppNotificationManager } from './providers/app-notifications'
 import { AppPopupNotificationManager } from './providers/app-popup-notifications'
+
+const NoctrinthCrashModal = defineAsyncComponent(
+	() => import('@/components/ui/NoctrinthCrashModal.vue'),
+)
+const NoctrinthPluginModal = defineAsyncComponent(
+	() => import('@/components/ui/NoctrinthPluginModal.vue'),
+)
+const NoctrinthPluginPanel = defineAsyncComponent(
+	() => import('@/components/ui/NoctrinthPluginPanel.vue'),
+)
+const QuickSearchPalette = defineAsyncComponent(
+	() => import('@/components/ui/quick-search/QuickSearchPalette.vue'),
+)
+const GuideHubModal = defineAsyncComponent(() => import('@/features/guides/GuideHubModal.vue'))
+const GuideSpotlightOverlay = defineAsyncComponent(
+	() => import('@/features/guides/GuideSpotlightOverlay.vue'),
+)
+const WinterSnow = defineAsyncComponent(() => import('@/features/settings/display/WinterSnow.vue'))
 
 debugStartup('App setup entered')
 const appSettings = useAppSettings()

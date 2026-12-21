@@ -2,6 +2,7 @@
 import { useDocumentVisibility, useEventListener } from '@vueuse/core'
 import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 
+import { useGameRunning } from '@/composables/use-game-running'
 import {
 	backgroundBlur,
 	backgroundDim,
@@ -89,9 +90,12 @@ const video = ref<HTMLVideoElement | null>(null)
 const videoCanvas = ref<HTMLCanvasElement | null>(null)
 const videoCanvasReady = ref(false)
 const visibility = useDocumentVisibility()
+const gameRunning = useGameRunning()
 const root = document.documentElement
 const scrolling = ref(false)
-const canPlay = computed(() => visibility.value === 'visible' && !scrolling.value)
+const canPlay = computed(
+	() => visibility.value === 'visible' && !scrolling.value && !gameRunning.value,
+)
 let scrollIdleTimer: ReturnType<typeof setTimeout> | undefined
 
 useEventListener(

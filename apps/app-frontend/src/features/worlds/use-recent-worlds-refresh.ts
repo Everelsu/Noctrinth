@@ -5,7 +5,7 @@ import { useAppEvent } from '@/composables/use-app-event'
 
 import { worldKeys } from './queries'
 
-const REFRESH_DELAY_MS = 250
+const REFRESH_DEBOUNCE_MS = 500
 
 export function useRecentWorldsRefresh(enabled: MaybeRefOrGetter<boolean>) {
 	const queryClient = useQueryClient()
@@ -17,11 +17,23 @@ export function useRecentWorldsRefresh(enabled: MaybeRefOrGetter<boolean>) {
 	const schedule = () => {
 		if (disposed || !toValue(enabled)) return
 		refreshRequested = true
-		if (refreshTimer || refreshing) return
+		if (typeof document !== 'undefined' && document.hidden) return
+		if (refreshing) return
+		clearTimeout(refreshTimer)
 		refreshTimer = setTimeout(() => {
 			refreshTimer = undefined
 			void refresh()
-		}, REFRESH_DELAY_MS)
+		}, REFRESH_DEBOUNCE_MS)
+	}
+
+	const onVisibilityChange = () => {
+		if (!document.hidden && refreshRequested) {
+			schedule()
+		}
+	}
+
+	if (typeof document !== 'undefined') {
+		document.addEventListener('visibilitychange', onVisibilityChange)
 	}
 
 	const refresh = async () => {
@@ -46,5 +58,8 @@ export function useRecentWorldsRefresh(enabled: MaybeRefOrGetter<boolean>) {
 	onScopeDispose(() => {
 		disposed = true
 		clearTimeout(refreshTimer)
+		if (typeof document !== 'undefined') {
+			document.removeEventListener('visibilitychange', onVisibilityChange)
+		}
 	})
 }

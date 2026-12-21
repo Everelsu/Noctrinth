@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
+import { useGameRunning } from '@/composables/use-game-running'
 
 defineProps<{ sidebarVisible: boolean }>()
 
@@ -28,6 +30,7 @@ const SPRITE_SIZE = 32
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const gameRunning = useGameRunning()
 
 let rafId: number | null = null
 let resizeObserver: ResizeObserver | null = null
@@ -214,7 +217,7 @@ function drawFrame(ctx: CanvasRenderingContext2D) {
 function tick(now: number) {
 	const canvas = canvasRef.value
 	const ctx = canvas?.getContext('2d')
-	if (!canvas || !ctx || document.hidden) {
+	if (!canvas || !ctx || document.hidden || gameRunning.value) {
 		rafId = null
 		return
 	}
@@ -228,7 +231,7 @@ function tick(now: number) {
 }
 
 function startLoop() {
-	if (rafId !== null || document.hidden || reducedMotionQuery?.matches) return
+	if (rafId !== null || document.hidden || reducedMotionQuery?.matches || gameRunning.value) return
 	lastFrameTime = 0
 	rafId = window.requestAnimationFrame(tick)
 }
@@ -298,6 +301,14 @@ function onReducedMotionChange() {
 		startLoop()
 	}
 }
+
+watch(gameRunning, (running) => {
+	if (running) {
+		stopLoop()
+	} else {
+		startLoop()
+	}
+})
 
 onMounted(() => {
 	dotSprite = createDotSprite()

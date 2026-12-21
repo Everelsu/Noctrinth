@@ -4,7 +4,7 @@
  * centre, brightness on a slider under it, and the hex value to type into.
  * Every change is emitted at once, so whatever listens can repaint as it moves.
  */
-import { defineMessages, InputFrame, Slider, useVIntl } from '@modrinth/ui'
+import { defineMessages, Input, Slider, useVIntl } from '@modrinth/ui'
 import { computed, ref, watch } from 'vue'
 
 const model = defineModel<string>({ required: true })
@@ -163,20 +163,22 @@ const thumbStyle = computed(() => {
 					:style="{ background: model }"
 					aria-hidden="true"
 				/>
-				<InputFrame appearance="surface" size="standard" class="w-full">
+				<Input
+					v-model="hexInput"
+					appearance="surface"
+					size="standard"
+					wrapper-class="w-full"
+					input-class="uppercase"
+					:aria-label="formatMessage(messages.hex)"
+					:maxlength="7"
+					:spellcheck="false"
+					@keydown.enter="commitHex"
+					@blur="commitHex"
+				>
 					<template #leading>
 						<span class="text-secondary" aria-hidden="true">#</span>
 					</template>
-					<input
-						v-model="hexInput"
-						class="w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-base font-medium uppercase shadow-none outline-none focus:ring-0"
-						:aria-label="formatMessage(messages.hex)"
-						maxlength="7"
-						spellcheck="false"
-						@keydown.enter="commitHex"
-						@blur="commitHex"
-					/>
-				</InputFrame>
+				</Input>
 			</div>
 			<div class="flex flex-col gap-2">
 				<span class="font-semibold text-contrast">{{ formatMessage(messages.brightness) }}</span>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PlugIcon } from '@modrinth/assets'
-import { Button, Input, NewModal, ProgressBar } from '@modrinth/ui'
+import { Button, Input, NewModal, ProgressBar, Textarea } from '@modrinth/ui'
 import { ref, watch } from 'vue'
 
 import { activePluginModal, resolvePluginModal } from '@/helpers/noctrinth-plugins'
@@ -95,21 +95,29 @@ function handleHide() {
 						</div>
 					</div>
 					<div v-else-if="block.type === 'input'" class="flex flex-col gap-1.5">
-						<label v-if="block.label" class="text-xs font-medium text-contrast">
+						<label
+							v-if="block.label"
+							:for="`plugin-modal-input-${block.id}`"
+							class="text-xs font-medium text-contrast"
+						>
 							{{ block.label }}
 						</label>
-						<textarea
+						<Textarea
 							v-if="block.multiline"
+							:id="`plugin-modal-input-${block.id}`"
 							v-model="formValues[block.id]"
-							rows="4"
+							:rows="4"
+							resize="vertical"
 							:placeholder="block.placeholder"
-							class="w-full resize-y rounded-xl border border-solid border-surface-5 bg-surface-2 p-3 text-sm text-contrast outline-none focus:border-brand"
+							wrapper-class="w-full"
 						/>
 						<Input
 							v-else
+							:id="`plugin-modal-input-${block.id}`"
 							v-model="formValues[block.id]"
 							:type="block.secret ? 'password' : 'text'"
 							:placeholder="block.placeholder"
+							wrapper-class="w-full"
 						/>
 					</div>
 					<hr

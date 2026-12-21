@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { ExternalIcon, FilterIcon, GlobeIcon } from '@modrinth/assets'
-import type { ServerSetupModalHandle } from '@modrinth/ui'
+import { ChevronsUpDownIcon, ExternalIcon, FilterIcon, GlobeIcon } from '@modrinth/assets'
+import type { ButtonMenuOption, ServerSetupModalHandle } from '@modrinth/ui'
 import {
 	BrowseInstallHeader,
 	BrowsePageLayout,
 	BrowseSidebar,
 	Button,
-	Combobox,
 	ContextMenu,
 	defineMessages,
 	LegacyBrowseSidebar,
 	ServerInstallSetupModal,
 	ServerInstallVersionModal,
+	TeleportOverflowMenu,
 	useVIntl,
 } from '@modrinth/ui'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import InstanceHeaderBadges from '@/features/instances/InstanceHeaderBadges.vue'
@@ -68,6 +68,22 @@ const {
 	activePluginSourceId,
 	isFtb,
 } = useAppBrowseManager({ tags: browseTags.tags, targets })
+
+const activeBrowseSource = computed(() =>
+	browseSourceOptions.value.find((option) => option.value === browseSource.value),
+)
+
+const browseSourceMenuOptions = computed<ButtonMenuOption[]>(() =>
+	browseSourceOptions.value.map((option) => ({
+		id: option.value,
+		label: option.label,
+		icon: option.icon,
+		selected: option.value === browseSource.value,
+		action: () => {
+			browseSource.value = option.value
+		},
+	})),
+)
 </script>
 
 <template>
@@ -103,11 +119,11 @@ const {
 					v-if="!isFtb && !activePluginSourceId"
 					data-guide="browse-filter-toggle"
 					:type="browseFiltersHidden ? 'outlined' : 'base'"
-					size="md"
+					size="lg"
 					:aria-pressed="!browseFiltersHidden"
 					@click="browseFiltersHidden = !browseFiltersHidden"
 				>
-					<FilterIcon class="size-4" aria-hidden="true" />
+					<FilterIcon aria-hidden="true" />
 					<span>{{
 						formatMessage(
 							browseFiltersHidden ? messages.showFiltersLabel : messages.hideFiltersLabel,
@@ -125,18 +141,22 @@ const {
 					data-guide="browse-source"
 					class="shrink-0"
 				>
-					<Combobox
-						v-model="browseSource"
-						:options="browseSourceOptions"
-						:aria-label="formatMessage(messages.browseSourceLabel)"
-						show-icon-in-selected
-						trigger-size="sm"
-						trigger-type="base"
-						dropdown-align="right"
-						:dropdown-min-width="190"
-						class="!w-auto shrink-0"
-						trigger-class="!rounded-full !px-3.5"
-					/>
+					<TeleportOverflowMenu
+						type="base"
+						size="lg"
+						:label="formatMessage(messages.browseSourceLabel)"
+						:options="browseSourceMenuOptions"
+						:icon-only="false"
+						animate-width
+					>
+						<component
+							:is="activeBrowseSource.icon"
+							v-if="activeBrowseSource?.icon"
+							aria-hidden="true"
+						/>
+						<span>{{ activeBrowseSource?.label }}</span>
+						<ChevronsUpDownIcon aria-hidden="true" />
+					</TeleportOverflowMenu>
 				</div>
 			</template>
 			<template v-if="active && !isFtb && !activePluginSourceId" #sidebar>

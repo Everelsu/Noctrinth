@@ -37,7 +37,7 @@ const messages = defineMessages({
 
 <template>
 	<div
-		class="flex w-full flex-col gap-3 overflow-hidden rounded-2xl border border-solid border-surface-5 bg-bg-raised p-4 shadow-xl"
+		class="flex w-full flex-col gap-3 overflow-hidden rounded-2xl border border-solid border-surface-5 bg-surface-3 p-4 shadow-xl"
 	>
 		<div class="flex w-full flex-col gap-2">
 			<div class="flex items-center justify-between gap-2.5">

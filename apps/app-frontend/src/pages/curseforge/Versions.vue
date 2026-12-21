@@ -125,7 +125,7 @@ function installLabel(id: string) {
 				type="quiet"
 				:href="curseforgeFileUrl(project.website_url, version.id)"
 				target="_blank"
-				class="!w-9 !px-0 !rounded-full"
+				class="!w-9 !px-0"
 			>
 				<ExternalIcon />
 			</ButtonLink>

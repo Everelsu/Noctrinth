@@ -110,7 +110,7 @@
 					:disabled="loading || needsTotp"
 					@keyup.enter="submit"
 				>
-					<template #right>
+					<template #trailing>
 						<!-- Laid out by the field's own trailing slot, which is a flex row
 						     and not a positioned box: taking it out of the flow put it
 						     beside the field rather than inside it. Styled like the
@@ -130,7 +130,10 @@
 				</Input>
 			</div>
 
-			<div v-if="needsTotp" class="flex flex-col gap-2 rounded-xl bg-bg-raised p-4">
+			<div
+				v-if="needsTotp"
+				class="flex flex-col gap-2 rounded-xl border border-surface-4 bg-surface-3 p-4"
+			>
 				<label for="ely-totp" class="flex flex-col gap-1">
 					<span class="text-lg font-semibold text-contrast">
 						{{ formatMessage(messages.totpLabel) }}

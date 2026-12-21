@@ -35,6 +35,7 @@ import {
 	NewModal,
 	SegmentedControl,
 	TeleportOverflowMenu,
+	Textarea,
 	Toggle,
 	useVIntl,
 } from '@modrinth/ui'
@@ -1235,12 +1236,15 @@ onMounted(() => {
 					<Toggle v-model="quickCssEnabled" />
 				</div>
 				<div v-if="quickCssEnabled" class="flex flex-col gap-2">
-					<textarea
+					<Textarea
 						v-model="quickCssContent"
-						rows="5"
-						spellcheck="false"
+						:rows="5"
+						resize="vertical"
+						:spellcheck="false"
+						:aria-label="formatMessage(messages.quickCssTitle)"
 						placeholder="/* :root { --color-brand: #a855f7; } */"
-						class="w-full resize-y rounded-xl border border-solid border-surface-5 bg-surface-2 p-3 font-mono text-xs text-contrast outline-none focus:border-brand"
+						wrapper-class="w-full"
+						input-class="font-mono text-xs"
 					/>
 					<div v-if="quickCssContent.trim()" class="flex justify-end">
 						<Button type="quiet" size="sm" @click="quickCssContent = ''">

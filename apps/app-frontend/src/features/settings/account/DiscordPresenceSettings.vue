@@ -298,7 +298,7 @@ function reset() {
 			<div
 				role="tablist"
 				:aria-label="formatMessage(messages.discordEditorPreview)"
-				class="col-span-full grid w-fit max-w-full grid-cols-2 gap-1 rounded-full bg-surface-3 p-1"
+				class="col-span-full grid w-fit max-w-full grid-cols-2 gap-1 rounded-xl border border-solid border-surface-4 bg-surface-3 p-1"
 				@keydown="handleTabKey"
 			>
 				<Button
@@ -311,7 +311,7 @@ function reset() {
 					:aria-selected="mode === item"
 					:aria-controls="`${uid}-panel`"
 					:tabindex="mode === item ? 0 : -1"
-					class="min-w-0 !rounded-full px-4"
+					class="min-w-0 px-4"
 					:class="{ '!bg-brand-highlight !text-brand': mode === item }"
 					@click="setMode(item)"
 				>
@@ -437,7 +437,7 @@ function reset() {
 
 				<div
 					v-if="!playing"
-					class="flex items-center justify-between gap-4 border-0 border-t border-solid border-divider pt-4"
+					class="flex items-center justify-between gap-4 border-0 border-t border-solid border-surface-4 pt-4"
 				>
 					<label
 						:id="`${uid}-idle-label`"
@@ -455,7 +455,7 @@ function reset() {
 			</div>
 			<details
 				:open="advancedOpen"
-				class="discord-advanced col-span-full min-w-0 border-0 border-t border-solid border-divider pt-4"
+				class="discord-advanced col-span-full min-w-0 border-0 border-t border-solid border-surface-4 pt-4"
 				@toggle="advancedOpen = ($event.currentTarget as HTMLDetailsElement).open"
 			>
 				<summary

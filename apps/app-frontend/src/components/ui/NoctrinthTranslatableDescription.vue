@@ -10,7 +10,7 @@
  * the text shimmers while the service works.
  */
 import { LanguagesIcon, SpinnerIcon } from '@modrinth/assets'
-import { defineMessages, useVIntl } from '@modrinth/ui'
+import { Button, defineMessages, useVIntl } from '@modrinth/ui'
 import { renderHighlightedString } from '@modrinth/utils'
 import { computed, onMounted, ref, unref, watch } from 'vue'
 
@@ -128,6 +128,9 @@ watch(
 	{ immediate: true },
 )
 const tabsActionHost = ref<HTMLElement | null>(null)
+const showInfo = computed(() =>
+	Boolean(error.value || (showTranslated.value && translation.value) || detected.value),
+)
 onMounted(() => {
 	tabsActionHost.value = document.getElementById('project-tabs-actions')
 })
@@ -141,12 +144,12 @@ onMounted(() => {
 					v-if="offered"
 					class="nt-bar"
 					:class="{
-						'nt-bar--compact': !(error || (showTranslated && translation) || detected),
+						'nt-bar--compact': !showInfo,
 						'nt-bar--in-tabs': !!tabsActionHost,
 						'is-working': translating,
 					}"
 				>
-					<span v-if="error || (showTranslated && translation) || detected" class="nt-bar__info">
+					<span v-if="showInfo" class="nt-bar__info">
 						<LanguagesIcon class="nt-bar__icon" aria-hidden="true" />
 						<Transition name="nt-fade" mode="out-in">
 							<span v-if="error" key="error" class="text-red">
@@ -197,12 +200,14 @@ onMounted(() => {
 								{{ targetName }}
 							</button>
 						</div>
-						<button
+						<Button
 							v-else
 							key="pill"
-							type="button"
+							:type="tabsActionHost && !showInfo ? 'base' : 'colored-text'"
+							:color="tabsActionHost && !showInfo ? undefined : 'brand'"
+							size="md"
+							:loading="translating"
 							class="nt-pill"
-							:disabled="translating"
 							@click="translate"
 						>
 							<SpinnerIcon v-if="translating" class="animate-spin" aria-hidden="true" />
@@ -218,7 +223,7 @@ onMounted(() => {
 												})
 								}}
 							</span>
-						</button>
+						</Button>
 					</Transition>
 				</div>
 			</Transition>
@@ -246,8 +251,8 @@ onMounted(() => {
 	max-width: 100%;
 	margin-bottom: 0.75rem;
 	padding: 0.25rem 0.25rem 0.25rem 0.75rem;
-	border: 1px solid var(--surface-5);
-	border-radius: 999px;
+	border: 1px solid var(--surface-4);
+	border-radius: 0.875rem;
 	background: var(--surface-2);
 	transition:
 		padding 200ms ease,
@@ -263,23 +268,6 @@ onMounted(() => {
 
 .nt-bar--in-tabs {
 	margin-bottom: 0;
-}
-
-.nt-bar--in-tabs.nt-bar--compact .nt-pill {
-	padding: 0.5rem 1rem;
-	border: 1px solid var(--surface-5);
-	background: var(--surface-2);
-	color: var(--color-primary);
-
-	svg {
-		color: var(--color-brand);
-	}
-
-	&:hover:not(:disabled) {
-		border-color: color-mix(in srgb, var(--color-brand) 45%, transparent);
-		background: color-mix(in srgb, var(--color-brand) 14%, var(--surface-2));
-		color: var(--color-brand);
-	}
 }
 
 .nt-bar__info {
@@ -300,38 +288,7 @@ onMounted(() => {
 
 .nt-pill {
 	position: relative;
-	display: inline-flex;
-	align-items: center;
-	gap: 0.5rem;
 	overflow: hidden;
-	padding: 0.4rem 0.95rem;
-	border: 0;
-	border-radius: 999px;
-	font-weight: 600;
-	font-size: 0.875rem;
-	color: var(--color-brand);
-	background: color-mix(in srgb, var(--color-brand) 14%, transparent);
-	cursor: pointer;
-	transition:
-		background-color 0.2s ease,
-		transform 0.15s ease;
-
-	svg {
-		width: 1rem;
-		height: 1rem;
-	}
-
-	&:hover:not(:disabled) {
-		background: color-mix(in srgb, var(--color-brand) 22%, transparent);
-	}
-
-	&:active:not(:disabled) {
-		transform: scale(0.97);
-	}
-
-	&:disabled {
-		cursor: progress;
-	}
 }
 
 /* A light sweeping across the button while the service works. */
@@ -354,15 +311,15 @@ onMounted(() => {
 	display: inline-grid;
 	grid-template-columns: 1fr 1fr;
 	padding: 0.2rem;
-	border-radius: 999px;
+	border-radius: 0.75rem;
 	background: var(--surface-4);
 
 	button {
 		position: relative;
 		z-index: 1;
-		padding: 0.3rem 0.9rem;
+		padding: 0.3rem 0.85rem;
 		border: 0;
-		border-radius: 999px;
+		border-radius: 0.5rem;
 		background: none;
 		font-weight: 600;
 		font-size: 0.875rem;
@@ -382,7 +339,7 @@ onMounted(() => {
 	bottom: 0.2rem;
 	left: 0.2rem;
 	width: calc(50% - 0.2rem);
-	border-radius: 999px;
+	border-radius: 0.5rem;
 	background: var(--color-brand);
 	box-shadow: 0 2px 8px color-mix(in srgb, var(--color-brand) 35%, transparent);
 	transition: transform 0.32s cubic-bezier(0.3, 1.3, 0.5, 1);

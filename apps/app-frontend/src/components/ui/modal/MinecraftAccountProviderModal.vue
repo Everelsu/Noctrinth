@@ -129,7 +129,11 @@ defineExpose({
 					native-type="button"
 					@click="choose('yggdrasil')"
 				>
-					<span class="provider-mark bg-surface-4"><ServerIcon aria-hidden="true" /></span>
+					<span
+						class="provider-mark border border-solid border-surface-5 bg-surface-3 text-contrast"
+					>
+						<ServerIcon aria-hidden="true" />
+					</span>
 					<span class="min-w-0 flex-1 break-words">
 						<span class="block font-semibold leading-5">{{
 							formatMessage(messages.yggdrasil)
@@ -146,7 +150,11 @@ defineExpose({
 					native-type="button"
 					@click="choose('offline')"
 				>
-					<span class="provider-mark bg-surface-4"><UserIcon aria-hidden="true" /></span>
+					<span
+						class="provider-mark border border-solid border-surface-5 bg-surface-3 text-contrast"
+					>
+						<UserIcon aria-hidden="true" />
+					</span>
 					<span class="min-w-0 flex-1 break-words">
 						<span class="block font-semibold leading-5">{{ formatMessage(messages.offline) }}</span>
 						<span class="block text-sm font-normal leading-5 text-secondary">

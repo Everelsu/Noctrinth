@@ -146,7 +146,7 @@ onUnmounted(() => {
 		</div>
 	</div>
 
-	<section class="mt-8 border-0 border-t border-divider pt-6">
+	<section class="mt-8 border-0 border-t border-surface-4 pt-6">
 		<h2 class="m-0 text-xl font-semibold text-contrast">
 			{{ formatMessage(messages.telemetryTitle) }}
 		</h2>

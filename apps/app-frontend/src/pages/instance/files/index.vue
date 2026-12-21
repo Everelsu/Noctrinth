@@ -205,9 +205,13 @@ watch(
 	},
 	{ immediate: true },
 )
-watch(directoryQuery.isFetching, (fetching) => {
-	loading.value = fetching
-})
+watch(
+	directoryQuery.isPending,
+	(pending) => {
+		loading.value = pending
+	},
+	{ immediate: true },
+)
 watch(directoryQuery.error, (queryError) => {
 	error.value = queryError
 	if (queryError) items.value = []
@@ -215,7 +219,7 @@ watch(directoryQuery.error, (queryError) => {
 
 void instanceRootQuery
 	.suspense()
-	.then(() => directoryQuery.refetch())
+	.then(() => (directoryQuery.data.value ? undefined : directoryQuery.suspense()))
 	.finally(() => {
 		firstPaintPending.value = false
 	})

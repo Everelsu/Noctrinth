@@ -369,8 +369,12 @@ const {
 const visibleRowsEl = ref<HTMLElement | null>(null)
 const { height: visibleRowsHeight } = useElementSize(visibleRowsEl)
 watch(visibleRowsHeight, (height) => {
-	const count = visibleItems.value.length
-	if (height > 0 && count > 0) rowHeight.value = height / count
+	const domCount = visibleRowsEl.value?.children.length ?? 0
+	if (height <= 0 || domCount <= 0 || domCount !== visibleItems.value.length) return
+	const measured = Math.round(height / domCount)
+	if (measured > 0 && Math.abs(measured - rowHeight.value) >= 2) {
+		rowHeight.value = measured
+	}
 })
 
 // Sticky observer for the table header

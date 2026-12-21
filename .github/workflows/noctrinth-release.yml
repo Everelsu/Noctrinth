@@ -145,10 +145,10 @@ jobs:
     runs-on: ${{ matrix.platform }}
 
     env:
-      # Thin LTO instead of the workspace's full LTO for the release binary.
-      # Full LTO optimises the whole dependency graph as one unit at link time.
-      # Thin LTO does that work in parallel, for a binary a few percent larger.
-      CARGO_PROFILE_RELEASE_LTO: thin
+      # Optimize release binaries aggressively for size (fat LTO + single codegen unit).
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: z
+      CARGO_PROFILE_RELEASE_LTO: fat
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
       # Public Stripe publishable key used by the frontend build (safe to expose).
       VITE_STRIPE_PUBLISHABLE_KEY: pk_live_51JbFxJJygY5LJFfKLVVldb10HlLt24p421OWRsTOWc5sXYFOnFUXWieSc6HD3PHo25ktx8db1WcHr36XGFvZFVUz00V9ixrCs5
 

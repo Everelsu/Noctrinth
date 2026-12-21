@@ -1,124 +1,71 @@
-<img src=".github/assets/noctrinth-banner.svg" alt="Noctrinth" width="100%"/>
+![Noctrinth](.github/assets/readme/banner.jpg)
 
-<div align="center">
-
-[![Release](https://img.shields.io/github/v/release/Everelsu/Noctrinth?include_prereleases&style=for-the-badge&logo=github&logoColor=white&label=Release&labelColor=16181c&color=ac51fb)](https://github.com/Everelsu/Noctrinth/releases)
-[![Downloads](https://img.shields.io/github/downloads/Everelsu/Noctrinth/total?style=for-the-badge&logo=github&logoColor=white&label=Downloads&labelColor=16181c&color=ac51fb)](https://github.com/Everelsu/Noctrinth/releases)
-[![License](https://img.shields.io/badge/License-GPL--3.0-ac51fb?style=for-the-badge&logo=gnu&logoColor=white&labelColor=16181c)](apps/app/LICENSE)
-[![Stars](https://img.shields.io/github/stars/Everelsu/Noctrinth?style=for-the-badge&logo=github&logoColor=white&label=Stars&labelColor=16181c&color=ac51fb)](https://github.com/Everelsu/Noctrinth/stargazers)
+# Noctrinth
 
 [English](README.md) · **Русский**
 
-**Ely.by, офлайн-аккаунты, CurseForge и плагины — в том же Modrinth App, к которому ты привык.**
+Noctrinth — бесплатный лаунчер Minecraft Java с открытым кодом на базе [Modrinth App](https://github.com/modrinth/code). Ставь моды с Modrinth и CurseForge, переключайся между Microsoft, Ely.by и офлайн-аккаунтами, меняй интерфейс с помощью плагинов. Без рекламы.
 
-🌙 Форк Modrinth App с поддержкой Ely.by, полноценным каталогом CurseForge, скинами на офлайн-серверах и системой плагинов и тем 🚀
+**[Скачать Noctrinth](https://noctrinth.com/ru/#install)** · [Релизы](https://github.com/Everelsu/Noctrinth/releases) · [Изменения](https://noctrinth.com/changelog/) · [Discord](https://discord.gg/jfsRQ2Qu9G) · [Сообщить об ошибке](https://github.com/Everelsu/Noctrinth/issues)
 
-<a href="https://github.com/Everelsu/Noctrinth/releases/latest"><img src=".github/assets/readme/download-windows.ru.svg" alt="Скачать для Windows" height="56"/></a>
-<a href="https://github.com/Everelsu/Noctrinth/releases/latest"><img src=".github/assets/readme/download-macos.ru.svg" alt="Скачать для macOS" height="56"/></a>
-<a href="https://github.com/Everelsu/Noctrinth/releases/latest"><img src=".github/assets/readme/download-linux.ru.svg" alt="Скачать для Linux" height="56"/></a>
+![Каталоги сборок в Noctrinth с выбранным CurseForge](.github/assets/screenshots/curseforge-packs.jpg)
 
-[Сайт](https://everelsu.github.io/Noctrinth/) · [Плагины](https://everelsu.github.io/Noctrinth/plugins/) · [Документация плагинов](https://everelsu.github.io/Noctrinth/docs/) · [Список изменений](https://everelsu.github.io/Noctrinth/changelog/) · [Релизы](https://github.com/Everelsu/Noctrinth/releases) · [Discord](https://discord.gg/jfsRQ2Qu9G) · [Issues](https://github.com/Everelsu/Noctrinth/issues) · [Обсуждения](https://github.com/Everelsu/Noctrinth/discussions) · [Оригинал](https://github.com/modrinth/code)
+## Установка
 
-</div>
+Выбери свою систему на [странице загрузки](https://noctrinth.com/ru/#install). Если открылся GitHub, разверни **Assets** под [последним стабильным релизом](https://github.com/Everelsu/Noctrinth/releases/latest).
 
----
+| Система | Файл | Как установить |
+| --- | --- | --- |
+| Windows | `x64-setup.exe` или `arm64-setup.exe` | Открой **Параметры → Система → О системе** и проверь тип процессора. Запусти подходящий установщик и следуй подсказкам. |
+| macOS | `universal.dmg` | Открой образ и перетащи Noctrinth в папку «Программы». Файл подходит для Intel и Apple Silicon. |
+| Debian / Ubuntu | `.deb` | Открой пакет в установщике программ и нажми «Установить». |
+| Fedora | `.rpm` | Открой пакет в центре приложений и нажми «Установить». |
+| Другие дистрибутивы Linux | `.AppImage` | В свойствах файла разреши запуск в качестве программы, затем дважды нажми на файл. |
 
-## Скриншоты
+В Linux командой `uname -m` можно узнать архитектуру процессора. Для x86-64 выбирай `amd64` или `x86_64`, для ARM64 — `arm64` или `aarch64`.
 
-<div align="center">
-<table>
-<tr>
-<td width="50%"><img src=".github/assets/screenshots/curseforge-discover.jpg" alt="Каталог CurseForge прямо в разделе «Исследование» Noctrinth" width="100%"/><br/><sub>CurseForge прямо рядом с Modrinth в «Исследовании»</sub></td>
-<td width="50%"><img src=".github/assets/screenshots/plugins-settings.jpg" alt="Вкладка «Плагины» в настройках: темы, расширения и каталог" width="100%"/><br/><sub>Темы, источники контента и расширения в «Настройки → Плагины»</sub></td>
-</tr>
-<tr>
-<td width="62%"><img src=".github/assets/screenshots/ely-by-skins.png" alt="Сохранённые скины аккаунта Ely.by в выборе скина" width="100%"/><br/><sub>Скины Ely.by — надеть и загрузить прямо из лаунчера</sub></td>
-<td width="38%"><img src=".github/assets/screenshots/accounts.png" alt="Окно добавления аккаунта: Microsoft, Ely.by или офлайн" width="100%"/><br/><sub>Microsoft, Ely.by или просто ник</sub></td>
-</tr>
-</table>
-</div>
+### Первый запуск
 
-## Зачем нужен Noctrinth
+1. Добавь аккаунт Microsoft или Ely.by. Для одиночной игры и офлайн-серверов можно просто указать ник.
+2. Открой **Создать сборку → Импорт**, чтобы перенести сборки из Modrinth App, Prism, MultiMC, ATLauncher, GDLauncher или CurseForge. Чтобы начать с нуля, выбери сборку в разделе **Исследование** и нажми **Установить**.
+3. Найди сборку в библиотеке и нажми **Играть**. Если игра вылетит, проверь причину на вкладке **Логи**.
 
-Modrinth App — действительно хороший лаунчер, но он умеет входить только через Microsoft, ищет контент только на самом Modrinth и показывает рекламу. Если ты играешь через Ely.by или на офлайн-серверах, ставишь моды и модпаки с CurseForge, хочешь настроить интерфейс под себя или сидишь за заблокированным подключением, приходится держать второй лаунчер ради этих пробелов. Noctrinth закрывает их в том же приложении и идёт за оригиналом релиз в релиз.
+Стабильные обновления приходят через GitHub Releases. Тестовые версии устанавливаются вручную.
 
-## Что добавляет Noctrinth
+## Что добавляет форк
+
+| Два каталога в одном окне | Поиск сборок по модам |
+| --- | --- |
+| ![Переключение с Modrinth на CurseForge в Noctrinth](.github/assets/readme/catalogs.gif) | ![Библиотека сборок](apps/app-frontend/src/changelog/screenshots/0.18.0_mainpage.png) |
+| Импортируй сборки CurseForge по коду профиля или из `.zip`, обновляй моды и меняй версии. Описания можно переводить через DeepL или Google Translate. | Запрос `@sodium` найдёт сборки с Sodium, `#shader` отберёт контент по типу, а `!outdated` покажет доступные обновления. Быстрый поиск открывается по Ctrl+K или ⌘K. |
 
 ### Аккаунты и скины
 
-- **Аккаунты Ely.by** — вход через страницу самого Ely.by, запуск через authlib-injector; скины можно смотреть, надевать, загружать и удалять в той же сетке, что и у аккаунта Microsoft
-- **Офлайн-аккаунты** — просто ник, для одиночной игры и офлайн-серверов; на нём виден плащ, который у этого ника есть в OptiFine, LabyMod, MinecraftCapes или SkinMC
-- **Скины для всех игроков** — офлайн-серверы не передают скины, и все ходят Стивами; лаунчер ищет каждого по нику у Ely.by, Mojang и LittleSkin, без модов с обеих сторон
-- **Две копии одной сборки** — запуск уже запущенной сборки вторым аккаунтом, у каждой копии своя консоль
+Меняй скины Ely.by в лаунчере и запускай одну сборку под двумя аккаунтами одновременно. На офлайн-серверах Noctrinth ищет скины по нику в Ely.by, Mojang и LittleSkin.
 
-<div align="center"><img src=".github/assets/screenshots/skin-preview.gif" alt="Превью скина поворачивается, ник остаётся над головой" width="280"/><br/><sub>Ник поворачивается вместе с моделью, как табличка</sub></div>
+![Сохранённые скины Ely.by и предпросмотр персонажа](apps/app-frontend/src/changelog/screenshots/0.18.0_elybyskin.png)
 
-### CurseForge, сборки и контент
+### Плагины и настройки
 
-- **CurseForge в «Исследовании»** — переключение между Modrinth и CurseForge прямо над поиском: установка, проверка обновлений и смена версий модов, модпаков, ресурспаков и шейдеров; закрытые для лаунчеров файлы автоматически подбираются с Modrinth или подхватываются из папки «Загрузки»
-- **Модпаки CurseForge из `.zip`, коды профилей и ссылки `curseforge://`** — установка из архива, по коду профиля или кнопке Install на сайте CurseForge, с проверкой контрольных сумм, докачкой и чистым откатом при ошибке
-- **Миграция из Modrinth App и восстановление сборок** — перенос сборок в один клик или сканирование папки лаунчера, если база данных потерялась
-- **Язык поиска и быстрый поиск (`Ctrl+K`)** — `@sodium` находит сборки с модом, `#shader` фильтрует по типу, `!outdated` по состоянию, а `Ctrl+K` (`⌘K` на macOS) мгновенно переходит к сборкам, модам, вкладкам настроек или поиску из любого места
-- **Диагностика крашей** — понятный разбор причины сбоя прямо во вкладке «Журнал» и в окне вылета, плюс поиск по логу с навигацией по совпадениям и счётчиками ошибок
-- **Современная Java для 1.7.10 и 1.12.2** — установка lwjgl3ify или Cleanroom вместе с патчами лаунчера в один клик, выбор провайдера Java (Azul, Temurin, Mojang или зеркала) и **отдельная видеокарта для каждой Java** на Windows
-- **Обрезка и анимация иконок** — интерактивная обрезка пользовательских иконок, а GIF остаётся анимированным в библиотеке и переживает экспорт в `.mrpack`
+- В разделе **Настройки → Плагины** можно установить [темы и расширения](https://noctrinth.com/plugins/), добавить источники контента и попробовать Quick CSS. Чтобы отключить плагины и стили, нажми **Ctrl+Shift+Alt+P** или запусти лаунчер с аргументом `--safe-mode`.
+- Меняй цвет интерфейса и шрифт, ставь GIF или видео на фон. Для запросов лаунчера можно указать прокси.
+- Выбирай поставщика Java, назначай видеокарту для каждой версии Java в Windows и настраивай современную Java для Minecraft 1.7.10 и 1.12.2.
 
-<div align="center"><img src=".github/assets/screenshots/library-search.gif" alt="Ввод @sodium в поиск библиотеки оставляет только сборки с Sodium" width="100%"/><br/><sub><code>@sodium</code> оставляет в библиотеке только сборки с ним</sub></div>
+[Документация по плагинам](https://noctrinth.com/docs/) · [Обсуждения](https://github.com/Everelsu/Noctrinth/discussions)
 
-### Плагины, темы и кастомизация
+## Локальный запуск сайта
 
-- **Система плагинов (`Настройки → Плагины`)** — CSS-темы, сторонние источники для «Исследования» и изолированные расширения в Web Worker с установкой из проверенного по SHA-256 каталога, из `.zip` или по ссылкам `noctrinth://plugin/install/<id>`, горячей перезагрузкой, логами и кнопкой «Обновить все»
-- **Гибкий UI и SDK для плагинов** — выдвижные HTML-панели, отдельные страницы в левом сайдбаре, интерактивные формы в модалках, потоковый HTTP (`fetchStream`, включая локальные ИИ на `localhost`) и безопасная работа с текстовыми конфигами внутри сборок
-- **Quick CSS и безопасный режим** — живой редактор собственных стилей поверх темы и мгновенная пауза всех плагинов по `Ctrl+Shift+Alt+P` (или флагу `--safe-mode`)
-- **Акценты, фоны и шрифты** — готовые пресеты или любой цвет на цветовом круге, картинка, GIF или зацикленное MP4/WebM-видео на фоне лаунчера с настройкой размытия и затемнения, а также выбор шрифта (Inter, системный, Minecraft с кириллицей или любой установленный на ПК)
-
-### Вокруг приложения
-
-- **Перевод описаний и русские списки изменений** — перевод описаний через Google Translate или DeepL с возвратом к оригиналу, ченджлоги Noctrinth и Modrinth App на русском и 100% локализация интерфейса (русский, украинский, немецкий, португальский и китайский)
-- **Жесты тачпада** — два пальца вбок листают назад и вперёд, как в Chrome
-- **Коллекции, отслеживаемые проекты и уведомления** — прямо в приложении, с возможностью скрыть новости в сайдбаре или кнопку Modrinth Hosting
-- **Прокси** — один URL (`http://`, `https://`, `socks5://`, `socks5h://`) для всех запросов лаунчера, для регионов, где Modrinth заблокирован
-- **Без рекламы** — реклама, окно согласия и допродажи Modrinth отключены
-
-<div align="center">
-<table>
-<tr>
-<td width="50%"><img src=".github/assets/screenshots/translate.gif" alt="Описание китайского модпака перетекает в английский и обратно" width="100%"/><br/><sub>Китайское описание — по-английски и обратно</sub></td>
-<td width="50%"><img src=".github/assets/screenshots/accents.gif" alt="Переключение пресетов акцента перекрашивает окно настроек" width="100%"/><br/><sub>Акценты применяются сразу по клику</sub></td>
-</tr>
-</table>
-</div>
-
-## Начало работы
-
-### Установка
-
-Возьми установщик для своей платформы из [последнего релиза](https://github.com/Everelsu/Noctrinth/releases/latest):
-
-| Платформа | Примечание                                |
-| --------- | ----------------------------------------- |
-| Windows   | Установщик (NSIS) — x64 и ARM64           |
-| macOS     | Универсальный — Intel и Apple Silicon     |
-| Linux     | AppImage и `.deb` — x64 и ARM64           |
-
-Обновления подписаны и доставляются автоматически через GitHub Releases — переустанавливать не нужно.
-
-> [!NOTE]
-> Пре-релизные сборки (`0.23.6-beta.1` и подобные) **не** раздаются авто-обновлением. Ставь их вручную; при выходе соответствующего стабильного релиза приложение подхватит его как обычное обновление.
-
-### Перенос инстансов
-
-Уже на Modrinth App? Открой Noctrinth, и баннер предложит импортировать всё найденное. Хочешь выбрать сам? **Создать инстанс → Импорт** покажет Modrinth App рядом с Prism, MultiMC, ATLauncher, GDLauncher и CurseForge.
+Из корня репозитория запусти `pnpm site:dev` и открой [русскую главную](http://127.0.0.1:4173/ru/). При сохранении шаблонов сайта или новостей сервер пересоберёт страницы и обновит вкладку. Для остановки нажми Ctrl+C.
 
 ## Сборка из исходников
 
-Нужны [Node.js](https://nodejs.org/) ≥ 24.15, [pnpm](https://pnpm.io/), [Rust](https://www.rust-lang.org/tools/install) и [зависимости Tauri](https://v2.tauri.app/start/prerequisites/).
+Нужны [Node.js](https://nodejs.org/) ≥ 24.15, [pnpm](https://pnpm.io/), JDK 17, [Rust](https://www.rust-lang.org/tools/install) и [зависимости Tauri](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
 pnpm install
 ```
 
-Скопируй шаблон окружения в `packages/app-lib/`, затем запусти десктоп-приложение с горячей перезагрузкой:
+Если файла `packages/app-lib/.env` ещё нет, скопируй в него `packages/app-lib/.env.prod`. Если локальной базы данных нет, задай переменную окружения `SQLX_OFFLINE=true`. Запусти приложение командой
 
 ```bash
 pnpm app:dev
@@ -162,11 +109,9 @@ Noctrinth синхронизируется с [modrinth/code](https://github.com
 
 ## Участие в разработке
 
-Баг-репорты, плагины и pull request'ы приветствуются — начни с [открытия issue](https://github.com/Everelsu/Noctrinth/issues) или загляни в [документацию по плагинам](https://everelsu.github.io/Noctrinth/docs/).
+Баг-репорты, плагины и pull request'ы приветствуются — начни с [открытия issue](https://github.com/Everelsu/Noctrinth/issues) или загляни в [документацию по плагинам](https://noctrinth.com/docs/).
 
 Нашёл баг, который не специфичен для Noctrinth? Ему место [в оригинале](https://github.com/modrinth/code/issues) — исправление там получат все, и оно придёт в этот форк при следующей синхронизации.
-
-Если Noctrinth оказался полезен, [поставь звезду](https://github.com/Everelsu/Noctrinth/stargazers).
 
 ## Лицензия
 

@@ -1,305 +1,280 @@
-// The site's front page: what Noctrinth is, the download for this computer,
-// what it adds over the Modrinth App, the latest news and a few answers.
+import { readFileSync } from 'node:fs'
 
 import { articleCard, NEWS_CSS } from './site-news.mjs'
-import { icon, page, REPO, t } from './site-style.mjs'
+import { homeCopy, homePath } from './site-languages.mjs'
+import { DISCORD_INVITE_URL, icon, APP_SCREENSHOT, page, REPO, SITE_URL } from './site-style.mjs'
 
-const HERO_FEATURES = [
-	{
-		media: 'assets/accounts.png',
-		title: t('Microsoft, Ely.by or just a name', 'Microsoft, Ely.by или просто ник'),
-		text: t(
-			'Add a Microsoft account, sign in with Ely.by, or play singleplayer and offline servers under any name. All of them sit in one list and you switch with a click.',
-			'Добавь аккаунт Microsoft, войди через Ely.by или играй в одиночку и на офлайн-серверах под любым ником. Все аккаунты в одном списке, переключение в один клик.',
-		),
-	},
-	{
-		media: 'assets/curseforge-discover.jpg',
-		title: t('CurseForge, right next to Modrinth', 'CurseForge прямо рядом с Modrinth'),
-		text: t(
-			'Switch between Modrinth and CurseForge right on the Discover page to browse and install mods, modpacks, resource packs and shaders. CurseForge files get updates and version switching just like Modrinth ones, restricted mods are automatically matched on Modrinth when available (or picked up from Downloads), and CurseForge profile codes and <code>.zip</code> packs install straight from disk.',
-			'Переключайся между Modrinth и CurseForge прямо в «Исследовании» и ставь моды, сборки, ресурспаки и шейдеры в один клик. Файлы с CurseForge обновляются и переключаются по версиям так же, как с Modrinth, ограниченные моды автоматически подхватываются с Modrinth (или из «Загрузок»), а коды профилей и <code>.zip</code>-сборки ставятся прямо с диска.',
-		),
-	},
-	{
-		media: 'assets/plugins-settings.jpg',
-		title: t('Plugins, themes & Quick CSS', 'Плагины, темы и Quick CSS'),
-		text: t(
-			'Customize the launcher with pure CSS themes, add new content sources to Discover, or install sandboxed extensions. Browse the <a href="plugins/">Plugin Catalog</a> or build your own using the <a href="docs/">Plugin Docs</a>.',
-			'Настраивай внешний вид лаунчера CSS-темами с живыми параметрами, добавляй новые источники в «Исследование» и ставь расширения. Загляни в <a href="plugins/">каталог плагинов</a> или напиши свой по <a href="docs/">документации</a>.',
-		),
-	},
-]
-
-const BENTO_FEATURES = [
-	{
-		media: 'assets/ely-by-skins.png',
-		title: t('Ely.by skins in the launcher', 'Скины Ely.by в лаунчере'),
-		text: t(
-			'Browse, wear, upload and delete your Ely.by skins in the same grid the Microsoft account uses, without opening the website.',
-			'Смотри, надевай, загружай и удаляй скины Ely.by в той же сетке, что и у аккаунта Microsoft, не открывая сайт.',
-		),
-	},
-	{
-		media: 'assets/skin-preview.gif',
-		title: t('Everyone sees everyone', 'Все видят всех'),
-		text: t(
-			'Offline servers send no skins, so everyone is Steve. Noctrinth finds each player by name on Ely.by, Mojang and LittleSkin, with capes from OptiFine, LabyMod and MinecraftCapes. No mod needed.',
-			'Офлайн-серверы не передают скины, и все ходят Стивами. Noctrinth находит каждого игрока по нику в Ely.by, Mojang и LittleSkin, а плащи берёт из OptiFine, LabyMod и MinecraftCapes. Моды не нужны.',
-		),
-	},
-	{
-		media: 'assets/library-search.gif',
-		title: t('A library that understands mods', 'Библиотека, которая понимает моды'),
-		text: t(
-			'<code>@sodium</code> finds every instance with a mod, <code>#shader</code> filters by type, <code>!outdated</code> by state.',
-			'<code>@sodium</code> находит все сборки с модом, <code>#shader</code> фильтрует по типу, <code>!outdated</code> по состоянию.',
-		),
-	},
-	{
-		media: 'assets/translate.gif',
-		title: t('Descriptions in your language', 'Описания на твоём языке'),
-		text: t(
-			'One button translates a project description with Google Translate or DeepL, and one more brings the original back.',
-			'Одна кнопка переводит описание проекта через Google Translate или DeepL, ещё одна возвращает оригинал.',
-		),
-	},
-	{
-		media: 'assets/accents.gif',
-		wide: true,
-		title: t('Made to look like yours', 'Выглядит так, как хочешь ты'),
-		text: t(
-			'Pick an accent from the presets or any colour on a colour wheel: the whole interface, its backgrounds, the splash screen and the taskbar icon follow it. Put a picture, an animated GIF or a looping video behind the launcher, blurred and darkened as you like, and set the interface in Inter, the system font, the Minecraft font or any font on your computer.',
-			'Выбери акцент из готовых или любой цвет на цветовом круге: за ним следует весь интерфейс, его фоны, заставка и иконка на панели задач. Поставь за лаунчером картинку, анимированную GIF или зацикленное видео с размытием и затемнением на вкус и выбери шрифт: Inter, системный, шрифт Minecraft или любой установленный.',
-		),
-	},
-]
-
-const SMALL_FEATURES = [
-	t(
-		'Instances from Prism, MultiMC, ATLauncher, GDLauncher and CurseForge',
-		'Сборки из Prism, MultiMC, ATLauncher, GDLauncher и CurseForge',
-	),
-	t('Two copies of one instance on two accounts', 'Две копии одной сборки на двух аккаунтах'),
-	t('Modern Java for 1.7.10 in one click', 'Современная Java для 1.7.10 в один клик'),
-	t('A graphics adapter per Java runtime', 'Своя видеокарта для каждой Java'),
-	t('Touchpad swipes back and forward', 'Жесты тачпада: назад и вперёд'),
-	t('A proxy for blocked regions', 'Прокси для заблокированных регионов'),
-	t(
-		'Java from Azul, Temurin, Mojang or a mirror, whichever answers',
-		'Java из Azul, Temurin, Mojang или зеркала — откуда скачается',
-	),
-	t('Changelogs in Russian, Modrinth’s too', 'Списки изменений на русском, и Modrinth тоже'),
-	t('Collections and notifications built in', 'Коллекции и уведомления внутри'),
-	t('Animated instance icons', 'Анимированные иконки сборок'),
-	t('Quick CSS & Safe Mode (Ctrl+Shift+Alt+P)', 'Quick CSS и безопасный режим (Ctrl+Shift+Alt+P)'),
-	t('No ads', 'Без рекламы'),
-]
-
-const FAQ = [
-	{
-		q: t('Is this the Modrinth App?', 'Это Modrinth App?'),
-		a: t(
-			'It is a fork of it. Noctrinth follows every Modrinth App release and keeps its version number, and adds what is listed above. It is not affiliated with Modrinth.',
-			'Это его форк. Noctrinth повторяет каждый релиз Modrinth App с тем же номером версии и добавляет то, что перечислено выше. С Modrinth он не связан.',
-		),
-	},
-	{
-		q: t('Do I need a licensed Minecraft account?', 'Нужен ли лицензионный аккаунт?'),
-		a: t(
-			'No. A Microsoft account, an Ely.by account or just a name for singleplayer and offline-mode servers all work.',
-			'Нет. Подойдёт аккаунт Microsoft, аккаунт Ely.by или просто ник для одиночной игры и офлайн-серверов.',
-		),
-	},
-	{
-		q: t(
-			'Will my instances from the Modrinth App come over?',
-			'Переедут ли сборки из Modrinth App?',
-		),
-		a: t(
-			'Yes. Open Noctrinth and a banner offers to import them. Prism, MultiMC, ATLauncher, GDLauncher and CurseForge are under Create instance → Import.',
-			'Да. Открой Noctrinth, и баннер предложит их импортировать. Prism, MultiMC, ATLauncher, GDLauncher и CurseForge — в «Создать сборку → Импорт».',
-		),
-	},
-	{
-		q: t('How does it update?', 'Как он обновляется?'),
-		a: t(
-			'By itself. Updates are signed and delivered through GitHub Releases; there is nothing to reinstall.',
-			'Сам. Обновления подписаны и приходят через GitHub Releases, переустанавливать ничего не нужно.',
-		),
-	},
-	{
-		q: t('Something broke. Where do I report it?', 'Что-то сломалось. Куда писать?'),
-		a: t(
-			`Open an issue on <a href="${REPO}/issues" rel="noopener">GitHub</a>. Settings → Resource management → Export debug info gathers what is needed to look into it.`,
-			`Открой issue на <a href="${REPO}/issues" rel="noopener">GitHub</a>. «Настройки → Управление ресурсами → Экспорт отладочной информации» соберёт всё, что нужно для разбора.`,
-		),
-	},
-]
+function asset(path) {
+	return readFileSync(new URL('../../packages/assets/' + path + '.svg', import.meta.url), 'utf8')
+		.trim().replace('<svg ', '<svg aria-hidden="true" ')
+}
 
 const HOME_CSS = `
-	.download__others [hidden] { display: none; }
-	.hero { border-bottom: 1px solid var(--brand-gradient-border); background: var(--brand-gradient-bg); padding-top: 1.5rem; }
-	.hero__banner-wrap { max-width: 74rem; margin: 0 auto; padding-inline: 1.5rem; }
-	.hero__banner { display: block; width: 100%; height: auto; max-height: 360px; object-fit: cover; border-radius: var(--radius-xl); border: 1px solid var(--brand-gradient-border); box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.75); }
-	.hero__body { text-align: center; padding: 2rem 1.5rem 3rem; }
-	.hero__lead { max-width: 44rem; margin: 0 auto; font-size: clamp(1.15rem, 2.4vw, 1.5rem); font-weight: 600; line-height: 1.4; color: var(--text-contrast); }
-	.hero__sub { margin: 0.75rem auto 0; max-width: 38rem; color: var(--text-secondary); }
-	.download { margin-top: 1.75rem; display: flex; flex-direction: column; align-items: center; gap: 0.9rem; }
-	.download__main { box-shadow: 0 10px 40px -12px rgba(199, 138, 255, 0.7); }
-	.download__main small { font-weight: 600; opacity: 0.7; }
-	.download__others { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
-	.download__others .btn { min-height: 2rem; padding: 0.35rem 0.85rem; font-size: 0.875rem; }
-
-	.home-section { margin-top: 4.25rem; }
-	.home-section > .section-heading { font-size: 1.85rem; text-align: center; margin-bottom: 2rem; }
-	.feature { display: grid; grid-template-columns: 1.15fr 1fr; gap: 2rem; align-items: center; margin-bottom: 1.35rem; padding: 1.35rem; background: var(--surface-2); border: 1px solid var(--button-border); border-radius: var(--radius-xl); transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
-	.feature:hover { border-color: rgba(192, 132, 252, 0.3); box-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.7); }
-	.feature--flip { grid-template-columns: 1fr 1.15fr; }
-	.feature--flip .feature__media { order: 2; }
-	.feature__media { aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--radius-lg); background: #0d0c13; border: 1px solid var(--button-border); }
-	.feature__media img { width: 100%; height: 100%; object-fit: contain; }
-	.feature h3 { margin: 0 0 0.5rem; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.015em; color: var(--text-contrast); }
-	.feature p { margin: 0; line-height: 1.65; }
-
-	.bento-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1.35rem; }
-	.bento-card { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; background: var(--surface-2); border: 1px solid var(--button-border); border-radius: var(--radius-xl); transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
-	.bento-card:hover { border-color: rgba(192, 132, 252, 0.3); box-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.7); }
-	.bento-card--wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.15fr 1fr; gap: 2rem; align-items: center; }
-	.bento-card h3 { margin: 0 0 0.45rem; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.015em; color: var(--text-contrast); }
-	.bento-card p { margin: 0; font-size: 0.96rem; line-height: 1.6; }
-
-	.chips { list-style: none; padding: 0; margin: 2rem 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
-	.chips li { padding: 0.45rem 0.95rem; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--button-border); color: var(--text-contrast); font-size: 0.9rem; font-weight: 500; }
-	.section-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
-	.section-row .section-heading { margin: 0; font-size: 1.75rem; }
-	.faq { display: flex; flex-direction: column; gap: 0.65rem; max-width: 52rem; margin: 0 auto; }
-	.faq details { background: var(--surface-2); border: 1px solid var(--button-border); border-radius: var(--radius-lg); padding: 0.95rem 1.25rem; }
-	.faq summary { list-style: none; cursor: pointer; font-weight: 700; color: var(--text-contrast); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+	.hero { position: relative; isolation: isolate; text-align: center; padding: clamp(3rem, 6vw, 5rem) 1rem 0; }
+	.hero::before {
+		content: ''; position: absolute; inset: 0; z-index: -1;
+		background: #100e17 var(--maze) center top / max(100%, 95rem) auto no-repeat;
+		mask-image: linear-gradient(black 15%, transparent 65%);
+	}
+	.hero h1, .home h2, .home h3 { margin: 0; color: var(--text-contrast); font-weight: 600; text-wrap: balance; }
+	.hero h1 { font-size: clamp(2.25rem, 6.25vw, 5.25rem); letter-spacing: -0.045em; line-height: 1.06; }
+	.hero p { max-width: 56rem; margin: 1.5rem auto; font-size: clamp(1.05rem, 1.8vw, 1.5rem); line-height: 1.4; text-wrap: balance; }
+	.actions, .options { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+	.actions .btn { padding: 0.875rem 1.5rem; border-radius: 0.875rem; }
+	.actions .btn + .btn { background: var(--surface-1); border-color: var(--surface-5); }
+	.actions .btn[href="#install"] + .btn, #download-os:empty, .home [hidden] { display: none; }
+	.preview { display: block; max-width: 65rem; margin: 2.5rem auto 0; box-shadow: 0 1rem 3rem #0004; }
+	.shot { display: block; border-radius: 0.875rem; overflow: hidden; cursor: zoom-in; }
+	.shot img { display: block; width: 100%; height: auto; }
+	.lightbox {
+		width: min(96vw, 120rem); max-width: none; max-height: 96dvh; padding: 0; border: 0; background: transparent;
+		opacity: 0; transform: scale(0.96);
+		transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), overlay 180ms allow-discrete, display 180ms allow-discrete;
+	}
+	.lightbox[open] { opacity: 1; transform: scale(1); }
+	.lightbox::backdrop {
+		background: #07080be8; opacity: 0;
+		transition: opacity 180ms ease, overlay 180ms allow-discrete, display 180ms allow-discrete;
+	}
+	.lightbox[open]::backdrop { opacity: 1; }
+	@starting-style {
+		.lightbox[open] { opacity: 0; transform: scale(0.96); }
+		.lightbox[open]::backdrop { opacity: 0; }
+	}
+	.lightbox img { display: block; margin: auto; max-height: 95dvh; border-radius: 0.75rem; cursor: zoom-out; }
+	.lightbox button { position: fixed; top: 1rem; right: 1rem; padding: 0; width: 2.75rem; height: 2.75rem; }
+	body:has(.lightbox[open]) { overflow: hidden; }
+	.home { max-width: 68rem; }
+	.home > section { margin-top: clamp(3rem, 7vw, 6rem); }
+	.home h2 { font-size: clamp(1.75rem, 3.4vw, 2.75rem); line-height: 1.14; letter-spacing: -0.035em; }
+	.home .feature-panel h2, .home h3 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.02em; }
+	.features, .platforms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+	.feature-panel, .platform, .faq-list { background: var(--surface-2); border-radius: var(--radius-lg); }
+	.feature-panel { display: flex; flex-direction: column; padding: 1.5rem; }
+	.feature-panel p, .platform p, .faq p { margin: 0.75rem 0 0; line-height: 1.6; }
+	.feature-panel .shot { margin-top: auto; }
+	.feature-panel > div { margin-bottom: 1.5rem; }
+	.feature-panel .shot { aspect-ratio: 16 / 9; background: var(--surface-1); }
+	.shot--settings img { width: 152%; max-width: none; margin-left: -26%; margin-top: -3%; }
+	.shot--skins img { width: 145%; max-width: none; margin-top: -3%; }
+	.shot--library img { width: 125%; max-width: none; margin-top: -13%; }
+	.platforms { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 1.5rem; }
+	.platform { display: flex; flex-direction: column; padding: 1.25rem; }
+	.platform h3 { display: flex; align-items: center; gap: 0.75rem; }
+	.platform h3 svg { width: 1.5rem; height: 1.5rem; }
+	.platform p { font-size: 0.9375rem; margin-bottom: 1.5rem; }
+	.options { margin-top: auto; flex-direction: column; gap: 0.5rem; }
+	.options .btn { min-height: 2.75rem; }
+	.platform:last-child .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.platform:last-child .btn { font-size: 0.8125rem; padding: 0.5rem 0.25rem; }
+	.section-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+	.home .news-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+	.home .news-card h3 { font-size: 1.125rem; }
+	.faq { max-width: 52rem; margin-inline: auto; }
+	.faq-list { margin-top: 1.5rem; padding-inline: clamp(1rem, 3vw, 1.5rem); }
+	.faq details + details { border-top: 1px solid var(--divider); }
+	.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.25rem; color: var(--text-contrast); cursor: pointer; list-style: none; font-weight: 600; }
 	.faq summary::-webkit-details-marker { display: none; }
-	.faq__chevron { width: 1.1rem; height: 1.1rem; flex-shrink: 0; color: var(--text-secondary); transition: transform 0.2s ease, color 0.2s ease; transform: rotate(90deg); }
-	.faq details[open] .faq__chevron { transform: rotate(-90deg); color: var(--brand); }
-	.faq p { margin: 0.7rem 0 0; line-height: 1.65; }
-
-	@media (max-width: 760px) {
-		.hero__banner-wrap { padding-inline: 1rem; }
-		.feature, .feature--flip, .bento-grid, .bento-card--wide { grid-template-columns: 1fr; }
-		.feature--flip .feature__media { order: 0; }
+	.faq summary svg { color: var(--text-secondary); width: 1.25rem; height: 1.25rem; flex-shrink: 0; transition: transform 160ms ease; }
+	.faq summary:hover svg { color: var(--brand); }
+	.faq details[open] summary svg { transform: rotate(180deg); }
+	.faq details::details-content {
+		block-size: 0;
+		opacity: 0;
+		overflow: clip;
+		transition:
+			block-size 240ms cubic-bezier(0.22, 1, 0.36, 1),
+			opacity 200ms ease,
+			content-visibility 240ms allow-discrete;
+	}
+	.faq details[open]::details-content {
+		block-size: auto;
+		opacity: 1;
+	}
+	.faq p { margin: -0.5rem 0 0; padding: 0 1.5rem 1.25rem 0; }
+	@media (prefers-reduced-motion: reduce) {
+		.faq summary svg, .faq details::details-content, .lightbox, .lightbox::backdrop { transition: none; }
+	}
+	@media (max-width: 960px) {
+		.platforms { grid-template-columns: 1fr; }
+		.platform:last-child .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.platform p { margin-bottom: 1rem; }
+	}
+	@media (max-width: 740px) {
+		.features, .home .news-grid { grid-template-columns: minmax(0, 1fr); }
+		.feature-panel { padding: 1rem; }
+		.faq p { padding-right: 0; }
+		.home .news-grid { gap: 2rem; }
+		.hero h1 { overflow-wrap: anywhere; }
+	}
+	@media (max-width: 560px) {
+		.actions .btn { width: 100%; padding-inline: 0.75rem; flex-wrap: wrap; }
+		.preview { margin-top: 1.75rem; }
+		.shot { border-radius: 0.625rem; }
 	}
 `
 
-/**
- * The front page.
- *
- * Download links point to the published release until GitHub provides the
- * actual installers, independently of the version used to build the site.
- */
-export function renderHome({ articles }) {
-	const releasePage = `${REPO}/releases/latest`
-	const downloads = Object.fromEntries(
-		['windows', 'windowsArm', 'macos', 'appimage', 'appimageArm', 'deb', 'debArm', 'rpm', 'rpmArm'].map(
-			(key) => [key, releasePage],
-		),
-	)
+function initGallery() {
+	const dialog = document.querySelector('.lightbox')
+	const image = dialog.querySelector('img')
+	for (const link of document.querySelectorAll('.shot')) {
+		link.addEventListener('click', event => {
+			if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+			event.preventDefault()
+			image.src = link.href
+			image.alt = link.querySelector('img').alt
+			dialog.showModal()
+		})
+	}
+	dialog.addEventListener('click', () => dialog.close())
+}
 
-	const features = HERO_FEATURES.map(
-		(feature, index) => `
-		<section class="feature${index % 2 ? ' feature--flip' : ''}">
-			<div class="feature__media"><img src="${feature.media}" alt="" loading="lazy"></div>
-			<div>
-				<h3>${feature.title}</h3>
-				<p>${feature.text}</p>
-			</div>
-		</section>`,
-	).join('')
+function initFaq() {
+	if (window.CSS && window.CSS.supports && window.CSS.supports('selector(::details-content)')) return
+	if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+	for (const details of document.querySelectorAll('.faq details')) {
+		const summary = details.querySelector('summary')
+		if (!summary) continue
+		let anim = null
+		summary.addEventListener('click', event => {
+			event.preventDefault()
+			if (anim) anim.cancel()
+			const closing = details.open
+			const start = details.offsetHeight
+			if (!closing) details.open = true
+			const end = closing ? summary.offsetHeight : details.offsetHeight
+			details.style.overflow = 'hidden'
+			anim = details.animate(
+				{ height: [`${start}px`, `${end}px`] },
+				{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+			)
+			anim.onfinish = () => {
+				if (closing) details.open = false
+				details.style.height = ''
+				details.style.overflow = ''
+				anim = null
+			}
+			anim.oncancel = () => {
+				details.style.height = ''
+				details.style.overflow = ''
+				anim = null
+			}
+		})
+	}
+}
 
-	const bento = `<div class="bento-grid">${BENTO_FEATURES.map(
-		(feature) => `
-		<section class="bento-card${feature.wide ? ' bento-card--wide' : ''}">
-			<div class="feature__media"><img src="${feature.media}" alt="" loading="lazy"></div>
-			<div>
-				<h3>${feature.title}</h3>
-				<p>${feature.text}</p>
-			</div>
-		</section>`,
-	).join('')}</div>`
-
-	const news = articles.length
-		? `
-	<section class="container container--wide home-section">
-		<div class="section-row">
-			<h2 class="section-heading">${t('News', 'Новости')}</h2>
-			<a class="btn" href="news/">${t('All news', 'Все новости')} ${icon('chevron')}</a>
-		</div>
-		<div class="news-grid">${articles
-			.slice(0, 3)
-			.map((article) => articleCard(article, ''))
-			.join('')}</div>
-	</section>`
-		: ''
-
+export function renderHome({ articles, language = 'en' }) {
+	const copy = homeCopy(language, REPO, DISCORD_INVITE_URL)
+	const path = homePath(language)
+	const prefix = path ? '../' : ''
+	const release = REPO + '/releases/latest'
+	const title = copy.title
+	const description = copy.description
+	const instructions = [
+		['Windows', 'windows', copy.windows, { windows: 'Windows x64', windowsArm: 'Windows ARM64' }],
+		['macOS', 'apple', copy.mac, { macos: 'macOS Universal' }],
+		['Linux', 'linux', copy.linux, {
+			appimage: 'AppImage · x64', appimageArm: 'AppImage · ARM64',
+			deb: '.deb · x64', debArm: '.deb · ARM64',
+			rpm: '.rpm · x64', rpmArm: '.rpm · ARM64',
+		}],
+	]
+	const faq = [
+		[copy.firstLaunch, copy.firstSteps],
+		[copy.forkQuestion, copy.forkAnswer],
+		[copy.javaQuestion, copy.javaAnswer],
+		[copy.updateQuestion, copy.updateAnswer],
+		[copy.pluginQuestion, copy.pluginAnswer],
+		[copy.crashQuestion, copy.crashAnswer],
+	]
+	const features = [
+		[copy.importTitle, copy.importHint, 'assets/modpacks.jpg', copy.catalogAlt, 'catalog'],
+		[copy.searchTitle, copy.searchHint, 'changelog/screenshots/0.18.0_mainpage.png', copy.libraryAlt, 'library'],
+		[copy.skinsTitle, copy.skinsHint, 'changelog/screenshots/0.18.0_elybyskin.png', copy.skinsAlt, 'skins'],
+		[copy.themesTitle, copy.themesHint, 'assets/appearance.jpg', copy.appearanceAlt, 'settings'],
+	]
 	const body = `
 	<header class="hero">
-		<div class="hero__banner-wrap">
-			<img class="hero__banner" src="assets/noctrinth-banner.svg" alt="Noctrinth">
+		<h1>${copy.heading}</h1>
+		<p>${copy.intro}</p>
+		<div class="actions">
+			<a class="btn btn--brand btn--xl" id="download-main" href="${release}">
+				${icon('download')} ${copy.download} <span id="download-os"></span>
+			</a>
+			<a class="btn btn--xl" href="#install">${asset('icons/arrow-down')} ${copy.setup}</a>
 		</div>
-		<div class="hero__body">
-			<p class="hero__lead">${t(
-				'Ely.by, offline accounts and CurseForge, in the Modrinth App you already know.',
-				'Ely.by, офлайн-аккаунты и CurseForge — в том же Modrinth App, к которому ты привык.',
-			)}</p>
-			<p class="hero__sub">${t(
-				'Free and open source. Follows every Modrinth App release.',
-				'Бесплатный и с открытым кодом. Повторяет каждый релиз Modrinth App.',
-			)}</p>
-			<div class="download">
-				<a class="btn btn--brand btn--xl download__main" id="download-main" href="${downloads.windows}">
-					${icon('download')}
-					<span>${t('Download', 'Скачать')}</span>
-					<small id="download-label">Windows</small>
-				</a>
-				<div class="download__others">
-					<a class="btn" href="${downloads.windows}" data-os="windows">Windows x64</a>
-					<a class="btn" href="${downloads.windowsArm}" data-os="windowsArm" hidden>Windows ARM64</a>
-					<a class="btn" href="${downloads.macos}" data-os="macos">macOS</a>
-					<a class="btn" href="${downloads.appimage}" data-os="appimage">Linux x64 AppImage</a>
-					<a class="btn" href="${downloads.appimageArm}" data-os="appimageArm" hidden>Linux ARM64 AppImage</a>
-					<a class="btn" href="${downloads.deb}" data-os="deb">Linux x64 .deb</a>
-					<a class="btn" href="${downloads.debArm}" data-os="debArm" hidden>Linux ARM64 .deb</a>
-					<a class="btn" href="${downloads.rpm}" data-os="rpm">Linux x64 .rpm</a>
-					<a class="btn" href="${downloads.rpmArm}" data-os="rpmArm" hidden>Linux ARM64 .rpm</a>
-					<a class="btn" href="${REPO}/releases" rel="noopener">${t('All releases', 'Все релизы')}</a>
-				</div>
-			</div>
-		</div>
+		<a class="shot preview" href="${prefix}${APP_SCREENSHOT}">
+			<img src="${prefix}${APP_SCREENSHOT}" width="1920" height="1080" fetchpriority="high" alt="${copy.heroAlt}">
+		</a>
 	</header>
-
-	<main>
-		<section class="container container--wide home-section">
-			<h2 class="section-heading">${t('What it adds', 'Что он добавляет')}</h2>
-			${features}
-			${bento}
-			<ul class="chips">${SMALL_FEATURES.map((item) => `<li>${item}</li>`).join('')}</ul>
+	<dialog class="lightbox" aria-label="Noctrinth">
+		<button class="btn" aria-label="${copy.close}">${asset('icons/x')}</button>
+		<img alt="">
+	</dialog>
+	<main class="home container">
+		<section class="features">
+			${features.map(([heading, text, file, alt, type]) => `<article class="feature-panel">
+				<div>
+					<h2>${heading}</h2>
+					<p>${text}</p>${type === 'settings' ? `<p><a href="plugins/">${copy.browse}</a> · <a href="docs/">${copy.build}</a></p>` : ''}
+				</div>
+				<a class="shot shot--${type}" href="${prefix}${file}">
+					<img src="${prefix}${file}" loading="lazy" alt="${alt}">
+				</a>
+			</article>`).join('\n\t\t\t')}
 		</section>
-		${news}
-		<section class="container container--wide home-section" id="faq">
-			<h2 class="section-heading" style="text-align:center">${t('Questions', 'Вопросы')}</h2>
-			<div class="faq">${FAQ.map(
-				(item) => `
-				<details>
-					<summary><span>${item.q}</span><span class="faq__chevron">${icon('chevron')}</span></summary>
-					<p>${item.a}</p>
-				</details>`,
-			).join('')}</div>
+		<section class="install" id="install">
+			<div class="section-row">
+				<h2>${copy.install}</h2>
+				<a class="btn" href="${REPO}/releases">${copy.releases}<small id="download-label"></small></a>
+			</div>
+			<div class="platforms">
+				${instructions.map(([label, logo, text, installers]) => `<article class="platform">
+					<h3>${asset('external/' + logo)} ${label}</h3>
+					<p>${text}</p>
+					<div class="options">${Object.entries(installers).map(([key, name]) =>
+						`<a class="btn" href="${release}" data-os="${key}">${logo === 'linux' ? '' : icon('download')} ${name}</a>`,
+					).join('')}</div>
+				</article>`).join('\n\t\t\t\t')}
+			</div>
+		</section>
+		${articles.length ? `<section>
+			<div class="section-row">
+				<h2>${copy.news}</h2>
+				<a class="btn" href="news/">${copy.allNews} ${icon('chevron')}</a>
+			</div>
+			<div class="news-grid">${articles.slice(0, 3).map(article => articleCard(article, '', language)).join('')}</div>
+		</section>` : ''}
+		<section class="faq" id="faq">
+			<h2>${copy.faq}</h2>
+			<div class="faq-list">${faq.map(([label, answer]) => `<details>
+				<summary>${label}${asset('icons/chevron-down')}</summary>
+				<p>${answer}</p>
+			</details>`).join('')}</div>
 		</section>
 	</main>`
 
+	const url = SITE_URL + '/' + path
+	const app = {
+		'@context': 'https://schema.org',
+		'@type': 'SoftwareApplication',
+		name: 'Noctrinth',
+		applicationCategory: 'GameApplication',
+		operatingSystem: 'Windows, macOS, Linux',
+		inLanguage: language,
+		description,
+		url,
+		downloadUrl: url + '#install',
+		screenshot: SITE_URL + '/' + APP_SCREENSHOT,
+		offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+	}
 	return page({
-		title: 'Noctrinth — Minecraft launcher',
+		title, description, language,
 		current: 'home',
 		css: NEWS_CSS + HOME_CSS,
+		head: `<script type="application/ld+json">${JSON.stringify(app)}</script>`,
 		body,
-		scripts: `<script>${downloadScript()}</script>`,
+		scripts: `<script>(${initGallery})();(${initFaq})();</script><script>${downloadScript()}</script>`,
 	})
 }
 
@@ -313,19 +288,22 @@ function downloadScript() {
 	return `
 	(function () {
 		var ua = (navigator.userAgent || '').toLowerCase();
-		var os = ua.indexOf('mac') !== -1 ? 'macos' : ua.indexOf('linux') !== -1 && ua.indexOf('android') === -1 ? 'appimage' : 'windows';
+		var os = /android|iphone|ipad|ipod/.test(ua) ? null : /mac/.test(ua) ? 'macos' : /linux/.test(ua) ? 'appimage' : /windows/.test(ua) ? 'windows' : null;
 		var arch = /aarch64|arm64/.test(ua) ? 'arm' : os !== 'windows' && /x86_64|amd64|x64/.test(ua) ? 'x86' : null;
 		var names = { windows: 'Windows x64', windowsArm: 'Windows ARM64', macos: 'macOS Universal', appimage: 'Linux x64', appimageArm: 'Linux ARM64' };
 		var main = document.getElementById('download-main');
 		var label = document.getElementById('download-label');
+		var platform = document.getElementById('download-os');
 		var available = {};
 		var version = null;
 		var releasePage = ${JSON.stringify(`${REPO}/releases/latest`)};
 
 		function apply() {
+			label.textContent = version ? ' · v' + version : '';
+			if (!os) { main.href = '#install'; return; }
 			var key = os === 'macos' ? os : arch === 'arm' ? os + 'Arm' : arch === 'x86' ? os : null;
 			main.href = key && available[key] ? available[key] : releasePage;
-			label.textContent = (key ? names[key] : os === 'windows' ? 'Windows' : 'Linux') + (key && available[key] && version ? ' · v' + version : '');
+			platform.textContent = key && available[key] ? names[key] : os === 'macos' ? 'macOS' : os === 'windows' ? 'Windows' : 'Linux';
 		}
 		apply();
 

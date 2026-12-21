@@ -3,7 +3,11 @@ import { setImmediate } from 'node:timers/promises'
 import test from 'node:test'
 import vm from 'node:vm'
 
+import { renderDocsPage } from './site-docs.mjs'
 import { renderHome } from './site-home.mjs'
+import { homePath, languages } from './site-languages.mjs'
+import { renderPluginsPage } from './site-plugins.mjs'
+import { DISCORD_INVITE_URL, REPO, SITE_URL } from './site-style.mjs'
 
 const releasePage = 'https://github.com/Everelsu/Noctrinth/releases/latest'
 const files = [
@@ -36,6 +40,7 @@ async function browser({ ua, entropy, assets = files, body, fail = false, slowEn
 	)
 	const main = { href: releasePage }
 	const label = {}
+	const platform = {}
 	const context = {
 		navigator: {
 			userAgent: ua,
@@ -51,7 +56,7 @@ async function browser({ ua, entropy, assets = files, body, fail = false, slowEn
 				: {}),
 		},
 		document: {
-			getElementById: (id) => (id === 'download-main' ? main : label),
+			getElementById: (id) => ({ 'download-main': main, 'download-label': label, 'download-os': platform })[id],
 			querySelector: (selector) => links[/data-os="([^"]+)/.exec(selector)[1]],
 		},
 		fetch: async () => {
@@ -151,4 +156,72 @@ test('API failure and no JavaScript never link to an unreleased build', async ()
 	assert.equal(main.href, releasePage)
 	assert.doesNotMatch(html, /releases\/latest\/download\//)
 	assert.doesNotMatch(label.textContent, /0\.23\.99/)
+})
+
+test('mobile devices get platform choices instead of a desktop installer', async () => {
+	for (const ua of ['iPhone like Mac OS X', 'Linux Android aarch64']) {
+		const { main } = await browser({ ua })
+		assert.equal(main.href, '#install')
+	}
+})
+
+test('localized homepages provide crawlable links and matching app metadata', () => {
+	for (const language of ['en', 'ru', 'uk', 'de']) {
+		const html = renderHome({ articles: [], language })
+		const url = 'https://noctrinth.com/' + (language === 'en' ? '' : language + '/')
+		assert.ok(html.includes('<html lang="' + language + '"'))
+		assert.ok(html.includes('rel="canonical" href="' + url + '"'))
+		assert.ok(html.includes('hreflang="ru" href="https://noctrinth.com/ru/"'))
+		assert.ok(html.includes('hreflang="en" href="https://noctrinth.com/"'))
+		assert.equal(html.match(/<h1>/g).length, 1)
+		assert.equal(html.match(/<a [^>]+data-os="/g).length, 9)
+		assert.ok(!html.includes('undefined'))
+		for (const code of ['en', 'ru', 'uk', 'de']) {
+			assert.ok(html.includes('hreflang="' + code + '"'))
+		}
+		const app = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
+		assert.equal(app.downloadUrl, url + '#install')
+		assert.equal(app.inLanguage, language)
+		assert.ok(html.includes('id="install"'))
+	}
+})
+
+test('launcher previews open the same full-size images in all locales', () => {
+	for (const language of ['en', 'ru', 'uk', 'de']) {
+		const html = renderHome({ articles: [], language })
+		const shots = [...html.matchAll(/<a class="shot [^"]+" href="([^"]+)">\s*<img src="([^"]+)"/g)]
+		assert.equal(shots.length, 5)
+		for (const [, href, src] of shots) {
+			assert.equal(href, src)
+			assert.equal(src.startsWith('../'), language !== 'en')
+		}
+		assert.match(html, /<dialog class="lightbox"/)
+	}
+})
+
+test('plugin pages link to the same section in every language', () => {
+	for (const language of Object.keys(languages)) {
+		for (const [section, render] of [['docs', renderDocsPage], ['plugins', renderPluginsPage]]) {
+			const html = render(language)
+			assert.ok(html.includes('<html lang="' + language + '"'))
+			assert.ok(html.includes('class="page-hero"'))
+			for (const code of Object.keys(languages)) {
+				const url = SITE_URL + '/' + homePath(code) + section + '/'
+				assert.ok(html.includes('hreflang="' + code + '" href="' + url + '"'))
+			}
+			for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+				assert.doesNotThrow(() => new vm.Script(script))
+			}
+		}
+	}
+})
+
+test('crash help offers both GitHub and Discord in every locale', () => {
+	for (const language of Object.keys(languages)) {
+		const html = renderHome({ articles: [], language })
+		const answers = [...html.matchAll(/<details>([\s\S]*?)<\/details>/g)]
+		assert.ok(answers.some(([, answer]) =>
+			answer.includes(REPO + '/issues') && answer.includes(DISCORD_INVITE_URL),
+		))
+	}
 })

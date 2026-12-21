@@ -9,37 +9,10 @@ import {
 	page,
 	PLUGINS_REPO,
 	TEMPLATE_REPO,
-	t,
+	translator,
 } from './site-style.mjs'
 
 const PLUGINS_CSS = `
-	.plugins-hero {
-		padding: 2.75rem 0 2.25rem;
-		border-bottom: 1px solid var(--brand-gradient-border);
-		background: var(--brand-gradient-bg);
-	}
-	.plugins-hero__row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 1.25rem;
-	}
-	.plugins-hero h1 {
-		margin: 0;
-		font-size: clamp(1.85rem, 3.8vw, 2.5rem);
-		font-weight: 800;
-		letter-spacing: -0.025em;
-		color: var(--text-contrast);
-	}
-	.plugins-hero p {
-		margin: 0.5rem 0 0;
-		max-width: 40rem;
-		color: var(--text);
-		font-size: 1.02rem;
-	}
-	.plugins-hero__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-
 	.plugins-toolbar {
 		margin-top: 2rem;
 		display: flex;
@@ -83,42 +56,30 @@ const PLUGINS_CSS = `
 		justify-content: space-between;
 		gap: 0.75rem;
 	}
-	.filter-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-	.filter-pills button {
-		min-height: 2rem;
-		padding: 0.3rem 0.85rem;
-		font-size: 0.875rem;
-	}
-	.filter-pills button[aria-pressed="true"] {
-		background: var(--brand-highlight);
-		color: var(--brand);
-		border-color: rgba(192, 132, 252, 0.4);
+	@media (max-width: 620px) {
+		.filter-row .filter-pills { width: 100%; }
 	}
 	.plugins-count { color: var(--text-secondary); font-size: 0.88rem; }
 
 	.plugins-grid {
 		margin-top: 1.5rem;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-		gap: 1.15rem;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+		gap: 1rem;
 	}
-	.plugin-card--cta {
-		justify-content: center;
-		align-items: flex-start;
-		border-style: dashed;
-		background: color-mix(in srgb, var(--surface-2) 60%, transparent);
-	}
-	.plugin-card--cta h3 { margin: 0; font-size: 1.08rem; color: var(--text-contrast); }
-	.plugin-card--cta p { margin: 0; font-size: 0.92rem; color: var(--text-secondary); line-height: 1.5; }
+	.plugin-card--cta { justify-content: center; align-items: flex-start; }
+	.plugin-card--cta h3 { margin: 0; font-size: 1.125rem; color: var(--text-contrast); }
+	.plugin-card--cta p { margin: 0; font-size: 0.9375rem; line-height: 1.55; }
 	.plugin-card {
 		display: flex;
 		flex-direction: column;
 		gap: 0.9rem;
 		padding: 1.25rem;
-		border-radius: var(--radius-xl);
+		border-radius: var(--radius-lg);
 		background: var(--surface-2);
 		border: 1px solid var(--button-border);
-		transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+		overflow: hidden;
+		overflow-wrap: anywhere;
 	}
 	.plugin-card__banner {
 		width: calc(100% + 2.5rem);
@@ -126,15 +87,11 @@ const PLUGINS_CSS = `
 		margin: -1.25rem -1.25rem 0.15rem;
 		aspect-ratio: 16 / 9;
 		object-fit: cover;
-		border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 		border-bottom: 1px solid var(--button-border);
 		display: block;
 	}
-	.plugin-card:hover {
-		border-color: rgba(192, 132, 252, 0.35);
-		transform: translateY(-2px);
-		box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.65);
-	}
+
 	.plugin-card__head {
 		display: flex;
 		align-items: flex-start;
@@ -160,7 +117,7 @@ const PLUGINS_CSS = `
 	.plugin-card__title {
 		margin: 0;
 		font-size: 1.08rem;
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--text-contrast);
 	}
 	.badge {
@@ -198,14 +155,14 @@ const PLUGINS_CSS = `
 		align-items: center;
 		gap: 0.45rem;
 	}
-	.plugin-card__actions .btn { min-height: 2rem; padding: 0.35rem 0.78rem; font-size: 0.82rem; }
+	.plugin-card__actions .btn { min-height: 2.5rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; }
 	.plugin-card__actions .btn--brand { flex: 1 1 auto; }
 
 	.plugins-state {
 		margin-top: 2rem;
 		padding: 2.5rem 1.5rem;
 		text-align: center;
-		border-radius: var(--radius-xl);
+		border-radius: var(--radius-lg);
 		border: 1px dashed var(--button-border);
 		background: var(--surface-2);
 		color: var(--text-secondary);
@@ -238,8 +195,64 @@ const PLUGINS_CSS = `
 	.plugins-disclaimer__close:hover { background: rgba(251, 191, 36, 0.14); }
 `
 
-const PLUGINS_SCRIPT = `
+const catalogCopy = (t) => ({
+	title: t('Plugin catalog', 'Каталог плагинов', 'Каталог плагінів', 'Plugin-Katalog'),
+	intro: t(
+		'Browse themes, content sources and extensions. Choose Install to open a plugin in Noctrinth.',
+		'Темы, источники контента и расширения для лаунчера. Нажми «Установить», чтобы открыть плагин в Noctrinth.',
+		'Теми, джерела контенту й розширення для лаунчера. Натисни «Установити», щоб відкрити плагін у Noctrinth.',
+		'Designs, Inhaltsquellen und Erweiterungen für den Launcher. Wähle „Installieren“, um ein Plugin in Noctrinth zu öffnen.',
+	),
+	docs: t('Documentation', 'Документация', 'Документація', 'Dokumentation'),
+	submit: t('Submit a plugin', 'Добавить плагин', 'Додати плагін', 'Plugin einreichen'),
+	template: t('Template', 'Шаблон', 'Шаблон', 'Vorlage'),
+	disclaimer: t(
+		'Community plugins can contain errors or harmful code. Check permissions and only install plugins from authors you trust.',
+		'В плагинах сообщества могут быть ошибки или вредоносный код. Проверяй разрешения и устанавливай плагины только от авторов, которым доверяешь.',
+		'Плагіни спільноти можуть містити помилки або шкідливий код. Перевіряй дозволи й установлюй плагіни лише від авторів, яким довіряєш.',
+		'Community-Plugins können Fehler oder Schadcode enthalten. Prüfe die Berechtigungen und installiere nur Plugins von vertrauenswürdigen Autoren.',
+	),
+	close: t('Dismiss', 'Закрыть', 'Закрити', 'Schließen'),
+	search: t('Search plugins, authors or tags', 'Поиск по плагинам, авторам и тегам', 'Пошук за плагінами, авторами й тегами', 'Plugins, Autoren oder Tags suchen'),
+	all: t('All', 'Все', 'Усі', 'Alle'),
+	themes: t('Themes', 'Темы', 'Теми', 'Designs'),
+	sources: t('Content sources', 'Источники', 'Джерела', 'Quellen'),
+	extensions: t('Extensions', 'Расширения', 'Розширення', 'Erweiterungen'),
+	theme: t('Theme', 'Тема', 'Тема', 'Design'),
+	source: t('Content source', 'Источник', 'Джерело', 'Quelle'),
+	extension: t('Extension', 'Расширение', 'Розширення', 'Erweiterung'),
+	count: t('Results', 'Найдено', 'Знайдено', 'Treffer'),
+	install: t('Install', 'Установить', 'Установити', 'Installieren'),
+	homepage: t('Website', 'Сайт', 'Сайт', 'Website'),
+	loading: t('Loading catalog…', 'Загрузка каталога…', 'Завантаження каталогу…', 'Katalog wird geladen…'),
+	empty: t('No matching plugins.', 'Плагины не найдены.', 'Плагінів не знайдено.', 'Keine passenden Plugins gefunden.'),
+	error: t(
+		'Could not load the catalog. Try again later or visit GitHub.',
+		'Не удалось загрузить каталог. Попробуй позже или открой GitHub.',
+		'Не вдалося завантажити каталог. Спробуй пізніше або відкрий GitHub.',
+		'Der Katalog konnte nicht geladen werden. Versuche es später erneut oder öffne GitHub.',
+	),
+	create: t('Build a plugin or theme', 'Создай плагин или тему', 'Створи плагін або тему', 'Plugin oder Design entwickeln'),
+	how: t(
+		'Start from the template and submit a pull request for review.',
+		'Возьми шаблон за основу и отправь плагин на проверку через pull request.',
+		'Скористайся шаблоном і надішли плагін на перевірку через pull request.',
+		'Nutze die Vorlage und reiche dein Plugin per Pull Request zur Prüfung ein.',
+	),
+	descriptions: {
+		'Detaches the top bar, navigation rail, main viewport, and right sidebar into rounded floating islands with customizable corner radius and accent border.': t(
+			'Separates the toolbar, navigation, content and sidebar into panels with adjustable corners and borders.',
+			'Разделяет верхнюю панель, навигацию, содержимое и правую колонку на отдельные панели. Можно настроить скругление углов и цвет рамки.',
+			'Розділяє верхню панель, навігацію, вміст і праву колонку на окремі панелі. Можна змінити заокруглення кутів і колір рамки.',
+			'Trennt Symbolleiste, Navigation, Inhalt und Seitenleiste in einzelne Bereiche mit einstellbaren Ecken und Rahmen.',
+		),
+	},
+})
+
+function pluginsScript(copy) {
+	return `
 	(function () {
+		var copy = ${JSON.stringify(copy)};
 		var CATALOG = ${JSON.stringify(CATALOG_URL)};
 		var grid = document.getElementById('plugins-grid');
 		var stateBox = document.getElementById('plugins-state');
@@ -248,7 +261,7 @@ const PLUGINS_SCRIPT = `
 		var disclaimerEl = document.getElementById('plugins-disclaimer');
 		var disclaimerClose = document.getElementById('plugins-disclaimer-close');
 		var pills = document.querySelectorAll('[data-type-filter]');
-		var allPlugins = [];
+		var allPlugins = null;
 		var activeType = 'all';
 
 		if (disclaimerEl) {
@@ -265,8 +278,8 @@ const PLUGINS_SCRIPT = `
 			}
 		}
 
-		function isRu() {
-			return document.documentElement.getAttribute('data-lang') === 'ru';
+		function description(p) {
+			return p['description_' + document.documentElement.lang] || copy.descriptions[p.description] || p.description || '';
 		}
 
 		function esc(s) {
@@ -278,9 +291,9 @@ const PLUGINS_SCRIPT = `
 		}
 
 		function typeLabel(type) {
-			if (type === 'theme') return isRu() ? 'Тема' : 'Theme';
-			if (type === 'content-source') return isRu() ? 'Источник' : 'Content source';
-			return isRu() ? 'Расширение' : 'Extension';
+			if (type === 'theme') return copy.theme;
+			if (type === 'content-source') return copy.source;
+			return copy.extension;
 		}
 
 		function typeSvg(type) {
@@ -294,34 +307,28 @@ const PLUGINS_SCRIPT = `
 		}
 
 		function render() {
-			searchInput.placeholder = isRu()
-				? 'Поиск по плагинам, темам, авторам, тегам...'
-				: 'Search plugins, themes, authors, tags...';
+			if (!allPlugins) return;
 			var q = (searchInput.value || '').trim().toLowerCase();
 			var list = allPlugins.filter(function (p) {
 				if (activeType !== 'all' && p.type !== activeType) return false;
 				if (!q) return true;
-				var hay = [p.name, p.id, p.description, p.author, (p.tags || []).join(' ')].join(' ').toLowerCase();
+				var hay = [p.name, p.id, p.description, description(p), typeLabel(p.type), p.author, (p.tags || []).join(' ')].join(' ').toLowerCase();
 				return hay.indexOf(q) !== -1;
 			});
 
-			countEl.textContent = isRu()
-				? ('Показано: ' + list.length)
-				: ('Showing ' + list.length + (list.length === 1 ? ' plugin' : ' plugins'));
+			countEl.textContent = copy.count + ' · ' + list.length;
 
 			if (!list.length) {
 				grid.innerHTML = '';
 				stateBox.hidden = false;
-				stateBox.textContent = isRu()
-					? 'По вашему запросу плагинов не найдено.'
-					: 'No plugins match your search.';
+				stateBox.textContent = copy.empty;
 				return;
 			}
 
 			stateBox.hidden = true;
-			var installLabel = isRu() ? 'Установить' : 'Install';
+			var installLabel = copy.install;
 			var zipLabel = '.zip';
-			var repoLabel = 'GitHub';
+			var repoLabel = copy.homepage;
 
 			grid.innerHTML = list.map(function (p) {
 				var bannerHtml = p.banner_url
@@ -352,7 +359,7 @@ const PLUGINS_SCRIPT = `
 							(p.author ? '<div class="plugin-card__author">' + esc(p.author) + '</div>' : '') +
 						'</div>' +
 					'</div>' +
-					(p.description ? '<p class="plugin-card__desc">' + esc(p.description) + '</p>' : '') +
+					(description(p) ? '<p class="plugin-card__desc">' + esc(description(p)) + '</p>' : '') +
 					tagsHtml +
 					'<div class="plugin-card__actions">' +
 						'<a class="btn btn--brand" href="noctrinth://plugin/install/' + encodeURIComponent(p.id) + '">' + installLabel + '</a>' +
@@ -363,13 +370,11 @@ const PLUGINS_SCRIPT = `
 			}).join('') +
 			(!q && activeType === 'all'
 				? '<article class="plugin-card plugin-card--cta">' +
-					'<h3>' + (isRu() ? 'Создай свой плагин или тему' : 'Build your own plugin or theme') + '</h3>' +
-					'<p>' + (isRu()
-						? 'Начни с готового шаблона и отправь Pull Request в каталог — твой плагин появится здесь автоматически.'
-						: 'Start from the official template and open a Pull Request to the catalog — your plugin will appear here automatically.') + '</p>' +
+					'<h3>' + copy.create + '</h3>' +
+					'<p>' + copy.how + '</p>' +
 					'<div class="plugin-card__actions" style="border-top:0;padding-top:0.25rem;width:100%">' +
-						'<a class="btn" href="../docs/">' + (isRu() ? 'Документация' : 'Read Docs') + '</a>' +
-						'<a class="btn" href="${TEMPLATE_REPO}" target="_blank" rel="noopener">' + (isRu() ? 'Шаблон' : 'Template') + '</a>' +
+						'<a class="btn" href="../docs/">' + copy.docs + '</a>' +
+						'<a class="btn" href="${TEMPLATE_REPO}" target="_blank" rel="noopener">' + copy.template + '</a>' +
 					'</div>' +
 				'</article>'
 				: '');
@@ -386,10 +391,7 @@ const PLUGINS_SCRIPT = `
 		}
 
 		searchInput.addEventListener('input', render);
-		new MutationObserver(render).observe(document.documentElement, {
-			attributes: true,
-			attributeFilter: ['data-lang'],
-		});
+
 
 		fetch(CATALOG)
 			.then(function (r) {
@@ -402,35 +404,32 @@ const PLUGINS_SCRIPT = `
 			})
 			.catch(function () {
 				stateBox.hidden = false;
-				stateBox.textContent = isRu()
-					? 'Не удалось загрузить каталог плагинов. Попробуйте позже или откройте GitHub.'
-					: 'Could not load the plugin catalog. Try again later or open GitHub.';
+				stateBox.textContent = copy.error;
 			});
 	})();
 `
+}
 
-export function renderPluginsPage() {
+export function renderPluginsPage(language = 'en') {
+	const copy = catalogCopy(translator(language))
 	return page({
-		title: 'Plugins — Noctrinth',
-		description:
-			'Browse community themes, content sources, and sandboxed extensions for Noctrinth Launcher.',
+		language,
+		title: copy.title + ' — Noctrinth',
+		description: copy.intro,
 		prefix: '../',
 		current: 'plugins',
 		css: PLUGINS_CSS,
 		body: `
-		<header class="plugins-hero">
-			<div class="container container--wide plugins-hero__row">
+		<header class="page-hero">
+			<div class="container container--wide">
 				<div>
-					<h1>${t('Plugin Catalog', 'Каталог плагинов')}</h1>
-					<p>${t(
-						'Community themes, Discover content sources, and extensions. Click Install to open directly in Noctrinth.',
-						'Темы оформления, дополнительные источники для «Исследования» и расширения. Кнопка «Установить» открывает плагин прямо в Noctrinth.',
-					)}</p>
+					<h1>${copy.title}</h1>
+					<p>${copy.intro}</p>
 				</div>
-				<div class="plugins-hero__actions">
-					<a class="btn btn--brand" href="../docs/">${icon('book')} ${t('Plugin Docs', 'Документация')}</a>
-					<a class="btn" href="${PLUGINS_REPO}" target="_blank" rel="noopener">${icon('github')} ${t('Submit a plugin', 'Добавить плагин')}</a>
-					<a class="btn" href="${TEMPLATE_REPO}" target="_blank" rel="noopener">${icon('external')} ${t('Template', 'Шаблон')}</a>
+				<div class="page-actions">
+					<a class="btn btn--brand" href="../docs/">${icon('book')} ${copy.docs}</a>
+					<a class="btn" href="${PLUGINS_REPO}" target="_blank" rel="noopener">${icon('github')} ${copy.submit}</a>
+					<a class="btn" href="${TEMPLATE_REPO}" target="_blank" rel="noopener">${icon('external')} ${copy.template}</a>
 					<a class="btn" href="${DISCORD_INVITE_URL}" rel="noopener">${icon('discord')} Discord</a>
 				</div>
 			</div>
@@ -439,34 +438,30 @@ export function renderPluginsPage() {
 		<main class="container container--wide">
 			<div id="plugins-disclaimer" class="callout callout--warn plugins-disclaimer">
 				<div>
-					<strong>${t('Third-party plugins:', 'Сторонние плагины:')}</strong>
-					${t(
-						' Plugins are created by independent authors. Noctrinth is not responsible for the safety, reliability, data loss, or malicious code in installed plugins. Only install plugins from sources you trust.',
-						' Плагины создаются сторонними авторами. Noctrinth не несёт ответственности за безопасность, стабильность, потерю данных или вредоносный код в установленных плагинах. Устанавливайте плагины только из источников, которым доверяете.',
-					)}
+					${copy.disclaimer}
 				</div>
-				<button id="plugins-disclaimer-close" type="button" class="plugins-disclaimer__close" aria-label="Dismiss">&times;</button>
+				<button id="plugins-disclaimer-close" type="button" class="plugins-disclaimer__close" aria-label="${copy.close}">&times;</button>
 			</div>
 
 			<div class="plugins-toolbar">
 				<div class="search-box">
 					${icon('search')}
-					<input id="plugins-search" type="search" placeholder="Search plugins, themes, authors, tags..." aria-label="Search plugins">
+					<input id="plugins-search" type="search" placeholder="${copy.search}" aria-label="${copy.search}">
 				</div>
 				<div class="filter-row">
 					<div class="filter-pills">
-						<button class="btn" type="button" data-type-filter="all" aria-pressed="true">${t('All', 'Все')}</button>
-						<button class="btn" type="button" data-type-filter="theme" aria-pressed="false">${t('Themes', 'Темы')}</button>
-						<button class="btn" type="button" data-type-filter="content-source" aria-pressed="false">${t('Content sources', 'Источники')}</button>
-						<button class="btn" type="button" data-type-filter="extension" aria-pressed="false">${t('Extensions', 'Расширения')}</button>
+						<button class="btn" type="button" data-type-filter="all" aria-pressed="true">${copy.all}</button>
+						<button class="btn" type="button" data-type-filter="theme" aria-pressed="false">${copy.themes}</button>
+						<button class="btn" type="button" data-type-filter="content-source" aria-pressed="false">${copy.sources}</button>
+						<button class="btn" type="button" data-type-filter="extension" aria-pressed="false">${copy.extensions}</button>
 					</div>
 					<span id="plugins-count" class="plugins-count"></span>
 				</div>
 			</div>
 
-			<div id="plugins-state" class="plugins-state">${t('Loading catalog...', 'Загрузка каталога...')}</div>
+			<div id="plugins-state" class="plugins-state" role="status">${copy.loading}</div>
 			<div id="plugins-grid" class="plugins-grid"></div>
 		</main>`,
-		scripts: `<script>${PLUGINS_SCRIPT}</script>`,
+		scripts: `<script>${pluginsScript(copy)}</script>`,
 	})
 }

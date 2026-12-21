@@ -3,6 +3,7 @@
 	"version": "0.0.0",
 	"private": true,
 	"scripts": {
+		"site:dev": "node scripts/dev-site.mjs",
 		"web:dev": "pnpm i18n:coverage && turbo run dev --filter=@modrinth/frontend",
 		"web:build": "turbo run build --filter=@modrinth/frontend",
 		"app:dev": "turbo run dev --filter=@modrinth/app",

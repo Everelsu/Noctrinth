@@ -16,6 +16,8 @@ on:
       - 'scripts/lib/**'
       - 'news/**'
       - '.github/assets/noctrinth-banner.svg'
+      - 'packages/assets/external/*.svg'
+      - 'packages/assets/icons/*.svg'
       - '.github/assets/social-preview.png'
       - '.github/assets/screenshots/**'
       - 'VERSION'

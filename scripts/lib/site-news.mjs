@@ -11,7 +11,7 @@ import { cpSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs
 import { join } from 'node:path'
 
 import { escapeHtml, parseFrontmatter, renderMarkdown } from './site-markdown.mjs'
-import { dateTag, icon, SITE_URL, t } from './site-style.mjs'
+import { dateTag, icon, SITE_URL, translator } from './site-style.mjs'
 
 export const NEWS_DIR = 'news'
 const THUMBNAIL_NAMES = ['thumbnail.svg', 'thumbnail.webp', 'thumbnail.png', 'thumbnail.jpg']
@@ -34,6 +34,8 @@ export function readArticles(dir = NEWS_DIR) {
 		const en = readArticleFile(join(folder, 'article.md'))
 		if (!en) continue
 		const ru = readArticleFile(join(folder, 'article.ru.md'))
+		const uk = readArticleFile(join(folder, 'article.uk.md'))
+		const de = readArticleFile(join(folder, 'article.de.md'))
 		if (!en.title || !en.summary || !en.date) {
 			console.error(`News article ${slug} needs a title, summary and date at the top of article.md`)
 			process.exit(1)
@@ -45,6 +47,8 @@ export function readArticles(dir = NEWS_DIR) {
 			folder,
 			en,
 			ru,
+			uk,
+			de,
 			date: en.date,
 			thumbnail,
 			unlisted: en.unlisted === 'true',
@@ -56,36 +60,29 @@ export function readArticles(dir = NEWS_DIR) {
 		.sort((a, b) => new Date(b.date) - new Date(a.date))
 }
 
-/** The same text in both languages, the Russian one falling back to English. */
-function both(article, field, render = escapeHtml) {
-	const en = render(article.en[field] ?? '')
-	const ru = article.ru?.[field] ? render(article.ru[field]) : en
-	return en === ru ? en : t(en, ru)
-}
-
-function thumbnailUrl(article, prefix) {
+function thumbnailUrl(article, prefix, language) {
 	return article.thumbnail
 		? `${prefix}news/article/${article.slug}/${article.thumbnail}`
-		: `${prefix}assets/social-preview.png`
+		: `${prefix}${language === 'en' ? '' : '../'}assets/social-preview.png`
 }
 
 /** A card the way Modrinth's NewsArticleCard draws one. */
-export function articleCard(article, prefix) {
+export function articleCard(article, prefix, language = 'en') {
+	const text = field => escapeHtml(article[language]?.[field] || article.en[field])
 	return `
 		<a class="news-card" href="${prefix}news/article/${article.slug}/">
 			<article>
-				<img src="${thumbnailUrl(article, prefix)}" alt="" loading="lazy">
-				<h3>${both(article, 'title')}</h3>
-				<p>${both(article, 'summary')}</p>
+				<img src="${thumbnailUrl(article, prefix, language)}" alt="" loading="lazy">
+				<h3>${text('title')}</h3>
+				<p>${text('summary')}</p>
 				<span class="news-card__date">${dateTag(article.date)}</span>
 			</article>
 		</a>`
 }
 
 export const NEWS_CSS = `
-	.news-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1.5rem; }
-	.news-header h1 { margin: 0; font-size: 1.875rem; font-weight: 600; color: var(--text-contrast); }
-	.news-header h1 a { color: inherit; }
+	.news-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+	.news-header h1, .news-header__link { margin: 0; font-size: clamp(2rem, 4.25vw, 3.75rem); font-weight: 500; color: var(--text-contrast); }
 	.icon-buttons { display: flex; gap: 0.5rem; }
 	.icon-buttons .btn { width: 2.25rem; padding: 0; }
 
@@ -96,13 +93,13 @@ export const NEWS_CSS = `
 	.featured a:active { transform: scale(0.99); }
 	.featured article { display: flex; flex-wrap: wrap; gap: 1rem; }
 	.featured img { flex: 1; min-width: 0; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1rem; border: 1px solid var(--button-border); }
-	.featured__content { flex: 1; min-width: 16rem; display: flex; flex-direction: column; gap: 0.5rem; }
+	.featured__content { flex: 1; min-width: min(100%, 16rem); display: flex; flex-direction: column; gap: 0.5rem; }
 	.featured__content .eyebrow { margin: 0; font-weight: 700; color: var(--text); }
 	.featured__content h3 { margin: 0; font-size: 1.875rem; line-height: 1.2; color: var(--text-contrast); }
 	.featured__content p { margin: 0; font-size: 1.125rem; line-height: 1.3; }
 	.featured__content .news-card__date { margin-top: auto; color: var(--text-secondary); }
 
-	.news-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin-top: 1rem; }
+	.news-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); gap: 1.25rem; margin-top: 1rem; }
 	.news-card { display: flex; color: inherit; transition: filter 0.15s ease, transform 0.1s ease; }
 	.news-card:hover { filter: brightness(1.25); text-decoration: none; }
 	.news-card:hover h3 { text-decoration: underline; }
@@ -113,11 +110,12 @@ export const NEWS_CSS = `
 	.news-card p { margin: 0; font-size: 0.875rem; line-height: 1.3; color: var(--text); }
 	.news-card__date { margin-top: auto; font-size: 0.875rem; color: var(--text-secondary); }
 
-	.article { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; }
-	.article h2.article__title { margin: 0; font-size: clamp(1.5rem, 4vw, 2.25rem); font-weight: 600; line-height: 1.15; color: var(--text-contrast); }
-	.article__summary { margin: 0; max-width: 52rem; font-size: 1.125rem; line-height: 1.35; }
-	.article__date { color: var(--text-secondary); }
-	.article__cover { width: 100%; max-height: 480px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1rem; border: 1px solid var(--button-border); }
+	.article { display: flex; flex-direction: column; gap: 1rem; margin: clamp(2rem, 5vw, 4rem) auto 0; max-width: 50rem; overflow-wrap: anywhere; }
+	.article__title { margin: 0; font-size: clamp(2rem, 4vw, 3rem); font-weight: 600; line-height: 1.12; color: var(--text-contrast); letter-spacing: -0.035em; text-wrap: balance; }
+	.article__summary { margin: 0; font-size: clamp(1.125rem, 2vw, 1.375rem); line-height: 1.45; }
+	.article__date { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; color: var(--text-secondary); font-size: 0.9375rem; }
+	.article__date a { display: inline-flex; gap: 0.5rem; align-items: center; font-weight: 600; color: var(--text-contrast); }
+	.article__cover { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1rem; margin: 0.5rem 0; }
 	.markdown { max-width: 52rem; font-size: 1.05rem; line-height: 1.7; }
 	.markdown h2, .markdown h3 { color: var(--text-contrast); margin: 2rem 0 0.5rem; line-height: 1.25; }
 	.markdown h2 { font-size: 1.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--divider); }
@@ -138,37 +136,41 @@ export const NEWS_CSS = `
 	}
 `
 
-function newsHeader(prefix, titleLink) {
-	const title = t('News', 'Новости')
+function newsHeader(prefix, titleLink, language) {
+	const t = translator(language)
+	const root = prefix + (language === 'en' ? '' : '../')
+	const changes = t('Changelog', 'Список изменений', 'Історія змін', 'Änderungen')
+	const title = t('News', 'Новости', 'Новини', 'Neuigkeiten')
 	return `
-	<div class="container container--wide news-header">
-		<h1>${titleLink ? `<a href="${prefix}news/">${title}</a>` : title}</h1>
+	<div class="page-hero"><div class="container container--wide news-header">
+		${titleLink ? `<a class="news-header__link" href="${prefix}news/">${title}</a>` : `<h1>${title}</h1>`}
 		<div class="icon-buttons">
-			<a class="btn" href="${prefix}news/feed/rss.xml" aria-label="RSS" title="RSS">${icon('rss')}</a>
-			<a class="btn" href="${prefix}changelog/" aria-label="Changelog" title="Changelog">${icon('changelog')}</a>
+			<a class="btn" href="${root}news/feed/rss.xml" aria-label="RSS" title="RSS">${icon('rss')}</a>
+			<a class="btn" href="${prefix}changelog/" aria-label="${changes}" title="${changes}">${icon('changelog')}</a>
 		</div>
-	</div>`
+	</div></div>`
 }
 
 /** The news index: the newest article featured on the brand band, the rest in a grid. */
-export function renderNewsIndex(articles) {
+export function renderNewsIndex(articles, language = 'en') {
+	const t = translator(language)
 	const prefix = '../'
 	if (articles.length === 0) {
-		return `${newsHeader(prefix, false)}<p class="container container--wide empty">${t('No news yet.', 'Новостей пока нет.')}</p>`
+		return `${newsHeader(prefix, false, language)}<p class="container container--wide empty">${t('No news yet.', 'Новостей пока нет.', 'Новин поки немає.', 'Noch keine Neuigkeiten.')}</p>`
 	}
 
 	const [featured, ...rest] = articles
 	return `
-	${newsHeader(prefix, false)}
-	<div class="full-width-bg featured">
+	${newsHeader(prefix, false, language)}
+	<div class="featured">
 		<div class="container container--wide">
 			<a href="${prefix}news/article/${featured.slug}/">
 				<article>
-					<img src="${thumbnailUrl(featured, prefix)}" alt="">
+					<img src="${thumbnailUrl(featured, prefix, language)}" alt="">
 					<div class="featured__content">
-						<p class="eyebrow">${t('Featured article', 'Главная новость')}</p>
-						<h3>${both(featured, 'title')}</h3>
-						<p>${both(featured, 'summary')}</p>
+						<p class="eyebrow">${t('Featured article', 'Главная новость', 'Головна новина', 'Im Fokus')}</p>
+						<h3>${escapeHtml((featured[language] || featured.en).title)}</h3>
+						<p>${escapeHtml((featured[language] || featured.en).summary)}</p>
 						<span class="news-card__date">${dateTag(featured.date)}</span>
 					</div>
 				</article>
@@ -178,34 +180,35 @@ export function renderNewsIndex(articles) {
 	${
 		rest.length
 			? `<div class="container container--wide" style="margin-top:1.5rem">
-		<h2 class="section-heading">${t('More articles', 'Ещё статьи')}</h2>
-		<div class="news-grid">${rest.map((article) => articleCard(article, prefix)).join('')}</div>
+		<h2 class="section-heading">${t('More articles', 'Ещё статьи', 'Інші статті', 'Weitere Artikel')}</h2>
+		<div class="news-grid">${rest.map((article) => articleCard(article, prefix, language)).join('')}</div>
 	</div>`
 			: ''
 	}`
 }
 
 /** One article's page. Its own pictures sit beside it, so their paths stay as written. */
-export function renderArticle(article) {
+export function renderArticle(article, language = 'en') {
 	const prefix = '../../../'
-	const body = (lang) => renderMarkdown(lang.content)
-	const content =
-		article.ru && article.ru.content.trim()
-			? `<div class="i18n" lang="en">${body(article.en)}</div><div class="i18n" lang="ru">${body(article.ru)}</div>`
-			: body(article.en)
-
+	const root = prefix + (language === 'en' ? '' : '../')
+	const t = translator(language)
+	const text = article[language] || article.en
+	const content = renderMarkdown(text.content)
 	return `
-	${newsHeader(prefix, true)}
-	<div class="container container--wide">
+	${newsHeader(prefix, true, language)}
+	<main class="container">
 		<article class="article">
-			<h2 class="article__title">${both(article, 'title')}</h2>
-			<p class="article__summary">${both(article, 'summary')}</p>
-			<span class="article__date">${dateTag(article.date)}</span>
+			<h1 class="article__title">${escapeHtml(text.title)}</h1>
+			<p class="article__summary">${escapeHtml(text.summary)}</p>
+			<div class="article__date">
+				<a href="${prefix}"><img width="24" height="24" src="${root}logo.svg" alt="">Noctrinth</a>
+				<span aria-hidden="true">·</span>${dateTag(article.date)}
+			</div>
 			${article.thumbnail ? `<img class="article__cover" src="${article.thumbnail}" alt="">` : ''}
 			<div class="markdown">${content}</div>
-			<div class="article__back"><a class="btn" href="${prefix}news/">← ${t('All news', 'Все новости')}</a></div>
+			<div class="article__back"><a class="btn" href="${prefix}news/">← ${t('All news', 'Все новости', 'Усі новини', 'Alle Neuigkeiten')}</a></div>
 		</article>
-	</div>`
+	</main>`
 }
 
 /**

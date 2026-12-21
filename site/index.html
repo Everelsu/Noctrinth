@@ -3,11 +3,20 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Noctrinth — Minecraft launcher</title>
-	<meta name="description" content="A Modrinth App fork with Ely.by and offline accounts, CurseForge packs, plugins, themes, and skins for everyone on offline servers.">
-	<meta property="og:title" content="Noctrinth — Minecraft launcher">
-	<meta property="og:description" content="A Modrinth App fork with Ely.by and offline accounts, CurseForge packs, plugins, themes, and skins for everyone on offline servers.">
-	<meta property="og:image" content="https://everelsu.github.io/Noctrinth/assets/social-preview.png">
+	<title>Noctrinth – Minecraft Java launcher for Modrinth and CurseForge</title>
+	<meta name="description" content="Download Noctrinth for Windows, macOS or Linux. Import your Modrinth instances, install CurseForge modpacks and play with Microsoft, Ely.by or offline accounts.">
+	<link rel="canonical" href="https://noctrinth.com/">
+	<link rel="alternate" hreflang="en" href="https://noctrinth.com/">
+	<link rel="alternate" hreflang="ru" href="https://noctrinth.com/ru/">
+	<link rel="alternate" hreflang="uk" href="https://noctrinth.com/uk/">
+	<link rel="alternate" hreflang="de" href="https://noctrinth.com/de/">
+	<link rel="alternate" hreflang="x-default" href="https://noctrinth.com/">
+	<meta property="og:url" content="https://noctrinth.com/">
+	<meta property="og:type" content="website">
+	<meta name="robots" content="max-image-preview:large">
+	<meta property="og:title" content="Noctrinth – Minecraft Java launcher for Modrinth and CurseForge">
+	<meta property="og:description" content="Download Noctrinth for Windows, macOS or Linux. Import your Modrinth instances, install CurseForge modpacks and play with Microsoft, Ely.by or offline accounts.">
+	<meta property="og:image" content="https://noctrinth.com/assets/curseforge-packs.jpg">
 	<meta name="twitter:card" content="summary_large_image">
 	<meta name="google-site-verification" content="ayBhsFYwpg8Dii-9MgI3aKSmUTBK_eOpAa3P1ohrrds" />
 	<link rel="icon" type="image/svg+xml" href="logo.svg">
@@ -15,30 +24,23 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
-	<script>
-	(function () {
-		var saved = null;
-		try { saved = localStorage.getItem('noctrinth-lang'); } catch (e) {}
-		var lang = saved || ((navigator.language || '').toLowerCase().indexOf('ru') === 0 ? 'ru' : 'en');
-		document.documentElement.setAttribute('data-lang', lang);
-		document.documentElement.lang = lang;
-	})();
-</script>
-	<style>
+	<style>:root { --maze: url('assets/maze.svg'); }
+	@view-transition { navigation: auto; }
 	:root {
-		--surface-1: #111017;
-		--surface-2: #181622;
-		--surface-3: #221f30;
-		--surface-4: #2d2940;
-		--surface-5: #3d3854;
+		interpolate-size: allow-keywords;
+		--surface-1: #15161a;
+		--surface-2: #202126;
+		--surface-3: #2a2b31;
+		--surface-4: #35363e;
+		--surface-5: #484952;
 		--bg: var(--surface-1);
 		--bg-raised: var(--surface-3);
 		--button-bg: var(--surface-3);
 		--button-border: rgba(205, 190, 240, 0.12);
 		--divider: rgba(205, 190, 240, 0.1);
-		--text: #b8b3cc;
+		--text: #c2c5cf;
 		--text-contrast: #f8f7fc;
-		--text-secondary: #8e88a6;
+		--text-secondary: #a3a6b3;
 		--brand: #c084fc;
 		--brand-strong: #a855f7;
 		--brand-highlight: rgba(192, 132, 252, 0.18);
@@ -51,7 +53,25 @@
 	}
 
 	* { box-sizing: border-box; }
-	html { scroll-behavior: smooth; }
+	html { scroll-padding-top: 5rem; }
+	:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+	@media (prefers-reduced-motion: no-preference) {
+		html { scroll-behavior: smooth; }
+		::view-transition-old(root) { animation: site-vt-out 160ms cubic-bezier(0.4, 0, 1, 1) both; }
+		::view-transition-new(root) { animation: site-vt-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+		html.site-page-enter main,
+		html.site-page-enter .hero,
+		html.site-page-enter .page-hero {
+			animation: site-vt-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+		}
+		html.site-page-leaving main,
+		html.site-page-leaving .hero,
+		html.site-page-leaving .page-hero {
+			animation: site-vt-out 120ms cubic-bezier(0.4, 0, 1, 1) both;
+		}
+	}
+	@keyframes site-vt-out { to { opacity: 0; transform: translateY(-4px); } }
+	@keyframes site-vt-in { from { opacity: 0; transform: translateY(6px); } }
 	html, body {
 		margin: 0;
 		background: var(--bg);
@@ -61,8 +81,31 @@
 		line-height: 1.55;
 		-webkit-font-smoothing: antialiased;
 	}
-	html[data-lang="en"] .i18n[lang="ru"],
-	html[data-lang="ru"] .i18n[lang="en"] { display: none; }
+	.page-hero {
+		background: #100e17 var(--maze) center / cover no-repeat;
+		padding-block: clamp(2rem, 4vw, 3.5rem);
+	}
+	.page-hero h1 {
+		font-size: clamp(2rem, 4.25vw, 3.75rem);
+		font-weight: 500;
+		line-height: 1.12;
+		letter-spacing: -0.035em;
+		color: var(--text-contrast);
+		margin: 0;
+		text-wrap: balance;
+		overflow-wrap: anywhere;
+	}
+	.page-hero p { margin: 0.875rem 0 0; max-width: 46rem; font-size: 1.0625rem; line-height: 1.6; }
+	.page-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 1.5rem; }
+	.page-actions .btn { min-height: 2.75rem; }
+	.filter-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+	.filter-pills .btn { min-height: 2.5rem; font-size: 0.9375rem; padding: 0.5rem 0.875rem; }
+	.filter-pills .btn[aria-pressed="true"] { background: var(--brand-highlight); color: var(--brand); border-color: transparent; }
+	@media (max-width: 540px) {
+		.page-actions, .filter-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.page-actions .btn, .filter-pills .btn { padding-inline: 0.5rem; text-align: center; overflow-wrap: anywhere; }
+		.page-actions .btn:first-child:nth-last-child(odd), .filter-pills .btn:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+	}
 	a { color: var(--link); text-decoration: none; }
 	a:hover { text-decoration: underline; }
 	img { max-width: 100%; }
@@ -99,10 +142,9 @@
 		position: sticky;
 		top: 0;
 		z-index: 30;
-		background: color-mix(in srgb, var(--surface-2) 84%, transparent);
-		backdrop-filter: blur(16px);
-		-webkit-backdrop-filter: blur(16px);
+		background: var(--surface-2);
 		border-bottom: 1px solid var(--divider);
+		view-transition-name: site-nav;
 	}
 	.nav__inner { display: flex; align-items: center; gap: 1.25rem; height: 4rem; }
 	.nav__brand {
@@ -142,7 +184,7 @@
 		font-weight: 600;
 		font-size: 0.94rem;
 		padding: 0.45rem 0.85rem;
-		border-radius: 999px;
+		border-radius: 0.625rem;
 		white-space: nowrap;
 		transition: background 0.15s ease, color 0.15s ease;
 	}
@@ -157,7 +199,7 @@
 		gap: 0.5rem;
 		min-height: 2.25rem;
 		padding: 0.5rem 1rem;
-		border-radius: 999px;
+		border-radius: 0.625rem;
 		border: 1px solid var(--button-border);
 		background: var(--button-bg);
 		color: var(--text-contrast);
@@ -170,7 +212,7 @@
 	.btn:hover { filter: brightness(1.14); border-color: rgba(192, 132, 252, 0.35); text-decoration: none; }
 	.btn:active { transform: scale(0.97); }
 	.btn--brand {
-		background: linear-gradient(180deg, #cb97ff 0%, #b370fa 100%);
+		background: var(--brand);
 		border-color: transparent;
 		color: #160c26;
 	}
@@ -228,76 +270,51 @@
 	.footer a { color: var(--text); }
 	.footer a:hover { color: var(--text-contrast); }
 
-	@media (max-width: 700px) {
+	.nav__actions .btn { height: 2.5rem; min-width: 2.5rem; padding: 0.5rem; }
+	.nav__actions .btn svg { width: 1.25rem; height: 1.25rem; }
+	.languages { position: relative; }
+	.languages summary { list-style: none; user-select: none; font-size: 0.875rem; }
+	.languages summary::-webkit-details-marker { display: none; }
+	.languages summary svg:last-child { transform: rotate(90deg); transition: transform 160ms ease; }
+	.languages[open] summary svg:last-child { transform: rotate(-90deg); }
+	.languages > div { position: absolute; right: 0; top: calc(100% + 0.5rem); padding: 0.375rem; min-width: 10rem; border: 1px solid var(--surface-4); background: var(--surface-2); border-radius: 0.875rem; box-shadow: 0 12px 32px #0005; }
+	.languages a { display: flex; justify-content: space-between; align-items: center; padding: 0.625rem 0.75rem; border-radius: 0.5rem; color: var(--text-contrast); }
+	.languages a:hover { background: var(--surface-3); text-decoration: none; }
+	.languages a[aria-current] { color: var(--brand); background: var(--brand-highlight); }
+	.languages a[aria-current]::after { content: '✓'; }
+	@media (prefers-reduced-motion: no-preference) {
+		.languages[open] > div, .home details[open] > p { animation: nm-hero-in 180ms ease-out; }
+	}
+	@media (max-width: 900px) {
+		html { scroll-padding-top: 8rem; }
 		.container { padding-inline: 1rem; }
-		.nav__inner { gap: 0.6rem; height: 3.75rem; }
-		.nav__brand { padding: 0.35rem; margin-left: -0.25rem; }
-		.nav__brand-name { display: none; }
-		.nav__links a { padding: 0.38rem 0.65rem; font-size: 0.88rem; }
-		.nav__actions .btn { min-height: 2rem; padding: 0.35rem 0.7rem; font-size: 0.85rem; }
+		.nav__inner { flex-wrap: wrap; gap: 0.5rem; padding-block: 0.625rem 0.375rem; height: auto; }
+		.nav__links { order: 3; width: 100%; justify-content: space-between; flex-wrap: wrap; }
+		.nav__links a { padding: 0.5rem 0.25rem; font-size: 0.875rem; }
+		.nav__actions { margin-left: auto; }
+	}
+	@media (max-width: 420px) {
+		.nav__brand { gap: 0.375rem; font-size: 1rem; }
+		.nav__links a { padding-inline: 0.375rem; font-size: 0.8125rem; }
+		.nav__actions { gap: 0.25rem; }
+		.languages summary svg:first-child { display: none; }
+	}
+	@media (max-width: 389px) {
+		.nav__links { display: grid; grid-template-columns: repeat(2, 1fr); text-align: center; }
+		html { scroll-padding-top: 11rem; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		*, *::before, *::after { animation: none !important; transition: none !important; }
 	}
 
 	@keyframes nm-hero-in {
 		from { opacity: 0; transform: translateY(14px); }
 		to { opacity: 1; transform: translateY(0); }
 	}
-	.hero__body, .plugins-hero h1, .plugins-hero p, .docs-hero h1, .docs-hero p {
-		animation: nm-hero-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-	}
-	.reveal {
-		opacity: 0;
-		transform: translateY(18px);
-		transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-	}
-	.reveal.is-visible {
-		opacity: 1;
-		transform: translateY(0);
-	}
-	.feature, .bento-card, .plugin-card {
-		position: relative;
-		overflow: hidden;
-	}
-	.feature::after, .bento-card::after, .plugin-card::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		opacity: 0;
-		transition: opacity 0.25s ease;
-		background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 50%), rgba(192, 132, 252, 0.11), transparent 65%);
-	}
-	.feature:hover::after, .bento-card:hover::after, .plugin-card:hover::after { opacity: 1; }
-	.feature__media img, .plugin-card__banner, .news-card img {
-		transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-	}
-	.feature:hover .feature__media img, .bento-card:hover .feature__media img, .plugin-card:hover .plugin-card__banner, .news-card:hover img {
-		transform: scale(1.03);
-	}
-	.chips li {
-		transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-	}
-	.chips li:hover {
-		transform: translateY(-2px);
-		border-color: rgba(192, 132, 252, 0.35);
-		background: var(--surface-4);
-	}
-	.faq details {
-		transition: border-color 0.2s ease, background 0.2s ease;
-	}
-	.faq details[open] {
-		border-color: rgba(192, 132, 252, 0.32);
-		background: color-mix(in srgb, var(--surface-2) 88%, var(--brand) 12%);
-	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.hero__body, .plugins-hero h1, .plugins-hero p, .docs-hero h1, .docs-hero p { animation: none; }
-		.reveal { opacity: 1; transform: none; transition: none; }
-		.feature__media img, .plugin-card__banner, .news-card img, .chips li { transition: none; transform: none !important; }
-	}
 
-	.news-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1.5rem; }
-	.news-header h1 { margin: 0; font-size: 1.875rem; font-weight: 600; color: var(--text-contrast); }
-	.news-header h1 a { color: inherit; }
+	.news-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+	.news-header h1, .news-header__link { margin: 0; font-size: clamp(2rem, 4.25vw, 3.75rem); font-weight: 500; color: var(--text-contrast); }
 	.icon-buttons { display: flex; gap: 0.5rem; }
 	.icon-buttons .btn { width: 2.25rem; padding: 0; }
 
@@ -308,13 +325,13 @@
 	.featured a:active { transform: scale(0.99); }
 	.featured article { display: flex; flex-wrap: wrap; gap: 1rem; }
 	.featured img { flex: 1; min-width: 0; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1rem; border: 1px solid var(--button-border); }
-	.featured__content { flex: 1; min-width: 16rem; display: flex; flex-direction: column; gap: 0.5rem; }
+	.featured__content { flex: 1; min-width: min(100%, 16rem); display: flex; flex-direction: column; gap: 0.5rem; }
 	.featured__content .eyebrow { margin: 0; font-weight: 700; color: var(--text); }
 	.featured__content h3 { margin: 0; font-size: 1.875rem; line-height: 1.2; color: var(--text-contrast); }
 	.featured__content p { margin: 0; font-size: 1.125rem; line-height: 1.3; }
 	.featured__content .news-card__date { margin-top: auto; color: var(--text-secondary); }
 
-	.news-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin-top: 1rem; }
+	.news-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); gap: 1.25rem; margin-top: 1rem; }
 	.news-card { display: flex; color: inherit; transition: filter 0.15s ease, transform 0.1s ease; }
 	.news-card:hover { filter: brightness(1.25); text-decoration: none; }
 	.news-card:hover h3 { text-decoration: underline; }
@@ -325,11 +342,12 @@
 	.news-card p { margin: 0; font-size: 0.875rem; line-height: 1.3; color: var(--text); }
 	.news-card__date { margin-top: auto; font-size: 0.875rem; color: var(--text-secondary); }
 
-	.article { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; }
-	.article h2.article__title { margin: 0; font-size: clamp(1.5rem, 4vw, 2.25rem); font-weight: 600; line-height: 1.15; color: var(--text-contrast); }
-	.article__summary { margin: 0; max-width: 52rem; font-size: 1.125rem; line-height: 1.35; }
-	.article__date { color: var(--text-secondary); }
-	.article__cover { width: 100%; max-height: 480px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1rem; border: 1px solid var(--button-border); }
+	.article { display: flex; flex-direction: column; gap: 1rem; margin: clamp(2rem, 5vw, 4rem) auto 0; max-width: 50rem; overflow-wrap: anywhere; }
+	.article__title { margin: 0; font-size: clamp(2rem, 4vw, 3rem); font-weight: 600; line-height: 1.12; color: var(--text-contrast); letter-spacing: -0.035em; text-wrap: balance; }
+	.article__summary { margin: 0; font-size: clamp(1.125rem, 2vw, 1.375rem); line-height: 1.45; }
+	.article__date { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; color: var(--text-secondary); font-size: 0.9375rem; }
+	.article__date a { display: inline-flex; gap: 0.5rem; align-items: center; font-weight: 600; color: var(--text-contrast); }
+	.article__cover { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1rem; margin: 0.5rem 0; }
 	.markdown { max-width: 52rem; font-size: 1.05rem; line-height: 1.7; }
 	.markdown h2, .markdown h3 { color: var(--text-contrast); margin: 2rem 0 0.5rem; line-height: 1.25; }
 	.markdown h2 { font-size: 1.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--divider); }
@@ -349,74 +367,132 @@
 		.featured__content { min-width: 0; }
 	}
 
-	.download__others [hidden] { display: none; }
-	.hero { border-bottom: 1px solid var(--brand-gradient-border); background: var(--brand-gradient-bg); padding-top: 1.5rem; }
-	.hero__banner-wrap { max-width: 74rem; margin: 0 auto; padding-inline: 1.5rem; }
-	.hero__banner { display: block; width: 100%; height: auto; max-height: 360px; object-fit: cover; border-radius: var(--radius-xl); border: 1px solid var(--brand-gradient-border); box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.75); }
-	.hero__body { text-align: center; padding: 2rem 1.5rem 3rem; }
-	.hero__lead { max-width: 44rem; margin: 0 auto; font-size: clamp(1.15rem, 2.4vw, 1.5rem); font-weight: 600; line-height: 1.4; color: var(--text-contrast); }
-	.hero__sub { margin: 0.75rem auto 0; max-width: 38rem; color: var(--text-secondary); }
-	.download { margin-top: 1.75rem; display: flex; flex-direction: column; align-items: center; gap: 0.9rem; }
-	.download__main { box-shadow: 0 10px 40px -12px rgba(199, 138, 255, 0.7); }
-	.download__main small { font-weight: 600; opacity: 0.7; }
-	.download__others { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
-	.download__others .btn { min-height: 2rem; padding: 0.35rem 0.85rem; font-size: 0.875rem; }
-
-	.home-section { margin-top: 4.25rem; }
-	.home-section > .section-heading { font-size: 1.85rem; text-align: center; margin-bottom: 2rem; }
-	.feature { display: grid; grid-template-columns: 1.15fr 1fr; gap: 2rem; align-items: center; margin-bottom: 1.35rem; padding: 1.35rem; background: var(--surface-2); border: 1px solid var(--button-border); border-radius: var(--radius-xl); transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
-	.feature:hover { border-color: rgba(192, 132, 252, 0.3); box-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.7); }
-	.feature--flip { grid-template-columns: 1fr 1.15fr; }
-	.feature--flip .feature__media { order: 2; }
-	.feature__media { aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--radius-lg); background: #0d0c13; border: 1px solid var(--button-border); }
-	.feature__media img { width: 100%; height: 100%; object-fit: contain; }
-	.feature h3 { margin: 0 0 0.5rem; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.015em; color: var(--text-contrast); }
-	.feature p { margin: 0; line-height: 1.65; }
-
-	.bento-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1.35rem; }
-	.bento-card { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; background: var(--surface-2); border: 1px solid var(--button-border); border-radius: var(--radius-xl); transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
-	.bento-card:hover { border-color: rgba(192, 132, 252, 0.3); box-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.7); }
-	.bento-card--wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.15fr 1fr; gap: 2rem; align-items: center; }
-	.bento-card h3 { margin: 0 0 0.45rem; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.015em; color: var(--text-contrast); }
-	.bento-card p { margin: 0; font-size: 0.96rem; line-height: 1.6; }
-
-	.chips { list-style: none; padding: 0; margin: 2rem 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
-	.chips li { padding: 0.45rem 0.95rem; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--button-border); color: var(--text-contrast); font-size: 0.9rem; font-weight: 500; }
-	.section-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
-	.section-row .section-heading { margin: 0; font-size: 1.75rem; }
-	.faq { display: flex; flex-direction: column; gap: 0.65rem; max-width: 52rem; margin: 0 auto; }
-	.faq details { background: var(--surface-2); border: 1px solid var(--button-border); border-radius: var(--radius-lg); padding: 0.95rem 1.25rem; }
-	.faq summary { list-style: none; cursor: pointer; font-weight: 700; color: var(--text-contrast); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+	.hero { position: relative; isolation: isolate; text-align: center; padding: clamp(3rem, 6vw, 5rem) 1rem 0; }
+	.hero::before {
+		content: ''; position: absolute; inset: 0; z-index: -1;
+		background: #100e17 var(--maze) center top / max(100%, 95rem) auto no-repeat;
+		mask-image: linear-gradient(black 15%, transparent 65%);
+	}
+	.hero h1, .home h2, .home h3 { margin: 0; color: var(--text-contrast); font-weight: 600; text-wrap: balance; }
+	.hero h1 { font-size: clamp(2.25rem, 6.25vw, 5.25rem); letter-spacing: -0.045em; line-height: 1.06; }
+	.hero p { max-width: 56rem; margin: 1.5rem auto; font-size: clamp(1.05rem, 1.8vw, 1.5rem); line-height: 1.4; text-wrap: balance; }
+	.actions, .options { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+	.actions .btn { padding: 0.875rem 1.5rem; border-radius: 0.875rem; }
+	.actions .btn + .btn { background: var(--surface-1); border-color: var(--surface-5); }
+	.actions .btn[href="#install"] + .btn, #download-os:empty, .home [hidden] { display: none; }
+	.preview { display: block; max-width: 65rem; margin: 2.5rem auto 0; box-shadow: 0 1rem 3rem #0004; }
+	.shot { display: block; border-radius: 0.875rem; overflow: hidden; cursor: zoom-in; }
+	.shot img { display: block; width: 100%; height: auto; }
+	.lightbox {
+		width: min(96vw, 120rem); max-width: none; max-height: 96dvh; padding: 0; border: 0; background: transparent;
+		opacity: 0; transform: scale(0.96);
+		transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), overlay 180ms allow-discrete, display 180ms allow-discrete;
+	}
+	.lightbox[open] { opacity: 1; transform: scale(1); }
+	.lightbox::backdrop {
+		background: #07080be8; opacity: 0;
+		transition: opacity 180ms ease, overlay 180ms allow-discrete, display 180ms allow-discrete;
+	}
+	.lightbox[open]::backdrop { opacity: 1; }
+	@starting-style {
+		.lightbox[open] { opacity: 0; transform: scale(0.96); }
+		.lightbox[open]::backdrop { opacity: 0; }
+	}
+	.lightbox img { display: block; margin: auto; max-height: 95dvh; border-radius: 0.75rem; cursor: zoom-out; }
+	.lightbox button { position: fixed; top: 1rem; right: 1rem; padding: 0; width: 2.75rem; height: 2.75rem; }
+	body:has(.lightbox[open]) { overflow: hidden; }
+	.home { max-width: 68rem; }
+	.home > section { margin-top: clamp(3rem, 7vw, 6rem); }
+	.home h2 { font-size: clamp(1.75rem, 3.4vw, 2.75rem); line-height: 1.14; letter-spacing: -0.035em; }
+	.home .feature-panel h2, .home h3 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.02em; }
+	.features, .platforms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+	.feature-panel, .platform, .faq-list { background: var(--surface-2); border-radius: var(--radius-lg); }
+	.feature-panel { display: flex; flex-direction: column; padding: 1.5rem; }
+	.feature-panel p, .platform p, .faq p { margin: 0.75rem 0 0; line-height: 1.6; }
+	.feature-panel .shot { margin-top: auto; }
+	.feature-panel > div { margin-bottom: 1.5rem; }
+	.feature-panel .shot { aspect-ratio: 16 / 9; background: var(--surface-1); }
+	.shot--settings img { width: 152%; max-width: none; margin-left: -26%; margin-top: -3%; }
+	.shot--skins img { width: 145%; max-width: none; margin-top: -3%; }
+	.shot--library img { width: 125%; max-width: none; margin-top: -13%; }
+	.platforms { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 1.5rem; }
+	.platform { display: flex; flex-direction: column; padding: 1.25rem; }
+	.platform h3 { display: flex; align-items: center; gap: 0.75rem; }
+	.platform h3 svg { width: 1.5rem; height: 1.5rem; }
+	.platform p { font-size: 0.9375rem; margin-bottom: 1.5rem; }
+	.options { margin-top: auto; flex-direction: column; gap: 0.5rem; }
+	.options .btn { min-height: 2.75rem; }
+	.platform:last-child .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.platform:last-child .btn { font-size: 0.8125rem; padding: 0.5rem 0.25rem; }
+	.section-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+	.home .news-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+	.home .news-card h3 { font-size: 1.125rem; }
+	.faq { max-width: 52rem; margin-inline: auto; }
+	.faq-list { margin-top: 1.5rem; padding-inline: clamp(1rem, 3vw, 1.5rem); }
+	.faq details + details { border-top: 1px solid var(--divider); }
+	.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.25rem; color: var(--text-contrast); cursor: pointer; list-style: none; font-weight: 600; }
 	.faq summary::-webkit-details-marker { display: none; }
-	.faq__chevron { width: 1.1rem; height: 1.1rem; flex-shrink: 0; color: var(--text-secondary); transition: transform 0.2s ease, color 0.2s ease; transform: rotate(90deg); }
-	.faq details[open] .faq__chevron { transform: rotate(-90deg); color: var(--brand); }
-	.faq p { margin: 0.7rem 0 0; line-height: 1.65; }
-
-	@media (max-width: 760px) {
-		.hero__banner-wrap { padding-inline: 1rem; }
-		.feature, .feature--flip, .bento-grid, .bento-card--wide { grid-template-columns: 1fr; }
-		.feature--flip .feature__media { order: 0; }
+	.faq summary svg { color: var(--text-secondary); width: 1.25rem; height: 1.25rem; flex-shrink: 0; transition: transform 160ms ease; }
+	.faq summary:hover svg { color: var(--brand); }
+	.faq details[open] summary svg { transform: rotate(180deg); }
+	.faq details::details-content {
+		block-size: 0;
+		opacity: 0;
+		overflow: clip;
+		transition:
+			block-size 240ms cubic-bezier(0.22, 1, 0.36, 1),
+			opacity 200ms ease,
+			content-visibility 240ms allow-discrete;
+	}
+	.faq details[open]::details-content {
+		block-size: auto;
+		opacity: 1;
+	}
+	.faq p { margin: -0.5rem 0 0; padding: 0 1.5rem 1.25rem 0; }
+	@media (prefers-reduced-motion: reduce) {
+		.faq summary svg, .faq details::details-content, .lightbox, .lightbox::backdrop { transition: none; }
+	}
+	@media (max-width: 960px) {
+		.platforms { grid-template-columns: 1fr; }
+		.platform:last-child .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.platform p { margin-bottom: 1rem; }
+	}
+	@media (max-width: 740px) {
+		.features, .home .news-grid { grid-template-columns: minmax(0, 1fr); }
+		.feature-panel { padding: 1rem; }
+		.faq p { padding-right: 0; }
+		.home .news-grid { gap: 2rem; }
+		.hero h1 { overflow-wrap: anywhere; }
+	}
+	@media (max-width: 560px) {
+		.actions .btn { width: 100%; padding-inline: 0.75rem; flex-wrap: wrap; }
+		.preview { margin-top: 1.75rem; }
+		.shot { border-radius: 0.625rem; }
 	}
 </style>
-	
+	<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Noctrinth","applicationCategory":"GameApplication","operatingSystem":"Windows, macOS, Linux","inLanguage":"en","description":"Download Noctrinth for Windows, macOS or Linux. Import your Modrinth instances, install CurseForge modpacks and play with Microsoft, Ely.by or offline accounts.","url":"https://noctrinth.com/","downloadUrl":"https://noctrinth.com/#install","screenshot":"https://noctrinth.com/assets/curseforge-packs.jpg","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}}</script>
 </head>
 <body>
 	<nav class="nav">
 		<div class="container container--wide nav__inner">
-			<a class="nav__brand" href="./" aria-label="Noctrinth Home">
+			<a class="nav__brand" href="./" data-home aria-label="Noctrinth">
 				<svg class="nav__logo" viewBox="0 0 552 552" fill="none" aria-hidden="true"><path transform="rotate(45 276 276)" fill-rule="evenodd" clip-rule="evenodd" fill="var(--brand)" d="M81 81H231V171H201V111H111V171H81ZM261 81H471V171H441V111H291V171H261ZM141 141H171V201H291V261H321V141H411V411H381V351H261V231H171V291H141ZM381 171H351V291H291V321H381ZM81 201H111V441H261V381H291V471H81ZM441 201H471V471H321V381H351V441H441ZM201 261H231V411H141V321H171V381H201Z"/></svg>
-				<span class="nav__brand-name">Noctrinth</span>
+				<span class="nav__brand-name">noctrinth</span>
 			</a>
 			<div class="nav__links">
-				<a href="plugins/"><span class="i18n" lang="en">Plugins</span><span class="i18n" lang="ru">Плагины</span></a>
-				<a href="docs/"><span class="i18n" lang="en">Docs</span><span class="i18n" lang="ru">Документация</span></a>
-				<a href="news/"><span class="i18n" lang="en">News</span><span class="i18n" lang="ru">Новости</span></a>
-				<a href="changelog/"><span class="i18n" lang="en">Changelog</span><span class="i18n" lang="ru">Изменения</span></a>
+				<a href="plugins/">Plugins</a>
+				<a href="docs/">Docs</a>
+				<a href="news/">News</a>
+				<a href="changelog/">Changelog</a>
 			</div>
 			<div class="nav__actions">
-				<button class="btn" type="button" data-lang-toggle aria-label="Language">
-					<span class="i18n" lang="en">RU</span><span class="i18n" lang="ru">EN</span>
-				</button>
+				<details class="languages">
+		<summary class="btn" aria-label="Language">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>
+			<span>EN</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+		</summary>
+		<div><a lang="en" hreflang="en" href="./" aria-current="true">English</a><a lang="ru" hreflang="ru" href="ru/">Русский</a><a lang="uk" hreflang="uk" href="uk/">Українська</a><a lang="de" hreflang="de" href="de/">Deutsch</a></div>
+	</details>
 				<a class="btn" href="https://discord.gg/jfsRQ2Qu9G" rel="noopener" aria-label="Discord"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.45.87-.61 1.25a18.27 18.27 0 0 0-5.49 0 12.64 12.64 0 0 0-.62-1.25.08.08 0 0 0-.08-.04A19.74 19.74 0 0 0 3.67 4.37a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.22-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13c.13-.09.25-.19.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01c.12.1.25.2.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.11c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .08.03 19.83 19.83 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z"/></svg></a>
 				<a class="btn" href="https://github.com/Everelsu/Noctrinth" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.38-3.88-1.38-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>
 			</div>
@@ -424,158 +500,178 @@
 	</nav>
 	
 	<header class="hero">
-		<div class="hero__banner-wrap">
-			<img class="hero__banner" src="assets/noctrinth-banner.svg" alt="Noctrinth">
+		<h1>Download Noctrinth</h1>
+		<p>A free Minecraft Java launcher based on the Modrinth App. Install mods from Modrinth and CurseForge, then play with Microsoft, Ely.by or an offline account.</p>
+		<div class="actions">
+			<a class="btn btn--brand btn--xl" id="download-main" href="https://github.com/Everelsu/Noctrinth/releases/latest">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> Download <span id="download-os"></span>
+			</a>
+			<a class="btn btn--xl" href="#install"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+	stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down-icon lucide-arrow-down">
+	<path d="M12 5v14" />
+	<path d="m19 12-7 7-7-7" />
+</svg> All platforms</a>
 		</div>
-		<div class="hero__body">
-			<p class="hero__lead"><span class="i18n" lang="en">Ely.by, offline accounts and CurseForge, in the Modrinth App you already know.</span><span class="i18n" lang="ru">Ely.by, офлайн-аккаунты и CurseForge — в том же Modrinth App, к которому ты привык.</span></p>
-			<p class="hero__sub"><span class="i18n" lang="en">Free and open source. Follows every Modrinth App release.</span><span class="i18n" lang="ru">Бесплатный и с открытым кодом. Повторяет каждый релиз Modrinth App.</span></p>
-			<div class="download">
-				<a class="btn btn--brand btn--xl download__main" id="download-main" href="https://github.com/Everelsu/Noctrinth/releases/latest">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-					<span><span class="i18n" lang="en">Download</span><span class="i18n" lang="ru">Скачать</span></span>
-					<small id="download-label">Windows</small>
-				</a>
-				<div class="download__others">
-					<a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="windows">Windows x64</a>
-					<a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="windowsArm" hidden>Windows ARM64</a>
-					<a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="macos">macOS</a>
-					<a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="appimage">Linux x64 AppImage</a>
-					<a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="appimageArm" hidden>Linux ARM64 AppImage</a>
-					<a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="deb">Linux x64 .deb</a>
-					<a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="debArm" hidden>Linux ARM64 .deb</a>
-					<a class="btn" href="https://github.com/Everelsu/Noctrinth/releases" rel="noopener"><span class="i18n" lang="en">All releases</span><span class="i18n" lang="ru">Все релизы</span></a>
-				</div>
-			</div>
-		</div>
+		<a class="shot preview" href="assets/curseforge-packs.jpg">
+			<img src="assets/curseforge-packs.jpg" width="1920" height="1080" fetchpriority="high" alt="Choosing a modpack source in Noctrinth with CurseForge selected">
+		</a>
 	</header>
-
-	<main>
-		<section class="container container--wide home-section">
-			<h2 class="section-heading"><span class="i18n" lang="en">What it adds</span><span class="i18n" lang="ru">Что он добавляет</span></h2>
-			
-		<section class="feature">
-			<div class="feature__media"><img src="assets/accounts.png" alt="" loading="lazy"></div>
-			<div>
-				<h3><span class="i18n" lang="en">Microsoft, Ely.by or just a name</span><span class="i18n" lang="ru">Microsoft, Ely.by или просто ник</span></h3>
-				<p><span class="i18n" lang="en">Add a Microsoft account, sign in with Ely.by, or play singleplayer and offline servers under any name. All of them sit in one list and you switch with a click.</span><span class="i18n" lang="ru">Добавь аккаунт Microsoft, войди через Ely.by или играй в одиночку и на офлайн-серверах под любым ником. Все аккаунты в одном списке, переключение в один клик.</span></p>
+	<dialog class="lightbox" aria-label="Noctrinth">
+		<button class="btn" aria-label="Close"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+  <path fill-rule="evenodd"
+    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+    clip-rule="evenodd" />
+</svg></button>
+		<img alt="">
+	</dialog>
+	<main class="home container">
+		<section class="features">
+			<article class="feature-panel">
+				<div>
+					<h2>Modrinth and CurseForge modpacks</h2>
+					<p>Import a CurseForge profile code or a .zip archive. Switch catalogs in Discover to install mods, resource packs and shaders. You can update them or roll back to an earlier version from the launcher.</p>
+				</div>
+				<a class="shot shot--catalog" href="assets/modpacks.jpg">
+					<img src="assets/modpacks.jpg" loading="lazy" alt="Modrinth modpacks filtered by version and loader">
+				</a>
+			</article>
+			<article class="feature-panel">
+				<div>
+					<h2>Search by installed mod</h2>
+					<p>In your library, type <code>@sodium</code> to search by installed mod. In the launcher, <code>!outdated</code> finds instances with updates and <code>Ctrl+K</code> opens quick search.</p>
+				</div>
+				<a class="shot shot--library" href="changelog/screenshots/0.18.0_mainpage.png">
+					<img src="changelog/screenshots/0.18.0_mainpage.png" loading="lazy" alt="Noctrinth library with recent worlds and installed modpacks">
+				</a>
+			</article>
+			<article class="feature-panel">
+				<div>
+					<h2>Switch accounts and skins</h2>
+					<p>Sign in with Microsoft or Ely.by and change skins in the launcher. For singleplayer or offline-mode servers you can also use a nickname. Noctrinth looks up skins by name on Ely.by, Mojang and LittleSkin.</p>
+				</div>
+				<a class="shot shot--skins" href="changelog/screenshots/0.18.0_elybyskin.png">
+					<img src="changelog/screenshots/0.18.0_elybyskin.png" loading="lazy" alt="Saved Ely.by skins in Noctrinth">
+				</a>
+			</article>
+			<article class="feature-panel">
+				<div>
+					<h2>Themes and launcher plugins</h2>
+					<p>Change the accent, font or video background in Settings. Open Plugins to install a theme, add a new source to Discover or test your own styles in Quick CSS.</p><p><a href="plugins/">Browse plugins</a> · <a href="docs/">Build a plugin</a></p>
+				</div>
+				<a class="shot shot--settings" href="assets/appearance.jpg">
+					<img src="assets/appearance.jpg" loading="lazy" alt="Themes and accent colors in Noctrinth settings">
+				</a>
+			</article>
+		</section>
+		<section class="install" id="install">
+			<div class="section-row">
+				<h2>How to install Noctrinth</h2>
+				<a class="btn" href="https://github.com/Everelsu/Noctrinth/releases">All releases<small id="download-label"></small></a>
+			</div>
+			<div class="platforms">
+				<article class="platform">
+					<h3><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4875 4875">
+  <path d="M0 0h2311v2310H0zm2564 0h2311v2310H2564zM0 2564h2311v2311H0zm2564 0h2311v2311H2564" fill="currentColor"/>
+</svg> Windows</h3>
+					<p>Check whether your PC uses x64 or ARM64 under Settings → System → About → System type. Run the matching setup.exe and follow the installer.</p>
+					<div class="options"><a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="windows"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> Windows x64</a><a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="windowsArm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> Windows ARM64</a></div>
+				</article>
+				<article class="platform">
+					<h3><svg aria-hidden="true" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Apple</title><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg> macOS</h3>
+					<p>Open the universal .dmg and drag Noctrinth into Applications. The same file works on Intel and Apple Silicon.</p>
+					<div class="options"><a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="macos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> macOS Universal</a></div>
+				</article>
+				<article class="platform">
+					<h3><svg aria-hidden="true" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+	<title>Linux</title>
+	<path
+		fill="currentColor"
+		d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 00-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198.19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 01-.004-.021l-.004-.024a1.807 1.807 0 01-.15.706.953.953 0 01-.213.335.71.71 0 00-.088-.042c-.104-.045-.198-.064-.284-.133a1.312 1.312 0 00-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 00-.061-.4c-.045-.134-.101-.2-.183-.333-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 00-.205.334 1.18 1.18 0 00-.09.4v.019c.002.089.008.179.02.267-.193-.067-.438-.135-.607-.202a1.635 1.635 0 01-.018-.2v-.02a1.772 1.772 0 01.15-.768c.082-.22.232-.406.43-.533a.985.985 0 01.594-.2zm-2.962.059h.036c.142 0 .27.048.399.135.146.129.264.288.344.465.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024-.152.055-.274.135-.393.2.012-.09.013-.18.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.613.613 0 00-.166-.267.248.248 0 00-.183-.064h-.021c-.071.006-.13.04-.186.132a.552.552 0 00-.12.27.944.944 0 00-.023.33v.015c.012.135.037.2.08.334.046.134.098.2.166.268.01.009.02.018.034.024-.07.057-.117.07-.176.136a.304.304 0 01-.131.068 2.62 2.62 0 01-.275-.402 1.772 1.772 0 01-.155-.667 1.759 1.759 0 01.08-.668 1.43 1.43 0 01.283-.535c.128-.133.26-.2.418-.2zm1.37 1.706c.332 0 .733.065 1.216.399.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.571.571 0 01.016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465-.276.135-.588.292-1.012.267a1.139 1.139 0 01-.448-.067 3.566 3.566 0 01-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71-.07-.268-.005-.47.193-.6.224-.135.38-.271.483-.336.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473.286.534.855 1.659 1.102 3.024.156-.005.33.018.513.064.646-1.671-.546-3.467-1.089-3.966-.22-.2-.232-.335-.123-.335.59.534 1.365 1.572 1.646 2.757.13.535.16 1.104.021 1.67.067.028.135.06.205.067 1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224-.915-.4-1.646-.336-1.77.465-.008.043-.013.066-.018.135-.068.023-.139.053-.209.064-.43.268-.662.669-.793 1.187-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35-1.5 1.072-3.58 1.538-5.348.334a2.645 2.645 0 00-.402-.533 1.45 1.45 0 00-.275-.333c.182 0 .338-.03.465-.067a.615.615 0 00.314-.334c.108-.267 0-.697-.345-1.163-.345-.467-.931-.995-1.788-1.521-.63-.4-.986-.87-1.15-1.396-.165-.534-.143-1.085-.015-1.645.245-1.07.873-2.11 1.274-2.763.107-.065.037.135-.408.974-.396.751-1.14 2.497-.122 3.854a8.123 8.123 0 01.647-2.876c.564-1.278 1.743-3.504 1.836-5.268.048.036.217.135.289.202.218.133.38.333.59.465.21.201.477.335.876.335.039.003.075.006.11.006.412 0 .73-.134.997-.268.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876.085.4.154.78.409 1.066.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595-.63.401-1.746.712-2.457 1.57-.618.737-1.37 1.14-2.036 1.191-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69.176-.668.428-1.344.463-1.897.037-.714.076-1.335.195-1.814.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01c.053 0 .105.005.157.014.376.055.706.333 1.023.752l.91 1.664.003.003c.243.533.754 1.064 1.189 1.637.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294-.645.135-1.52.002-2.395-.464-.968-.536-2.118-.469-2.857-.602-.369-.066-.61-.2-.723-.4-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118-.055-.401-.083-.71.043-.94.16-.334.396-.4.69-.533.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838.19-.201.38-.336.663-.336zm7.159-9.074c-.435.201-.945.535-1.488.535-.542 0-.97-.267-1.28-.466-.154-.134-.28-.268-.373-.335-.164-.134-.144-.333-.074-.333.109.016.129.134.199.2.096.066.215.2.36.333.292.2.68.467 1.167.467.485 0 1.053-.267 1.398-.466.195-.135.445-.334.648-.467.156-.136.149-.267.279-.267.128.016.034.134-.147.332a8.097 8.097 0 01-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05.074-.043.18-.027.26.004.063 0 .16.067.15.135-.006.049-.085.066-.135.066-.055 0-.092-.043-.141-.068-.052-.018-.146-.008-.163-.065zm-.551 0c-.02.058-.113.049-.166.066-.047.025-.086.068-.14.068-.05 0-.13-.02-.136-.068-.01-.066.088-.133.15-.133.08-.031.184-.047.259-.005.019.009.036.03.03.05v.02h.003z"
+	/>
+</svg> Linux</h3>
+					<p>Open the .deb on Debian or Ubuntu, or the .rpm on Fedora, in your software installer. For AppImage, allow execution in the file properties, then double-click the file.</p>
+					<div class="options"><a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="appimage"> AppImage · x64</a><a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="appimageArm"> AppImage · ARM64</a><a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="deb"> .deb · x64</a><a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="debArm"> .deb · ARM64</a><a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="rpm"> .rpm · x64</a><a class="btn" href="https://github.com/Everelsu/Noctrinth/releases/latest" data-os="rpmArm"> .rpm · ARM64</a></div>
+				</article>
 			</div>
 		</section>
-		<section class="feature feature--flip">
-			<div class="feature__media"><img src="assets/curseforge-discover.jpg" alt="" loading="lazy"></div>
-			<div>
-				<h3><span class="i18n" lang="en">CurseForge, right next to Modrinth</span><span class="i18n" lang="ru">CurseForge прямо рядом с Modrinth</span></h3>
-				<p><span class="i18n" lang="en">Switch between Modrinth and CurseForge right on the Discover page to browse and install mods, modpacks, resource packs and shaders. CurseForge files get updates and version switching just like Modrinth ones, restricted mods are automatically matched on Modrinth when available (or picked up from Downloads), and CurseForge profile codes and <code>.zip</code> packs install straight from disk.</span><span class="i18n" lang="ru">Переключайся между Modrinth и CurseForge прямо в «Исследовании» и ставь моды, сборки, ресурспаки и шейдеры в один клик. Файлы с CurseForge обновляются и переключаются по версиям так же, как с Modrinth, ограниченные моды автоматически подхватываются с Modrinth (или из «Загрузок»), а коды профилей и <code>.zip</code>-сборки ставятся прямо с диска.</span></p>
+		<section>
+			<div class="section-row">
+				<h2>News</h2>
+				<a class="btn" href="news/">All news <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
 			</div>
-		</section>
-		<section class="feature">
-			<div class="feature__media"><img src="assets/plugins-settings.jpg" alt="" loading="lazy"></div>
-			<div>
-				<h3><span class="i18n" lang="en">Plugins, themes & Quick CSS</span><span class="i18n" lang="ru">Плагины, темы и Quick CSS</span></h3>
-				<p><span class="i18n" lang="en">Customize the launcher with pure CSS themes, add new content sources to Discover, or install sandboxed extensions. Browse the <a href="plugins/">Plugin Catalog</a> or build your own using the <a href="docs/">Plugin Docs</a>.</span><span class="i18n" lang="ru">Настраивай внешний вид лаунчера CSS-темами с живыми параметрами, добавляй новые источники в «Исследование» и ставь расширения. Загляни в <a href="plugins/">каталог плагинов</a> или напиши свой по <a href="docs/">документации</a>.</span></p>
-			</div>
-		</section>
-			<div class="bento-grid">
-		<section class="bento-card">
-			<div class="feature__media"><img src="assets/ely-by-skins.png" alt="" loading="lazy"></div>
-			<div>
-				<h3><span class="i18n" lang="en">Ely.by skins in the launcher</span><span class="i18n" lang="ru">Скины Ely.by в лаунчере</span></h3>
-				<p><span class="i18n" lang="en">Browse, wear, upload and delete your Ely.by skins in the same grid the Microsoft account uses, without opening the website.</span><span class="i18n" lang="ru">Смотри, надевай, загружай и удаляй скины Ely.by в той же сетке, что и у аккаунта Microsoft, не открывая сайт.</span></p>
-			</div>
-		</section>
-		<section class="bento-card">
-			<div class="feature__media"><img src="assets/skin-preview.gif" alt="" loading="lazy"></div>
-			<div>
-				<h3><span class="i18n" lang="en">Everyone sees everyone</span><span class="i18n" lang="ru">Все видят всех</span></h3>
-				<p><span class="i18n" lang="en">Offline servers send no skins, so everyone is Steve. Noctrinth finds each player by name on Ely.by, Mojang and LittleSkin, with capes from OptiFine, LabyMod and MinecraftCapes. No mod needed.</span><span class="i18n" lang="ru">Офлайн-серверы не передают скины, и все ходят Стивами. Noctrinth находит каждого игрока по нику в Ely.by, Mojang и LittleSkin, а плащи берёт из OptiFine, LabyMod и MinecraftCapes. Моды не нужны.</span></p>
-			</div>
-		</section>
-		<section class="bento-card">
-			<div class="feature__media"><img src="assets/library-search.gif" alt="" loading="lazy"></div>
-			<div>
-				<h3><span class="i18n" lang="en">A library that understands mods</span><span class="i18n" lang="ru">Библиотека, которая понимает моды</span></h3>
-				<p><span class="i18n" lang="en"><code>@sodium</code> finds every instance with a mod, <code>#shader</code> filters by type, <code>!outdated</code> by state.</span><span class="i18n" lang="ru"><code>@sodium</code> находит все сборки с модом, <code>#shader</code> фильтрует по типу, <code>!outdated</code> по состоянию.</span></p>
-			</div>
-		</section>
-		<section class="bento-card">
-			<div class="feature__media"><img src="assets/translate.gif" alt="" loading="lazy"></div>
-			<div>
-				<h3><span class="i18n" lang="en">Descriptions in your language</span><span class="i18n" lang="ru">Описания на твоём языке</span></h3>
-				<p><span class="i18n" lang="en">One button translates a project description with Google Translate or DeepL, and one more brings the original back.</span><span class="i18n" lang="ru">Одна кнопка переводит описание проекта через Google Translate или DeepL, ещё одна возвращает оригинал.</span></p>
-			</div>
-		</section>
-		<section class="bento-card bento-card--wide">
-			<div class="feature__media"><img src="assets/accents.gif" alt="" loading="lazy"></div>
-			<div>
-				<h3><span class="i18n" lang="en">Made to look like yours</span><span class="i18n" lang="ru">Выглядит так, как хочешь ты</span></h3>
-				<p><span class="i18n" lang="en">Pick an accent from the presets or any colour on a colour wheel: the whole interface, its backgrounds, the splash screen and the taskbar icon follow it. Put a picture, an animated GIF or a looping video behind the launcher, blurred and darkened as you like, and set the interface in Inter, the system font, the Minecraft font or any font on your computer.</span><span class="i18n" lang="ru">Выбери акцент из готовых или любой цвет на цветовом круге: за ним следует весь интерфейс, его фоны, заставка и иконка на панели задач. Поставь за лаунчером картинку, анимированную GIF или зацикленное видео с размытием и затемнением на вкус и выбери шрифт: Inter, системный, шрифт Minecraft или любой установленный.</span></p>
-			</div>
-		</section></div>
-			<ul class="chips"><li><span class="i18n" lang="en">Instances from Prism, MultiMC, ATLauncher, GDLauncher and CurseForge</span><span class="i18n" lang="ru">Сборки из Prism, MultiMC, ATLauncher, GDLauncher и CurseForge</span></li><li><span class="i18n" lang="en">Two copies of one instance on two accounts</span><span class="i18n" lang="ru">Две копии одной сборки на двух аккаунтах</span></li><li><span class="i18n" lang="en">Modern Java for 1.7.10 in one click</span><span class="i18n" lang="ru">Современная Java для 1.7.10 в один клик</span></li><li><span class="i18n" lang="en">A graphics adapter per Java runtime</span><span class="i18n" lang="ru">Своя видеокарта для каждой Java</span></li><li><span class="i18n" lang="en">Touchpad swipes back and forward</span><span class="i18n" lang="ru">Жесты тачпада: назад и вперёд</span></li><li><span class="i18n" lang="en">A proxy for blocked regions</span><span class="i18n" lang="ru">Прокси для заблокированных регионов</span></li><li><span class="i18n" lang="en">Java from Azul, Temurin, Mojang or a mirror, whichever answers</span><span class="i18n" lang="ru">Java из Azul, Temurin, Mojang или зеркала — откуда скачается</span></li><li><span class="i18n" lang="en">Changelogs in Russian, Modrinth’s too</span><span class="i18n" lang="ru">Списки изменений на русском, и Modrinth тоже</span></li><li><span class="i18n" lang="en">Collections and notifications built in</span><span class="i18n" lang="ru">Коллекции и уведомления внутри</span></li><li><span class="i18n" lang="en">Animated instance icons</span><span class="i18n" lang="ru">Анимированные иконки сборок</span></li><li><span class="i18n" lang="en">Quick CSS & Safe Mode (Ctrl+Shift+Alt+P)</span><span class="i18n" lang="ru">Quick CSS и безопасный режим (Ctrl+Shift+Alt+P)</span></li><li><span class="i18n" lang="en">No ads</span><span class="i18n" lang="ru">Без рекламы</span></li></ul>
-		</section>
-		
-	<section class="container container--wide home-section">
-		<div class="section-row">
-			<h2 class="section-heading"><span class="i18n" lang="en">News</span><span class="i18n" lang="ru">Новости</span></h2>
-			<a class="btn" href="news/"><span class="i18n" lang="en">All news</span><span class="i18n" lang="ru">Все новости</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
-		</div>
-		<div class="news-grid">
+			<div class="news-grid">
 		<a class="news-card" href="news/article/plugins/">
 			<article>
 				<img src="news/article/plugins/thumbnail.svg" alt="" loading="lazy">
-				<h3><span class="i18n" lang="en">Plugins, themes, and Quick CSS</span><span class="i18n" lang="ru">Плагины, темы и Quick CSS</span></h3>
-				<p><span class="i18n" lang="en">Noctrinth now has its own plugin system — pure CSS themes with live settings, custom Discover sources, and isolated extensions.</span><span class="i18n" lang="ru">В Noctrinth появилась своя система плагинов — CSS-темы с живыми настройками, сторонние источники в «Исследовании» и изолированные расширения.</span></p>
+				<h3>Plugins, themes, and Quick CSS</h3>
+				<p>Noctrinth now has its own plugin system — pure CSS themes with live settings, custom Discover sources, and isolated extensions.</p>
 				<span class="news-card__date"><time datetime="2026-11-22T12:00:00+09:00" data-date>November 22, 2026</time></span>
 			</article>
 		</a>
 		<a class="news-card" href="news/article/curseforge-is-back/">
 			<article>
 				<img src="news/article/curseforge-is-back/thumbnail.svg" alt="" loading="lazy">
-				<h3><span class="i18n" lang="en">CurseForge is back</span><span class="i18n" lang="ru">CurseForge вернулся</span></h3>
-				<p><span class="i18n" lang="en">Removed in 0.17.3, it is back in the launcher, rewritten from scratch and probably calmer and steadier than it was.</span><span class="i18n" lang="ru">Его убрали в 0.17.3 — теперь он снова в лаунчере, переписанный с нуля, потенциально спокойнее и надёжнее, чем был.</span></p>
+				<h3>CurseForge is back</h3>
+				<p>Removed in 0.17.3, it is back in the launcher, rewritten from scratch and probably calmer and steadier than it was.</p>
 				<span class="news-card__date"><time datetime="2026-10-21T12:00:00+09:00" data-date>October 21, 2026</time></span>
 			</article>
 		</a>
 		<a class="news-card" href="news/article/new-site/">
 			<article>
 				<img src="news/article/new-site/thumbnail.svg" alt="" loading="lazy">
-				<h3><span class="i18n" lang="en">A new home for Noctrinth</span><span class="i18n" lang="ru">Новый дом для Noctrinth</span></h3>
-				<p><span class="i18n" lang="en">The site has a front page, news of its own and the changelog on a page of its own.</span><span class="i18n" lang="ru">У сайта появились главная страница, свои новости и отдельная страница со списком изменений.</span></p>
+				<h3>A new home for Noctrinth</h3>
+				<p>The site has a front page, news of its own and the changelog on a page of its own.</p>
 				<span class="news-card__date"><time datetime="2026-10-15T12:00:00+09:00" data-date>October 15, 2026</time></span>
 			</article>
 		</a></div>
-	</section>
-		<section class="container container--wide home-section" id="faq">
-			<h2 class="section-heading" style="text-align:center"><span class="i18n" lang="en">Questions</span><span class="i18n" lang="ru">Вопросы</span></h2>
-			<div class="faq">
-				<details>
-					<summary><span><span class="i18n" lang="en">Is this the Modrinth App?</span><span class="i18n" lang="ru">Это Modrinth App?</span></span><span class="faq__chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></summary>
-					<p><span class="i18n" lang="en">It is a fork of it. Noctrinth follows every Modrinth App release and keeps its version number, and adds what is listed above. It is not affiliated with Modrinth.</span><span class="i18n" lang="ru">Это его форк. Noctrinth повторяет каждый релиз Modrinth App с тем же номером версии и добавляет то, что перечислено выше. С Modrinth он не связан.</span></p>
-				</details>
-				<details>
-					<summary><span><span class="i18n" lang="en">Do I need a licensed Minecraft account?</span><span class="i18n" lang="ru">Нужен ли лицензионный аккаунт?</span></span><span class="faq__chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></summary>
-					<p><span class="i18n" lang="en">No. A Microsoft account, an Ely.by account or just a name for singleplayer and offline-mode servers all work.</span><span class="i18n" lang="ru">Нет. Подойдёт аккаунт Microsoft, аккаунт Ely.by или просто ник для одиночной игры и офлайн-серверов.</span></p>
-				</details>
-				<details>
-					<summary><span><span class="i18n" lang="en">Will my instances from the Modrinth App come over?</span><span class="i18n" lang="ru">Переедут ли сборки из Modrinth App?</span></span><span class="faq__chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></summary>
-					<p><span class="i18n" lang="en">Yes. Open Noctrinth and a banner offers to import them. Prism, MultiMC, ATLauncher, GDLauncher and CurseForge are under Create instance → Import.</span><span class="i18n" lang="ru">Да. Открой Noctrinth, и баннер предложит их импортировать. Prism, MultiMC, ATLauncher, GDLauncher и CurseForge — в «Создать сборку → Импорт».</span></p>
-				</details>
-				<details>
-					<summary><span><span class="i18n" lang="en">How does it update?</span><span class="i18n" lang="ru">Как он обновляется?</span></span><span class="faq__chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></summary>
-					<p><span class="i18n" lang="en">By itself. Updates are signed and delivered through GitHub Releases; there is nothing to reinstall.</span><span class="i18n" lang="ru">Сам. Обновления подписаны и приходят через GitHub Releases, переустанавливать ничего не нужно.</span></p>
-				</details>
-				<details>
-					<summary><span><span class="i18n" lang="en">Something broke. Where do I report it?</span><span class="i18n" lang="ru">Что-то сломалось. Куда писать?</span></span><span class="faq__chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></summary>
-					<p><span class="i18n" lang="en">Open an issue on <a href="https://github.com/Everelsu/Noctrinth/issues" rel="noopener">GitHub</a>. Settings → Resource management → Export debug info gathers what is needed to look into it.</span><span class="i18n" lang="ru">Открой issue на <a href="https://github.com/Everelsu/Noctrinth/issues" rel="noopener">GitHub</a>. «Настройки → Управление ресурсами → Экспорт отладочной информации» соберёт всё, что нужно для разбора.</span></p>
-				</details></div>
+		</section>
+		<section class="faq" id="faq">
+			<h2>Frequently asked questions</h2>
+			<div class="faq-list"><details>
+				<summary>First launch and import<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+	stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down">
+	<path d="m6 9 6 6 6-6" />
+</svg></summary>
+				<p>Add an account, then select Create instance → Import. Choose Modrinth App, Prism, MultiMC, ATLauncher, GDLauncher or CurseForge and select your instances. To start fresh, install a modpack from Discover.</p>
+			</details><details>
+				<summary>Is Noctrinth part of Modrinth?<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+	stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down">
+	<path d="m6 9 6 6 6-6" />
+</svg></summary>
+				<p>Noctrinth is a free, independent fork of the Modrinth App. It follows upstream releases and adds CurseForge, Ely.by and launcher plugins. The source is on <a href="https://github.com/Everelsu/Noctrinth">GitHub</a>.</p>
+			</details><details>
+				<summary>Can I use a newer Java runtime for old modpacks?<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+	stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down">
+	<path d="m6 9 6 6 6-6" />
+</svg></summary>
+				<p>For Minecraft 1.7.10, install lwjgl3ify. For 1.12.2, use Cleanroom. Noctrinth can install both and lets you choose a graphics adapter for each Java runtime on Windows.</p>
+			</details><details>
+				<summary>How do I update Noctrinth?<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+	stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down">
+	<path d="m6 9 6 6 6-6" />
+</svg></summary>
+				<p>The launcher checks GitHub Releases for signed stable updates. To try a pre-release, download it manually.</p>
+			</details><details>
+				<summary>How do I disable a broken plugin?<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+	stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down">
+	<path d="m6 9 6 6 6-6" />
+</svg></summary>
+				<p>Press <code>Ctrl+Shift+Alt+P</code> or start Noctrinth with <code>--safe-mode</code>. This pauses all plugins and custom styles so you can change your settings.</p>
+			</details><details>
+				<summary>Where can I report a crash?<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+	stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down">
+	<path d="m6 9 6 6 6-6" />
+</svg></summary>
+				<p>Check the Logs tab for the cause. Export debug info under Settings → Resource management and open an <a href="https://github.com/Everelsu/Noctrinth/issues">issue on GitHub</a>. You can also <a href="https://discord.gg/jfsRQ2Qu9G">join our Discord</a> to ask for help and discuss the crash with other players.</p>
+			</details></div>
 		</section>
 	</main>
 	<footer class="footer">
 		<div class="container container--wide footer__row">
-			<span><span class="i18n" lang="en">Noctrinth is an independent fork of the Modrinth App, not affiliated with or endorsed by Rinth, Inc.</span><span class="i18n" lang="ru">Noctrinth — независимый форк Modrinth App, не связанный с Rinth, Inc. и не одобренный ею.</span></span>
+			<span>Noctrinth is an independent fork of the Modrinth App, not affiliated with or endorsed by Rinth, Inc.</span>
 			<span>
-				<a href="plugins/"><span class="i18n" lang="en">Plugins</span><span class="i18n" lang="ru">Плагины</span></a> ·
-				<a href="docs/"><span class="i18n" lang="en">Docs</span><span class="i18n" lang="ru">Документация</span></a> ·
+				<a href="plugins/">Plugins</a> ·
+				<a href="docs/">Docs</a> ·
 				<a href="https://github.com/Everelsu/Noctrinth" rel="noopener">GitHub</a> ·
 				<a href="https://github.com/Everelsu/Noctrinth/issues" rel="noopener">Issues</a> ·
 				<a href="news/feed/rss.xml">RSS</a> ·
@@ -585,23 +681,42 @@
 	</footer>
 	<script>
 	(function () {
-		var buttons = document.querySelectorAll('[data-lang-toggle]');
-		for (var i = 0; i < buttons.length; i++) {
-			buttons[i].addEventListener('click', function () {
-				var next = document.documentElement.getAttribute('data-lang') === 'ru' ? 'en' : 'ru';
-				document.documentElement.setAttribute('data-lang', next);
-				document.documentElement.lang = next;
-				try { localStorage.setItem('noctrinth-lang', next); } catch (e) {}
-			});
+		const menu = document.querySelector('.languages')
+		const links = menu.querySelectorAll('a')
+		function syncLinks() {
+			for (const link of links) {
+				link.hash = location.hash
+				link.search = location.search
+			}
 		}
-	})();
+		if (location.protocol === 'file:') {
+			for (const link of document.querySelectorAll('a[href$="/"]')) {
+				if (link.protocol === 'file:') link.href += 'index.html'
+			}
+		}
+		syncLinks()
+		window.addEventListener('hashchange', syncLinks)
+		window.addEventListener('locationchange', syncLinks)
+		document.addEventListener('click', event => {
+			if (!menu.contains(event.target)) menu.open = false
+		})
+		document.addEventListener('keydown', event => {
+			if (event.key === 'Escape' && menu.open) {
+				menu.open = false
+				menu.querySelector('summary').focus()
+			}
+		})
+		menu.addEventListener('focusout', event => {
+			if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false
+		})
+	})()
 </script>
 	<script>
 	(function () {
-		var lang = document.documentElement.getAttribute('data-lang') === 'ru' ? 'ru-RU' : 'en-US';
+		var lang = document.documentElement.lang;
 		var fmt = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long', day: 'numeric' });
 		function update() {
-			lang = document.documentElement.getAttribute('data-lang') === 'ru' ? 'ru-RU' : 'en-US';
+			lang = document.documentElement.lang;
 			fmt = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long', day: 'numeric' });
 			var nodes = document.querySelectorAll('time[datetime][data-date]');
 			for (var i = 0; i < nodes.length; i++) {
@@ -615,47 +730,92 @@
 </script>
 	<script>
 	(function () {
+		if ('onpageswap' in window) return;
 		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		var items = document.querySelectorAll('.feature, .bento-card, .news-card, .faq details, .docs-section, .entry');
-		if ('IntersectionObserver' in window) {
-			var io = new IntersectionObserver(function (entries) {
-				for (var i = 0; i < entries.length; i++) {
-					if (entries[i].isIntersecting) {
-						entries[i].target.classList.add('is-visible');
-						io.unobserve(entries[i].target);
-					}
-				}
-			}, { rootMargin: '0px 0px -40px 0px', threshold: 0.05 });
-			for (var i = 0; i < items.length; i++) {
-				items[i].classList.add('reveal');
-				io.observe(items[i]);
-			}
-		}
-		document.addEventListener('pointermove', function (e) {
-			var card = e.target && e.target.closest ? e.target.closest('.feature, .bento-card, .plugin-card') : null;
-			if (!card) return;
-			var rect = card.getBoundingClientRect();
-			card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
-			card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
-		}, { passive: true });
+		var root = document.documentElement;
+		root.classList.add('site-page-enter');
+		window.addEventListener('pageshow', function (event) {
+			root.classList.remove('site-page-leaving');
+			if (event.persisted) root.classList.remove('site-page-enter');
+		});
+		document.addEventListener('click', function (event) {
+			if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			var link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+			if (!link || link.target || link.hasAttribute('download')) return;
+			var url;
+			try { url = new URL(link.href, location.href); } catch { return; }
+			if (url.origin !== location.origin) return;
+			if (url.pathname === location.pathname && url.search === location.search) return;
+			event.preventDefault();
+			root.classList.add('site-page-leaving');
+			setTimeout(function () { location.href = url.href; }, 120);
+		});
 	})();
 </script>
-	<script>
+	<script>(function initGallery() {
+	const dialog = document.querySelector('.lightbox')
+	const image = dialog.querySelector('img')
+	for (const link of document.querySelectorAll('.shot')) {
+		link.addEventListener('click', event => {
+			if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+			event.preventDefault()
+			image.src = link.href
+			image.alt = link.querySelector('img').alt
+			dialog.showModal()
+		})
+	}
+	dialog.addEventListener('click', () => dialog.close())
+})();(function initFaq() {
+	if (window.CSS && window.CSS.supports && window.CSS.supports('selector(::details-content)')) return
+	if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+	for (const details of document.querySelectorAll('.faq details')) {
+		const summary = details.querySelector('summary')
+		if (!summary) continue
+		let anim = null
+		summary.addEventListener('click', event => {
+			event.preventDefault()
+			if (anim) anim.cancel()
+			const closing = details.open
+			const start = details.offsetHeight
+			if (!closing) details.open = true
+			const end = closing ? summary.offsetHeight : details.offsetHeight
+			details.style.overflow = 'hidden'
+			anim = details.animate(
+				{ height: [`${start}px`, `${end}px`] },
+				{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+			)
+			anim.onfinish = () => {
+				if (closing) details.open = false
+				details.style.height = ''
+				details.style.overflow = ''
+				anim = null
+			}
+			anim.oncancel = () => {
+				details.style.height = ''
+				details.style.overflow = ''
+				anim = null
+			}
+		})
+	}
+})();</script><script>
 	(function () {
 		var ua = (navigator.userAgent || '').toLowerCase();
-		var os = ua.indexOf('mac') !== -1 ? 'macos' : ua.indexOf('linux') !== -1 && ua.indexOf('android') === -1 ? 'appimage' : 'windows';
+		var os = /android|iphone|ipad|ipod/.test(ua) ? null : /mac/.test(ua) ? 'macos' : /linux/.test(ua) ? 'appimage' : /windows/.test(ua) ? 'windows' : null;
 		var arch = /aarch64|arm64/.test(ua) ? 'arm' : os !== 'windows' && /x86_64|amd64|x64/.test(ua) ? 'x86' : null;
 		var names = { windows: 'Windows x64', windowsArm: 'Windows ARM64', macos: 'macOS Universal', appimage: 'Linux x64', appimageArm: 'Linux ARM64' };
 		var main = document.getElementById('download-main');
 		var label = document.getElementById('download-label');
+		var platform = document.getElementById('download-os');
 		var available = {};
 		var version = null;
 		var releasePage = "https://github.com/Everelsu/Noctrinth/releases/latest";
 
 		function apply() {
+			label.textContent = version ? ' · v' + version : '';
+			if (!os) { main.href = '#install'; return; }
 			var key = os === 'macos' ? os : arch === 'arm' ? os + 'Arm' : arch === 'x86' ? os : null;
 			main.href = key && available[key] ? available[key] : releasePage;
-			label.textContent = (key ? names[key] : os === 'windows' ? 'Windows' : 'Linux') + (key && available[key] && version ? ' · v' + version : '');
+			platform.textContent = key && available[key] ? names[key] : os === 'macos' ? 'macOS' : os === 'windows' ? 'Windows' : 'Linux';
 		}
 		apply();
 
@@ -676,9 +836,14 @@
 				if (!release || !Array.isArray(release.assets)) return;
 				releasePage = release.html_url || releasePage;
 				version = String(release.tag_name || '').replace(/^(?:noctrinth-)?v/, '');
-				var patterns = { windowsArm: /_arm64-setup\.exe$/, windows: /_x64-setup\.exe$/, macos: /_universal\.dmg$/, appimage: /_amd64\.AppImage$/, appimageArm: /_aarch64\.AppImage$/, deb: /_amd64\.deb$/, debArm: /_arm64\.deb$/ };
+				var patch = String(release.body || '').match(/^<!-- noctrinth-build:([1-9][0-9]*) -->$/m);
+				var assetVersion = version + (patch ? '-build.' + patch[1] : '');
+				var assetPrefix = 'Noctrinth_' + assetVersion + '_';
+				var rpmPrefix = 'Noctrinth-' + assetVersion + '-';
+				var patterns = { windowsArm: /_arm64-setup\.exe$/, windows: /_x64-setup\.exe$/, macos: /_universal\.dmg$/, appimage: /_amd64\.AppImage$/, appimageArm: /_aarch64\.AppImage$/, deb: /_amd64\.deb$/, debArm: /_arm64\.deb$/, rpm: /-1\.x86_64\.rpm$/, rpmArm: /-1\.aarch64\.rpm$/ };
 				for (var key in patterns) {
-					var asset = release.assets.find(function (a) { return patterns[key].test(a.name); });
+					var prefix = key === 'rpm' || key === 'rpmArm' ? rpmPrefix : assetPrefix;
+					var asset = release.assets.find(function (a) { return a.name.startsWith(prefix) && patterns[key].test(a.name); });
 					var link = document.querySelector('[data-os="' + key + '"]');
 					if (asset) available[key] = asset.browser_download_url;
 					if (link) {

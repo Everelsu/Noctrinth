@@ -13,8 +13,8 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
-import InstanceListSkeleton from '@/features/instances/InstanceListSkeleton.vue'
 import { injectInstancePage } from '@/features/instances/instance-context'
+import InstanceListSkeleton from '@/features/instances/InstanceListSkeleton.vue'
 import { showWorldInFolder } from '@/features/worlds/actions'
 import { gameVersionsQueryOptions } from '@/features/worlds/queries'
 import {

@@ -110,8 +110,8 @@ import { ref } from 'vue'
 import CurseforgePendingFilesModal from '@/components/ui/curseforge/CurseforgePendingFilesModal.vue'
 import ExportModal from '@/components/ui/ExportModal.vue'
 import SyncedContentModal from '@/components/ui/instance/SyncedContentModal.vue'
-import InstanceListSkeleton from '@/features/instances/InstanceListSkeleton.vue'
 import { useInstanceContentManager } from '@/features/instances/content/use-instance-content-manager'
+import InstanceListSkeleton from '@/features/instances/InstanceListSkeleton.vue'
 
 const { formatMessage } = useVIntl()
 

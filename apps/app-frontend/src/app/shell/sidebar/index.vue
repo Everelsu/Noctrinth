@@ -184,11 +184,7 @@ const messages = defineMessages({
 						class="sidebar-divider"
 						aria-hidden="true"
 					/>
-					<section
-						v-show="accounts?.hasAccounts"
-						data-guide="minecraft-account"
-						class="px-4 py-2"
-					>
+					<section v-show="accounts?.hasAccounts" data-guide="minecraft-account" class="px-4 py-2">
 						<div class="mb-2 flex h-6 items-center">
 							<h3 class="m-0 min-w-0 truncate text-base font-semibold text-contrast">
 								{{ formatMessage(messages.playingAs) }}

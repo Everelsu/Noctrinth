@@ -360,13 +360,13 @@ import StickyBrowseHeader from '@/features/browse/StickyBrowseHeader.vue'
 import InstanceHeaderBadges from '@/features/instances/InstanceHeaderBadges.vue'
 import InstanceMetadataItems from '@/features/instances/InstanceMetadataItems.vue'
 import ProjectCreators from '@/features/project-creators/index.vue'
-import ProjectPageSkeleton from '@/features/projects/ProjectPageSkeleton.vue'
-import { getServerAddress } from '@/features/servers/address'
 import {
 	organizationOptions,
 	projectOptions,
 	teamOptions,
 } from '@/features/projects/catalog-queries'
+import ProjectPageSkeleton from '@/features/projects/ProjectPageSkeleton.vue'
+import { getServerAddress } from '@/features/servers/address'
 import { fetchCachedServerStatus, getFreshCachedServerStatus } from '@/features/servers/queries'
 import { get_project_v3, get_version, get_version_many } from '@/helpers/cache.js'
 import {

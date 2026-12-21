@@ -18,8 +18,8 @@ import {
 import { useQueryClient } from '@tanstack/vue-query'
 import { ref } from 'vue'
 
-import { adoptOrphan, type OrphanedInstance, scanForOrphans } from '@/helpers/noctrinth-recovery'
 import { instanceKeys } from '@/features/instances/queries'
+import { adoptOrphan, type OrphanedInstance, scanForOrphans } from '@/helpers/noctrinth-recovery'
 
 const { formatMessage } = useVIntl()
 const { handleError, addNotification } = injectNotificationManager()

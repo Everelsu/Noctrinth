@@ -19,6 +19,7 @@ import { computed, type Ref, ref, shallowRef, watch } from 'vue'
 import { useInstanceContentIndex } from '@/composables/instances/use-instance-content-index'
 import { canUpdateContentIn } from '@/composables/instances/use-managed-content-policy'
 import { useAppEvent } from '@/composables/use-app-event'
+import { instanceListQueryOptions } from '@/features/instances/queries'
 import { injectSettingsActions } from '@/features/settings/settings-actions'
 import {
 	matchSettingsTab,
@@ -30,7 +31,6 @@ import { curseforgeEnabled } from '@/helpers/curseforge'
 import { matchContentItem, matchInstance, parseQuery } from '@/helpers/instance-search'
 import { get_all as getRunningProcesses } from '@/helpers/process'
 import type { GameInstance } from '@/helpers/types'
-import { instanceListQueryOptions } from '@/features/instances/queries'
 
 export type QuickSearchResult =
 	| { kind: 'instance'; key: string; instance: GameInstance; running: boolean }

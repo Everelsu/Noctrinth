@@ -39,9 +39,9 @@ import GroupInstancesModal from './GroupInstancesModal.vue'
 import InstanceGroup from './instance-group/index.vue'
 import InstanceGroupDnd from './instance-group-dnd/index.vue'
 import InstanceCardView from './InstanceCardView.vue'
-import LibraryGridSkeleton from './LibraryGridSkeleton.vue'
 import LibraryToolbar from './library-toolbar/index.vue'
 import NewGroupModal from './library-toolbar/new-group-modal.vue'
+import LibraryGridSkeleton from './LibraryGridSkeleton.vue'
 import LibrarySelectionActionBar from './LibrarySelectionActionBar.vue'
 
 const props = defineProps<{

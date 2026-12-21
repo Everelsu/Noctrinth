@@ -40,11 +40,7 @@
 			:class="{ 'rotate-180': open }"
 			aria-hidden="true"
 		/>
-		<template
-			v-for="account in allAccounts"
-			:key="accountKey(account)"
-			#[accountOptionId(account)]
-		>
+		<template v-for="account in allAccounts" :key="accountKey(account)" #[accountOptionId(account)]>
 			<YggdrasilAvatar
 				v-if="isYggdrasilAccount(account)"
 				:account="account"

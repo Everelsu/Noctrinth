@@ -867,7 +867,6 @@ function updateQuery(newQueries: Record<string, string | string[] | undefined | 
 		},
 	})
 }
-
 </script>
 
 <style scoped>

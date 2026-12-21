@@ -19,9 +19,9 @@ import IconEditorModal from '@/components/ui/instance_settings/InstanceIconEdito
 import ConfirmDeleteInstanceModal from '@/components/ui/modal/ConfirmDeleteInstanceModal.vue'
 import NoctrinthIconCropModal from '@/components/ui/NoctrinthIconCropModal.vue'
 import { injectInstanceActions } from '@/features/instances/instance-actions/context'
+import { instanceKeys } from '@/features/instances/queries'
 import { edit, edit_icon, getInstanceIconUrl, remove } from '@/helpers/instance'
 import type { GameInstance } from '@/helpers/types'
-import { instanceKeys } from '@/features/instances/queries'
 
 import { injectInstanceSettings } from './instance-settings-context'
 

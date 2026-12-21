@@ -109,9 +109,7 @@ export function useBrowseViewState(options: BrowseViewStateOptions): BrowseViewS
 	}
 
 	const sortTypes = computed<readonly SortType[]>(() =>
-		isServerType.value
-			? unref(serverSearch.serverSortTypes)
-			: unref(projectSearch.sortTypes),
+		isServerType.value ? unref(serverSearch.serverSortTypes) : unref(projectSearch.sortTypes),
 	)
 	const sort = computed<SortType>({
 		get: () =>

@@ -170,6 +170,7 @@ jobs:
             libseccomp-dev \
             build-essential \
             libssl-dev \
+            libarchive-tools \
             rpm
 
       - name: Setup Java
@@ -374,7 +375,7 @@ jobs:
             found=1
             workdir=$(mktemp -d)
             abs_rpm=$(readlink -f "$rpm")
-            (cd "$workdir" && rpm2cpio "$abs_rpm" | cpio -idm --quiet)
+            bsdtar -xf "$abs_rpm" -C "$workdir"
             binary=$(app_binary "$workdir")
             if [ -z "$binary" ]; then
               echo "::error::no executable inside $(basename "$rpm") carries a bundle-type marker -- the marker moved or the binary was stripped; the check needs revisiting."

@@ -42,6 +42,44 @@ export interface NoctrinthVersionEntry {
 
 export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 	{
+		version: '0.25.0',
+		date: '2026-12-21T00:00:00+09:00',
+		body: `### Added
+- Added native Linux \`.rpm\` packages (\`x86_64\` and \`aarch64\`) with built-in updater support and an automated Arch Linux \`pacman\` repository (\`arch-repo\`) for \`noctrinth-bin\`.
+- Added automatic in-game eco mode that pauses video backdrops and snowfall animations while Minecraft is running.
+
+### Changed
+- Synced with Modrinth App 0.25.0, including separate Content tabs by project type, custom content groups, the instance Troubleshooting tab, redesigned Files/Library/Discover toolbars, friend search and hover profile cards, and macOS sandbox fixes.
+- Updated Noctrinth UI controls (Discover source switcher, filter toggle, account provider modal, description translation bar, plugin and color wheel inputs, and Discord RPC settings) to match the 0.25.0 design system.
+- Reworked custom backdrops and surface translucency with pre-blurred canvas bitmaps, lighter frosted glass passes, and matched loading skeletons.
+- Improved startup speed and reduced memory usage by lazy-loading settings tabs, changelogs, and global modals, debouncing recent-worlds refreshes, and optimizing release binaries with full LTO.
+- Migrated Noctrinth site links to \`noctrinth.com\` and updated Russian translations for 0.25.0.
+
+### Fixed
+- Fixed Linux updater checks failing with a D-Bus \`Metered\` property type mismatch.
+- Fixed Linux modpack imports failing when overwriting symlinks and added a WebKitGTK clipboard fallback when copying install job details ([#16](https://github.com/Everelsu/Noctrinth/issues/16)).
+- Stabilized Linux WebKitGTK rendering and scrolling by honoring the Advanced Rendering toggle on blurs and shadows, removing viewport layout containment, and lightening modal overlays ([#15](https://github.com/Everelsu/Noctrinth/issues/15)).
+- Fixed virtual-scroll and loading flicker on the instance Files tab.
+- Suppressed spurious watcher foreign-key errors logged during import rollbacks.`,
+		body_ru: `### Добавлено
+- Добавлены нативные пакеты Linux \`.rpm\` (\`x86_64\` и \`aarch64\`) с поддержкой автообновления и автоматический \`pacman\`-репозиторий для Arch Linux (ветка \`arch-repo\`, пакет \`noctrinth-bin\`).
+- Добавлен автоматический эко-режим во время игры: видео-фон и эффект снега ставятся на паузу, пока запущен Minecraft.
+
+### Изменено
+- Синхронизация с Modrinth App 0.25.0: отдельные вкладки контента по типам, пользовательские группы модов, вкладка «Устранение неполадок» в настройках сборки, обновлённые панели «Файлы» / «Библиотека» / «Исследование», поиск друзей и карточки профиля при наведении, а также исправления песочницы на macOS.
+- Интерфейс элементов Noctrinth (переключатель источников в «Исследовании», кнопка фильтров, выбор типа аккаунта, полоса перевода описаний, поля в плагинах и цветовом круге, настройки Discord RPC) приведён к новой дизайн-системе 0.25.0.
+- Переработаны пользовательские фоны и полупрозрачность: статичные фоны размываются заранее на \`<canvas>\`, облегчён эффект матового стекла и выровнены скелетоны загрузки.
+- Ускорен запуск и снижено потребление памяти: вкладки настроек, списки изменений и глобальные модалки грузятся лениво, обновления недавних миров объединяются через debounce, а релизные бинарники собираются с полным LTO.
+- Ссылки сайта Noctrinth перенесены на \`noctrinth.com\`, обновлены русские переводы для 0.25.0.
+
+### Исправлено
+- Исправлена ошибка проверки обновлений на Linux из-за несовпадения типа D-Bus свойства \`Metered\`.
+- Исправлен сбой импорта сборок на Linux при перезаписи симлинков и добавлен резервный способ копирования в буфер обмена для WebKitGTK ([#16](https://github.com/Everelsu/Noctrinth/issues/16)).
+- Стабилизирован рендеринг и прокрутка на Linux WebKitGTK: отключение «Расширенного рендеринга» теперь убирает размытия и тени, убран \`contain: layout\` с вьюпорта и облегчены оверлеи модальных окон ([#15](https://github.com/Everelsu/Noctrinth/issues/15)).
+- Исправлено мерцание списка на вкладке «Файлы» из-за пересчёта виртуального скролла и повторной загрузки.
+- Убраны ложные ошибки \`FOREIGN KEY\` файлового наблюдателя при откате импорта.`,
+	},
+	{
 		version: '0.24.2+1',
 		date: '2026-12-15T00:00:00+09:00',
 		body: `### Added

@@ -40,6 +40,8 @@ const keys = [
 	'linux-aarch64-appimage',
 	'linux-x86_64-deb',
 	'linux-aarch64-deb',
+	'linux-x86_64-rpm',
+	'linux-aarch64-rpm',
 	'darwin-x86_64-app',
 	'darwin-aarch64-app',
 ]
@@ -168,15 +170,19 @@ test('micropatch requires the complete signed set and gives every asset an indep
 				if (!file.endsWith('.dmg')) writeFileSync(join(input, file + '.sig'), 'test signature')
 			}
 			const { assets, platformFiles } = await collectMicropatch(input, output, '0.24.0+2')
-			assert.equal(assets.size, 8)
+			assert.equal(assets.size, 10)
 			assert.deepEqual(Object.keys(platformFiles), keys)
 			for (const key of macKeys) assert.equal(platformFiles[key], 'Noctrinth_universal.app.tar.gz')
 			assert.equal(
 				assets.get('Noctrinth_universal.app.tar.gz').name,
 				'Noctrinth_0.24.0-build.2_universal.app.tar.gz',
 			)
+			assert.equal(
+				assets.get('Noctrinth-0.24.0-1.x86_64.rpm').name,
+				'Noctrinth-0.24.0-build.2-1.x86_64.rpm',
+			)
 			for (const asset of assets.values()) {
-				assert.match(asset.name, /^Noctrinth_0\.24\.0-build\.2_/)
+				assert.match(asset.name, /^Noctrinth[_-]0\.24\.0-build\.2[_-]/)
 				assert.match(asset.digest, /^sha256:[0-9a-f]{64}$/)
 			}
 			const signedFile = platformFiles['linux-aarch64-deb']
@@ -209,7 +215,9 @@ test('Linux release and CI jobs install the sandbox linker dependency', () => {
 	const config = JSON.parse(
 		readFileSync(new URL('../apps/app/tauri.conf.json', import.meta.url), 'utf8'),
 	)
+	assert.ok(config.bundle.targets.includes('rpm'))
 	assert.ok(config.bundle.linux.deb.depends.includes('libseccomp2'))
+	assert.ok(config.bundle.linux.rpm.depends.includes('libseccomp.so.2()(64bit)'))
 })
 
 test('drafts and prereleases cannot publish an updater', () => {
@@ -326,6 +334,14 @@ test('missing deb updater target fails', () =>
 	assert.notEqual(
 		checkManifest((manifest) => {
 			delete manifest.platforms['linux-aarch64-deb']
+		}),
+		0,
+	))
+
+test('missing rpm updater target fails', () =>
+	assert.notEqual(
+		checkManifest((manifest) => {
+			delete manifest.platforms['linux-aarch64-rpm']
 		}),
 		0,
 	))

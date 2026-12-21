@@ -169,7 +169,8 @@ jobs:
             libgtk-3-dev \
             libseccomp-dev \
             build-essential \
-            libssl-dev
+            libssl-dev \
+            rpm
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -369,6 +370,21 @@ jobs:
             rm -rf "$workdir"
           done
 
+          for rpm in target/release/bundle/rpm/*.rpm; do
+            found=1
+            workdir=$(mktemp -d)
+            abs_rpm=$(readlink -f "$rpm")
+            (cd "$workdir" && rpm2cpio "$abs_rpm" | cpio -idm --quiet)
+            binary=$(app_binary "$workdir")
+            if [ -z "$binary" ]; then
+              echo "::error::no executable inside $(basename "$rpm") carries a bundle-type marker -- the marker moved or the binary was stripped; the check needs revisiting."
+              failed=1
+            else
+              check "$(basename "$rpm")" "$binary" '__TAURI_BUNDLE_TYPE_VAR_RPM'
+            fi
+            rm -rf "$workdir"
+          done
+
           if [ "$found" -eq 0 ]; then
             echo "::error::no Linux bundles found under target/release/bundle â€” did the bundle output path move?"
             exit 1
@@ -386,7 +402,7 @@ jobs:
           node -e '
             const fs = require("node:fs");
             const files = JSON.parse(process.env.TAURI_ARTIFACTS)
-              .filter(path => /(?:-setup\.exe|\.(?:deb|AppImage|dmg|app\.tar\.gz))(?:\.sig)?$/.test(path))
+              .filter(path => /(?:-setup\.exe|\.(?:deb|rpm|AppImage|dmg|app\.tar\.gz))(?:\.sig)?$/.test(path))
               .map(path => path.replaceAll("\\", "/"));
             if (!files.length) throw Error("No signed installer files produced");
             const set = new Set(files);
@@ -476,7 +492,7 @@ jobs:
             (.platforms as $platforms |
               ["windows-x86_64", "windows-aarch64", "linux-x86_64", "linux-aarch64", "darwin-x86_64", "darwin-aarch64",
                "windows-x86_64-nsis", "windows-aarch64-nsis", "linux-x86_64-appimage", "linux-aarch64-appimage",
-               "linux-x86_64-deb", "linux-aarch64-deb", "darwin-x86_64-app", "darwin-aarch64-app"] |
+               "linux-x86_64-deb", "linux-aarch64-deb", "linux-x86_64-rpm", "linux-aarch64-rpm", "darwin-x86_64-app", "darwin-aarch64-app"] |
               all(. as $key | $platforms[$key] != null)) and
             (.platforms as $platforms | $platforms["darwin-x86_64"] as $mac |
               ($mac.url | endswith(".app.tar.gz")) and
@@ -591,7 +607,9 @@ jobs:
             gh release view "$TAG" --json body --jq .body > RELEASE_BODY.md
             sed -i '/^<!-- noctrinth-build:[0-9]\+ -->$/d' RELEASE_BODY.md
             old="Noctrinth_${declared%%+*}"
+            old_rpm="Noctrinth-${declared%%+*}"
             sed -i -E "s|(${old//./\\.})(-build\\.[0-9]+)?(_[^/)]+\\.(exe\|dmg\|AppImage\|deb))|\1-build.${declared#*+}\3|g" RELEASE_BODY.md
+            sed -i -E "s|(${old_rpm//./\\.})(-build\\.[0-9]+)?(-1\\.[^/)]+\\.rpm)|\1-build.${declared#*+}\3|g" RELEASE_BODY.md
           fi
           printf '\n<!-- noctrinth-build:%s -->\n' "${declared#*+}" >> RELEASE_BODY.md
           for delay in 3 8 0; do
@@ -617,6 +635,72 @@ jobs:
               echo "::warning::Could not remove intermediate release asset $asset."
             fi
           done <<< "$assets"
+
+      - name: Publish Arch pacman repository
+        if: needs.prepare.outputs.prerelease == 'false'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+
+          declared=$(tr -d '[:space:]' < VERSION)
+          asset_version=${declared/+/-build.}
+          x86_asset="Noctrinth_${asset_version}_amd64.deb"
+          arm_asset="Noctrinth_${asset_version}_arm64.deb"
+
+          workdir=$(mktemp -d)
+          trap 'rm -rf "$workdir"' EXIT
+
+          gh release download "$TAG" --pattern "$x86_asset" --pattern "$arm_asset" --dir "$workdir" --clobber
+          x86_sha=$(sha256sum "$workdir/$x86_asset" | awk '{print $1}')
+          arm_sha=$(sha256sum "$workdir/$arm_asset" | awk '{print $1}')
+
+          node scripts/generate-aur-pkgbuild.mjs \
+            --version "$declared" \
+            --tag "$TAG" \
+            --x86-sha256 "$x86_sha" \
+            --arm-sha256 "$arm_sha" \
+            --out-dir "$workdir"
+
+          docker run --rm -v "$workdir:/work" archlinux:base-devel bash -euo pipefail -c '
+            useradd -m builder
+            mkdir -p /work/repo/x86_64 /work/repo/aarch64
+            chown -R builder:builder /work
+
+            su -s /bin/bash builder -c "cd /work && makepkg -d --noconfirm"
+            mv /work/noctrinth-bin-*-x86_64.pkg.tar.zst /work/repo/x86_64/
+            rm -rf /work/src /work/pkg
+
+            sed "s/^CARCH=.*/CARCH=\"aarch64\"/" /etc/makepkg.conf > /tmp/makepkg-aarch64.conf
+            su -s /bin/bash builder -c "cd /work && MAKEPKG_CONF=/tmp/makepkg-aarch64.conf makepkg -d --noconfirm"
+            mv /work/noctrinth-bin-*-aarch64.pkg.tar.zst /work/repo/aarch64/
+
+            for arch in x86_64 aarch64; do
+              repo-add "/work/repo/$arch/noctrinth.db.tar.gz" /work/repo/$arch/*.pkg.tar.zst
+              # raw.githubusercontent.com serves git symlinks as plain text, so materialize the DB files.
+              rm -f "/work/repo/$arch/noctrinth.db" "/work/repo/$arch/noctrinth.files"
+              cp "/work/repo/$arch/noctrinth.db.tar.gz" "/work/repo/$arch/noctrinth.db"
+              cp "/work/repo/$arch/noctrinth.files.tar.gz" "/work/repo/$arch/noctrinth.files"
+            done
+          '
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan arch-repo
+          git rm -rf . >/dev/null 2>&1 || true
+          cp -r "$workdir/repo/x86_64" "$workdir/repo/aarch64" .
+          git add x86_64 aarch64
+          git commit -m "arch-repo: $TAG ($declared)"
+          for delay in 3 8 0; do
+            if git push --force origin arch-repo; then
+              break
+            fi
+            if [[ "$delay" == 0 ]]; then
+              echo "::error::Failed to push Arch pacman repository to arch-repo branch."
+              exit 1
+            fi
+            sleep "$delay"
+          done
+          git checkout --detach "$GITHUB_SHA"
 
   summary:
     name: Release summary
@@ -672,7 +756,7 @@ jobs:
             "",
             "| Publication step | Result |",
             "| --- | --- |",
-            (["Validate and upload micropatch files", "Verify signed installers and update release", "Publish stable updater", "Activate micropatch downloads and notes"][] |
+            (["Validate and upload micropatch files", "Verify signed installers and update release", "Publish stable updater", "Activate micropatch downloads and notes", "Publish Arch pacman repository"][] |
               . as $step |
               "| \($step) | \(([$jobs["Verify and publish release"].steps[]? | select(.name == $step) | .conclusion][0]) // "skipped") |")
           ' jobs.json >> "$GITHUB_STEP_SUMMARY"

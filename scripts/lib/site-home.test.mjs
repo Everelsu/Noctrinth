@@ -14,16 +14,25 @@ const files = [
 	'Noctrinth_0.23.3_amd64.AppImage',
 	'Noctrinth_0.23.3_arm64.deb',
 	'Noctrinth_0.23.3_amd64.deb',
+	'Noctrinth-0.23.3-1.aarch64.rpm',
+	'Noctrinth-0.23.3-1.x86_64.rpm',
 ]
 
 async function browser({ ua, entropy, assets = files, body, fail = false, slowEntropy = false }) {
 	const html = renderHome({ version: '0.23.99', articles: [] })
 	const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1]
 	const links = Object.fromEntries(
-		['windows', 'windowsArm', 'macos', 'appimage', 'appimageArm', 'deb', 'debArm'].map((key) => [
-			key,
-			{ href: releasePage, hidden: key.endsWith('Arm') },
-		]),
+		[
+			'windows',
+			'windowsArm',
+			'macos',
+			'appimage',
+			'appimageArm',
+			'deb',
+			'debArm',
+			'rpm',
+			'rpmArm',
+		].map((key) => [key, { href: releasePage, hidden: key.endsWith('Arm') }]),
 	)
 	const main = { href: releasePage }
 	const label = {}
@@ -71,13 +80,17 @@ test('only the activated micropatch supplies site downloads', async () => {
 	const assets = [
 		'Noctrinth_0.23.3-build.2_x64-setup.exe',
 		...files,
-		...files.map((file) => file.replace('0.23.3_', '0.23.3-build.1_')),
+		...files.map((file) =>
+			file.replace('Noctrinth_0.23.3_', 'Noctrinth_0.23.3-build.1_').replace('Noctrinth-0.23.3-', 'Noctrinth-0.23.3-build.1-'),
+		),
 	]
 	const ua = 'Windows NT 10.0; Win64; x64'
 	const before = await browser({ ua, assets })
 	const after = await browser({ ua, assets, body: 'Notes\n\n<!-- noctrinth-build:1 -->\n' })
 	assert.match(before.links.windows.href, /Noctrinth_0\.23\.3_x64-setup\.exe$/)
 	assert.match(after.links.windows.href, /Noctrinth_0\.23\.3-build\.1_x64-setup\.exe$/)
+	assert.match(before.links.rpm.href, /Noctrinth-0\.23\.3-1\.x86_64\.rpm$/)
+	assert.match(after.links.rpm.href, /Noctrinth-0\.23\.3-build\.1-1\.x86_64\.rpm$/)
 })
 
 for (const [name, ua, entropy, expected] of [
@@ -123,6 +136,7 @@ test('unavailable ARM installers stay hidden and are never selected', async () =
 	assert.equal(links.appimageArm.hidden, true)
 	assert.equal(links.windowsArm.hidden, true)
 	assert.equal(links.debArm.hidden, true)
+	assert.equal(links.rpmArm.hidden, true)
 })
 
 test('unknown Windows architecture uses the release page and explicit choices', async () => {

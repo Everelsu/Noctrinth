@@ -44,7 +44,7 @@ export async function collectMicropatch(directory, output, declared) {
 
 	const stagedList = () => [...staged.keys()].sort().join(', ') || '(none)'
 	const downloadNames = releaseInstallers(version).map((installer) => installer[3])
-	const [windows, windowsArm, dmg, appimage, deb, appimageArm, debArm] = downloadNames
+	const [windows, windowsArm, dmg, appimage, deb, rpm, appimageArm, debArm, rpmArm] = downloadNames
 	const macUpdater = MAC_UPDATER_CANONICAL
 	const platformFiles = {
 		'windows-x86_64': windows,
@@ -59,6 +59,8 @@ export async function collectMicropatch(directory, output, declared) {
 		'linux-aarch64-appimage': appimageArm,
 		'linux-x86_64-deb': deb,
 		'linux-aarch64-deb': debArm,
+		'linux-x86_64-rpm': rpm,
+		'linux-aarch64-rpm': rpmArm,
 		'darwin-x86_64-app': macUpdater,
 		'darwin-aarch64-app': macUpdater,
 	}
@@ -83,9 +85,13 @@ export async function collectMicropatch(directory, output, declared) {
 			}
 		}
 
-		const suffix =
-			name === macUpdater ? '_universal.app.tar.gz' : name.slice(`Noctrinth_${version}`.length)
-		const releaseName = `Noctrinth_${releaseAssetVersion(declared)}${suffix}`
+		const assetVersion = releaseAssetVersion(declared)
+		const releaseName =
+			name === macUpdater
+				? `Noctrinth_${assetVersion}_universal.app.tar.gz`
+				: name.startsWith(`Noctrinth-${version}-`)
+					? `Noctrinth-${assetVersion}${name.slice(`Noctrinth-${version}`.length)}`
+					: `Noctrinth_${assetVersion}${name.slice(`Noctrinth_${version}`.length)}`
 		const path = join(output, releaseName)
 		await copyFile(source, path)
 		const digest = createHash('sha256')

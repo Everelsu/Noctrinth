@@ -197,10 +197,9 @@ const HOME_CSS = `
 export function renderHome({ articles }) {
 	const releasePage = `${REPO}/releases/latest`
 	const downloads = Object.fromEntries(
-		['windows', 'windowsArm', 'macos', 'appimage', 'appimageArm', 'deb', 'debArm'].map((key) => [
-			key,
-			releasePage,
-		]),
+		['windows', 'windowsArm', 'macos', 'appimage', 'appimageArm', 'deb', 'debArm', 'rpm', 'rpmArm'].map(
+			(key) => [key, releasePage],
+		),
 	)
 
 	const features = HERO_FEATURES.map(
@@ -267,6 +266,8 @@ export function renderHome({ articles }) {
 					<a class="btn" href="${downloads.appimageArm}" data-os="appimageArm" hidden>Linux ARM64 AppImage</a>
 					<a class="btn" href="${downloads.deb}" data-os="deb">Linux x64 .deb</a>
 					<a class="btn" href="${downloads.debArm}" data-os="debArm" hidden>Linux ARM64 .deb</a>
+					<a class="btn" href="${downloads.rpm}" data-os="rpm">Linux x64 .rpm</a>
+					<a class="btn" href="${downloads.rpmArm}" data-os="rpmArm" hidden>Linux ARM64 .rpm</a>
 					<a class="btn" href="${REPO}/releases" rel="noopener">${t('All releases', 'Все релизы')}</a>
 				</div>
 			</div>
@@ -346,10 +347,13 @@ function downloadScript() {
 				releasePage = release.html_url || releasePage;
 				version = String(release.tag_name || '').replace(/^(?:noctrinth-)?v/, '');
 				var patch = String(release.body || '').match(/^<!-- noctrinth-build:([1-9][0-9]*) -->$/m);
-				var assetPrefix = 'Noctrinth_' + version + (patch ? '-build.' + patch[1] : '') + '_';
-				var patterns = { windowsArm: /_arm64-setup\\.exe$/, windows: /_x64-setup\\.exe$/, macos: /_universal\\.dmg$/, appimage: /_amd64\\.AppImage$/, appimageArm: /_aarch64\\.AppImage$/, deb: /_amd64\\.deb$/, debArm: /_arm64\\.deb$/ };
+				var assetVersion = version + (patch ? '-build.' + patch[1] : '');
+				var assetPrefix = 'Noctrinth_' + assetVersion + '_';
+				var rpmPrefix = 'Noctrinth-' + assetVersion + '-';
+				var patterns = { windowsArm: /_arm64-setup\\.exe$/, windows: /_x64-setup\\.exe$/, macos: /_universal\\.dmg$/, appimage: /_amd64\\.AppImage$/, appimageArm: /_aarch64\\.AppImage$/, deb: /_amd64\\.deb$/, debArm: /_arm64\\.deb$/, rpm: /-1\\.x86_64\\.rpm$/, rpmArm: /-1\\.aarch64\\.rpm$/ };
 				for (var key in patterns) {
-					var asset = release.assets.find(function (a) { return a.name.startsWith(assetPrefix) && patterns[key].test(a.name); });
+					var prefix = key === 'rpm' || key === 'rpmArm' ? rpmPrefix : assetPrefix;
+					var asset = release.assets.find(function (a) { return a.name.startsWith(prefix) && patterns[key].test(a.name); });
 					var link = document.querySelector('[data-os="' + key + '"]');
 					if (asset) available[key] = asset.browser_download_url;
 					if (link) {

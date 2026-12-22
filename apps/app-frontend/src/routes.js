@@ -70,7 +70,7 @@ export default new createRouter({
 			path: '/dashboard',
 			name: 'Dashboard',
 			component: () => import('@/pages/dashboard/Index.vue'),
-			redirect: '/dashboard/notifications',
+			redirect: '/dashboard/collections',
 			children: [
 				{
 					path: 'collections',
@@ -80,11 +80,6 @@ export default new createRouter({
 						const creds = await getCreds()
 						return creds ? `/user/${encodeURIComponent(creds.user_id)}/collections` : '/'
 					},
-				},
-				{
-					path: 'notifications',
-					name: 'Notifications',
-					component: () => import('@/pages/dashboard/Notifications.vue'),
 				},
 			],
 		},

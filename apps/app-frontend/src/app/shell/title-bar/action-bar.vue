@@ -151,6 +151,7 @@
 				</Transition>
 			</div>
 		</Motion>
+		<NotificationsIndicator />
 	</div>
 </template>
 
@@ -183,6 +184,7 @@ import { useRouter } from 'vue-router'
 import AppUpdateButton from '@/components/ui/app-update-button/index.vue'
 import DownloadManager from '@/components/ui/download-manager/index.vue'
 import { useAppEvent } from '@/composables/use-app-event'
+import NotificationsIndicator from '@/features/notifications/NotificationsIndicator.vue'
 import { get_many as getInstances } from '@/helpers/instance'
 import { get_all as getRunningProcesses, kill as killProcess } from '@/helpers/process'
 import type { LoadingBar } from '@/helpers/state'

@@ -2,7 +2,6 @@
 import { ModrinthApiError } from '@modrinth/api-client'
 import {
 	ArrowLeftRightIcon,
-	BellIcon,
 	BookOpenIcon,
 	CompassIcon,
 	ImageIcon,
@@ -826,10 +825,6 @@ const messages = defineMessages({
 		id: 'app.nav.upgrade-to-modrinth-plus',
 		defaultMessage: 'Upgrade to Modrinth+',
 	},
-	accountNotifications: {
-		id: 'app.account.notifications',
-		defaultMessage: 'Notifications',
-	},
 })
 
 function handleAdsConsentRequired(required) {
@@ -1388,9 +1383,10 @@ async function fetchCredentials(verifiedCredentials) {
 	if (!creds && hadSession) clearLiveNotifications()
 
 	if (creds && creds.user_id) {
-		const validation = !verifiedCredentials && creds.session
-			? await traceStartupStep('Validate stored session', () => validateSession(creds.session))
-			: null
+		const validation =
+			!verifiedCredentials && creds.session
+				? await traceStartupStep('Validate stored session', () => validateSession(creds.session))
+				: null
 		if (refreshId !== credentialsRefreshId) return
 		if (validation && isStartupCheck) {
 			reportSessionValidation(validation).catch(() => {})
@@ -1580,12 +1576,6 @@ const modrinthAccountMenuOptions = computed(() => [
 		label: formatMessage(messages.addFriend),
 		icon: UserPlusIcon,
 		action: () => sidebar.value?.showAddFriendModal(),
-	},
-	{
-		id: 'notifications',
-		label: formatMessage(messages.accountNotifications),
-		icon: BellIcon,
-		action: () => router.push('/dashboard/notifications'),
 	},
 	{
 		id: 'flags',

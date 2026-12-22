@@ -2081,12 +2081,13 @@ async fn install_pack_inner(
                         "This build has no CurseForge API key.".to_string(),
                     )
                 })?;
-            let downloaded = crate::api::curseforge_browse::download_modpack_file(
-                &project_id,
-                file_id,
-                &reporter,
-            )
-            .await?;
+            let downloaded =
+                crate::api::curseforge_browse::download_modpack_file(
+                    &project_id,
+                    file_id,
+                    &reporter,
+                )
+                .await?;
             install_curseforge_pack_files_with_reporter(
                 crate::pack::install_from::CreatePackFile::Downloaded(
                     downloaded.file,
@@ -2214,7 +2215,23 @@ async fn prepare_existing_rollback(
     Ok(())
 }
 
-async fn prepare_update_backup(
+fn prepare_update_backup<'a>(
+    job_id: Uuid,
+    request: &'a InstallRequest,
+    shared_update: Option<&'a SharedInstanceInstallData>,
+    job_state: &'a mut InstallJobState,
+    state: &'a State,
+) -> impl std::future::Future<Output = crate::Result<()>> + Send + 'a {
+    Box::pin(prepare_update_backup_inner(
+        job_id,
+        request,
+        shared_update,
+        job_state,
+        state,
+    ))
+}
+
+async fn prepare_update_backup_inner(
     job_id: Uuid,
     request: &InstallRequest,
     shared_update: Option<&SharedInstanceInstallData>,

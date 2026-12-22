@@ -695,8 +695,6 @@ mod sanitize_tests {
 
     #[test]
     fn keeps_normal_unicode() {
-        // Plain CJK that survived as proper UTF-8 should be kept вЂ” most
-        // modern filesystems handle it fine.
-        assert_eq!(sanitize_filename("ж±‰е­—.jar"), "ж±‰е­—.jar");
+        assert_eq!(sanitize_filename("汉字.jar"), "汉字.jar");
     }
 }

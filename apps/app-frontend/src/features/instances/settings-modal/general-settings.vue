@@ -36,7 +36,7 @@ const deleteConfirmModal = ref()
 const iconEditorModal = ref<InstanceType<typeof IconEditorModal> | null>(null)
 const iconCropModal = ref<InstanceType<typeof NoctrinthIconCropModal> | null>(null)
 
-const { instance } = injectInstanceSettings()
+const { instance, closeModal } = injectInstanceSettings()
 type ReleaseChannel = GameInstance['update_channel']
 const releaseChannelOptions: ReleaseChannel[] = ['release', 'beta', 'alpha']
 
@@ -186,18 +186,26 @@ watch(
 
 const removing = ref(false)
 async function removeInstance() {
+	if (removing.value) return
 	removing.value = true
-	const path = instance.value.id
+	const id = instance.value.id
 
-	await Promise.all([
-		queryClient.cancelQueries({ queryKey: instanceKeys.detail(path) }),
-		queryClient.cancelQueries({ queryKey: instanceKeys.content(path) }),
-		queryClient.cancelQueries({ queryKey: instanceKeys.linkedContent(path) }),
-		queryClient.cancelQueries({ queryKey: ['linkedModpackInfo', path] }),
-		queryClient.cancelQueries({ queryKey: ['curseforge', 'pending', path] }),
-	])
-	await router.push({ path: '/' })
-	await remove(path).catch(handleError)
+	try {
+		await Promise.all([
+			queryClient.cancelQueries({ queryKey: instanceKeys.detail(id) }),
+			queryClient.cancelQueries({ queryKey: instanceKeys.content(id) }),
+			queryClient.cancelQueries({ queryKey: instanceKeys.linkedContent(id) }),
+			queryClient.cancelQueries({ queryKey: ['linkedModpackInfo', id] }),
+			queryClient.cancelQueries({ queryKey: ['curseforge', 'pending', id] }),
+		])
+		await router.push({ path: '/' })
+		await remove(id)
+		closeModal?.()
+	} catch (error) {
+		handleError(error)
+	} finally {
+		removing.value = false
+	}
 }
 
 const messages = defineMessages({

@@ -178,6 +178,7 @@ fn main() {
                         "set_active",
                         "remove_account",
                         "cancel_modrinth_login",
+                        "report_session_validation",
                     ])
                     .default_permission(
                         DefaultPermissionRule::AllowAllCommands,

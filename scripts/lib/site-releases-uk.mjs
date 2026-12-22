@@ -1627,5 +1627,10 @@ export default {
 	"\t- [For more information, read the news article.](https://modrinth.com/news/article/sandboxing/)": "\t- [Докладніше у статті](https://modrinth.com/news/article/sandboxing/)",
 	"## [Introducing Server Projects](/news/article/introducing-server-projects)": "## [Знайомство із серверними проєктами](/news/article/introducing-server-projects)",
 	"**This update was originally launched as 0.10.4, but was pulled due to issues with many functions of the app.**": "**Спершу це оновлення вийшло як 0.10.4. Його відкликали через численні збої в роботі застосунку.**",
-	"**Note: This update is no longer available to download due to issues, you should use v0.10.1**": "**Через помилки це оновлення більше не можна завантажити. Скористайтеся версією 0.10.1.**"
+	"**Note: This update is no longer available to download due to issues, you should use v0.10.1**": "**Через помилки це оновлення більше не можна завантажити. Скористайтеся версією 0.10.1.**",
+	"- Updated analytics.": "- Оновлено аналітику.",
+	"- **(Hosting)** Improved support for downloading cancelled server files.": "- **(Хостинг)** Покращено завантаження файлів після скасування підписки на сервер.",
+	"- **(Hosting)** Increased the amount of time servers are listed after cancelling from 30 days to 8 weeks.": "- **(Хостинг)** Після скасування підписки сервер залишається в списку 8 тижнів замість 30 днів.",
+	"- **(Hosting)** Improved unzipping large files.": "- **(Хостинг)** Покращено розпакування великих архівів.",
+	"- Instance settings will once again close when an instance is deleted.": "- Вікно налаштувань збірки знову закривається після її видалення."
 }

@@ -1627,5 +1627,10 @@ export default {
 	"## [Introducing Server Projects](/news/article/introducing-server-projects)": "## [Serverprojekte im Überblick](/news/article/introducing-server-projects)",
 	"- Fixed auth server check.": "- Prüfung des Anmeldeservers korrigiert.",
 	"**This update was originally launched as 0.10.4, but was pulled due to issues with many functions of the app.**": "**Dieses Update erschien zunächst als 0.10.4 und wurde wegen zahlreicher Funktionsstörungen zurückgezogen.**",
-	"**Note: This update is no longer available to download due to issues, you should use v0.10.1**": "**Dieses Update steht wegen Fehlern nicht mehr zum Download bereit. Bitte verwende Version 0.10.1.**"
+	"**Note: This update is no longer available to download due to issues, you should use v0.10.1**": "**Dieses Update steht wegen Fehlern nicht mehr zum Download bereit. Bitte verwende Version 0.10.1.**",
+	"- Updated analytics.": "- Analytik aktualisiert.",
+	"- **(Hosting)** Improved support for downloading cancelled server files.": "- **(Hosting)** Der Dateidownload für gekündigte Server wurde verbessert.",
+	"- **(Hosting)** Increased the amount of time servers are listed after cancelling from 30 days to 8 weeks.": "- **(Hosting)** Gekündigte Server werden jetzt acht Wochen lang angezeigt.",
+	"- **(Hosting)** Improved unzipping large files.": "- **(Hosting)** Das Entpacken großer Archive wurde verbessert.",
+	"- Instance settings will once again close when an instance is deleted.": "- Die Instanzeinstellungen schließen sich wieder, nachdem die Instanz gelöscht wurde."
 }

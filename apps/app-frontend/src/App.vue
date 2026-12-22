@@ -168,6 +168,7 @@ import {
 	login,
 	logout,
 	removeUser,
+	reportSessionValidation,
 	setActive,
 } from '@/helpers/mr_auth.ts'
 import { detectInitialSystemLocale } from '@/helpers/noctrinth-auto-locale'
@@ -298,6 +299,7 @@ const INTERCOM_BUBBLE_DEFAULT_PADDING = 20
 const credentials = ref()
 const storedModrinthAccounts = ref([])
 let credentialsRefreshId = 0
+let startupCredentialsChecked = false
 const sidebarToggled = ref(true)
 watch(
 	() => appSettings.toggleSidebar,
@@ -1364,14 +1366,17 @@ async function validateSession(sessionToken) {
 			method: 'GET',
 			headers: { Authorization: sessionToken },
 		})
-		if (response.status === 401) return false
-		return true
+		if (response.status === 401) return 'invalid'
+		if (response.ok) return 'valid'
+		return 'unknown'
 	} catch {
-		return true
+		return 'unknown'
 	}
 }
 
 async function fetchCredentials(verifiedCredentials) {
+	const isStartupCheck = !startupCredentialsChecked
+	startupCredentialsChecked = true
 	const hadSession = !!credentials.value?.session
 	const refreshId = ++credentialsRefreshId
 	credentials.value = undefined
@@ -1383,13 +1388,14 @@ async function fetchCredentials(verifiedCredentials) {
 	if (!creds && hadSession) clearLiveNotifications()
 
 	if (creds && creds.user_id) {
-		if (
-			!verifiedCredentials &&
-			creds.session &&
-			!(await traceStartupStep('Validate stored session', () => validateSession(creds.session)))
-		) {
-			if (refreshId !== credentialsRefreshId) return
-
+		const validation = !verifiedCredentials && creds.session
+			? await traceStartupStep('Validate stored session', () => validateSession(creds.session))
+			: null
+		if (refreshId !== credentialsRefreshId) return
+		if (validation && isStartupCheck) {
+			reportSessionValidation(validation).catch(() => {})
+		}
+		if (validation === 'invalid') {
 			clearLiveNotifications()
 			await removeUser(creds.user_id, true).catch(handleError)
 			if (refreshId !== credentialsRefreshId) return

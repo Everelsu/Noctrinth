@@ -50,9 +50,6 @@
   "browse.advanced-filters.link-overriding-preferences": {
     "defaultMessage": "Bộ lọc trong liên kết này khác với các mục loại trừ nâng cao bạn đã lưu"
   },
-  "browse.advanced-filters.persistence-note": {
-    "defaultMessage": "Các mục loại trừ nâng cao được lưu giữa các phiên. Mở một liên kết được chia sẻ có bộ lọc sẽ ghi đè chúng."
-  },
   "browse.filter-results": {
     "defaultMessage": "Lọc kết quả..."
   },
@@ -85,6 +82,9 @@
   },
   "browse.selected-projects-leave-modal.header": {
     "defaultMessage": "Dự án được chọn chưa được cài"
+  },
+  "browse.view-prefix": {
+    "defaultMessage": "Chế độ xem:"
   },
   "button.accept": {
     "defaultMessage": "Chấp nhận"
@@ -2368,9 +2368,6 @@
   },
   "label.game-version": {
     "defaultMessage": "Phiên bản trò chơi"
-  },
-  "label.hide-installed-content": {
-    "defaultMessage": "Ẩn nội dung đã cài đặt"
   },
   "label.hide-selected-content": {
     "defaultMessage": "Che nội dung được chọn"
@@ -5131,9 +5128,6 @@
   },
   "servers.listing.notice.files-kept-for-download": {
     "defaultMessage": "Tệp của bạn vẫn được giữ trong vòng <days-remaining>{daysRemaining} ngày{daysRemaining, plural, other {nữa}}</days-remaining>. liên hệ với bên hỗ trợ để tải tệp về trước khi chúng bị xóa."
-  },
-  "servers.listing.notice.files-preserved-after-cancellation": {
-    "defaultMessage": "Tệp của bạn sẽ được giữ trong vòng 30 ngày trước khi bị xóa."
   },
   "servers.listing.notice.moderated": {
     "defaultMessage": "Máy chủ của bạn đã bị đình chỉ do hành động bên kiểm duyệt."

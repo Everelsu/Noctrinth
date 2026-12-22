@@ -1310,9 +1310,6 @@
   "app.library.leave-shared-instance.modal.header": {
     "message": "{count, plural, one {Zostaw współdzielone instancje} few {Pozostaw # współdzielonych instancji} many {Pozostaw # współdzielonych instancji} other {Pozostaw # współdzielonych instancji}}"
   },
-  "app.library.search.instances-placeholder": {
-    "message": "Szukaj wśród {count, plural, other {# instancji}}..."
-  },
   "app.library.search.label": {
     "message": "Szukaj instancji"
   },

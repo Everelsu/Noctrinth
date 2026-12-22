@@ -2884,5 +2884,1181 @@
 	},
 	"settings.language.coverage.app-tooltip": {
 		"message": "Aproximadamente el {percentage}% de Noctrinth está disponible en este idioma."
+	},
+	"app.browse.context.download-file": {
+		"message": "Descargar archivo…"
+	},
+	"app.browse.context.download-saved": {
+		"message": "Archivo descargado"
+	},
+	"app.browse.context.download-unavailable": {
+		"message": "No se encontró ningún archivo para descargar en este proyecto."
+	},
+	"app.browse.context.open-on-curseforge": {
+		"message": "Abrir en CurseForge"
+	},
+	"app.browse.context.save-to-collection": {
+		"message": "Guardar en colección"
+	},
+	"app.collection.save-modal.header": {
+		"message": "Guardar en colección"
+	},
+	"app.collection.unavailable": {
+		"message": "Esta colección no está disponible. Puede que sea privada o haya sido eliminada."
+	},
+	"app.crash.install-missing-dependency": {
+		"message": "Descargar mod faltante"
+	},
+	"app.crash.rule.sandbox-forge-bootstrap.fix": {
+		"message": "Si confías en este modpack, vuelve a intentarlo con el entorno aislado desactivado para esta instancia y comprueba si es la causa."
+	},
+	"app.crash.rule.sandbox-forge-bootstrap.title": {
+		"message": "Forge no pudo abrir una biblioteca de inicio en el entorno aislado"
+	},
+	"app.curseforge.pending.delete-from-downloads": {
+		"message": "Eliminar archivos de Descargas tras instalar"
+	},
+	"app.curseforge.pending.open-batch": {
+		"message": "Abrir siguientes {count}"
+	},
+	"app.curseforge.pending.progress": {
+		"message": "{installed} / {total} instalados"
+	},
+	"app.dependency-graph.center-view": {
+		"message": "Centrar vista"
+	},
+	"app.dependency-graph.depth": {
+		"message": "Profundidad"
+	},
+	"app.dependency-graph.loading": {
+		"message": "Cargando"
+	},
+	"app.dependency-graph.reset": {
+		"message": "Restablecer"
+	},
+	"app.dependency-graph.search": {
+		"message": "Buscar dependencias"
+	},
+	"app.library.search.placeholder": {
+		"message": "Buscar instancias y mods, o escribe @ # ! para filtrar · {shortcut}"
+	},
+	"app.notifications.indicator.accept-invite": {
+		"message": "Aceptar invitación"
+	},
+	"app.notifications.indicator.decline-invite": {
+		"message": "Rechazar invitación"
+	},
+	"app.notifications.indicator.label": {
+		"message": "Notificaciones"
+	},
+	"app.notifications.indicator.more-versions": {
+		"message": "{version} (+{count} más)"
+	},
+	"app.notifications.indicator.no-unread": {
+		"message": "No hay notificaciones sin leer"
+	},
+	"app.notifications.indicator.project-updated": {
+		"message": "{title} se actualizó"
+	},
+	"app.notifications.indicator.refresh": {
+		"message": "Actualizar notificaciones"
+	},
+	"app.organization.badge": {
+		"message": "Organización"
+	},
+	"app.organization.copy-id": {
+		"message": "Copiar ID"
+	},
+	"app.organization.downloads.count": {
+		"message": "{count} descargas"
+	},
+	"app.organization.id-copied": {
+		"message": "Se copió el ID de la organización al portapapeles."
+	},
+	"app.organization.members.count": {
+		"message": "{count, plural, one {# miembro} other {# miembros}}"
+	},
+	"app.organization.members.heading": {
+		"message": "Miembros"
+	},
+	"app.organization.more-options": {
+		"message": "Más opciones"
+	},
+	"app.organization.not-found.description": {
+		"message": "No se pudo cargar la organización solicitada."
+	},
+	"app.organization.not-found.title": {
+		"message": "Organización no encontrada"
+	},
+	"app.organization.open-website": {
+		"message": "Abrir en Modrinth"
+	},
+	"app.organization.projects.count": {
+		"message": "{count, plural, one {# proyecto} other {# proyectos}}"
+	},
+	"app.organization.projects.empty": {
+		"message": "Esta organización no tiene proyectos en esta categoría."
+	},
+	"app.project.extras.dependencies.collapse": {
+		"message": "Contraer dependencias"
+	},
+	"app.project.extras.dependencies.expand": {
+		"message": "Expandir dependencias"
+	},
+	"app.project.extras.dependencies.load-error": {
+		"message": "No se pudieron cargar las dependencias"
+	},
+	"app.project.extras.dependencies.none": {
+		"message": "Sin dependencias"
+	},
+	"app.project.extras.dependencies.open-explorer": {
+		"message": "Abrir grafo de dependencias"
+	},
+	"app.project.extras.dependencies.title": {
+		"message": "Dependencias"
+	},
+	"app.project.extras.discord.load-error": {
+		"message": "No se pudieron cargar los datos de Discord"
+	},
+	"app.project.extras.discord.members": {
+		"message": "{count, plural, one {# miembro} other {# miembros}}"
+	},
+	"app.project.extras.discord.online": {
+		"message": "{count} en línea"
+	},
+	"app.project.extras.discord.partnered": {
+		"message": "Asociado"
+	},
+	"app.project.extras.loading": {
+		"message": "Cargando"
+	},
+	"app.project.extras.modgrade.cannot-check": {
+		"message": "{count, plural, one {# archivo no se puede descargar para analizarlo} other {# archivos no se pueden descargar para analizarlos}}"
+	},
+	"app.project.extras.modgrade.checked": {
+		"message": "{checked} de {total, plural, one {# último archivo analizado} other {# últimos archivos analizados}}"
+	},
+	"app.project.extras.modgrade.last-checked": {
+		"message": "Último análisis {time}"
+	},
+	"app.project.extras.modgrade.load-error": {
+		"message": "No se pudieron cargar los datos de Modgrade"
+	},
+	"app.project.extras.modgrade.malware": {
+		"message": "Malware detectado"
+	},
+	"app.project.extras.modgrade.malware-elsewhere": {
+		"message": "Malware detectado solo en otra plataforma"
+	},
+	"app.project.extras.modgrade.not-checked": {
+		"message": "Aún no analizado"
+	},
+	"app.project.extras.modgrade.partly-checked": {
+		"message": "Analizado parcialmente"
+	},
+	"app.project.extras.modgrade.passed": {
+		"message": "No se encontraron problemas"
+	},
+	"app.project.extras.modgrade.possible-malware": {
+		"message": "Posible malware en un proyecto incluido"
+	},
+	"app.project.extras.modgrade.read-in-part": {
+		"message": "{count, plural, one {# archivo solo es legible parcialmente} other {# archivos solo son legibles parcialmente}}"
+	},
+	"app.project.extras.modgrade.some-files": {
+		"message": "Solo afecta a algunos archivos"
+	},
+	"app.project.extras.modgrade.view-report": {
+		"message": "Ver en Modgrade"
+	},
+	"app.project.extras.modgrade.warning": {
+		"message": "Código sospechoso detectado"
+	},
+	"app.project.extras.modpacks.load-error": {
+		"message": "No se pudieron cargar los modpacks"
+	},
+	"app.project.extras.modpacks.none": {
+		"message": "No se encontraron modpacks"
+	},
+	"app.project.extras.modpacks.title": {
+		"message": "Modpacks"
+	},
+	"app.project.extras.platforms.load-error": {
+		"message": "No se pudieron cargar otras plataformas"
+	},
+	"app.project.extras.platforms.title": {
+		"message": "Otras plataformas"
+	},
+	"app.project.extras.repository.forks": {
+		"message": "{count, plural, one {# fork} other {# forks}}"
+	},
+	"app.project.extras.repository.load-error": {
+		"message": "No se pudieron cargar los datos del repositorio"
+	},
+	"app.project.extras.repository.open-issues": {
+		"message": "{count, plural, one {# incidencia abierta} other {# incidencias abiertas}}"
+	},
+	"app.project.extras.repository.open-prs": {
+		"message": "{count, plural, one {# pull request abierta} other {# pull requests abiertas}}"
+	},
+	"app.project.extras.repository.stars": {
+		"message": "{count, plural, one {# estrella} other {# estrellas}}"
+	},
+	"app.project.extras.repository.title": {
+		"message": "Repositorio"
+	},
+	"app.project.extras.sidebar.customize": {
+		"message": "Personalizar barra lateral"
+	},
+	"app.project.extras.sidebar.done": {
+		"message": "Listo"
+	},
+	"app.project.extras.sidebar.drag-to-reorder": {
+		"message": "Arrastra para reordenar"
+	},
+	"app.project.extras.sidebar.hide-card": {
+		"message": "Ocultar sección"
+	},
+	"app.project.extras.sidebar.revert": {
+		"message": "Revertir"
+	},
+	"app.project.extras.sidebar.show-card": {
+		"message": "Mostrar sección"
+	},
+	"app.project.extras.tools.copied": {
+		"message": "¡Copiado!"
+	},
+	"app.project.extras.tools.copy-packwiz": {
+		"message": "Copiar comando packwiz"
+	},
+	"app.project.extras.tools.decompile-slicer": {
+		"message": "Descompilar con slicer"
+	},
+	"app.project.extras.tools.generate-embed": {
+		"message": "Generar embed"
+	},
+	"app.project.extras.tools.title": {
+		"message": "Herramientas"
+	},
+	"collection.label.created-at": {
+		"message": "Creada {ago}"
+	},
+	"collection.label.curated-by": {
+		"message": "Creada por"
+	},
+	"collection.label.updated-at": {
+		"message": "Actualizada {ago}"
+	},
+	"collection.pack.action": {
+		"message": "Crear instancia desde la colección"
+	},
+	"collection.pack.cant-include": {
+		"message": "No se puede incluir"
+	},
+	"collection.pack.cant-include-description": {
+		"message": "Los plugins y modpacks no se pueden incluir en una instancia."
+	},
+	"collection.pack.choose-version": {
+		"message": "Selecciona una versión de Minecraft"
+	},
+	"collection.pack.conflict": {
+		"message": "Entra en conflicto con otro proyecto"
+	},
+	"collection.pack.create-count": {
+		"message": "Crear instancia ({count, plural, one {# proyecto} other {# proyectos}})"
+	},
+	"collection.pack.creating": {
+		"message": "Creando instancia…"
+	},
+	"collection.pack.dependencies-toggle": {
+		"message": "Incluir dependencias"
+	},
+	"collection.pack.dependencies-toggle-description": {
+		"message": "Agrega los mods que los mods incluidos necesitan para funcionar."
+	},
+	"collection.pack.dependency": {
+		"message": "Falta una dependencia obligatoria"
+	},
+	"collection.pack.dependency-tag": {
+		"message": "Dependencia"
+	},
+	"collection.pack.export": {
+		"message": "Exportar modpack"
+	},
+	"collection.pack.failure": {
+		"message": "No se pudo crear la instancia. Puedes intentarlo de nuevo."
+	},
+	"collection.pack.included": {
+		"message": "Incluido"
+	},
+	"collection.pack.kind.datapack": {
+		"message": "Paquete de datos"
+	},
+	"collection.pack.kind.mod": {
+		"message": "Mod"
+	},
+	"collection.pack.kind.resourcepack": {
+		"message": "Paquete de recursos"
+	},
+	"collection.pack.kind.shader": {
+		"message": "Shader"
+	},
+	"collection.pack.loader": {
+		"message": "Cargador"
+	},
+	"collection.pack.none-included": {
+		"message": "Ningún proyecto tiene una versión para esta versión del juego y cargador."
+	},
+	"collection.pack.not-compatible": {
+		"message": "No compatible"
+	},
+	"collection.pack.not-compatible-description": {
+		"message": "No hay versión para {loader} {gameVersion}."
+	},
+	"collection.pack.not-compatible-version-description": {
+		"message": "No hay versión para {gameVersion}."
+	},
+	"collection.pack.open": {
+		"message": "Abrir instancia"
+	},
+	"collection.pack.partial": {
+		"message": "La instalación se detuvo y no se pudo eliminar la instancia incompleta."
+	},
+	"collection.pack.preview-error": {
+		"message": "No se pudo comprobar la compatibilidad. Inténtalo de nuevo."
+	},
+	"collection.pack.progress": {
+		"message": "Instalados {completed} de {total} proyectos"
+	},
+	"collection.pack.project-count": {
+		"message": "{count, plural, one {# proyecto compatible} other {# proyectos compatibles}}"
+	},
+	"collection.pack.resolving-progress": {
+		"message": "Buscando las versiones adecuadas… {done, number} de {total, number}"
+	},
+	"collection.pack.success": {
+		"message": "{name} está lista para jugar."
+	},
+	"collection.pack.title": {
+		"message": "Crear instancia desde la colección"
+	},
+	"hosting.loader.delete-local-server": {
+		"message": "Eliminar servidor"
+	},
+	"hosting.loader.delete-local-server.button": {
+		"message": "Eliminar servidor"
+	},
+	"hosting.loader.delete-local-server.confirm": {
+		"message": "¿Estás seguro de que quieres eliminar permanentemente este servidor local de tu computadora? Esta acción no se puede deshacer."
+	},
+	"hosting.loader.delete-local-server.description": {
+		"message": "Elimina permanentemente de tu computadora este servidor local, incluidos sus mundos, mods, archivos de configuración y copias de seguridad locales."
+	},
+	"noctrinth.local-server.description": {
+		"message": "Ejecuta un servidor de Minecraft Java en tu computadora sin suscripción de hosting."
+	},
+	"noctrinth.local-server.title": {
+		"message": "Alojar en esta PC"
+	},
+	"noctrinth.local-server.wip": {
+		"message": "El autoalojamiento sigue en desarrollo. Algunas funciones no están disponibles."
+	},
+	"server.settings.tabs.admin-billing": {
+		"message": "Facturación de admin"
+	},
+	"server.settings.tabs.advanced": {
+		"message": "Avanzado"
+	},
+	"server.settings.tabs.backups": {
+		"message": "Copias de seguridad"
+	},
+	"server.settings.tabs.billing": {
+		"message": "Facturación"
+	},
+	"server.settings.tabs.general": {
+		"message": "General"
+	},
+	"server.settings.tabs.installation": {
+		"message": "Instalación"
+	},
+	"server.settings.tabs.network": {
+		"message": "Red"
+	},
+	"server.settings.tabs.properties": {
+		"message": "Propiedades"
+	},
+	"server.settings.tabs.sharing": {
+		"message": "Compartir"
+	},
+	"server.settings.tabs.support": {
+		"message": "Soporte"
+	},
+	"servers.hosting.accept": {
+		"message": "Debes aceptar el EULA de Minecraft para continuar."
+	},
+	"servers.hosting.access": {
+		"message": "Acceso"
+	},
+	"servers.hosting.account": {
+		"message": "Necesitas una cuenta de Modrinth para agregar tus datos de facturación."
+	},
+	"servers.hosting.actions": {
+		"message": "Acciones"
+	},
+	"servers.hosting.address": {
+		"message": "Copiar dirección del servidor"
+	},
+	"servers.hosting.advanced": {
+		"message": "Propiedades avanzadas"
+	},
+	"servers.hosting.agree": {
+		"message": "Reconozco que he leído y acepto el"
+	},
+	"servers.hosting.agreeFull": {
+		"message": "Reconozco que he leído y acepto el EULA de Minecraft"
+	},
+	"servers.hosting.all": {
+		"message": "Todos los servidores"
+	},
+	"servers.hosting.allocationExample": {
+		"message": "ej. Asignación secundaria"
+	},
+	"servers.hosting.back": {
+		"message": "Volver a todos los servidores"
+	},
+	"servers.hosting.backup": {
+		"message": "Copia de seguridad"
+	},
+	"servers.hosting.backupError": {
+		"message": "Error al crear la copia de seguridad"
+	},
+	"servers.hosting.backupExists": {
+		"message": "Ya tienes una copia de seguridad llamada {name}."
+	},
+	"servers.hosting.backupWarning": {
+		"message": "Considera hacer una <backup>copia de seguridad</backup> primero. Esta operación es irreversible y puede modificar de forma permanente tu mundo o los archivos del servidor."
+	},
+	"servers.hosting.backups": {
+		"message": "Copias de seguridad"
+	},
+	"servers.hosting.billing": {
+		"message": "Ir a la configuración de facturación"
+	},
+	"servers.hosting.broken": {
+		"message": "Packs dañados"
+	},
+	"servers.hosting.cancel": {
+		"message": "Cancelar"
+	},
+	"servers.hosting.change": {
+		"message": "Cambiar"
+	},
+	"servers.hosting.cheats": {
+		"message": "Permitir trucos"
+	},
+	"servers.hosting.check": {
+		"message": "Comprobar"
+	},
+	"servers.hosting.checking": {
+		"message": "Comprobando disponibilidad..."
+	},
+	"servers.hosting.close": {
+		"message": "Cerrar aviso de inicio de sesión"
+	},
+	"servers.hosting.command": {
+		"message": "Comando de inicio"
+	},
+	"servers.hosting.commandDescription": {
+		"message": "El comando que se ejecuta al iniciar tu servidor."
+	},
+	"servers.hosting.configuring": {
+		"message": "Configurando servidor..."
+	},
+	"servers.hosting.confirm": {
+		"message": "Confirmar cambio"
+	},
+	"servers.hosting.connect": {
+		"message": "Tus amigos pueden conectarse a tu servidor usando esta dirección."
+	},
+	"servers.hosting.connection": {
+		"message": "No se pudo conectar al servidor."
+	},
+	"servers.hosting.console": {
+		"message": "Consola"
+	},
+	"servers.hosting.contact": {
+		"message": "Contacta con el soporte de Modrinth."
+	},
+	"servers.hosting.content": {
+		"message": "Contenido"
+	},
+	"servers.hosting.copied": {
+		"message": "Dirección del servidor copiada"
+	},
+	"servers.hosting.copiedText": {
+		"message": "La dirección de tu servidor se copió al portapapeles."
+	},
+	"servers.hosting.copy": {
+		"message": "Copiar ID"
+	},
+	"servers.hosting.copyValue": {
+		"message": "Copiar"
+	},
+	"servers.hosting.createBackup": {
+		"message": "Crear copia de seguridad"
+	},
+	"servers.hosting.createPort": {
+		"message": "Crear asignación"
+	},
+	"servers.hosting.custom": {
+		"message": "Personalizado"
+	},
+	"servers.hosting.data": {
+		"message": "Datos del servidor"
+	},
+	"servers.hosting.debug": {
+		"message": "Descargar JSON de depuración WS"
+	},
+	"servers.hosting.defaultValue": {
+		"message": "Predeterminado"
+	},
+	"servers.hosting.deletePort": {
+		"message": "Eliminando asignación"
+	},
+	"servers.hosting.deleted": {
+		"message": "Archivo eliminado"
+	},
+	"servers.hosting.different": {
+		"message": "Tu servidor ya está en este plan, elige otro distinto."
+	},
+	"servers.hosting.difficulty": {
+		"message": "Dificultad"
+	},
+	"servers.hosting.discount": {
+		"message": "Ahorra un 16 %"
+	},
+	"servers.hosting.dismiss": {
+		"message": "Error al descartar el aviso"
+	},
+	"servers.hosting.dns": {
+		"message": "Registros DNS"
+	},
+	"servers.hosting.domain": {
+		"message": "Configura tu dominio personal para conectarte a tu servidor mediante registros DNS personalizados."
+	},
+	"servers.hosting.domainError": {
+		"message": "Error al comprobar la disponibilidad"
+	},
+	"servers.hosting.domainUsed": {
+		"message": "El subdominio que ingresaste ya está en uso."
+	},
+	"servers.hosting.downgrade": {
+		"message": "No se requiere pago. El cambio a un plan inferior se aplicará al final del período de facturación actual."
+	},
+	"servers.hosting.drop": {
+		"message": "Omitir mods de cliente"
+	},
+	"servers.hosting.dropDescription": {
+		"message": "Elimina los archivos exclusivos del cliente al instalar modpacks en lugar de mantenerlos desactivados en el servidor. Se aplica desde la próxima instalación."
+	},
+	"servers.hosting.dropError": {
+		"message": "No se pudo actualizar la opción de omitir mods de cliente"
+	},
+	"servers.hosting.emptyName": {
+		"message": "El nombre del servidor no puede estar vacío."
+	},
+	"servers.hosting.error": {
+		"message": "Ocurrió un error."
+	},
+	"servers.hosting.errorMessage": {
+		"message": "Mensaje de error"
+	},
+	"servers.hosting.errorName": {
+		"message": "Nombre del error"
+	},
+	"servers.hosting.errors": {
+		"message": "Errores"
+	},
+	"servers.hosting.eula": {
+		"message": "EULA de Minecraft"
+	},
+	"servers.hosting.example": {
+		"message": "Un servidor de Minecraft"
+	},
+	"servers.hosting.exportDns": {
+		"message": "Exportar"
+	},
+	"servers.hosting.extraPorts": {
+		"message": "Crea puertos adicionales para funciones accesibles por internet como mapas web o mods de chat de voz."
+	},
+	"servers.hosting.failure": {
+		"message": "Algo salió mal"
+	},
+	"servers.hosting.failureShort": {
+		"message": "Algo salió mal..."
+	},
+	"servers.hosting.fileDeleted": {
+		"message": "Tu archivo se eliminó."
+	},
+	"servers.hosting.files": {
+		"message": "Archivos"
+	},
+	"servers.hosting.flight": {
+		"message": "Permitir vuelo"
+	},
+	"servers.hosting.folder": {
+		"message": "Abrir carpeta"
+	},
+	"servers.hosting.free": {
+		"message": "Este subdominio está disponible."
+	},
+	"servers.hosting.gamemode": {
+		"message": "Modo de juego"
+	},
+	"servers.hosting.hideExtra": {
+		"message": "Ocultar versiones adicionales"
+	},
+	"servers.hosting.hidePassword": {
+		"message": "Ocultar contraseña"
+	},
+	"servers.hosting.hostname": {
+		"message": "Nombre de host"
+	},
+	"servers.hosting.icon": {
+		"message": "Ícono"
+	},
+	"servers.hosting.id": {
+		"message": "ID del servidor"
+	},
+	"servers.hosting.info": {
+		"message": "Información"
+	},
+	"servers.hosting.installing": {
+		"message": "Instalando..."
+	},
+	"servers.hosting.java": {
+		"message": "Versión de Java"
+	},
+	"servers.hosting.javaDescription": {
+		"message": "La versión de Java que ejecuta tu servidor."
+	},
+	"servers.hosting.large": {
+		"message": "Grande"
+	},
+	"servers.hosting.launchSftp": {
+		"message": "Abrir SFTP"
+	},
+	"servers.hosting.linked": {
+		"message": "Vinculado a"
+	},
+	"servers.hosting.loading": {
+		"message": "Cargando..."
+	},
+	"servers.hosting.maxPlayers": {
+		"message": "Máx. jugadores"
+	},
+	"servers.hosting.medalExpiry": {
+		"message": "Tu servidor de Modrinth con Medal vence en {days}d {hours}h {minutes}m {seconds}s."
+	},
+	"servers.hosting.medium": {
+		"message": "Mediano"
+	},
+	"servers.hosting.memory": {
+		"message": "Memoria"
+	},
+	"servers.hosting.message": {
+		"message": "Mensaje de error"
+	},
+	"servers.hosting.missing": {
+		"message": "Errores de packs faltantes"
+	},
+	"servers.hosting.missingProperties": {
+		"message": "Faltan algunas propiedades esperadas en server.properties; esto suele indicar que el servidor aún no ha completado su primer inicio."
+	},
+	"servers.hosting.mode": {
+		"message": "{value, select, survival {Supervivencia} creative {Creativo} hardcore {Extremo} peaceful {Pacífico} easy {Fácil} normal {Normal} hard {Difícil} other {{value}}}"
+	},
+	"servers.hosting.month": {
+		"message": "mes"
+	},
+	"servers.hosting.monthly": {
+		"message": "Mensual"
+	},
+	"servers.hosting.more": {
+		"message": "Más opciones del servidor"
+	},
+	"servers.hosting.motd": {
+		"message": "MOTD"
+	},
+	"servers.hosting.moved": {
+		"message": "Movido"
+	},
+	"servers.hosting.movedTo": {
+		"message": "Movido a {path}"
+	},
+	"servers.hosting.name": {
+		"message": "Nombre"
+	},
+	"servers.hosting.nameScope": {
+		"message": "Este nombre solo es visible en Modrinth."
+	},
+	"servers.hosting.networkDetails": {
+		"message": "No pudimos cargar la configuración de red de tu servidor. Esto es lo que sabemos:"
+	},
+	"servers.hosting.networkError": {
+		"message": "Error al cargar la configuración de red"
+	},
+	"servers.hosting.newMethod": {
+		"message": "Usando un nuevo método de pago"
+	},
+	"servers.hosting.noBackup": {
+		"message": "La copia de seguridad actual es nula"
+	},
+	"servers.hosting.noMethod": {
+		"message": "Ningún método de pago seleccionado"
+	},
+	"servers.hosting.noProperties": {
+		"message": "No se encontraron propiedades"
+	},
+	"servers.hosting.noRam": {
+		"message": "No hay planes con {ram} GB de RAM disponibles en esta región."
+	},
+	"servers.hosting.noRepo": {
+		"message": "Este servidor no tiene repositorios de copias de seguridad."
+	},
+	"servers.hosting.node": {
+		"message": "Nodo"
+	},
+	"servers.hosting.nodeIssue": {
+		"message": "El nodo que aloja tu servidor no está disponible temporalmente. Estamos trabajando para resolver el problema."
+	},
+	"servers.hosting.original": {
+		"message": "Error original"
+	},
+	"servers.hosting.otherProperties": {
+		"message": "Edita otras propiedades en server.properties desde la <files>pestaña Archivos</files>."
+	},
+	"servers.hosting.overview": {
+		"message": "Resumen"
+	},
+	"servers.hosting.packs": {
+		"message": "Leer todos los datos de los packs (muy lento)"
+	},
+	"servers.hosting.password": {
+		"message": "Contraseña"
+	},
+	"servers.hosting.payMonthly": {
+		"message": "Pagar mensualmente"
+	},
+	"servers.hosting.payQuarterly": {
+		"message": "Pagar trimestralmente"
+	},
+	"servers.hosting.payment": {
+		"message": "Método de pago"
+	},
+	"servers.hosting.perMonth": {
+		"message": "/ mes"
+	},
+	"servers.hosting.performance": {
+		"message": "Rendimiento"
+	},
+	"servers.hosting.plan": {
+		"message": "Plan"
+	},
+	"servers.hosting.plans": {
+		"message": "Ver planes"
+	},
+	"servers.hosting.platform": {
+		"message": "Plataforma"
+	},
+	"servers.hosting.play": {
+		"message": "Jugar"
+	},
+	"servers.hosting.players": {
+		"message": "Jugadores"
+	},
+	"servers.hosting.port": {
+		"message": "Puerto"
+	},
+	"servers.hosting.ports": {
+		"message": "Asignaciones"
+	},
+	"servers.hosting.prepareDesc": {
+		"message": "¡El hardware de tu servidor se está preparando y estará disponible en breve!"
+	},
+	"servers.hosting.preparing": {
+		"message": "Estamos preparando tu servidor"
+	},
+	"servers.hosting.primary": {
+		"message": "Principal"
+	},
+	"servers.hosting.promo": {
+		"message": "¿Quieres jugar con <friends>tus amigos?</friends>"
+	},
+	"servers.hosting.promoDesc": {
+		"message": "Crea un servidor con Modrinth en unos pocos clics."
+	},
+	"servers.hosting.propertiesFailed": {
+		"message": "No se pudieron actualizar las propiedades del servidor"
+	},
+	"servers.hosting.propertiesHelp": {
+		"message": "Edita aquí la configuración del servidor. Abre <files>Archivos</files> para editar el archivo completo. Consulta <wiki>Minecraft Wiki</wiki> para más detalles."
+	},
+	"servers.hosting.propertiesSaved": {
+		"message": "Las propiedades de tu servidor se cambiaron correctamente."
+	},
+	"servers.hosting.propertiesUpdated": {
+		"message": "Propiedades del servidor actualizadas"
+	},
+	"servers.hosting.prorated": {
+		"message": "Modrinth Hosting ({plan}) — prorrateado por {days, plural, one {# día} other {# días}}"
+	},
+	"servers.hosting.quarter": {
+		"message": "3 meses"
+	},
+	"servers.hosting.quarterly": {
+		"message": "Trimestral"
+	},
+	"servers.hosting.queue": {
+		"message": "Podrán iniciarse otras operaciones cuando termine. Esta página se actualiza automáticamente."
+	},
+	"servers.hosting.radius": {
+		"message": "Radio de protección"
+	},
+	"servers.hosting.raw": {
+		"message": "Resultados sin procesar"
+	},
+	"servers.hosting.recommendation": {
+		"message": "Acción recomendada"
+	},
+	"servers.hosting.reconnect": {
+		"message": "Un momento, estamos reconectando con tu servidor."
+	},
+	"servers.hosting.recurring": {
+		"message": "Al hacer clic en \"Suscribirse\", adquieres una suscripción recurrente."
+	},
+	"servers.hosting.region": {
+		"message": "Región"
+	},
+	"servers.hosting.register": {
+		"message": "Inicia sesión o crea una cuenta"
+	},
+	"servers.hosting.reload": {
+		"message": "Recargar"
+	},
+	"servers.hosting.remove": {
+		"message": "Asignación eliminada"
+	},
+	"servers.hosting.removed": {
+		"message": "Tu asignación se eliminó."
+	},
+	"servers.hosting.renameError": {
+		"message": "Error al renombrar la copia de seguridad"
+	},
+	"servers.hosting.renamed": {
+		"message": "Renombrado"
+	},
+	"servers.hosting.renamedTo": {
+		"message": "Renombrado a {name}"
+	},
+	"servers.hosting.renaming": {
+		"message": "Renombrando..."
+	},
+	"servers.hosting.renew": {
+		"message": "A partir de hoy se te cobrará {price} cada {period} hasta que canceles. Cancela en cualquier momento desde la configuración."
+	},
+	"servers.hosting.repairs": {
+		"message": "Reparaciones"
+	},
+	"servers.hosting.repoCheck": {
+		"message": "Comprueba si un repositorio de copias de seguridad está dañado y repáralo. Las copias del repositorio se pausan mientras dure la operación."
+	},
+	"servers.hosting.repoLoading": {
+		"message": "Cargando repositorios de copias de seguridad…"
+	},
+	"servers.hosting.repository": {
+		"message": "Reparación del repositorio de copias de seguridad"
+	},
+	"servers.hosting.reserve": {
+		"message": "Asignación reservada"
+	},
+	"servers.hosting.reserved": {
+		"message": "Tu asignación se reservó."
+	},
+	"servers.hosting.reset": {
+		"message": "Restablecer"
+	},
+	"servers.hosting.resetIcon": {
+		"message": "Restablecer ícono"
+	},
+	"servers.hosting.resourcePack": {
+		"message": "Paquete de recursos"
+	},
+	"servers.hosting.resources": {
+		"message": "El almacenamiento y la CPU compartida dependen de la RAM seleccionada y no se pueden configurar por separado."
+	},
+	"servers.hosting.restoreError": {
+		"message": "Error al restaurar la copia de seguridad"
+	},
+	"servers.hosting.restoreWarning": {
+		"message": "Restaurar tu servidor reemplazará el mundo actual y los archivos del servidor. Cualquier cambio realizado desde esa copia de seguridad se perderá permanentemente."
+	},
+	"servers.hosting.results": {
+		"message": "Resultados de la comprobación"
+	},
+	"servers.hosting.retry": {
+		"message": "Reintentar"
+	},
+	"servers.hosting.review": {
+		"message": "Revisar"
+	},
+	"servers.hosting.run": {
+		"message": "Ejecutar"
+	},
+	"servers.hosting.runtime": {
+		"message": "Entorno de Java"
+	},
+	"servers.hosting.runtimeDescription": {
+		"message": "El entorno de ejecución Java que usará tu servidor."
+	},
+	"servers.hosting.safe": {
+		"message": "Tus datos están a salvo. Tu servidor volverá a estar en línea en cuanto se resuelva el problema."
+	},
+	"servers.hosting.save": {
+		"message": "Guardar cambios"
+	},
+	"servers.hosting.search": {
+		"message": "Buscar propiedades del servidor"
+	},
+	"servers.hosting.searchEmpty": {
+		"message": "Ninguna propiedad coincide con \"{query}\"."
+	},
+	"servers.hosting.searchHint": {
+		"message": "Buscar propiedades del servidor..."
+	},
+	"servers.hosting.selectPayment": {
+		"message": "Seleccionar método de pago"
+	},
+	"servers.hosting.server": {
+		"message": "Servidor"
+	},
+	"servers.hosting.serverAddress": {
+		"message": "Dirección del servidor"
+	},
+	"servers.hosting.serverName": {
+		"message": "Nombre del servidor"
+	},
+	"servers.hosting.settings": {
+		"message": "Configuración del servidor"
+	},
+	"servers.hosting.settingsFailed": {
+		"message": "No se pudo actualizar la configuración del servidor"
+	},
+	"servers.hosting.settingsSaved": {
+		"message": "La configuración de tu servidor se cambió correctamente."
+	},
+	"servers.hosting.settingsUpdated": {
+		"message": "Configuración del servidor actualizada"
+	},
+	"servers.hosting.showAll": {
+		"message": "Mostrar todas las versiones"
+	},
+	"servers.hosting.showPassword": {
+		"message": "Mostrar contraseña"
+	},
+	"servers.hosting.signIn": {
+		"message": "Inicia sesión para continuar tu compra"
+	},
+	"servers.hosting.slow": {
+		"message": "No recomendado. Descarga y verifica cada pack, lo que puede tardar horas en repositorios grandes. Úsalo solo si una comprobación normal pasa pero las restauraciones siguen fallando."
+	},
+	"servers.hosting.small": {
+		"message": "Pequeño"
+	},
+	"servers.hosting.soon": {
+		"message": "Próximamente"
+	},
+	"servers.hosting.spawn": {
+		"message": "Activar protección de aparición"
+	},
+	"servers.hosting.stack": {
+		"message": "Traza de pila"
+	},
+	"servers.hosting.started": {
+		"message": ", iniciado"
+	},
+	"servers.hosting.starting": {
+		"message": "Desde {price}/mes"
+	},
+	"servers.hosting.startingServer": {
+		"message": "Iniciando servidor..."
+	},
+	"servers.hosting.stopFirst": {
+		"message": "Detén el servidor antes de restaurar una copia de seguridad."
+	},
+	"servers.hosting.stopping": {
+		"message": "Deteniendo"
+	},
+	"servers.hosting.storage": {
+		"message": "Almacenamiento"
+	},
+	"servers.hosting.stripe": {
+		"message": "Error al cargar la interfaz de pago de Stripe."
+	},
+	"servers.hosting.subdomainChars": {
+		"message": "El subdominio solo puede contener caracteres alfanuméricos y guiones."
+	},
+	"servers.hosting.subdomainLength": {
+		"message": "El subdominio debe tener al menos 5 caracteres."
+	},
+	"servers.hosting.subdomainTaken": {
+		"message": "Subdominio no disponible"
+	},
+	"servers.hosting.subscribe": {
+		"message": "Suscribirse"
+	},
+	"servers.hosting.support": {
+		"message": "Si recargar no funciona, contacta al soporte de Modrinth."
+	},
+	"servers.hosting.suspended": {
+		"message": "Servidor suspendido"
+	},
+	"servers.hosting.taken": {
+		"message": "Este subdominio ya está en uso."
+	},
+	"servers.hosting.tax": {
+		"message": "Impuestos"
+	},
+	"servers.hosting.textCopied": {
+		"message": "Texto copiado"
+	},
+	"servers.hosting.timestamp": {
+		"message": "Marca de tiempo"
+	},
+	"servers.hosting.tooFast": {
+		"message": "Estás creando copias de seguridad demasiado rápido. Espera un momento antes de volver a intentarlo."
+	},
+	"servers.hosting.total": {
+		"message": "Total"
+	},
+	"servers.hosting.type": {
+		"message": "Tipo"
+	},
+	"servers.hosting.typeHere": {
+		"message": "Escribe aquí..."
+	},
+	"servers.hosting.unavailable": {
+		"message": "Nodo del servidor no disponible"
+	},
+	"servers.hosting.unknown": {
+		"message": "Desconocido"
+	},
+	"servers.hosting.unsaved": {
+		"message": "Tienes cambios sin guardar."
+	},
+	"servers.hosting.update": {
+		"message": "Asignación actualizada"
+	},
+	"servers.hosting.updateError": {
+		"message": "Ocurrió un error al intentar actualizar la configuración de tu servidor."
+	},
+	"servers.hosting.updatePort": {
+		"message": "Actualizar asignación"
+	},
+	"servers.hosting.updated": {
+		"message": "Tu asignación se actualizó."
+	},
+	"servers.hosting.upgrade": {
+		"message": "Hoy se te cobrará el resto del período de facturación actual. Al finalizar el período, tu suscripción se renovará a {price} por {period} más los impuestos aplicables hasta que canceles. Cancela en cualquier momento desde la configuración."
+	},
+	"servers.hosting.upgradeDesc": {
+		"message": "¡El hardware de tu servidor se está actualizando y volverá a estar en línea en breve!"
+	},
+	"servers.hosting.upgradePlan": {
+		"message": "Mejorar plan"
+	},
+	"servers.hosting.upgrading": {
+		"message": "Actualizando servidor"
+	},
+	"servers.hosting.uploadIcon": {
+		"message": "Subir ícono"
+	},
+	"servers.hosting.username": {
+		"message": "Nombre de usuario"
+	},
+	"servers.hosting.verifyDomain": {
+		"message": "No se pudo verificar si el subdominio está disponible."
+	},
+	"servers.hosting.versions": {
+		"message": "Versiones del juego"
+	},
+	"servers.hosting.whitelist": {
+		"message": "Activar lista blanca"
+	},
+	"servers.hosting.wsAuth": {
+		"message": "Error de autenticación WebSocket. Intenta recargar la página."
+	},
+	"servers.hosting.year": {
+		"message": "año"
+	},
+	"servers.manage.local.actions-label": {
+		"message": "Acciones del servidor"
+	},
+	"servers.manage.local.delete.button": {
+		"message": "Eliminar servidor"
+	},
+	"servers.manage.local.delete.confirm": {
+		"message": "¿Estás seguro de que quieres eliminar permanentemente \"{name}\" y todos sus archivos y copias de seguridad locales de tu computadora?"
+	},
+	"servers.manage.local.delete.title": {
+		"message": "Eliminar servidor"
+	},
+	"servers.manage.local.open-folder.button": {
+		"message": "Abrir carpeta"
+	},
+	"servers.settings.advanced.local.folder.open": {
+		"message": "Abrir carpeta"
+	},
+	"servers.settings.advanced.local.folder.title": {
+		"message": "Carpeta del servidor"
+	},
+	"servers.settings.advanced.local.memory.description": {
+		"message": "RAM máxima asignada a este servidor local (hasta {max} MiB). Reinicia el servidor tras cambiarlo."
+	},
+	"servers.settings.advanced.local.memory.save": {
+		"message": "Guardar"
+	},
+	"servers.settings.advanced.local.memory.saved-title": {
+		"message": "Límite de memoria actualizado"
+	},
+	"servers.settings.advanced.local.memory.title": {
+		"message": "Asignación de memoria (RAM)"
+	},
+	"servers.settings.network.local.addresses.lan": {
+		"message": "Red local (LAN)"
+	},
+	"servers.settings.network.local.addresses.this-pc": {
+		"message": "Esta PC"
+	},
+	"servers.settings.network.local.addresses.title": {
+		"message": "Direcciones de conexión"
+	},
+	"servers.settings.network.local.lan.description": {
+		"message": "Escucha en todas las interfaces de red (0.0.0.0) para que puedan unirse jugadores de tu red local (LAN)."
+	},
+	"servers.settings.network.local.lan.title": {
+		"message": "Permitir conexiones por red"
+	},
+	"servers.settings.network.local.port.description": {
+		"message": "Puerto TCP usado por el servidor de Minecraft (predeterminado: 25565). Reinicia tras cambiarlo."
+	},
+	"servers.settings.network.local.port.title": {
+		"message": "Puerto del servidor"
+	},
+	"servers.settings.network.local.save": {
+		"message": "Guardar"
+	},
+	"servers.settings.network.local.saved-title": {
+		"message": "Configuración de red guardada"
 	}
 }

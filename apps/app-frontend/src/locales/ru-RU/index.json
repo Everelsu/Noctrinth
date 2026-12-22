@@ -1331,9 +1331,6 @@
   "app.library.leave-shared-instance.modal.header": {
     "message": "{count, plural, one {Покинуть совместную сборку} other {Покинуть # совместных сборок}}"
   },
-  "app.library.search.instances-placeholder": {
-    "message": "Поиск по {count, plural, one {# сборке} other {# сборкам}}..."
-  },
   "app.library.search.label": {
     "message": "Поиск по сборкам"
   },

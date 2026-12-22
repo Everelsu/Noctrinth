@@ -239,6 +239,30 @@
 	"app.crash.use-discrete-gpu": {
 		"message": "Usar {gpu}"
 	},
+	"app.dependency-graph.action": {
+		"message": "Grafo de dependências"
+	},
+	"app.dependency-graph.embedded": {
+		"message": "Embutida"
+	},
+	"app.dependency-graph.incompatible": {
+		"message": "Incompatível"
+	},
+	"app.dependency-graph.load-error": {
+		"message": "Não foi possível carregar as versões."
+	},
+	"app.dependency-graph.no-dependencies": {
+		"message": "Esta versão não lista dependências."
+	},
+	"app.dependency-graph.optional": {
+		"message": "Opcional"
+	},
+	"app.dependency-graph.required": {
+		"message": "Obrigatória"
+	},
+	"app.dependency-graph.title": {
+		"message": "Grafo de dependências"
+	},
 	"app.discord-invite.body": {
 		"message": "Novidades de atualizações, ajuda com falhas e bate-papo com outros jogadores. Se mudar de ideia depois, o link fica em Configurações, na aba Plugins."
 	},
@@ -658,6 +682,36 @@
 	},
 	"servers.curseforge-files-review.body": {
 		"message": "{count, plural, one {# arquivo} other {# arquivos}} neste modpack {count, plural, one {não está publicado} other {não estão publicados}} no Modrinth, ou não conseguimos determinar se {count, plural, one {ele deve} other {eles devem}} ser instalados no servidor, disponibilizados aos jogadores ou ambos. Revise e complete {count, plural, one {esse item} other {esses itens}} na coluna <bold>Ativado para</bold>."
+	},
+	"servers.listing.notice.files-preserved-after-cancellation-8-weeks": {
+		"message": "Seus arquivos serão preservados por 8 semanas após o cancelamento."
+	},
+	"servers.settings.network.local.addresses.external": {
+		"message": "IP público (UPnP)"
+	},
+	"servers.settings.network.local.check-button": {
+		"message": "Verificar porta e UPnP"
+	},
+	"servers.settings.network.local.status.port-available": {
+		"message": "A porta está pronta para uso."
+	},
+	"servers.settings.network.local.status.port-busy": {
+		"message": "A porta já está em uso por outro aplicativo."
+	},
+	"servers.settings.network.local.status.upnp-available": {
+		"message": "Roteador UPnP detectado."
+	},
+	"servers.settings.network.local.status.upnp-mapped": {
+		"message": "Roteador UPnP encontrado e redirecionamento de porta concluído."
+	},
+	"servers.settings.network.local.status.upnp-unavailable": {
+		"message": "Roteador UPnP não detectado (pode ser necessário redirecionamento manual de porta ou um túnel)."
+	},
+	"servers.settings.network.local.upnp.description": {
+		"message": "Solicita que seu roteador redirecione a porta do servidor automaticamente enquanto o servidor estiver em execução para que amigos fora da sua LAN possam entrar."
+	},
+	"servers.settings.network.local.upnp.title": {
+		"message": "Redirecionamento automático de porta (UPnP)"
 	},
 	"skin.preview.drag-to-rotate": {
 		"message": "Arraste para girar"

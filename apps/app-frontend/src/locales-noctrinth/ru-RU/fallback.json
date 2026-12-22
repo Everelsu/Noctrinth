@@ -5692,5 +5692,8 @@
 	},
 	"sort-menu.direction.numeric-descending": {
 		"message": "По убыванию"
+	},
+	"servers.listing.notice.files-preserved-after-cancellation-8-weeks": {
+		"message": "Ваши файлы будут храниться в течение 8 недель после отмены."
 	}
 }

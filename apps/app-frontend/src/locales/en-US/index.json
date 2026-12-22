@@ -29,9 +29,6 @@
   "app.account-provider.yggdrasil-hint": {
     "message": "Use an account from Drasl or another compatible server."
   },
-  "app.account.notifications": {
-    "message": "Notifications"
-  },
   "app.action-bar.downloading-java": {
     "message": "Downloading Java {version}"
   },
@@ -377,6 +374,21 @@
   "app.browse.breadcrumb.hosting": {
     "message": "Hosting"
   },
+  "app.browse.context.download-file": {
+    "message": "Download file…"
+  },
+  "app.browse.context.download-saved": {
+    "message": "File downloaded"
+  },
+  "app.browse.context.download-unavailable": {
+    "message": "No downloadable file was found for this project."
+  },
+  "app.browse.context.open-on-curseforge": {
+    "message": "Open on CurseForge"
+  },
+  "app.browse.context.save-to-collection": {
+    "message": "Save to collection"
+  },
   "app.browse.discover-project-type": {
     "message": "Discover {projectType}"
   },
@@ -535,6 +547,9 @@
   },
   "app.collection.save-button.sign-in": {
     "message": "Sign in to Modrinth to save projects."
+  },
+  "app.collection.save-modal.header": {
+    "message": "Save to collection"
   },
   "app.collection.unavailable": {
     "message": "This collection is unavailable. It may be private or deleted."
@@ -1387,6 +1402,45 @@
   },
   "app.debug-export.preparing": {
     "message": "Preparing files…"
+  },
+  "app.dependency-graph.action": {
+    "message": "Dependency graph"
+  },
+  "app.dependency-graph.center-view": {
+    "message": "Center view"
+  },
+  "app.dependency-graph.depth": {
+    "message": "Depth"
+  },
+  "app.dependency-graph.embedded": {
+    "message": "Embedded"
+  },
+  "app.dependency-graph.incompatible": {
+    "message": "Incompatible"
+  },
+  "app.dependency-graph.load-error": {
+    "message": "Could not load versions."
+  },
+  "app.dependency-graph.loading": {
+    "message": "Loading"
+  },
+  "app.dependency-graph.no-dependencies": {
+    "message": "This version lists no dependencies."
+  },
+  "app.dependency-graph.optional": {
+    "message": "Optional"
+  },
+  "app.dependency-graph.required": {
+    "message": "Required"
+  },
+  "app.dependency-graph.reset": {
+    "message": "Reset"
+  },
+  "app.dependency-graph.search": {
+    "message": "Search dependencies"
+  },
+  "app.dependency-graph.title": {
+    "message": "Dependency graph"
   },
   "app.discord-invite.body": {
     "message": "Update news, help with crashes, and chat with other players. If you change your mind later, the link is in Settings under Plugins."
@@ -3353,47 +3407,29 @@
   "app.notification.warning": {
     "message": "Warning"
   },
-  "app.notifications.accept": {
-    "message": "Accept"
+  "app.notifications.indicator.accept-invite": {
+    "message": "Accept invite"
   },
-  "app.notifications.decline": {
-    "message": "Decline"
+  "app.notifications.indicator.decline-invite": {
+    "message": "Decline invite"
   },
-  "app.notifications.error.accept": {
-    "message": "Error accepting invite"
+  "app.notifications.indicator.label": {
+    "message": "Notifications"
   },
-  "app.notifications.error.decline": {
-    "message": "Error declining invite"
+  "app.notifications.indicator.more-versions": {
+    "message": "{version} (+{count} more)"
   },
-  "app.notifications.error.mark-read": {
-    "message": "Error marking notification as read"
+  "app.notifications.indicator.no-unread": {
+    "message": "No unread notifications"
   },
-  "app.notifications.invited-to-join": {
-    "message": "has invited you to join <target>{name}</target>."
+  "app.notifications.indicator.project-updated": {
+    "message": "{title} has been updated"
+  },
+  "app.notifications.indicator.refresh": {
+    "message": "Refresh notifications"
   },
   "app.notifications.mark-as-read": {
     "message": "Mark as read"
-  },
-  "app.notifications.moderator-message": {
-    "message": "Your project, <project>{title}</project>, has received {count, plural, one {a message} other {messages}} from the moderators."
-  },
-  "app.notifications.not-signed-in": {
-    "message": "Not signed in"
-  },
-  "app.notifications.project-updated": {
-    "message": "A project you follow, <project>{title}</project>, has been updated:"
-  },
-  "app.notifications.read-badge": {
-    "message": "Read"
-  },
-  "app.notifications.received": {
-    "message": "Received {time}"
-  },
-  "app.notifications.status-changed": {
-    "message": "<project>{title}</project> updated from <strong>{oldStatus}</strong> to <strong>{newStatus}</strong> by the moderators."
-  },
-  "app.notifications.version-for": {
-    "message": "for"
   },
   "app.organization.badge": {
     "message": "Organization"
@@ -3667,6 +3703,147 @@
   },
   "app.project.copy-link.copied": {
     "message": "Link copied to clipboard"
+  },
+  "app.project.extras.dependencies.collapse": {
+    "message": "Collapse dependencies"
+  },
+  "app.project.extras.dependencies.expand": {
+    "message": "Expand dependencies"
+  },
+  "app.project.extras.dependencies.load-error": {
+    "message": "Failed to load dependencies"
+  },
+  "app.project.extras.dependencies.none": {
+    "message": "No dependencies"
+  },
+  "app.project.extras.dependencies.open-explorer": {
+    "message": "Open dependency graph"
+  },
+  "app.project.extras.dependencies.title": {
+    "message": "Dependencies"
+  },
+  "app.project.extras.discord.load-error": {
+    "message": "Failed to load Discord data"
+  },
+  "app.project.extras.discord.members": {
+    "message": "{count, plural, one {# member} other {# members}}"
+  },
+  "app.project.extras.discord.online": {
+    "message": "{count} online"
+  },
+  "app.project.extras.discord.partnered": {
+    "message": "Partnered"
+  },
+  "app.project.extras.loading": {
+    "message": "Loading"
+  },
+  "app.project.extras.modgrade.cannot-check": {
+    "message": "{count, plural, one {# file} other {# files}} can't be downloaded for checks"
+  },
+  "app.project.extras.modgrade.checked": {
+    "message": "{checked} of {total, plural, one {# latest file} other {# latest files}} checked"
+  },
+  "app.project.extras.modgrade.last-checked": {
+    "message": "Last checked {time}"
+  },
+  "app.project.extras.modgrade.load-error": {
+    "message": "Failed to load Modgrade data"
+  },
+  "app.project.extras.modgrade.malware": {
+    "message": "Malware found"
+  },
+  "app.project.extras.modgrade.malware-elsewhere": {
+    "message": "Malware found on another platform only"
+  },
+  "app.project.extras.modgrade.not-checked": {
+    "message": "Not checked yet"
+  },
+  "app.project.extras.modgrade.partly-checked": {
+    "message": "Partly checked"
+  },
+  "app.project.extras.modgrade.passed": {
+    "message": "No issues found"
+  },
+  "app.project.extras.modgrade.possible-malware": {
+    "message": "Possible malware in an included project"
+  },
+  "app.project.extras.modgrade.read-in-part": {
+    "message": "{count, plural, one {# file} other {# files}} only partly readable"
+  },
+  "app.project.extras.modgrade.some-files": {
+    "message": "Only some files are affected"
+  },
+  "app.project.extras.modgrade.view-report": {
+    "message": "View on Modgrade"
+  },
+  "app.project.extras.modgrade.warning": {
+    "message": "Suspicious code found"
+  },
+  "app.project.extras.modpacks.load-error": {
+    "message": "Failed to load modpacks"
+  },
+  "app.project.extras.modpacks.none": {
+    "message": "No modpacks found"
+  },
+  "app.project.extras.modpacks.title": {
+    "message": "Modpacks"
+  },
+  "app.project.extras.platforms.load-error": {
+    "message": "Failed to load other platforms"
+  },
+  "app.project.extras.platforms.title": {
+    "message": "Other platforms"
+  },
+  "app.project.extras.repository.forks": {
+    "message": "{count, plural, one {# fork} other {# forks}}"
+  },
+  "app.project.extras.repository.load-error": {
+    "message": "Failed to load repository data"
+  },
+  "app.project.extras.repository.open-issues": {
+    "message": "{count, plural, one {# open issue} other {# open issues}}"
+  },
+  "app.project.extras.repository.open-prs": {
+    "message": "{count, plural, one {# open pull request} other {# open pull requests}}"
+  },
+  "app.project.extras.repository.stars": {
+    "message": "{count, plural, one {# star} other {# stars}}"
+  },
+  "app.project.extras.repository.title": {
+    "message": "Repository"
+  },
+  "app.project.extras.sidebar.customize": {
+    "message": "Customize sidebar"
+  },
+  "app.project.extras.sidebar.done": {
+    "message": "Done"
+  },
+  "app.project.extras.sidebar.drag-to-reorder": {
+    "message": "Drag to reorder"
+  },
+  "app.project.extras.sidebar.hide-card": {
+    "message": "Hide section"
+  },
+  "app.project.extras.sidebar.revert": {
+    "message": "Revert"
+  },
+  "app.project.extras.sidebar.show-card": {
+    "message": "Show section"
+  },
+  "app.project.extras.tools.copied": {
+    "message": "Copied!"
+  },
+  "app.project.extras.tools.copy-packwiz": {
+    "message": "Copy packwiz command"
+  },
+  "app.project.extras.tools.decompile-slicer": {
+    "message": "Decompile with slicer"
+  },
+  "app.project.extras.tools.generate-embed": {
+    "message": "Generate embed"
+  },
+  "app.project.extras.tools.title": {
+    "message": "Tools"
   },
   "app.project.install-button.already-installed": {
     "message": "This project is already installed"
@@ -6197,6 +6374,99 @@
   "collection.open-on-web": {
     "message": "Open on web"
   },
+  "collection.pack.action": {
+    "message": "Create instance from collection"
+  },
+  "collection.pack.cant-include": {
+    "message": "Can't be included"
+  },
+  "collection.pack.cant-include-description": {
+    "message": "Plugins and modpacks don't go into an instance."
+  },
+  "collection.pack.choose-version": {
+    "message": "Select a Minecraft version"
+  },
+  "collection.pack.conflict": {
+    "message": "Conflicts with another project"
+  },
+  "collection.pack.create-count": {
+    "message": "Create instance ({count, plural, one {# project} other {# projects}})"
+  },
+  "collection.pack.creating": {
+    "message": "Creating instance…"
+  },
+  "collection.pack.dependencies-toggle": {
+    "message": "Include dependencies"
+  },
+  "collection.pack.dependencies-toggle-description": {
+    "message": "Adds the mods that the included mods need to run."
+  },
+  "collection.pack.dependency": {
+    "message": "Missing required dependency"
+  },
+  "collection.pack.dependency-tag": {
+    "message": "Dependency"
+  },
+  "collection.pack.export": {
+    "message": "Export modpack"
+  },
+  "collection.pack.failure": {
+    "message": "Could not create the instance. You can try again."
+  },
+  "collection.pack.included": {
+    "message": "Included"
+  },
+  "collection.pack.kind.datapack": {
+    "message": "Data pack"
+  },
+  "collection.pack.kind.mod": {
+    "message": "Mod"
+  },
+  "collection.pack.kind.resourcepack": {
+    "message": "Resource pack"
+  },
+  "collection.pack.kind.shader": {
+    "message": "Shader"
+  },
+  "collection.pack.loader": {
+    "message": "Loader"
+  },
+  "collection.pack.none-included": {
+    "message": "No project has a version for this game version and loader."
+  },
+  "collection.pack.not-compatible": {
+    "message": "Not compatible"
+  },
+  "collection.pack.not-compatible-description": {
+    "message": "No version for {loader} {gameVersion}."
+  },
+  "collection.pack.not-compatible-version-description": {
+    "message": "No version for {gameVersion}."
+  },
+  "collection.pack.open": {
+    "message": "Open instance"
+  },
+  "collection.pack.partial": {
+    "message": "Installation stopped and the incomplete instance could not be removed."
+  },
+  "collection.pack.preview-error": {
+    "message": "Could not check compatibility. Try again."
+  },
+  "collection.pack.progress": {
+    "message": "Installed {completed} of {total} projects"
+  },
+  "collection.pack.project-count": {
+    "message": "{count, plural, one {# compatible project} other {# compatible projects}}"
+  },
+  "collection.pack.resolving-progress": {
+    "message": "Finding the right versions… {done, number} of {total, number}"
+  },
+  "collection.pack.success": {
+    "message": "{name} is ready to play."
+  },
+  "collection.pack.title": {
+    "message": "Create instance from collection"
+  },
   "collection.remove-project": {
     "message": "Remove project"
   },
@@ -7700,9 +7970,6 @@
   "notifications.back": {
     "message": "Back"
   },
-  "notifications.heading": {
-    "message": "Notifications"
-  },
   "notifications.heading-history": {
     "message": "Notification history"
   },
@@ -7714,36 +7981,6 @@
   },
   "notifications.mark-all-read": {
     "message": "Mark all as read"
-  },
-  "notifications.sign-in-prompt": {
-    "message": "Sign in to view notifications"
-  },
-  "notifications.sign-in-prompt-body": {
-    "message": "Sign in to your Modrinth account to see your notifications here."
-  },
-  "notifications.type.all": {
-    "message": "All"
-  },
-  "notifications.type.moderator-message": {
-    "message": "Moderator messages"
-  },
-  "notifications.type.organization-invite": {
-    "message": "Organization invites"
-  },
-  "notifications.type.other": {
-    "message": "Other"
-  },
-  "notifications.type.project-update": {
-    "message": "Updates"
-  },
-  "notifications.type.status-change": {
-    "message": "Status changes"
-  },
-  "notifications.type.team-invite": {
-    "message": "Team invites"
-  },
-  "notifications.unread-empty": {
-    "message": "You don't have any unread notifications."
   },
   "notifications.view-history": {
     "message": "View history"

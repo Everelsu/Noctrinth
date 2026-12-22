@@ -239,6 +239,30 @@
 	"app.crash.use-discrete-gpu": {
 		"message": "{gpu} verwenden"
 	},
+	"app.dependency-graph.action": {
+		"message": "Abhängigkeitsgraph"
+	},
+	"app.dependency-graph.embedded": {
+		"message": "Eingebettet"
+	},
+	"app.dependency-graph.incompatible": {
+		"message": "Inkompatibel"
+	},
+	"app.dependency-graph.load-error": {
+		"message": "Versionen konnten nicht geladen werden."
+	},
+	"app.dependency-graph.no-dependencies": {
+		"message": "Für diese Version sind keine Abhängigkeiten angegeben."
+	},
+	"app.dependency-graph.optional": {
+		"message": "Optional"
+	},
+	"app.dependency-graph.required": {
+		"message": "Erforderlich"
+	},
+	"app.dependency-graph.title": {
+		"message": "Abhängigkeitsgraph"
+	},
 	"app.discord-invite.body": {
 		"message": "Neuigkeiten zu Updates, Hilfe bei Abstürzen und Austausch mit anderen Spielern. Falls du es dir später anders überlegst, findest du den Link in den Einstellungen unter Plugins."
 	},
@@ -259,6 +283,9 @@
 	},
 	"app.error.inspect-debug-info": {
 		"message": "Debug-Informationen ansehen"
+	},
+	"app.features-settings.show-quickplay-tab.title": {
+		"message": "Quickplay-Tab in Instanzen anzeigen"
 	},
 	"app.guides.account.ely.body": {
 		"message": "Ein kostenloses alternatives Kontosystem. Dein Skin bleibt erhalten und es funktioniert auf Servern, die Ely.by unterstützen."
@@ -655,6 +682,36 @@
 	},
 	"project.versions.column.published": {
 		"message": "Veröffentlicht"
+	},
+	"servers.listing.notice.files-preserved-after-cancellation-8-weeks": {
+		"message": "Deine Dateien bleiben nach der Kündigung 8 Wochen lang erhalten."
+	},
+	"servers.settings.network.local.addresses.external": {
+		"message": "Öffentliche IP (UPnP)"
+	},
+	"servers.settings.network.local.check-button": {
+		"message": "Port & UPnP prüfen"
+	},
+	"servers.settings.network.local.status.port-available": {
+		"message": "Port ist einsatzbereit."
+	},
+	"servers.settings.network.local.status.port-busy": {
+		"message": "Port wird bereits von einer anderen Anwendung verwendet."
+	},
+	"servers.settings.network.local.status.upnp-available": {
+		"message": "UPnP-Router erkannt."
+	},
+	"servers.settings.network.local.status.upnp-mapped": {
+		"message": "UPnP-Router gefunden und Portweiterleitung erfolgreich eingerichtet."
+	},
+	"servers.settings.network.local.status.upnp-unavailable": {
+		"message": "Kein UPnP-Router erkannt (möglicherweise ist eine manuelle Portweiterleitung oder ein Tunnel nötig)."
+	},
+	"servers.settings.network.local.upnp.description": {
+		"message": "Weist deinen Router an, den Server-Port automatisch weiterzuleiten, solange der Server läuft, damit Freunde außerhalb deines LAN beitreten können."
+	},
+	"servers.settings.network.local.upnp.title": {
+		"message": "Automatische Portweiterleitung (UPnP)"
 	},
 	"skin.preview.drag-to-rotate": {
 		"message": "Zum Drehen ziehen"

@@ -1334,9 +1334,6 @@
   "app.library.leave-shared-instance.modal.header": {
     "message": "{count, plural, one {Conservation de l'instance partagée} other {Conservation de # instances partagées}}"
   },
-  "app.library.search.instances-placeholder": {
-    "message": "Rechercher parmi {count, plural, one {# instance} other {# instances}}..."
-  },
   "app.library.search.label": {
     "message": "Rechercher des instances"
   },

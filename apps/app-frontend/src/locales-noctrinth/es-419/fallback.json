@@ -868,5 +868,422 @@
 	},
 	"version.uploaded-by": {
 		"message": "Subido por"
+	},
+	"app.dependency-graph.action": {
+		"message": "Grafo de dependencias"
+	},
+	"app.dependency-graph.embedded": {
+		"message": "Incrustada"
+	},
+	"app.dependency-graph.incompatible": {
+		"message": "Incompatible"
+	},
+	"app.dependency-graph.load-error": {
+		"message": "No se pudieron cargar las versiones."
+	},
+	"app.dependency-graph.no-dependencies": {
+		"message": "Esta versión no indica dependencias."
+	},
+	"app.dependency-graph.optional": {
+		"message": "Opcional"
+	},
+	"app.dependency-graph.required": {
+		"message": "Requerida"
+	},
+	"app.dependency-graph.title": {
+		"message": "Grafo de dependencias"
+	},
+	"browse.advanced-filters.persistence-note": {
+		"message": "Se guarda entre sesiones de exploración"
+	},
+	"browse.change-display-mode": {
+		"message": "Cambiar modo de visualización"
+	},
+	"browse.filters.advanced": {
+		"message": "Avanzados"
+	},
+	"browse.filters.exclude": {
+		"message": "Excluir {option}"
+	},
+	"browse.filters.hide-options": {
+		"message": "Ocultar opciones de {option}"
+	},
+	"browse.filters.locked-by": {
+		"message": "Bloqueado para coincidir con {name}"
+	},
+	"browse.filters.may-not-run": {
+		"message": "Los resultados podrían no funcionar en {name}"
+	},
+	"browse.filters.more": {
+		"message": "Más"
+	},
+	"browse.filters.remove": {
+		"message": "Quitar {option}"
+	},
+	"browse.filters.show-options": {
+		"message": "Mostrar opciones de {option}"
+	},
+	"browse.filters.unlock": {
+		"message": "Desbloquear"
+	},
+	"browse.install.back-to-server": {
+		"message": "Volver al servidor"
+	},
+	"browse.install.back-to-setup": {
+		"message": "Volver a la configuración"
+	},
+	"browse.install.cancel-reset": {
+		"message": "Cancelar restablecimiento"
+	},
+	"browse.install.choose-version": {
+		"message": "Elegir versión"
+	},
+	"browse.install.error.no-server-world": {
+		"message": "No hay ningún mundo de servidor disponible para instalar."
+	},
+	"browse.install.error.setup-modal-unavailable": {
+		"message": "La configuración del servidor no está disponible."
+	},
+	"browse.install.heading.reset-modpack": {
+		"message": "Seleccionando contenido para instalar tras el restablecimiento"
+	},
+	"browse.project-types": {
+		"message": "Tipos de proyecto"
+	},
+	"browse.results-per-page": {
+		"message": "Resultados por página"
+	},
+	"browse.results-per-page.current": {
+		"message": "Resultados por página: {count}"
+	},
+	"browse.sort.current": {
+		"message": "Orden: {mode}"
+	},
+	"button.add": {
+		"message": "Agregar"
+	},
+	"button.add-filter": {
+		"message": "Agregar filtro"
+	},
+	"button.clear-all": {
+		"message": "Limpiar todo"
+	},
+	"button.new-instance": {
+		"message": "Nueva instancia"
+	},
+	"button.show-less": {
+		"message": "Menos"
+	},
+	"button.show-more-count": {
+		"message": "{count} más"
+	},
+	"button.switch-account": {
+		"message": "Cambiar de cuenta"
+	},
+	"button.upload-files": {
+		"message": "Subir archivos"
+	},
+	"content.card.installing-progress": {
+		"message": "Instalando... ({progress, number}%)"
+	},
+	"content.confirm-disable.header-by-type": {
+		"message": "Desactivar {itemType, select, mod {{count, plural, one {mod} other {mods}}} plugin {{count, plural, one {plugin} other {plugins}}} resourcepack {{count, plural, one {paquete de recursos} other {paquetes de recursos}}} datapack {{count, plural, one {paquete de datos} other {paquetes de datos}}} shader {{count, plural, one {shader} other {shaders}}} other {{count, plural, one {proyecto} other {proyectos}}}}"
+	},
+	"content.enabled-for.description": {
+		"message": "Elige dónde va este contenido: instalado en tu servidor o incluido en la instancia que descargan los jugadores."
+	},
+	"content.groups.delete-description": {
+		"message": "El contenido de \"{name}\" pasará a estar sin agrupar. No se eliminará nada de tu instancia."
+	},
+	"content.groups.rename": {
+		"message": "Renombrar grupo"
+	},
+	"content.metadata-filter.category": {
+		"message": "Categoría"
+	},
+	"content.metadata-filter.quick.updates": {
+		"message": "Actualizaciones"
+	},
+	"content.page-layout.add-content": {
+		"message": "Agregar contenido"
+	},
+	"content.page-layout.empty.browse-content": {
+		"message": "Explorar contenido"
+	},
+	"content.page-layout.empty.browse-type": {
+		"message": "Explorar {contentType, select, mod {mods} plugin {plugins} resourcepack {paquetes de recursos} datapack {paquetes de datos} shader {shaders} other {contenido}}"
+	},
+	"content.page-layout.empty.no-type-installed": {
+		"message": "No hay {contentType, select, mod {mods instalados} plugin {plugins instalados} resourcepack {paquetes de recursos instalados} datapack {paquetes de datos instalados} shader {shaders instalados} other {contenido instalado}}"
+	},
+	"content.page-layout.empty.projects-hint": {
+		"message": "Sube o explora contenido para empezar."
+	},
+	"content.page-layout.empty.type-hint": {
+		"message": "Sube o explora {contentType, select, mod {mods} plugin {plugins} resourcepack {paquetes de recursos} datapack {paquetes de datos} shader {shaders} other {contenido}} para empezar."
+	},
+	"content.page-layout.group-by.custom": {
+		"message": "Grupos personalizados"
+	},
+	"content.page-layout.group-by.environment": {
+		"message": "Entorno"
+	},
+	"content.page-layout.groups.empty": {
+		"message": "Arrastra contenido aquí para agregarlo a este grupo"
+	},
+	"content.page-layout.more-add-options": {
+		"message": "Más formas de agregar contenido"
+	},
+	"content.page-layout.sort.direction.alphabetical-ascending": {
+		"message": "A-Z"
+	},
+	"content.page-layout.sort.direction.alphabetical-descending": {
+		"message": "Z-A"
+	},
+	"content.page-layout.sort.direction.date-ascending": {
+		"message": "Más antiguos primero"
+	},
+	"content.page-layout.sort.direction.date-descending": {
+		"message": "Más recientes primero"
+	},
+	"content.page-layout.sort.direction.label": {
+		"message": "Orden"
+	},
+	"content.page-layout.sort.field.added": {
+		"message": "Fecha en que se agregó"
+	},
+	"content.page-layout.sort.field.author": {
+		"message": "Autor"
+	},
+	"content.page-layout.sort.field.updated": {
+		"message": "Última actualización"
+	},
+	"content.page-layout.type-tabs.label": {
+		"message": "Tipos de contenido"
+	},
+	"creation-flow.modal.custom-setup.content-loader.locked": {
+		"message": "Este {projectType} solo está disponible para {loader}"
+	},
+	"duration.days": {
+		"message": "{count, plural, one {# día} other {# días}}"
+	},
+	"duration.hours": {
+		"message": "{count, plural, one {# hora} other {# horas}}"
+	},
+	"duration.minutes": {
+		"message": "{count, plural, one {# minuto} other {# minutos}}"
+	},
+	"duration.seconds": {
+		"message": "{count, plural, one {# segundo} other {# segundos}}"
+	},
+	"files.conflict-modal.checking-conflicts": {
+		"message": "Buscando archivos en conflicto…"
+	},
+	"files.navbar.more-create-options": {
+		"message": "Más formas de agregar archivos"
+	},
+	"files.operations.starting-extraction": {
+		"message": "Iniciando extracción..."
+	},
+	"group-menu.label": {
+		"message": "Agrupar por"
+	},
+	"grouping.collapse": {
+		"message": "Contraer grupo"
+	},
+	"grouping.default-name": {
+		"message": "Grupo {number}"
+	},
+	"grouping.delete": {
+		"message": "Eliminar grupo"
+	},
+	"grouping.expand": {
+		"message": "Expandir grupo"
+	},
+	"grouping.group": {
+		"message": "Agrupar"
+	},
+	"grouping.move-down": {
+		"message": "Bajar grupo"
+	},
+	"grouping.move-up": {
+		"message": "Subir grupo"
+	},
+	"grouping.new-group": {
+		"message": "Nuevo grupo"
+	},
+	"grouping.none": {
+		"message": "Sin agrupar"
+	},
+	"grouping.ungroup": {
+		"message": "Desagrupar"
+	},
+	"grouping.ungrouped": {
+		"message": "Sin agrupar"
+	},
+	"input.search-game-version.placeholder": {
+		"message": "Buscar versión del juego..."
+	},
+	"instances.content-install.unsupported-loader-tooltip": {
+		"message": "Este proyecto no es compatible con este cargador."
+	},
+	"instances.updater-modal.install-version": {
+		"message": "Instalar {version}"
+	},
+	"label.failed-to-load-changelog": {
+		"message": "No se pudo cargar el registro de cambios"
+	},
+	"label.failed-to-load-versions": {
+		"message": "No se pudieron cargar las versiones"
+	},
+	"label.hide-installed-content": {
+		"message": "Ocultar ya instalados"
+	},
+	"label.item-count": {
+		"message": "{count, plural, one {# elemento} other {# elementos}}"
+	},
+	"label.name": {
+		"message": "Nombre"
+	},
+	"label.no-results-found": {
+		"message": "No se encontraron resultados"
+	},
+	"label.no-versions-available": {
+		"message": "No hay versiones disponibles"
+	},
+	"label.no-versions-found": {
+		"message": "No se encontraron versiones"
+	},
+	"label.refreshing": {
+		"message": "Actualizando..."
+	},
+	"label.searching": {
+		"message": "Buscando..."
+	},
+	"label.version-number": {
+		"message": "Número de versión"
+	},
+	"project.about.compatibility.environments-title": {
+		"message": "Entornos"
+	},
+	"project.about.compatibility.game-versions": {
+		"message": "Versiones del juego"
+	},
+	"project.about.compatibility.loaders": {
+		"message": "Cargadores"
+	},
+	"project.about.compatibility.no-mod-loader": {
+		"message": "Sin cargador de mods"
+	},
+	"project.versions.search-placeholder": {
+		"message": "Buscar {count, number} versiones..."
+	},
+	"project.versions.sort.downloads": {
+		"message": "Descargas"
+	},
+	"project.versions.sort.published": {
+		"message": "Fecha de publicación"
+	},
+	"search.filter.dependency_type.count": {
+		"message": "{count} tipos"
+	},
+	"search.filter.excluded_category": {
+		"message": "{name} (excluido)"
+	},
+	"search.filter.locked.server": {
+		"message": "Proporcionado por el servidor"
+	},
+	"search.filter.locked.server-game-version.title": {
+		"message": "La versión del juego la proporciona el servidor"
+	},
+	"search.filter.locked.server-loader.title": {
+		"message": "El cargador lo proporciona el servidor"
+	},
+	"search.filter.locked.server.sync": {
+		"message": "Sincronizar con el servidor"
+	},
+	"search.filter_type.disclosures": {
+		"message": "Divulgaciones"
+	},
+	"search.filter_type.file_types": {
+		"message": "Archivos adicionales"
+	},
+	"search.filter_type.license.osi_approved": {
+		"message": "Licencia aprobada por la OSI"
+	},
+	"search.filter_type.project_details": {
+		"message": "Detalles del proyecto"
+	},
+	"servers.header.address-copied.text": {
+		"message": "La dirección de tu servidor se copió al portapapeles."
+	},
+	"servers.header.linked-to": {
+		"message": "Vinculado a {project}"
+	},
+	"servers.listing.notice.files-preserved-after-cancellation-8-weeks": {
+		"message": "Tus archivos se conservarán durante 8 semanas tras la cancelación."
+	},
+	"servers.manage.connection.error": {
+		"message": "Algo salió mal..."
+	},
+	"servers.manage.connection.reconnecting": {
+		"message": "Un momento, estamos reconectando con tu servidor."
+	},
+	"servers.manage.header.configuring": {
+		"message": "Configurando servidor..."
+	},
+	"servers.manage.header.more-options": {
+		"message": "Más opciones del servidor"
+	},
+	"servers.manage.header.server-settings": {
+		"message": "Configuración del servidor"
+	},
+	"servers.manage.shared-servers-title": {
+		"message": "Servidores compartidos"
+	},
+	"servers.manage.your-servers-title": {
+		"message": "Tus servidores"
+	},
+	"servers.settings.network.local.addresses.external": {
+		"message": "IP pública (UPnP)"
+	},
+	"servers.settings.network.local.check-button": {
+		"message": "Comprobar puerto y UPnP"
+	},
+	"servers.settings.network.local.status.port-available": {
+		"message": "El puerto está listo para usarse."
+	},
+	"servers.settings.network.local.status.port-busy": {
+		"message": "El puerto ya está siendo usado por otra aplicación."
+	},
+	"servers.settings.network.local.status.upnp-available": {
+		"message": "Router UPnP detectado."
+	},
+	"servers.settings.network.local.status.upnp-mapped": {
+		"message": "Router UPnP encontrado y redirección de puertos completada."
+	},
+	"servers.settings.network.local.status.upnp-unavailable": {
+		"message": "No se detectó un router UPnP (es posible que necesites abrir puertos manualmente o usar un túnel)."
+	},
+	"servers.settings.network.local.upnp.description": {
+		"message": "Pide a tu router que redirija el puerto del servidor automáticamente mientras esté en ejecución para que puedan unirse amigos fuera de tu red local (LAN)."
+	},
+	"servers.settings.network.local.upnp.title": {
+		"message": "Redirección automática de puertos (UPnP)"
+	},
+	"settings.social.activity-status.description": {
+		"message": "Controla quién puede ver cuándo estás en línea y qué estás jugando."
+	},
+	"settings.social.activity-status.title": {
+		"message": "Estado de actividad"
+	},
+	"sort-menu.current-mode": {
+		"message": "Orden: {field}, {direction}"
+	},
+	"sort-menu.direction.numeric-ascending": {
+		"message": "Menor primero"
+	},
+	"sort-menu.direction.numeric-descending": {
+		"message": "Mayor primero"
 	}
 }

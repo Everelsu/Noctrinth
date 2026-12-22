@@ -1334,9 +1334,6 @@
   "app.library.leave-shared-instance.modal.header": {
     "message": "{count, plural, one {Lacia istanza condivisa} other {Lascia # istanze condivise}}"
   },
-  "app.library.search.instances-placeholder": {
-    "message": "Cerca tra {count, plural, one {# istanza} other {# istanze}}..."
-  },
   "app.library.search.label": {
     "message": "Cerca istanze"
   },

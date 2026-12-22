@@ -1334,9 +1334,6 @@
   "app.library.leave-shared-instance.modal.header": {
     "message": "{count, plural, one {Abandonar instancia compartida} other {Abandonar # instancias compartidas}}"
   },
-  "app.library.search.instances-placeholder": {
-    "message": "Buscar {count, plural, one {# instancia} other {# instancias}}..."
-  },
   "app.library.search.label": {
     "message": "Buscar instancias"
   },

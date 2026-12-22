@@ -110,17 +110,32 @@
 	"app.appearance-settings.font.description": {
 		"message": "Шрифт інтерфейсу застосунку. Символи, яких немає в обраному шрифті, відображатимуться шрифтом Inter."
 	},
-	"app.appearance-settings.font.montserrat": {
-		"message": "Montserrat"
-	},
 	"app.appearance-settings.font.minecraft": {
 		"message": "Minecraft"
+	},
+	"app.appearance-settings.font.montserrat": {
+		"message": "Montserrat"
 	},
 	"app.appearance-settings.font.system": {
 		"message": "Системний"
 	},
 	"app.appearance-settings.font.title": {
 		"message": "Шрифт інтерфейсу"
+	},
+	"app.browse.context.download-file": {
+		"message": "Завантажити файл…"
+	},
+	"app.browse.context.download-saved": {
+		"message": "Файл завантажено"
+	},
+	"app.browse.context.download-unavailable": {
+		"message": "Для цього проєкту не знайдено файлу для завантаження."
+	},
+	"app.browse.context.open-on-curseforge": {
+		"message": "Відкрити на CurseForge"
+	},
+	"app.browse.context.save-to-collection": {
+		"message": "Зберегти до колекції"
 	},
 	"app.browse.filters.hide": {
 		"message": "Сховати фільтри"
@@ -242,6 +257,12 @@
 	"app.collection.save-button.sign-in": {
 		"message": "Увійдіть у Modrinth, щоб зберігати проєкти."
 	},
+	"app.collection.save-modal.header": {
+		"message": "Зберегти до колекції"
+	},
+	"app.collection.unavailable": {
+		"message": "Ця колекція недоступна. Можливо, вона приватна або видалена."
+	},
 	"app.collection.visibility.listed": {
 		"message": "Публічна"
 	},
@@ -304,6 +325,9 @@
 	},
 	"app.crash.hide-evidence": {
 		"message": "Сховати рядок"
+	},
+	"app.crash.install-missing-dependency": {
+		"message": "Завантажити відсутній мод"
 	},
 	"app.crash.memory-hint": {
 		"message": "Було виділено {current} ГБ на {mods} модів. Для збірки такого розміру зазвичай потрібно {gb} ГБ, і на цьому комп’ютері є вільна пам’ять."
@@ -710,6 +734,12 @@
 	"app.crash.rule.resource-location-invalid.title": {
 		"message": "У шлях потрапила назва, яку гра не може використати"
 	},
+	"app.crash.rule.sandbox-forge-bootstrap.fix": {
+		"message": "Якщо ви довіряєте цьому модпаку, спробуйте запустити цей примірник із вимкненою пісочницею, щоб перевірити, чи причина в ній."
+	},
+	"app.crash.rule.sandbox-forge-bootstrap.title": {
+		"message": "Forge не зміг відкрити бібліотеку запуску в пісочниці"
+	},
 	"app.crash.rule.server-config-broken.fix": {
 		"message": "Він міститься в папці serverconfig цього світу, а не в config. Видаліть файл і відкрийте світ знову — мод створить новий."
 	},
@@ -782,6 +812,9 @@
 	"app.curseforge.pending.all-done": {
 		"message": "Усе встановлено"
 	},
+	"app.curseforge.pending.delete-from-downloads": {
+		"message": "Видалити файли із «Завантажень» після встановлення"
+	},
 	"app.curseforge.pending.description": {
 		"message": "{count, plural, one {Автор цього файлу не дозволяє} few {Автори цих файлів не дозволяють} many {Автори цих файлів не дозволяють} other {Автори цих файлів не дозволяють}} лаунчерам завантажувати {count, plural, one {його} few {їх} many {їх} other {їх}}. Завантажте {count, plural, one {його} few {кожен із них} many {кожен із них} other {кожен із них}} з CurseForge, і файл автоматично підхопиться з вашої папки «Завантаження»."
 	},
@@ -797,11 +830,17 @@
 	"app.curseforge.pending.open-all": {
 		"message": "Відкрити сторінки завантаження"
 	},
+	"app.curseforge.pending.open-batch": {
+		"message": "Відкрити наступні {count}"
+	},
 	"app.curseforge.pending.open-downloads": {
 		"message": "Відкрити папку «Завантаження»"
 	},
 	"app.curseforge.pending.open-page": {
 		"message": "Завантажити"
+	},
+	"app.curseforge.pending.progress": {
+		"message": "Встановлено {installed} із {total}"
 	},
 	"app.curseforge.pending.skip": {
 		"message": "Обійтися без цього"
@@ -820,6 +859,21 @@
 	},
 	"app.curseforge.project.remove-favorite": {
 		"message": "Видалити з вибраного"
+	},
+	"app.dependency-graph.center-view": {
+		"message": "Центрувати вигляд"
+	},
+	"app.dependency-graph.depth": {
+		"message": "Глибина"
+	},
+	"app.dependency-graph.loading": {
+		"message": "Завантаження"
+	},
+	"app.dependency-graph.reset": {
+		"message": "Скинути"
+	},
+	"app.dependency-graph.search": {
+		"message": "Пошук залежностей"
 	},
 	"app.download-manager.rate-limited": {
 		"message": "Сервер попросив сповільнитися, продовження через {seconds, plural, one {# секунду} few {# секунди} many {# секунд} other {# секунди}}"
@@ -1009,6 +1063,9 @@
 	},
 	"app.library.search.pending": {
 		"message": "Ще зчитуємо встановлений вміст…"
+	},
+	"app.library.search.placeholder": {
+		"message": "Шукайте примірники й моди або введіть @ # ! для фільтрації · {shortcut}"
 	},
 	"app.library.search.sigil.mod": {
 		"message": "за модом"
@@ -1334,6 +1391,27 @@
 	"app.notifications.error.mark-read": {
 		"message": "Помилка позначення сповіщення як прочитаного"
 	},
+	"app.notifications.indicator.accept-invite": {
+		"message": "Прийняти запрошення"
+	},
+	"app.notifications.indicator.decline-invite": {
+		"message": "Відхилити запрошення"
+	},
+	"app.notifications.indicator.label": {
+		"message": "Сповіщення"
+	},
+	"app.notifications.indicator.more-versions": {
+		"message": "{version} (і ще {count})"
+	},
+	"app.notifications.indicator.no-unread": {
+		"message": "Немає непрочитаних сповіщень"
+	},
+	"app.notifications.indicator.project-updated": {
+		"message": "{title} оновлено"
+	},
+	"app.notifications.indicator.refresh": {
+		"message": "Оновити сповіщення"
+	},
 	"app.notifications.invited-to-join": {
 		"message": "запрошує вас приєднатися до <target>{name}</target>."
 	},
@@ -1360,6 +1438,42 @@
 	},
 	"app.notifications.version-for": {
 		"message": "для"
+	},
+	"app.organization.badge": {
+		"message": "Організація"
+	},
+	"app.organization.copy-id": {
+		"message": "Копіювати ID"
+	},
+	"app.organization.downloads.count": {
+		"message": "{count} завантажень"
+	},
+	"app.organization.id-copied": {
+		"message": "ID організації скопійовано до буфера обміну."
+	},
+	"app.organization.members.count": {
+		"message": "{count, plural, one {# учасник} few {# учасники} many {# учасників} other {# учасників}}"
+	},
+	"app.organization.members.heading": {
+		"message": "Учасники"
+	},
+	"app.organization.more-options": {
+		"message": "Інші параметри"
+	},
+	"app.organization.not-found.description": {
+		"message": "Не вдалося завантажити запитану організацію."
+	},
+	"app.organization.not-found.title": {
+		"message": "Організацію не знайдено"
+	},
+	"app.organization.open-website": {
+		"message": "Відкрити на Modrinth"
+	},
+	"app.organization.projects.count": {
+		"message": "{count, plural, one {# проєкт} few {# проєкти} many {# проєктів} other {# проєктів}}"
+	},
+	"app.organization.projects.empty": {
+		"message": "У цієї організації немає проєктів у цій категорії."
 	},
 	"app.plugins.action.browse-catalog": {
 		"message": "Відкрити каталог"
@@ -1591,6 +1705,147 @@
 	},
 	"app.project.copy-link.copied": {
 		"message": "Посилання скопійовано до буфера обміну"
+	},
+	"app.project.extras.dependencies.collapse": {
+		"message": "Згорнути залежності"
+	},
+	"app.project.extras.dependencies.expand": {
+		"message": "Розгорнути залежності"
+	},
+	"app.project.extras.dependencies.load-error": {
+		"message": "Не вдалося завантажити залежності"
+	},
+	"app.project.extras.dependencies.none": {
+		"message": "Немає залежностей"
+	},
+	"app.project.extras.dependencies.open-explorer": {
+		"message": "Відкрити граф залежностей"
+	},
+	"app.project.extras.dependencies.title": {
+		"message": "Залежності"
+	},
+	"app.project.extras.discord.load-error": {
+		"message": "Не вдалося завантажити дані Discord"
+	},
+	"app.project.extras.discord.members": {
+		"message": "{count, plural, one {# учасник} few {# учасники} many {# учасників} other {# учасників}}"
+	},
+	"app.project.extras.discord.online": {
+		"message": "{count} у мережі"
+	},
+	"app.project.extras.discord.partnered": {
+		"message": "Партнер"
+	},
+	"app.project.extras.loading": {
+		"message": "Завантаження"
+	},
+	"app.project.extras.modgrade.cannot-check": {
+		"message": "{count, plural, one {# файл} few {# файли} many {# файлів} other {# файлів}} не вдалося завантажити для перевірки"
+	},
+	"app.project.extras.modgrade.checked": {
+		"message": "Перевірено {checked} із {total, plural, one {# останнього файлу} few {# останніх файлів} many {# останніх файлів} other {# останніх файлів}}"
+	},
+	"app.project.extras.modgrade.last-checked": {
+		"message": "Остання перевірка: {time}"
+	},
+	"app.project.extras.modgrade.load-error": {
+		"message": "Не вдалося завантажити дані Modgrade"
+	},
+	"app.project.extras.modgrade.malware": {
+		"message": "Виявлено шкідливий код"
+	},
+	"app.project.extras.modgrade.malware-elsewhere": {
+		"message": "Шкідливий код виявлено лише на іншій платформі"
+	},
+	"app.project.extras.modgrade.not-checked": {
+		"message": "Ще не перевірено"
+	},
+	"app.project.extras.modgrade.partly-checked": {
+		"message": "Частково перевірено"
+	},
+	"app.project.extras.modgrade.passed": {
+		"message": "Проблем не виявлено"
+	},
+	"app.project.extras.modgrade.possible-malware": {
+		"message": "Можливий шкідливий код у включеному проєкті"
+	},
+	"app.project.extras.modgrade.read-in-part": {
+		"message": "{count, plural, one {# файл прочитано} few {# файли прочитано} many {# файлів прочитано} other {# файлів прочитано}} лише частково"
+	},
+	"app.project.extras.modgrade.some-files": {
+		"message": "Торкнулося лише частини файлів"
+	},
+	"app.project.extras.modgrade.view-report": {
+		"message": "Переглянути на Modgrade"
+	},
+	"app.project.extras.modgrade.warning": {
+		"message": "Виявлено підозрілий код"
+	},
+	"app.project.extras.modpacks.load-error": {
+		"message": "Не вдалося завантажити модпаки"
+	},
+	"app.project.extras.modpacks.none": {
+		"message": "Модпаків не знайдено"
+	},
+	"app.project.extras.modpacks.title": {
+		"message": "Збірки"
+	},
+	"app.project.extras.platforms.load-error": {
+		"message": "Не вдалося завантажити інші платформи"
+	},
+	"app.project.extras.platforms.title": {
+		"message": "Інші платформи"
+	},
+	"app.project.extras.repository.forks": {
+		"message": "{count, plural, one {# форк} few {# форки} many {# форків} other {# форків}}"
+	},
+	"app.project.extras.repository.load-error": {
+		"message": "Не вдалося завантажити дані репозиторію"
+	},
+	"app.project.extras.repository.open-issues": {
+		"message": "{count, plural, one {# відкрите питання} few {# відкриті питання} many {# відкритих питань} other {# відкритих питань}}"
+	},
+	"app.project.extras.repository.open-prs": {
+		"message": "{count, plural, one {# відкритий запит на злиття} few {# відкриті запити на злиття} many {# відкритих запитів на злиття} other {# відкритих запитів на злиття}}"
+	},
+	"app.project.extras.repository.stars": {
+		"message": "{count, plural, one {# зірка} few {# зірки} many {# зірок} other {# зірок}}"
+	},
+	"app.project.extras.repository.title": {
+		"message": "Репозиторій"
+	},
+	"app.project.extras.sidebar.customize": {
+		"message": "Налаштувати бічну панель"
+	},
+	"app.project.extras.sidebar.done": {
+		"message": "Готово"
+	},
+	"app.project.extras.sidebar.drag-to-reorder": {
+		"message": "Перетягніть, щоб змінити порядок"
+	},
+	"app.project.extras.sidebar.hide-card": {
+		"message": "Сховати розділ"
+	},
+	"app.project.extras.sidebar.revert": {
+		"message": "Скинути"
+	},
+	"app.project.extras.sidebar.show-card": {
+		"message": "Показати розділ"
+	},
+	"app.project.extras.tools.copied": {
+		"message": "Скопійовано!"
+	},
+	"app.project.extras.tools.copy-packwiz": {
+		"message": "Копіювати команду packwiz"
+	},
+	"app.project.extras.tools.decompile-slicer": {
+		"message": "Декомпілювати через slicer"
+	},
+	"app.project.extras.tools.generate-embed": {
+		"message": "Створити код вбудовування"
+	},
+	"app.project.extras.tools.title": {
+		"message": "Інструменти"
 	},
 	"app.project.sign-in-to-follow": {
 		"message": "Увійдіть, щоб підписатися"
@@ -1883,6 +2138,15 @@
 	"collection.following.name": {
 		"message": "Відстежувані проєкти"
 	},
+	"collection.label.created-at": {
+		"message": "Створено {ago}"
+	},
+	"collection.label.curated-by": {
+		"message": "Куратор:"
+	},
+	"collection.label.updated-at": {
+		"message": "Оновлено {ago}"
+	},
 	"collection.loading": {
 		"message": "Завантаження..."
 	},
@@ -1897,6 +2161,99 @@
 	},
 	"collection.open-on-web": {
 		"message": "Відкрити у браузері"
+	},
+	"collection.pack.action": {
+		"message": "Створити примірник із колекції"
+	},
+	"collection.pack.cant-include": {
+		"message": "Не можна додати"
+	},
+	"collection.pack.cant-include-description": {
+		"message": "Плагіни та модпаки не додаються до примірника."
+	},
+	"collection.pack.choose-version": {
+		"message": "Виберіть версію Minecraft"
+	},
+	"collection.pack.conflict": {
+		"message": "Конфліктує з іншим проєктом"
+	},
+	"collection.pack.create-count": {
+		"message": "Створити примірник ({count, plural, one {# проєкт} few {# проєкти} many {# проєктів} other {# проєктів}})"
+	},
+	"collection.pack.creating": {
+		"message": "Створення примірника…"
+	},
+	"collection.pack.dependencies-toggle": {
+		"message": "Додати залежності"
+	},
+	"collection.pack.dependencies-toggle-description": {
+		"message": "Додає моди, потрібні для роботи вибраних модів."
+	},
+	"collection.pack.dependency": {
+		"message": "Відсутня обов’язкова залежність"
+	},
+	"collection.pack.dependency-tag": {
+		"message": "Залежність"
+	},
+	"collection.pack.export": {
+		"message": "Експортувати модпак"
+	},
+	"collection.pack.failure": {
+		"message": "Не вдалося створити примірник. Спробуйте ще раз."
+	},
+	"collection.pack.included": {
+		"message": "Додано"
+	},
+	"collection.pack.kind.datapack": {
+		"message": "Пакет даних"
+	},
+	"collection.pack.kind.mod": {
+		"message": "Мод"
+	},
+	"collection.pack.kind.resourcepack": {
+		"message": "Пакет ресурсів"
+	},
+	"collection.pack.kind.shader": {
+		"message": "Шейдер"
+	},
+	"collection.pack.loader": {
+		"message": "Завантажувач"
+	},
+	"collection.pack.none-included": {
+		"message": "Жоден проєкт не має версії для цієї версії гри та завантажувача."
+	},
+	"collection.pack.not-compatible": {
+		"message": "Несумісно"
+	},
+	"collection.pack.not-compatible-description": {
+		"message": "Немає версії для {loader} {gameVersion}."
+	},
+	"collection.pack.not-compatible-version-description": {
+		"message": "Немає версії для {gameVersion}."
+	},
+	"collection.pack.open": {
+		"message": "Відкрити примірник"
+	},
+	"collection.pack.partial": {
+		"message": "Встановлення зупинено, і неповний примірник не вдалося видалити."
+	},
+	"collection.pack.preview-error": {
+		"message": "Не вдалося перевірити сумісність. Спробуйте ще раз."
+	},
+	"collection.pack.progress": {
+		"message": "Встановлено {completed} із {total} проєктів"
+	},
+	"collection.pack.project-count": {
+		"message": "{count, plural, one {# сумісний проєкт} few {# сумісні проєкти} many {# сумісних проєктів} other {# сумісних проєктів}}"
+	},
+	"collection.pack.resolving-progress": {
+		"message": "Підбір потрібних версій… {done, number} із {total, number}"
+	},
+	"collection.pack.success": {
+		"message": "{name} готовий до гри."
+	},
+	"collection.pack.title": {
+		"message": "Створити примірник із колекції"
 	},
 	"collection.projects-count.one": {
 		"message": "проєкт"
@@ -2204,6 +2561,18 @@
 	"friends.requests.none": {
 		"message": "У вас немає вхідних запитів у друзі :C"
 	},
+	"hosting.loader.delete-local-server": {
+		"message": "Видалити сервер"
+	},
+	"hosting.loader.delete-local-server.button": {
+		"message": "Видалити сервер"
+	},
+	"hosting.loader.delete-local-server.confirm": {
+		"message": "Ви впевнені, що хочете назавжди видалити цей локальний сервер із комп’ютера? Цю дію неможливо скасувати."
+	},
+	"hosting.loader.delete-local-server.description": {
+		"message": "Назавжди видаляє цей локальний сервер разом зі світами, модами, файлами конфігурації та локальними резервними копіями з вашого комп’ютера."
+	},
 	"instance.action.play-again": {
 		"message": "Запустити ще одну копію"
 	},
@@ -2377,6 +2746,15 @@
 	},
 	"noctrinth.instance.stop-copy": {
 		"message": "Зупинити {name} · {time}"
+	},
+	"noctrinth.local-server.description": {
+		"message": "Запустіть сервер Minecraft Java на своєму комп’ютері без підписки на хостинг."
+	},
+	"noctrinth.local-server.title": {
+		"message": "Запустити на цьому ПК"
+	},
+	"noctrinth.local-server.wip": {
+		"message": "Локальний хостинг ще в розробці. Деякі функції наразі недоступні."
 	},
 	"noctrinth.news.modrinth-news": {
 		"message": "Новини Modrinth"
@@ -2810,11 +3188,809 @@
 	"search.sort.verified-plays": {
 		"message": "Підтверджені запуски"
 	},
+	"server.settings.tabs.admin-billing": {
+		"message": "Адмін-оплата"
+	},
+	"server.settings.tabs.advanced": {
+		"message": "Додатково"
+	},
+	"server.settings.tabs.backups": {
+		"message": "Резервні копії"
+	},
+	"server.settings.tabs.billing": {
+		"message": "Оплата"
+	},
+	"server.settings.tabs.general": {
+		"message": "Загальні"
+	},
+	"server.settings.tabs.installation": {
+		"message": "Установлення"
+	},
+	"server.settings.tabs.network": {
+		"message": "Мережа"
+	},
+	"server.settings.tabs.properties": {
+		"message": "Властивості"
+	},
+	"server.settings.tabs.sharing": {
+		"message": "Спільний доступ"
+	},
+	"server.settings.tabs.support": {
+		"message": "Підтримка"
+	},
+	"servers.hosting.accept": {
+		"message": "Щоб продовжити, потрібно прийняти ліцензійну угоду Minecraft EULA."
+	},
+	"servers.hosting.access": {
+		"message": "Доступ"
+	},
+	"servers.hosting.account": {
+		"message": "Щоб додати платіжні дані, потрібен акаунт Modrinth."
+	},
+	"servers.hosting.actions": {
+		"message": "Дії"
+	},
+	"servers.hosting.address": {
+		"message": "Копіювати адресу сервера"
+	},
+	"servers.hosting.advanced": {
+		"message": "Розширені властивості"
+	},
+	"servers.hosting.agree": {
+		"message": "Я підтверджую, що прочитав і приймаю"
+	},
+	"servers.hosting.agreeFull": {
+		"message": "Я підтверджую, що прочитав і приймаю Minecraft EULA"
+	},
+	"servers.hosting.all": {
+		"message": "Усі сервери"
+	},
+	"servers.hosting.allocationExample": {
+		"message": "напр. Додатковий порт"
+	},
+	"servers.hosting.back": {
+		"message": "Повернутися до всіх серверів"
+	},
+	"servers.hosting.backup": {
+		"message": "Резервна копія"
+	},
+	"servers.hosting.backupError": {
+		"message": "Помилка створення резервної копії"
+	},
+	"servers.hosting.backupExists": {
+		"message": "У вас уже є резервна копія з назвою {name}."
+	},
+	"servers.hosting.backupWarning": {
+		"message": "Спершу радимо зробити <backup>резервну копію</backup>. Ця дія незворотна та може назавжди змінити файли світу або сервера."
+	},
+	"servers.hosting.backups": {
+		"message": "Резервні копії"
+	},
+	"servers.hosting.billing": {
+		"message": "Перейти до налаштувань оплати"
+	},
+	"servers.hosting.broken": {
+		"message": "Пошкоджені пакети"
+	},
+	"servers.hosting.cancel": {
+		"message": "Скасувати"
+	},
+	"servers.hosting.change": {
+		"message": "Змінити"
+	},
+	"servers.hosting.cheats": {
+		"message": "Дозволити чити"
+	},
+	"servers.hosting.check": {
+		"message": "Перевірити"
+	},
+	"servers.hosting.checking": {
+		"message": "Перевірка доступності..."
+	},
+	"servers.hosting.close": {
+		"message": "Закрити вікно входу"
+	},
+	"servers.hosting.command": {
+		"message": "Команда запуску"
+	},
+	"servers.hosting.commandDescription": {
+		"message": "Команда, що виконується під час запуску сервера."
+	},
+	"servers.hosting.configuring": {
+		"message": "Налаштування сервера..."
+	},
+	"servers.hosting.confirm": {
+		"message": "Підтвердити зміну"
+	},
+	"servers.hosting.connect": {
+		"message": "Ваші друзі зможуть підключатися до сервера за цією адресою."
+	},
+	"servers.hosting.connection": {
+		"message": "Не вдалося підключитися до сервера."
+	},
+	"servers.hosting.console": {
+		"message": "Консоль"
+	},
+	"servers.hosting.contact": {
+		"message": "Зверніться до підтримки Modrinth."
+	},
+	"servers.hosting.content": {
+		"message": "Вміст"
+	},
+	"servers.hosting.copied": {
+		"message": "Адресу сервера скопійовано"
+	},
+	"servers.hosting.copiedText": {
+		"message": "Адресу вашого сервера скопійовано до буфера обміну."
+	},
+	"servers.hosting.copy": {
+		"message": "Копіювати ID"
+	},
+	"servers.hosting.copyValue": {
+		"message": "Копіювати"
+	},
+	"servers.hosting.createBackup": {
+		"message": "Створити резервну копію"
+	},
+	"servers.hosting.createPort": {
+		"message": "Виділити порт"
+	},
+	"servers.hosting.custom": {
+		"message": "Власний"
+	},
+	"servers.hosting.data": {
+		"message": "Дані сервера"
+	},
+	"servers.hosting.debug": {
+		"message": "Завантажити налагоджувальний JSON WS"
+	},
+	"servers.hosting.defaultValue": {
+		"message": "Типово"
+	},
+	"servers.hosting.deletePort": {
+		"message": "Видалення порту"
+	},
+	"servers.hosting.deleted": {
+		"message": "Файл видалено"
+	},
+	"servers.hosting.different": {
+		"message": "Ваш сервер уже на цьому тарифі — виберіть інший."
+	},
+	"servers.hosting.difficulty": {
+		"message": "Складність"
+	},
+	"servers.hosting.discount": {
+		"message": "Знижка 16%"
+	},
+	"servers.hosting.dismiss": {
+		"message": "Помилка приховування сповіщення"
+	},
+	"servers.hosting.dns": {
+		"message": "DNS-записи"
+	},
+	"servers.hosting.domain": {
+		"message": "Налаштуйте власний домен для підключення до сервера через власні DNS-записи."
+	},
+	"servers.hosting.domainError": {
+		"message": "Помилка перевірки доступності"
+	},
+	"servers.hosting.domainUsed": {
+		"message": "Введений піддомен уже зайнятий."
+	},
+	"servers.hosting.downgrade": {
+		"message": "Оплата не потрібна. Перехід на дешевший тариф набуде чинності наприкінці поточного розрахункового періоду."
+	},
+	"servers.hosting.drop": {
+		"message": "Вилучати клієнтські моди"
+	},
+	"servers.hosting.dropDescription": {
+		"message": "Видаляти суто клієнтські файли під час установлення модпаків замість того, щоб залишати їх вимкненими на сервері. Застосується з наступного встановлення."
+	},
+	"servers.hosting.dropError": {
+		"message": "Не вдалося оновити параметр вилучення клієнтських модів"
+	},
+	"servers.hosting.emptyName": {
+		"message": "Назва сервера не може бути порожньою."
+	},
+	"servers.hosting.error": {
+		"message": "Сталася помилка."
+	},
+	"servers.hosting.errorMessage": {
+		"message": "Текст помилки"
+	},
+	"servers.hosting.errorName": {
+		"message": "Назва помилки"
+	},
+	"servers.hosting.errors": {
+		"message": "Помилки"
+	},
+	"servers.hosting.eula": {
+		"message": "Minecraft EULA"
+	},
+	"servers.hosting.example": {
+		"message": "Сервер Minecraft"
+	},
+	"servers.hosting.exportDns": {
+		"message": "Експорт"
+	},
+	"servers.hosting.extraPorts": {
+		"message": "Створіть додаткові порти для функцій із доступом з інтернету, як-от вебкарти чи моди голосового чату."
+	},
+	"servers.hosting.failure": {
+		"message": "Щось пішло не так"
+	},
+	"servers.hosting.failureShort": {
+		"message": "Щось пішло не так..."
+	},
+	"servers.hosting.fileDeleted": {
+		"message": "Ваш файл видалено."
+	},
+	"servers.hosting.files": {
+		"message": "Файли"
+	},
+	"servers.hosting.flight": {
+		"message": "Дозволити політ"
+	},
+	"servers.hosting.folder": {
+		"message": "Відкрити папку"
+	},
+	"servers.hosting.free": {
+		"message": "Цей піддомен доступний."
+	},
+	"servers.hosting.gamemode": {
+		"message": "Режим гри"
+	},
+	"servers.hosting.hideExtra": {
+		"message": "Сховати додаткові версії"
+	},
+	"servers.hosting.hidePassword": {
+		"message": "Сховати пароль"
+	},
+	"servers.hosting.hostname": {
+		"message": "Ім’я хоста"
+	},
+	"servers.hosting.icon": {
+		"message": "Іконка"
+	},
+	"servers.hosting.id": {
+		"message": "ID сервера"
+	},
+	"servers.hosting.info": {
+		"message": "Інформація"
+	},
+	"servers.hosting.installing": {
+		"message": "Установлення..."
+	},
+	"servers.hosting.java": {
+		"message": "Версія Java"
+	},
+	"servers.hosting.javaDescription": {
+		"message": "Версія Java, на якій працює сервер."
+	},
+	"servers.hosting.large": {
+		"message": "Великий"
+	},
+	"servers.hosting.launchSftp": {
+		"message": "Запустити SFTP"
+	},
+	"servers.hosting.linked": {
+		"message": "Прив’язано до"
+	},
+	"servers.hosting.loading": {
+		"message": "Завантаження..."
+	},
+	"servers.hosting.maxPlayers": {
+		"message": "Максимум гравців"
+	},
+	"servers.hosting.medalExpiry": {
+		"message": "Термін дії вашого Modrinth Server від Medal минає через {days} дн. {hours} год {minutes} хв {seconds} с."
+	},
+	"servers.hosting.medium": {
+		"message": "Середній"
+	},
+	"servers.hosting.memory": {
+		"message": "Пам’ять"
+	},
+	"servers.hosting.message": {
+		"message": "Текст помилки"
+	},
+	"servers.hosting.missing": {
+		"message": "Помилки відсутніх пакетів"
+	},
+	"servers.hosting.missingProperties": {
+		"message": "Деяких очікуваних параметрів немає в server.properties — зазвичай це означає, що сервер ще не завершив перший запуск."
+	},
+	"servers.hosting.mode": {
+		"message": "{value, select, survival {Виживання} creative {Творчість} hardcore {Хардкор} peaceful {Мирна} easy {Легка} normal {Нормальна} hard {Складна} other {{value}}}"
+	},
+	"servers.hosting.month": {
+		"message": "місяць"
+	},
+	"servers.hosting.monthly": {
+		"message": "Щомісяця"
+	},
+	"servers.hosting.more": {
+		"message": "Більше параметрів сервера"
+	},
+	"servers.hosting.motd": {
+		"message": "MOTD"
+	},
+	"servers.hosting.moved": {
+		"message": "Переміщено"
+	},
+	"servers.hosting.movedTo": {
+		"message": "Переміщено до {path}"
+	},
+	"servers.hosting.name": {
+		"message": "Назва"
+	},
+	"servers.hosting.nameScope": {
+		"message": "Ця назва видима лише на Modrinth."
+	},
+	"servers.hosting.networkDetails": {
+		"message": "Не вдалося завантажити мережеві налаштування сервера. Ось що відомо:"
+	},
+	"servers.hosting.networkError": {
+		"message": "Не вдалося завантажити налаштування мережі"
+	},
+	"servers.hosting.newMethod": {
+		"message": "Використати новий спосіб оплати"
+	},
+	"servers.hosting.noBackup": {
+		"message": "Поточна резервна копія відсутня"
+	},
+	"servers.hosting.noMethod": {
+		"message": "Спосіб оплати не вибрано"
+	},
+	"servers.hosting.noProperties": {
+		"message": "Властивості не знайдено"
+	},
+	"servers.hosting.noRam": {
+		"message": "У цьому регіоні немає тарифів із {ram} ГБ ОЗП."
+	},
+	"servers.hosting.noRepo": {
+		"message": "У цього сервера немає сховищ резервних копій."
+	},
+	"servers.hosting.node": {
+		"message": "Вузол"
+	},
+	"servers.hosting.nodeIssue": {
+		"message": "Вузол, на якому розміщено ваш сервер, тимчасово недоступний. Ми працюємо над усуненням проблеми."
+	},
+	"servers.hosting.original": {
+		"message": "Вихідна помилка"
+	},
+	"servers.hosting.otherProperties": {
+		"message": "Редагуйте інші властивості в server.properties на <files>вкладці «Файли»</files>."
+	},
+	"servers.hosting.overview": {
+		"message": "Огляд"
+	},
+	"servers.hosting.packs": {
+		"message": "Прочитати всі дані пакетів (дуже повільно)"
+	},
+	"servers.hosting.password": {
+		"message": "Пароль"
+	},
+	"servers.hosting.payMonthly": {
+		"message": "Оплата щомісяця"
+	},
+	"servers.hosting.payQuarterly": {
+		"message": "Оплата щокварталу"
+	},
+	"servers.hosting.payment": {
+		"message": "Спосіб оплати"
+	},
+	"servers.hosting.perMonth": {
+		"message": "/ місяць"
+	},
+	"servers.hosting.performance": {
+		"message": "Продуктивність"
+	},
+	"servers.hosting.plan": {
+		"message": "Тариф"
+	},
+	"servers.hosting.plans": {
+		"message": "Переглянути тарифи"
+	},
+	"servers.hosting.platform": {
+		"message": "Платформа"
+	},
+	"servers.hosting.play": {
+		"message": "Грати"
+	},
+	"servers.hosting.players": {
+		"message": "Гравці"
+	},
+	"servers.hosting.port": {
+		"message": "Порт"
+	},
+	"servers.hosting.ports": {
+		"message": "Виділені порти"
+	},
+	"servers.hosting.prepareDesc": {
+		"message": "Обладнання для вашого сервера готується й незабаром стане доступним!"
+	},
+	"servers.hosting.preparing": {
+		"message": "Готуємо ваш сервер"
+	},
+	"servers.hosting.primary": {
+		"message": "Основний"
+	},
+	"servers.hosting.promo": {
+		"message": "Хочете пограти з <friends>друзями?</friends>"
+	},
+	"servers.hosting.promoDesc": {
+		"message": "Створіть сервер на Modrinth за кілька кліків."
+	},
+	"servers.hosting.propertiesFailed": {
+		"message": "Не вдалося оновити властивості сервера"
+	},
+	"servers.hosting.propertiesHelp": {
+		"message": "Редагуйте налаштування сервера тут. Відкрийте <files>Файли</files>, щоб змінити весь файл. Подробиці — у <wiki>Minecraft Wiki</wiki>."
+	},
+	"servers.hosting.propertiesSaved": {
+		"message": "Властивості сервера успішно змінено."
+	},
+	"servers.hosting.propertiesUpdated": {
+		"message": "Властивості сервера оновлено"
+	},
+	"servers.hosting.prorated": {
+		"message": "Modrinth Hosting ({plan}) — пропорційно за {days, plural, one {# день} few {# дні} many {# днів} other {# днів}}"
+	},
+	"servers.hosting.quarter": {
+		"message": "3 місяці"
+	},
+	"servers.hosting.quarterly": {
+		"message": "Щокварталу"
+	},
+	"servers.hosting.queue": {
+		"message": "Інші операції зможуть розпочатися після завершення поточної. Сторінка оновлюється автоматично."
+	},
+	"servers.hosting.radius": {
+		"message": "Радіус захисту"
+	},
+	"servers.hosting.raw": {
+		"message": "Сирі результати"
+	},
+	"servers.hosting.recommendation": {
+		"message": "Рекомендована дія"
+	},
+	"servers.hosting.reconnect": {
+		"message": "Зачекайте, відновлюємо з’єднання із сервером."
+	},
+	"servers.hosting.recurring": {
+		"message": "Натискаючи «Підписатися», ви оформлюєте повторювану підписку."
+	},
+	"servers.hosting.region": {
+		"message": "Регіон"
+	},
+	"servers.hosting.register": {
+		"message": "Увійдіть або створіть акаунт"
+	},
+	"servers.hosting.reload": {
+		"message": "Перезавантажити"
+	},
+	"servers.hosting.remove": {
+		"message": "Порт видалено"
+	},
+	"servers.hosting.removed": {
+		"message": "Ваш виділений порт видалено."
+	},
+	"servers.hosting.renameError": {
+		"message": "Помилка перейменування резервної копії"
+	},
+	"servers.hosting.renamed": {
+		"message": "Перейменовано"
+	},
+	"servers.hosting.renamedTo": {
+		"message": "Перейменовано на {name}"
+	},
+	"servers.hosting.renaming": {
+		"message": "Перейменування..."
+	},
+	"servers.hosting.renew": {
+		"message": "Починаючи із сьогодні з вас стягуватиметься {price} кожні {period}, доки ви не скасуєте підписку. Скасувати можна будь-коли в налаштуваннях."
+	},
+	"servers.hosting.repairs": {
+		"message": "Відновлення"
+	},
+	"servers.hosting.repoCheck": {
+		"message": "Перевірте сховище резервних копій на пошкодження та відновіть його. Під час виконання операції створення резервних копій призупиняється."
+	},
+	"servers.hosting.repoLoading": {
+		"message": "Завантаження сховищ резервних копій…"
+	},
+	"servers.hosting.repository": {
+		"message": "Відновлення сховища резервних копій"
+	},
+	"servers.hosting.reserve": {
+		"message": "Порт зарезервовано"
+	},
+	"servers.hosting.reserved": {
+		"message": "Ваш порт зарезервовано."
+	},
+	"servers.hosting.reset": {
+		"message": "Скинути"
+	},
+	"servers.hosting.resetIcon": {
+		"message": "Скинути іконку"
+	},
+	"servers.hosting.resourcePack": {
+		"message": "Пакет ресурсів"
+	},
+	"servers.hosting.resources": {
+		"message": "Обсяг сховища та кількість спільних потоків ЦП залежать від вибраного обсягу ОЗП і не налаштовуються окремо."
+	},
+	"servers.hosting.restoreError": {
+		"message": "Не вдалося відновити резервну копію"
+	},
+	"servers.hosting.restoreWarning": {
+		"message": "Відновлення сервера замінить поточний світ і файли сервера. Усі зміни, зроблені після цієї резервної копії, буде назавжди втрачено."
+	},
+	"servers.hosting.results": {
+		"message": "Результати перевірки"
+	},
+	"servers.hosting.retry": {
+		"message": "Повторити"
+	},
+	"servers.hosting.review": {
+		"message": "Переглянути"
+	},
+	"servers.hosting.run": {
+		"message": "Запустити"
+	},
+	"servers.hosting.runtime": {
+		"message": "Середовище Java"
+	},
+	"servers.hosting.runtimeDescription": {
+		"message": "Середовище виконання Java, яке використовуватиме сервер."
+	},
+	"servers.hosting.safe": {
+		"message": "Ваші дані в безпеці. Сервер знову вийде в мережу, щойно проблему буде вирішено."
+	},
+	"servers.hosting.save": {
+		"message": "Зберегти зміни"
+	},
+	"servers.hosting.search": {
+		"message": "Пошук властивостей сервера"
+	},
+	"servers.hosting.searchEmpty": {
+		"message": "Немає властивостей за запитом «{query}»."
+	},
+	"servers.hosting.searchHint": {
+		"message": "Пошук властивостей сервера..."
+	},
+	"servers.hosting.selectPayment": {
+		"message": "Вибрати спосіб оплати"
+	},
+	"servers.hosting.server": {
+		"message": "Сервер"
+	},
+	"servers.hosting.serverAddress": {
+		"message": "Адреса сервера"
+	},
+	"servers.hosting.serverName": {
+		"message": "Назва сервера"
+	},
+	"servers.hosting.settings": {
+		"message": "Налаштування сервера"
+	},
+	"servers.hosting.settingsFailed": {
+		"message": "Не вдалося оновити налаштування сервера"
+	},
+	"servers.hosting.settingsSaved": {
+		"message": "Налаштування сервера успішно змінено."
+	},
+	"servers.hosting.settingsUpdated": {
+		"message": "Налаштування сервера оновлено"
+	},
+	"servers.hosting.showAll": {
+		"message": "Показати всі версії"
+	},
+	"servers.hosting.showPassword": {
+		"message": "Показати пароль"
+	},
+	"servers.hosting.signIn": {
+		"message": "Увійдіть, щоб продовжити покупку"
+	},
+	"servers.hosting.slow": {
+		"message": "Не рекомендується. Завантажує та перевіряє кожен пакет, що на великих сховищах може тривати годинами. Використовуйте лише тоді, коли звичайна перевірка проходить, але відновлення все одно не вдається."
+	},
+	"servers.hosting.small": {
+		"message": "Малий"
+	},
+	"servers.hosting.soon": {
+		"message": "Незабаром"
+	},
+	"servers.hosting.spawn": {
+		"message": "Увімкнути захист спавну"
+	},
+	"servers.hosting.stack": {
+		"message": "Трасування стека"
+	},
+	"servers.hosting.started": {
+		"message": ", запущено"
+	},
+	"servers.hosting.starting": {
+		"message": "Від {price}/міс."
+	},
+	"servers.hosting.startingServer": {
+		"message": "Запуск сервера..."
+	},
+	"servers.hosting.stopFirst": {
+		"message": "Зупиніть сервер перед відновленням резервної копії."
+	},
+	"servers.hosting.stopping": {
+		"message": "Зупинка"
+	},
+	"servers.hosting.storage": {
+		"message": "Сховище"
+	},
+	"servers.hosting.stripe": {
+		"message": "Помилка завантаження інтерфейсу оплати Stripe."
+	},
+	"servers.hosting.subdomainChars": {
+		"message": "Піддомен може містити лише латинські літери, цифри та дефіси."
+	},
+	"servers.hosting.subdomainLength": {
+		"message": "Піддомен має містити щонайменше 5 символів."
+	},
+	"servers.hosting.subdomainTaken": {
+		"message": "Піддомен недоступний"
+	},
+	"servers.hosting.subscribe": {
+		"message": "Підписатися"
+	},
+	"servers.hosting.support": {
+		"message": "Якщо перезавантаження не допомагає, зверніться до підтримки Modrinth."
+	},
+	"servers.hosting.suspended": {
+		"message": "Сервер призупинено"
+	},
+	"servers.hosting.taken": {
+		"message": "Цей піддомен уже зайнятий."
+	},
+	"servers.hosting.tax": {
+		"message": "Податок"
+	},
+	"servers.hosting.textCopied": {
+		"message": "Текст скопійовано"
+	},
+	"servers.hosting.timestamp": {
+		"message": "Позначка часу"
+	},
+	"servers.hosting.tooFast": {
+		"message": "Ви створюєте резервні копії занадто часто. Зачекайте трохи перед наступною спробою."
+	},
+	"servers.hosting.total": {
+		"message": "Разом"
+	},
+	"servers.hosting.type": {
+		"message": "Тип"
+	},
+	"servers.hosting.typeHere": {
+		"message": "Введіть тут..."
+	},
+	"servers.hosting.unavailable": {
+		"message": "Вузол сервера недоступний"
+	},
+	"servers.hosting.unknown": {
+		"message": "Невідомо"
+	},
+	"servers.hosting.unsaved": {
+		"message": "У вас є незбережені зміни."
+	},
+	"servers.hosting.update": {
+		"message": "Порт оновлено"
+	},
+	"servers.hosting.updateError": {
+		"message": "Сталася помилка під час оновлення налаштувань сервера."
+	},
+	"servers.hosting.updatePort": {
+		"message": "Оновити виділений порт"
+	},
+	"servers.hosting.updated": {
+		"message": "Ваш виділений порт оновлено."
+	},
+	"servers.hosting.upgrade": {
+		"message": "Сьогодні з вас буде стягнуто плату за решту поточного розрахункового періоду. Наприкінці періоду підписка подовжиться за ціною {price} за {period} плюс відповідні податки, доки ви її не скасуєте. Скасувати можна будь-коли в налаштуваннях."
+	},
+	"servers.hosting.upgradeDesc": {
+		"message": "Обладнання вашого сервера зараз оновлюється й незабаром знову буде онлайн!"
+	},
+	"servers.hosting.upgradePlan": {
+		"message": "Покращити тариф"
+	},
+	"servers.hosting.upgrading": {
+		"message": "Оновлення сервера"
+	},
+	"servers.hosting.uploadIcon": {
+		"message": "Завантажити іконку"
+	},
+	"servers.hosting.username": {
+		"message": "Ім’я користувача"
+	},
+	"servers.hosting.verifyDomain": {
+		"message": "Не вдалося перевірити доступність піддомену."
+	},
+	"servers.hosting.versions": {
+		"message": "Версії гри"
+	},
+	"servers.hosting.whitelist": {
+		"message": "Увімкнути білий список"
+	},
+	"servers.hosting.wsAuth": {
+		"message": "Не вдалося автентифікувати WebSocket. Спробуйте оновити сторінку."
+	},
+	"servers.hosting.year": {
+		"message": "рік"
+	},
 	"servers.list-empty.no-servers-description": {
 		"message": "Встановлюйте моди, запрошуйте друзів і грайте разом — усе в Noctrinth."
 	},
 	"servers.list-empty.play-with-friends-description": {
 		"message": "Запрошуйте друзів на свій сервер із запуском в один клік через Noctrinth."
+	},
+	"servers.manage.local.actions-label": {
+		"message": "Дії із сервером"
+	},
+	"servers.manage.local.delete.button": {
+		"message": "Видалити сервер"
+	},
+	"servers.manage.local.delete.confirm": {
+		"message": "Ви впевнені, що хочете назавжди видалити «{name}» і всі його локальні файли та резервні копії з комп’ютера?"
+	},
+	"servers.manage.local.delete.title": {
+		"message": "Видалити сервер"
+	},
+	"servers.manage.local.open-folder.button": {
+		"message": "Відкрити папку"
+	},
+	"servers.settings.advanced.local.folder.open": {
+		"message": "Відкрити папку"
+	},
+	"servers.settings.advanced.local.folder.title": {
+		"message": "Папка сервера"
+	},
+	"servers.settings.advanced.local.memory.description": {
+		"message": "Максимум ОЗП, виділеної для цього локального сервера (до {max} МіБ). Перезапустіть сервер після зміни."
+	},
+	"servers.settings.advanced.local.memory.save": {
+		"message": "Зберегти"
+	},
+	"servers.settings.advanced.local.memory.saved-title": {
+		"message": "Ліміт пам’яті оновлено"
+	},
+	"servers.settings.advanced.local.memory.title": {
+		"message": "Виділення пам’яті (ОЗП)"
+	},
+	"servers.settings.network.local.addresses.lan": {
+		"message": "Локальна мережа (LAN)"
+	},
+	"servers.settings.network.local.addresses.this-pc": {
+		"message": "Цей ПК"
+	},
+	"servers.settings.network.local.addresses.title": {
+		"message": "Адреси для підключення"
+	},
+	"servers.settings.network.local.lan.description": {
+		"message": "Прив’язати до всіх мережевих інтерфейсів (0.0.0.0), щоб гравці у вашій локальній мережі могли приєднатися."
+	},
+	"servers.settings.network.local.lan.title": {
+		"message": "Дозволити підключення через мережу"
+	},
+	"servers.settings.network.local.port.description": {
+		"message": "TCP-порт, який використовує сервер Minecraft (типово: 25565). Перезапустіть після зміни."
+	},
+	"servers.settings.network.local.port.title": {
+		"message": "Порт сервера"
+	},
+	"servers.settings.network.local.save": {
+		"message": "Зберегти"
+	},
+	"servers.settings.network.local.saved-title": {
+		"message": "Мережеві налаштування збережено"
 	},
 	"settings.billing.charges.interval": {
 		"message": "{interval, select, fiveDays {Пробний період 5 днів} monthly {Щомісяця} quarterly {Щокварталу} yearly {Щороку} other {{interval}}}"

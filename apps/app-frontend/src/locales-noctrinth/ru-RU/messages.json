@@ -3943,5 +3943,317 @@
 	},
 	"server.settings.tabs.support": {
 		"message": "Поддержка"
+	},
+	"app.dependency-graph.center-view": {
+		"message": "По центру"
+	},
+	"app.dependency-graph.reset": {
+		"message": "Сбросить"
+	},
+	"app.dependency-graph.depth": {
+		"message": "Глубина"
+	},
+	"app.dependency-graph.loading": {
+		"message": "Загрузка"
+	},
+	"app.dependency-graph.search": {
+		"message": "Поиск зависимостей"
+	},
+	"app.project.extras.loading": {
+		"message": "Загрузка"
+	},
+	"app.project.extras.dependencies.title": {
+		"message": "Зависимости"
+	},
+	"app.project.extras.dependencies.open-explorer": {
+		"message": "Открыть граф зависимостей"
+	},
+	"app.project.extras.dependencies.load-error": {
+		"message": "Не удалось загрузить зависимости"
+	},
+	"app.project.extras.dependencies.none": {
+		"message": "Нет зависимостей"
+	},
+	"app.project.extras.dependencies.collapse": {
+		"message": "Свернуть зависимости"
+	},
+	"app.project.extras.dependencies.expand": {
+		"message": "Развернуть зависимости"
+	},
+	"app.project.extras.modpacks.title": {
+		"message": "Сборки"
+	},
+	"app.project.extras.modpacks.load-error": {
+		"message": "Не удалось загрузить сборки"
+	},
+	"app.project.extras.modpacks.none": {
+		"message": "Сборки не найдены"
+	},
+	"app.project.extras.platforms.title": {
+		"message": "Другие платформы"
+	},
+	"app.project.extras.platforms.load-error": {
+		"message": "Не удалось загрузить другие платформы"
+	},
+	"app.project.extras.tools.title": {
+		"message": "Инструменты"
+	},
+	"app.project.extras.tools.generate-embed": {
+		"message": "Создать виджет"
+	},
+	"app.project.extras.tools.copy-packwiz": {
+		"message": "Скопировать команду packwiz"
+	},
+	"app.project.extras.tools.copied": {
+		"message": "Скопировано!"
+	},
+	"app.project.extras.tools.decompile-slicer": {
+		"message": "Декомпилировать в slicer"
+	},
+	"app.project.extras.repository.title": {
+		"message": "Репозиторий"
+	},
+	"app.project.extras.repository.load-error": {
+		"message": "Не удалось загрузить данные репозитория"
+	},
+	"app.project.extras.repository.stars": {
+		"message": "{count, plural, one {# звезда} few {# звезды} many {# звёзд} other {# звезды}}"
+	},
+	"app.project.extras.repository.open-issues": {
+		"message": "{count, plural, one {# открытая проблема} few {# открытые проблемы} many {# открытых проблем} other {# открытых проблем}}"
+	},
+	"app.project.extras.repository.open-prs": {
+		"message": "{count, plural, one {# открытый PR} few {# открытых PR} many {# открытых PR} other {# открытых PR}}"
+	},
+	"app.project.extras.repository.forks": {
+		"message": "{count, plural, one {# форк} few {# форка} many {# форков} other {# форков}}"
+	},
+	"app.project.extras.discord.load-error": {
+		"message": "Не удалось загрузить данные Discord"
+	},
+	"app.project.extras.discord.members": {
+		"message": "{count, plural, one {# участник} few {# участника} many {# участников} other {# участников}}"
+	},
+	"app.project.extras.discord.online": {
+		"message": "{count} в сети"
+	},
+	"app.project.extras.discord.partnered": {
+		"message": "Партнёр Discord"
+	},
+	"app.project.extras.modgrade.load-error": {
+		"message": "Не удалось загрузить данные Modgrade"
+	},
+	"app.project.extras.modgrade.passed": {
+		"message": "Угроз не обнаружено"
+	},
+	"app.project.extras.modgrade.partly-checked": {
+		"message": "Частично проверено"
+	},
+	"app.project.extras.modgrade.warning": {
+		"message": "Найден подозрительный код"
+	},
+	"app.project.extras.modgrade.malware": {
+		"message": "Обнаружено вредоносное ПО"
+	},
+	"app.project.extras.modgrade.possible-malware": {
+		"message": "Возможное вредоносное ПО во включённом проекте"
+	},
+	"app.project.extras.modgrade.malware-elsewhere": {
+		"message": "Вредоносное ПО найдено только на другой платформе"
+	},
+	"app.project.extras.modgrade.some-files": {
+		"message": "Затронуты только некоторые файлы"
+	},
+	"app.project.extras.modgrade.not-checked": {
+		"message": "Ещё не проверено"
+	},
+	"app.project.extras.modgrade.checked": {
+		"message": "Проверено {checked} из {total, plural, one {# последнего файла} other {# последних файлов}}"
+	},
+	"app.project.extras.modgrade.read-in-part": {
+		"message": "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файлов}} прочитано частично"
+	},
+	"app.project.extras.modgrade.cannot-check": {
+		"message": "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файлов}} не удалось скачать для проверки"
+	},
+	"app.project.extras.modgrade.last-checked": {
+		"message": "Проверено {time}"
+	},
+	"app.project.extras.modgrade.view-report": {
+		"message": "Открыть на Modgrade"
+	},
+	"app.project.extras.sidebar.customize": {
+		"message": "Настроить боковую панель"
+	},
+	"app.project.extras.sidebar.revert": {
+		"message": "Отменить"
+	},
+	"app.project.extras.sidebar.done": {
+		"message": "Готово"
+	},
+	"app.project.extras.sidebar.drag-to-reorder": {
+		"message": "Перетащите для сортировки"
+	},
+	"app.project.extras.sidebar.show-card": {
+		"message": "Показать блок"
+	},
+	"app.project.extras.sidebar.hide-card": {
+		"message": "Скрыть блок"
+	},
+	"app.collection.save-modal.header": {
+		"message": "Сохранить в коллекцию"
+	},
+	"app.browse.context.save-to-collection": {
+		"message": "Сохранить в коллекцию"
+	},
+	"app.browse.context.download-file": {
+		"message": "Скачать файл…"
+	},
+	"app.browse.context.download-unavailable": {
+		"message": "Для этого проекта не найден файл для скачивания."
+	},
+	"app.browse.context.download-saved": {
+		"message": "Файл скачан"
+	},
+	"app.browse.context.open-on-curseforge": {
+		"message": "Открыть на CurseForge"
+	},
+	"app.notifications.indicator.label": {
+		"message": "Уведомления"
+	},
+	"app.notifications.indicator.refresh": {
+		"message": "Обновить уведомления"
+	},
+	"app.notifications.indicator.no-unread": {
+		"message": "Нет непрочитанных уведомлений"
+	},
+	"app.notifications.indicator.project-updated": {
+		"message": "{title} обновлён"
+	},
+	"app.notifications.indicator.more-versions": {
+		"message": "{version} (и ещё +{count})"
+	},
+	"app.notifications.indicator.accept-invite": {
+		"message": "Принять приглашение"
+	},
+	"app.notifications.indicator.decline-invite": {
+		"message": "Отклонить приглашение"
+	},
+	"collection.pack.title": {
+		"message": "Создать сборку из коллекции"
+	},
+	"collection.pack.action": {
+		"message": "Создать сборку из коллекции"
+	},
+	"collection.pack.loader": {
+		"message": "Загрузчик"
+	},
+	"collection.pack.choose-version": {
+		"message": "Выберите версию Minecraft"
+	},
+	"collection.pack.project-count": {
+		"message": "{count, plural, one {# совместимый проект} few {# совместимых проекта} many {# совместимых проектов} other {# совместимых проектов}}"
+	},
+	"collection.pack.dependencies-toggle": {
+		"message": "Включить зависимости"
+	},
+	"collection.pack.dependencies-toggle-description": {
+		"message": "Добавляет моды, необходимые для работы включённых модов."
+	},
+	"collection.pack.included": {
+		"message": "Включено"
+	},
+	"collection.pack.dependency-tag": {
+		"message": "Зависимость"
+	},
+	"collection.pack.resolving-progress": {
+		"message": "Подбираем подходящие версии… {done, number} из {total, number}"
+	},
+	"collection.pack.none-included": {
+		"message": "Нет проектов с версией для этой версии игры и загрузчика."
+	},
+	"collection.pack.not-compatible": {
+		"message": "Несовместимо"
+	},
+	"collection.pack.not-compatible-description": {
+		"message": "Нет версии для {loader} {gameVersion}."
+	},
+	"collection.pack.not-compatible-version-description": {
+		"message": "Нет версии для {gameVersion}."
+	},
+	"collection.pack.cant-include": {
+		"message": "Нельзя включить"
+	},
+	"collection.pack.cant-include-description": {
+		"message": "Плагины и модпаки не добавляются в сборку."
+	},
+	"collection.pack.kind.mod": {
+		"message": "Мод"
+	},
+	"collection.pack.kind.resourcepack": {
+		"message": "Ресурспак"
+	},
+	"collection.pack.kind.shader": {
+		"message": "Шейдер"
+	},
+	"collection.pack.kind.datapack": {
+		"message": "Датапак"
+	},
+	"collection.pack.preview-error": {
+		"message": "Не удалось проверить совместимость. Попробуйте ещё раз."
+	},
+	"collection.pack.create-count": {
+		"message": "Создать сборку ({count, plural, one {# проект} few {# проекта} many {# проектов} other {# проектов}})"
+	},
+	"collection.pack.conflict": {
+		"message": "Конфликтует с другим проектом"
+	},
+	"collection.pack.dependency": {
+		"message": "Отсутствует обязательная зависимость"
+	},
+	"collection.pack.progress": {
+		"message": "Установлено {completed} из {total} проектов"
+	},
+	"collection.pack.creating": {
+		"message": "Создание сборки…"
+	},
+	"collection.pack.success": {
+		"message": "Сборка «{name}» готова к запуску."
+	},
+	"collection.pack.failure": {
+		"message": "Не удалось создать сборку. Попробуйте ещё раз."
+	},
+	"collection.pack.partial": {
+		"message": "Установка прервалась, и неполную сборку не удалось удалить."
+	},
+	"collection.pack.open": {
+		"message": "Открыть сборку"
+	},
+	"collection.pack.export": {
+		"message": "Экспортировать модпак"
+	},
+	"app.dependency-graph.action": {
+		"message": "Граф зависимостей"
+	},
+	"app.dependency-graph.embedded": {
+		"message": "Встроенная"
+	},
+	"app.dependency-graph.incompatible": {
+		"message": "Несовместимая"
+	},
+	"app.dependency-graph.load-error": {
+		"message": "Не удалось загрузить версии."
+	},
+	"app.dependency-graph.no-dependencies": {
+		"message": "Для этой версии зависимости не указаны."
+	},
+	"app.dependency-graph.optional": {
+		"message": "Опциональная"
+	},
+	"app.dependency-graph.required": {
+		"message": "Обязательная"
+	},
+	"app.dependency-graph.title": {
+		"message": "Граф зависимостей"
 	}
 }

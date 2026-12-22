@@ -239,6 +239,30 @@
 	"app.crash.use-discrete-gpu": {
 		"message": "使用 {gpu}"
 	},
+	"app.dependency-graph.action": {
+		"message": "依赖关系图"
+	},
+	"app.dependency-graph.embedded": {
+		"message": "内置"
+	},
+	"app.dependency-graph.incompatible": {
+		"message": "不兼容"
+	},
+	"app.dependency-graph.load-error": {
+		"message": "无法加载版本。"
+	},
+	"app.dependency-graph.no-dependencies": {
+		"message": "此版本未列出任何依赖项。"
+	},
+	"app.dependency-graph.optional": {
+		"message": "可选"
+	},
+	"app.dependency-graph.required": {
+		"message": "必需"
+	},
+	"app.dependency-graph.title": {
+		"message": "依赖关系图"
+	},
 	"app.discord-invite.body": {
 		"message": "获取更新资讯、排查崩溃问题，并与其他玩家交流。如果你以后改变主意，可以在“设置 > 插件”中找到邀请链接。"
 	},
@@ -599,8 +623,98 @@
 	"app.settings.tabs.sandbox": {
 		"message": "沙盒"
 	},
+	"browse.advanced-filters.persistence-note": {
+		"message": "在浏览会话之间保留"
+	},
+	"browse.change-display-mode": {
+		"message": "切换显示模式"
+	},
+	"browse.filters.advanced": {
+		"message": "高级"
+	},
+	"browse.filters.exclude": {
+		"message": "排除 {option}"
+	},
+	"browse.filters.hide-options": {
+		"message": "隐藏 {option} 选项"
+	},
+	"browse.filters.locked-by": {
+		"message": "已锁定以匹配 {name}"
+	},
+	"browse.filters.may-not-run": {
+		"message": "搜索结果可能无法在 {name} 中运行"
+	},
+	"browse.filters.more": {
+		"message": "更多"
+	},
+	"browse.filters.remove": {
+		"message": "移除 {option}"
+	},
+	"browse.filters.show-options": {
+		"message": "显示 {option} 选项"
+	},
+	"browse.filters.unlock": {
+		"message": "解锁"
+	},
+	"browse.install.back-to-server": {
+		"message": "返回服务器"
+	},
+	"browse.install.back-to-setup": {
+		"message": "返回设置"
+	},
+	"browse.install.cancel-reset": {
+		"message": "取消重置"
+	},
+	"browse.install.choose-version": {
+		"message": "选择版本"
+	},
+	"browse.install.error.no-server-world": {
+		"message": "没有可用于安装的服务器世界。"
+	},
+	"browse.install.error.setup-modal-unavailable": {
+		"message": "服务器设置向导不可用。"
+	},
+	"browse.install.heading.reset-modpack": {
+		"message": "选择重置后要安装的内容"
+	},
+	"browse.project-types": {
+		"message": "项目类型"
+	},
+	"browse.results-per-page": {
+		"message": "每页结果数"
+	},
+	"browse.results-per-page.current": {
+		"message": "每页结果数：{count}"
+	},
+	"browse.sort.current": {
+		"message": "排序：{mode}"
+	},
+	"button.add": {
+		"message": "添加"
+	},
+	"button.add-filter": {
+		"message": "添加筛选条件"
+	},
+	"button.clear-all": {
+		"message": "全部清除"
+	},
+	"button.new-instance": {
+		"message": "新建实例"
+	},
+	"button.show-less": {
+		"message": "收起"
+	},
+	"button.show-more-count": {
+		"message": "还有 {count} 项"
+	},
+	"button.switch-account": {
+		"message": "切换账号"
+	},
 	"button.switch-version": {
 		"message": "切换版本"
+	},
+	"button.upload-files": {
+		"message": "上传文件"
 	},
 	"console.actions.open-file": {
 		"message": "打开文件"
@@ -608,11 +722,89 @@
 	"console.history.load-earlier": {
 		"message": "加载更早的行"
 	},
+	"content.card.installing-progress": {
+		"message": "正在安装...（{progress, number}%）"
+	},
+	"content.confirm-disable.header-by-type": {
+		"message": "禁用{itemType, select, mod {{count, plural, one {模组} other {模组}}} plugin {{count, plural, one {插件} other {插件}}} resourcepack {{count, plural, one {资源包} other {资源包}}} datapack {{count, plural, one {数据包} other {数据包}}} shader {{count, plural, one {光影} other {光影}}} other {{count, plural, one {项目} other {项目}}}}"
+	},
 	"content.diff-modal.sandbox-and-install": {
 		"message": "安装并启用沙盒"
 	},
+	"content.enabled-for.description": {
+		"message": "选择此内容的安装位置：安装在服务器上，或包含在玩家下载的实例中。"
+	},
 	"content.enabled-for.required-here": {
 		"message": "此内容需要在此处启用才能正常工作。"
+	},
+	"content.groups.delete-description": {
+		"message": "“{name}”中的内容将变为未分组状态，不会从你的实例中移除任何文件。"
+	},
+	"content.groups.rename": {
+		"message": "重命名分组"
+	},
+	"content.metadata-filter.category": {
+		"message": "分类"
+	},
+	"content.metadata-filter.quick.updates": {
+		"message": "有更新"
+	},
+	"content.page-layout.add-content": {
+		"message": "添加内容"
+	},
+	"content.page-layout.empty.browse-content": {
+		"message": "浏览内容"
+	},
+	"content.page-layout.empty.browse-type": {
+		"message": "浏览{contentType, select, mod {模组} plugin {插件} resourcepack {资源包} datapack {数据包} shader {光影} other {内容}}"
+	},
+	"content.page-layout.empty.no-type-installed": {
+		"message": "尚未安装任何{contentType, select, mod {模组} plugin {插件} resourcepack {资源包} datapack {数据包} shader {光影} other {内容}}"
+	},
+	"content.page-layout.empty.projects-hint": {
+		"message": "上传或浏览内容以开始使用。"
+	},
+	"content.page-layout.empty.type-hint": {
+		"message": "上传或浏览{contentType, select, mod {模组} plugin {插件} resourcepack {资源包} datapack {数据包} shader {光影} other {内容}}以开始使用。"
+	},
+	"content.page-layout.group-by.custom": {
+		"message": "自定义分组"
+	},
+	"content.page-layout.group-by.environment": {
+		"message": "运行环境"
+	},
+	"content.page-layout.groups.empty": {
+		"message": "将内容拖动到此处以添加到该分组"
+	},
+	"content.page-layout.more-add-options": {
+		"message": "更多添加内容方式"
+	},
+	"content.page-layout.sort.direction.alphabetical-ascending": {
+		"message": "A-Z"
+	},
+	"content.page-layout.sort.direction.alphabetical-descending": {
+		"message": "Z-A"
+	},
+	"content.page-layout.sort.direction.date-ascending": {
+		"message": "最早优先"
+	},
+	"content.page-layout.sort.direction.date-descending": {
+		"message": "最新优先"
+	},
+	"content.page-layout.sort.direction.label": {
+		"message": "排序方向"
+	},
+	"content.page-layout.sort.field.added": {
+		"message": "添加日期"
+	},
+	"content.page-layout.sort.field.author": {
+		"message": "作者"
+	},
+	"content.page-layout.sort.field.updated": {
+		"message": "最近更新"
+	},
+	"content.page-layout.type-tabs.label": {
+		"message": "内容类型"
 	},
 	"creation-flow.curseforge.file-description": {
 		"message": "你需要常规整合包文件；如果我们找不到服务端整合包，你可以稍后选择手动添加。"
@@ -638,11 +830,71 @@
 	"creation-flow.curseforge.server-pack-none": {
 		"message": "我们未能找到此项目任何版本的服务端整合包。建议选择其他整合包或手动上传服务端整合包。"
 	},
+	"creation-flow.modal.custom-setup.content-loader.locked": {
+		"message": "此 {projectType} 仅支持 {loader}"
+	},
 	"creation-flow.modal.import-instance.delete-source.description": {
 		"message": "从其他启动器中删除每个已导入实例的文件，以避免重复存储。关闭此选项可保留两份副本。"
 	},
 	"creation-flow.modal.import-instance.delete-source.label": {
 		"message": "导入后从 {launcher} 中移除"
+	},
+	"duration.days": {
+		"message": "{count, plural, one {# 天} other {# 天}}"
+	},
+	"duration.hours": {
+		"message": "{count, plural, one {# 小时} other {# 小时}}"
+	},
+	"duration.minutes": {
+		"message": "{count, plural, one {# 分钟} other {# 分钟}}"
+	},
+	"duration.seconds": {
+		"message": "{count, plural, one {# 秒} other {# 秒}}"
+	},
+	"files.conflict-modal.checking-conflicts": {
+		"message": "正在检查冲突文件…"
+	},
+	"files.navbar.more-create-options": {
+		"message": "更多添加文件方式"
+	},
+	"files.operations.starting-extraction": {
+		"message": "正在开始解压..."
+	},
+	"group-menu.label": {
+		"message": "分组方式"
+	},
+	"grouping.collapse": {
+		"message": "收起分组"
+	},
+	"grouping.default-name": {
+		"message": "分组 {number}"
+	},
+	"grouping.delete": {
+		"message": "删除分组"
+	},
+	"grouping.expand": {
+		"message": "展开分组"
+	},
+	"grouping.group": {
+		"message": "分组"
+	},
+	"grouping.move-down": {
+		"message": "下移分组"
+	},
+	"grouping.move-up": {
+		"message": "上移分组"
+	},
+	"grouping.new-group": {
+		"message": "新建分组"
+	},
+	"grouping.none": {
+		"message": "不分组"
+	},
+	"grouping.ungroup": {
+		"message": "取消分组"
+	},
+	"grouping.ungrouped": {
+		"message": "未分组"
 	},
 	"hosting.content.enabled-for.client-only-on-server-warning": {
 		"message": "此仅限客户端的内容已在服务器上启用，可能会导致服务器无法启动。"
@@ -697,6 +949,9 @@
 	},
 	"hosting.settings.warn-environment-changes.title": {
 		"message": "对不兼容或必需的内容发出警告"
+	},
+	"input.search-game-version.placeholder": {
+		"message": "搜索游戏版本..."
 	},
 	"installation-settings.advanced.title": {
 		"message": "高级"
@@ -755,6 +1010,15 @@
 	"installation-settings.relink-shared-instance.title": {
 		"message": "重新关联共享实例"
 	},
+	"instance-icon-picker.customize": {
+		"message": "自定义"
+	},
+	"instance-icon-picker.randomize": {
+		"message": "随机"
+	},
+	"instance-icon-picker.upload": {
+		"message": "上传"
+	},
 	"instance.settings.reset-setting-to-default": {
 		"message": "将 {setting} 重置为默认值"
 	},
@@ -803,6 +1067,42 @@
 	"instance.settings.tabs.synced-options.heading": {
 		"message": "已同步的设置"
 	},
+	"instance.settings.tabs.synced-options.resync.warning-body": {
+		"message": "它将恢复使用你同步的 {list}，且自停止同步以来在此实例中所做的任何更改都将被覆盖。"
+	},
+	"instance.settings.tabs.synced-options.sync-creative-hotbars": {
+		"message": "同步已保存的创造模式快捷栏"
+	},
+	"instance.settings.tabs.synced-options.sync-creative-hotbars.description": {
+		"message": "在此实例中使用你同步的创造模式快捷栏。"
+	},
+	"instance.settings.tabs.synced-options.sync-data-packs": {
+		"message": "同步数据包"
+	},
+	"instance.settings.tabs.synced-options.sync-data-packs.description": {
+		"message": "在此实例中使用你同步的数据包。"
+	},
+	"instance.settings.tabs.synced-options.sync-game-settings": {
+		"message": "同步游戏设置"
+	},
+	"instance.settings.tabs.synced-options.sync-game-settings.description": {
+		"message": "在此实例中使用同步的 options.txt。"
+	},
+	"instance.settings.tabs.synced-options.sync-multiplayer-servers": {
+		"message": "同步多人游戏服务器"
+	},
+	"instance.settings.tabs.synced-options.sync-multiplayer-servers.description": {
+		"message": "在此实例中使用你同步的服务器列表。"
+	},
+	"instance.settings.tabs.synced-options.sync-resource-packs": {
+		"message": "同步资源包"
+	},
+	"instance.settings.tabs.synced-options.sync-resource-packs.description": {
+		"message": "在此实例中使用你同步的资源包。"
+	},
+	"instance.settings.tabs.troubleshooting.content-list.description": {
+		"message": "复制一个包含此实例中所有已安装内容的链接，方便在寻求帮助时提供。"
+	},
 	"instance.settings.tabs.window.settings-heading": {
 		"message": "窗口设置"
 	},
@@ -842,14 +1142,53 @@
 	"instance.shared-instance.unavailable.locked-owner-text": {
 		"message": "此共享实例已被内容审核团队锁定。你不能再推送更新或重新共享此实例。"
 	},
+	"instances.content-install.unsupported-loader-tooltip": {
+		"message": "此项目不支持该加载器。"
+	},
+	"instances.updater-modal.install-version": {
+		"message": "安装 {version}"
+	},
 	"label.client-only-dependency-on-server-warning": {
 		"message": "此仅限客户端的模组作为依赖项安装在了服务器上，可能会导致服务器无法启动。"
 	},
 	"label.client-only-mod-on-server-warning": {
 		"message": "此仅限客户端的模组已安装在服务器上，可能会导致服务器无法启动。"
 	},
+	"label.failed-to-load-changelog": {
+		"message": "加载更新日志失败"
+	},
+	"label.failed-to-load-versions": {
+		"message": "加载版本失败"
+	},
+	"label.hide-installed-content": {
+		"message": "隐藏已安装项"
+	},
+	"label.item-count": {
+		"message": "{count, plural, one {# 项} other {# 项}}"
+	},
+	"label.name": {
+		"message": "名称"
+	},
+	"label.no-results-found": {
+		"message": "未找到结果"
+	},
+	"label.no-versions-available": {
+		"message": "暂无可用版本"
+	},
+	"label.no-versions-found": {
+		"message": "未找到版本"
+	},
+	"label.refreshing": {
+		"message": "正在刷新..."
+	},
 	"label.requires-client-only-dependency-warning": {
 		"message": "此模组需要仅限客户端的依赖项，可能会导致服务器无法启动。"
+	},
+	"label.searching": {
+		"message": "正在搜索..."
+	},
+	"label.version-number": {
+		"message": "版本号"
 	},
 	"modal.tabbed.collapse-sidebar": {
 		"message": "收起侧边栏"
@@ -887,6 +1226,18 @@
 	"profile.restrict-user.restrictions-label": {
 		"message": "限制"
 	},
+	"project.about.compatibility.environments-title": {
+		"message": "运行环境"
+	},
+	"project.about.compatibility.game-versions": {
+		"message": "游戏版本"
+	},
+	"project.about.compatibility.loaders": {
+		"message": "加载器"
+	},
+	"project.about.compatibility.no-mod-loader": {
+		"message": "无需模组加载器"
+	},
 	"project.versions.column.downloads": {
 		"message": "下载量"
 	},
@@ -896,8 +1247,44 @@
 	"project.versions.column.published": {
 		"message": "发布时间"
 	},
+	"project.versions.search-placeholder": {
+		"message": "搜索 {count, number} 个版本..."
+	},
+	"project.versions.sort.downloads": {
+		"message": "下载量"
+	},
+	"project.versions.sort.published": {
+		"message": "发布日期"
+	},
+	"search.filter.dependency_type.count": {
+		"message": "{count} 种类型"
+	},
+	"search.filter.excluded_category": {
+		"message": "{name}（已排除）"
+	},
+	"search.filter.locked.server": {
+		"message": "由服务器提供"
+	},
 	"search.filter.locked.server-game-version.title": {
 		"message": "游戏版本由服务器提供"
+	},
+	"search.filter.locked.server-loader.title": {
+		"message": "加载器由服务器提供"
+	},
+	"search.filter.locked.server.sync": {
+		"message": "与服务器同步"
+	},
+	"search.filter_type.disclosures": {
+		"message": "披露信息"
+	},
+	"search.filter_type.file_types": {
+		"message": "附加文件"
+	},
+	"search.filter_type.license.osi_approved": {
+		"message": "经 OSI 批准的许可证"
+	},
+	"search.filter_type.project_details": {
+		"message": "项目详情"
 	},
 	"search.server-environment.player-and-server": {
 		"message": "玩家与服务器"
@@ -1106,6 +1493,12 @@
 	"servers.files.config-push.restart-body": {
 		"message": "推送更新将重启你的服务器，在线玩家将会断开连接。"
 	},
+	"servers.header.address-copied.text": {
+		"message": "你的服务器地址已复制到剪贴板。"
+	},
+	"servers.header.linked-to": {
+		"message": "已关联至 {project}"
+	},
 	"servers.lift-suspension.duration.days": {
 		"message": "{count, plural, one {# 天} other {# 天}}"
 	},
@@ -1148,8 +1541,32 @@
 	"servers.lift-suspension.temporary.header": {
 		"message": "此解除为临时操作"
 	},
+	"servers.listing.notice.files-preserved-after-cancellation-8-weeks": {
+		"message": "取消订阅后，你的文件将保留 8 周。"
+	},
+	"servers.manage.connection.error": {
+		"message": "出了点问题..."
+	},
+	"servers.manage.connection.reconnecting": {
+		"message": "请稍候，我们正在重新连接到你的服务器。"
+	},
+	"servers.manage.header.configuring": {
+		"message": "正在配置服务器..."
+	},
+	"servers.manage.header.more-options": {
+		"message": "更多服务器选项"
+	},
+	"servers.manage.header.server-settings": {
+		"message": "服务器设置"
+	},
+	"servers.manage.shared-servers-title": {
+		"message": "共享服务器"
+	},
 	"servers.manage.suspended.lift-suspension": {
 		"message": "解除暂停"
+	},
+	"servers.manage.your-servers-title": {
+		"message": "你的服务器"
 	},
 	"servers.modpack-upload.file-label": {
 		"message": ".mrpack 文件"
@@ -1370,6 +1787,33 @@
 	"servers.settings.backups.manual-slots.description": {
 		"message": "选择在你的 {limit} 个备份槽位中，分别有多少个用于手动备份和自动备份。"
 	},
+	"servers.settings.network.local.addresses.external": {
+		"message": "公网 IP（UPnP）"
+	},
+	"servers.settings.network.local.check-button": {
+		"message": "检测端口和 UPnP"
+	},
+	"servers.settings.network.local.status.port-available": {
+		"message": "端口已就绪，可使用。"
+	},
+	"servers.settings.network.local.status.port-busy": {
+		"message": "端口已被其他应用占用。"
+	},
+	"servers.settings.network.local.status.upnp-available": {
+		"message": "已检测到 UPnP 路由器。"
+	},
+	"servers.settings.network.local.status.upnp-mapped": {
+		"message": "已找到 UPnP 路由器，端口转发成功。"
+	},
+	"servers.settings.network.local.status.upnp-unavailable": {
+		"message": "未检测到 UPnP 路由器（你可能需要手动设置端口转发或使用内网穿透）。"
+	},
+	"servers.settings.network.local.upnp.description": {
+		"message": "在服务器运行时自动请求路由器转发服务器端口，以便局域网外的好友加入。"
+	},
+	"servers.settings.network.local.upnp.title": {
+		"message": "自动端口转发（UPnP）"
+	},
 	"servers.settings.support.hide-support-features.description": {
 		"message": "隐藏已删除备份和管理员账单等支持功能，以普通用户视角查看服务器面板。此“支持”标签页仍保持可见。适用于此设备上的所有服务器。"
 	},
@@ -1511,6 +1955,12 @@
 	"settings.profile.username.change": {
 		"message": "更改用户名"
 	},
+	"settings.social.activity-status.description": {
+		"message": "控制谁可以查看你的在线状态以及当前正在游玩的内容。"
+	},
+	"settings.social.activity-status.title": {
+		"message": "活动状态"
+	},
 	"settings.social.blocked-users.restriction.hosting": {
 		"message": "邀请你管理 Modrinth Hosting 服务器"
 	},
@@ -1519,6 +1969,15 @@
 	},
 	"skin.preview.scroll-to-zoom": {
 		"message": "滚轮以缩放"
+	},
+	"sort-menu.current-mode": {
+		"message": "排序：{field}，{direction}"
+	},
+	"sort-menu.direction.numeric-ascending": {
+		"message": "从低到高"
+	},
+	"sort-menu.direction.numeric-descending": {
+		"message": "从高到低"
 	},
 	"unknown-file-sandbox-notice.description": {
 		"message": "沙盒会隔离 Minecraft，将模组的访问范围限制在系统文件、游戏文件夹以及获准访问的文件夹内。如果所需权限受到限制，部分模组可能无法运行。"

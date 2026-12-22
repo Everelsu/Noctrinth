@@ -1334,9 +1334,6 @@
   "app.library.leave-shared-instance.modal.header": {
     "message": "{count, plural, =1 {} other {#件の}}共有インスタンスを解除しました"
   },
-  "app.library.search.instances-placeholder": {
-    "message": "{count, plural, other {# 個のインスタンスを検索...}}"
-  },
   "app.library.search.label": {
     "message": "インスタンスを検索"
   },

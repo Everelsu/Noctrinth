@@ -110,17 +110,32 @@
 	"app.appearance-settings.font.description": {
 		"message": "应用界面所使用的字体。所选字体缺少的字符将回退使用 Inter 显示。"
 	},
-	"app.appearance-settings.font.montserrat": {
-		"message": "Montserrat"
-	},
 	"app.appearance-settings.font.minecraft": {
 		"message": "Minecraft"
+	},
+	"app.appearance-settings.font.montserrat": {
+		"message": "Montserrat"
 	},
 	"app.appearance-settings.font.system": {
 		"message": "系统"
 	},
 	"app.appearance-settings.font.title": {
 		"message": "界面字体"
+	},
+	"app.browse.context.download-file": {
+		"message": "下载文件…"
+	},
+	"app.browse.context.download-saved": {
+		"message": "文件已下载"
+	},
+	"app.browse.context.download-unavailable": {
+		"message": "未找到该项目可下载的文件。"
+	},
+	"app.browse.context.open-on-curseforge": {
+		"message": "在 CurseForge 上打开"
+	},
+	"app.browse.context.save-to-collection": {
+		"message": "保存到合集"
 	},
 	"app.browse.filters.hide": {
 		"message": "隐藏筛选"
@@ -242,6 +257,12 @@
 	"app.collection.save-button.sign-in": {
 		"message": "登录 Modrinth 以保存项目。"
 	},
+	"app.collection.save-modal.header": {
+		"message": "保存到合集"
+	},
+	"app.collection.unavailable": {
+		"message": "此合集不可用，可能已设为私密或被删除。"
+	},
 	"app.collection.visibility.listed": {
 		"message": "公开"
 	},
@@ -304,6 +325,9 @@
 	},
 	"app.crash.hide-evidence": {
 		"message": "隐藏日志行"
+	},
+	"app.crash.install-missing-dependency": {
+		"message": "下载缺失的模组"
 	},
 	"app.crash.memory-hint": {
 		"message": "当前为 {mods} 个模组分配了 {current} GB 内存。这种规模的整合包通常需要 {gb} GB，而你的电脑有足够的可用内存。"
@@ -710,6 +734,12 @@
 	"app.crash.rule.resource-location-invalid.title": {
 		"message": "路径中包含了游戏无法识别的名称"
 	},
+	"app.crash.rule.sandbox-forge-bootstrap.fix": {
+		"message": "如果你信任此整合包，请尝试为此实例关闭沙盒后重试，以确认是否由沙盒引起。"
+	},
+	"app.crash.rule.sandbox-forge-bootstrap.title": {
+		"message": "Forge 无法在沙盒中打开启动依赖库"
+	},
 	"app.crash.rule.server-config-broken.fix": {
 		"message": "该文件位于对应世界的 serverconfig 文件夹中，而非 config 文件夹。删除它后重新进入世界，模组会自动生成新文件。"
 	},
@@ -782,6 +812,9 @@
 	"app.curseforge.pending.all-done": {
 		"message": "全部已安装"
 	},
+	"app.curseforge.pending.delete-from-downloads": {
+		"message": "安装后从“下载”文件夹删除文件"
+	},
 	"app.curseforge.pending.description": {
 		"message": "{count, plural, other {这些文件的作者不允许启动器直接下载。请从 CurseForge 手动下载它们，启动器会自动从你的“下载”文件夹中识别并安装。}}"
 	},
@@ -797,11 +830,17 @@
 	"app.curseforge.pending.open-all": {
 		"message": "打开下载页面"
 	},
+	"app.curseforge.pending.open-batch": {
+		"message": "打开下 {count} 个"
+	},
 	"app.curseforge.pending.open-downloads": {
 		"message": "打开“下载”文件夹"
 	},
 	"app.curseforge.pending.open-page": {
 		"message": "下载"
+	},
+	"app.curseforge.pending.progress": {
+		"message": "已安装 {installed} / {total}"
 	},
 	"app.curseforge.pending.skip": {
 		"message": "跳过此文件"
@@ -820,6 +859,21 @@
 	},
 	"app.curseforge.project.remove-favorite": {
 		"message": "取消收藏"
+	},
+	"app.dependency-graph.center-view": {
+		"message": "居中视图"
+	},
+	"app.dependency-graph.depth": {
+		"message": "深度"
+	},
+	"app.dependency-graph.loading": {
+		"message": "正在加载"
+	},
+	"app.dependency-graph.reset": {
+		"message": "重置"
+	},
+	"app.dependency-graph.search": {
+		"message": "搜索依赖项"
 	},
 	"app.download-manager.rate-limited": {
 		"message": "服务器请求降低下载速度，将在 {seconds, plural, other {# 秒}}后继续"
@@ -1009,6 +1063,9 @@
 	},
 	"app.library.search.pending": {
 		"message": "仍在读取已安装的内容…"
+	},
+	"app.library.search.placeholder": {
+		"message": "搜索实例和模组，或输入 @ # ! 筛选 · {shortcut}"
 	},
 	"app.library.search.sigil.mod": {
 		"message": "按模组"
@@ -1334,6 +1391,27 @@
 	"app.notifications.error.mark-read": {
 		"message": "将通知标记为已读时出错"
 	},
+	"app.notifications.indicator.accept-invite": {
+		"message": "接受邀请"
+	},
+	"app.notifications.indicator.decline-invite": {
+		"message": "拒绝邀请"
+	},
+	"app.notifications.indicator.label": {
+		"message": "通知"
+	},
+	"app.notifications.indicator.more-versions": {
+		"message": "{version}（另有 {count} 个）"
+	},
+	"app.notifications.indicator.no-unread": {
+		"message": "暂无未读通知"
+	},
+	"app.notifications.indicator.project-updated": {
+		"message": "{title} 已更新"
+	},
+	"app.notifications.indicator.refresh": {
+		"message": "刷新通知"
+	},
 	"app.notifications.invited-to-join": {
 		"message": "邀请你加入 <target>{name}</target>。"
 	},
@@ -1360,6 +1438,42 @@
 	},
 	"app.notifications.version-for": {
 		"message": "适用于"
+	},
+	"app.organization.badge": {
+		"message": "组织"
+	},
+	"app.organization.copy-id": {
+		"message": "复制 ID"
+	},
+	"app.organization.downloads.count": {
+		"message": "{count} 次下载"
+	},
+	"app.organization.id-copied": {
+		"message": "组织 ID 已复制到剪贴板。"
+	},
+	"app.organization.members.count": {
+		"message": "{count, plural, one {# 名成员} other {# 名成员}}"
+	},
+	"app.organization.members.heading": {
+		"message": "成员"
+	},
+	"app.organization.more-options": {
+		"message": "更多选项"
+	},
+	"app.organization.not-found.description": {
+		"message": "无法加载所请求的组织。"
+	},
+	"app.organization.not-found.title": {
+		"message": "未找到组织"
+	},
+	"app.organization.open-website": {
+		"message": "在 Modrinth 上打开"
+	},
+	"app.organization.projects.count": {
+		"message": "{count, plural, one {# 个项目} other {# 个项目}}"
+	},
+	"app.organization.projects.empty": {
+		"message": "该组织在此分类下暂无项目。"
 	},
 	"app.plugins.action.browse-catalog": {
 		"message": "浏览目录"
@@ -1591,6 +1705,147 @@
 	},
 	"app.project.copy-link.copied": {
 		"message": "链接已复制到剪贴板"
+	},
+	"app.project.extras.dependencies.collapse": {
+		"message": "收起依赖项"
+	},
+	"app.project.extras.dependencies.expand": {
+		"message": "展开依赖项"
+	},
+	"app.project.extras.dependencies.load-error": {
+		"message": "加载依赖项失败"
+	},
+	"app.project.extras.dependencies.none": {
+		"message": "无依赖项"
+	},
+	"app.project.extras.dependencies.open-explorer": {
+		"message": "打开依赖关系图"
+	},
+	"app.project.extras.dependencies.title": {
+		"message": "依赖项"
+	},
+	"app.project.extras.discord.load-error": {
+		"message": "加载 Discord 数据失败"
+	},
+	"app.project.extras.discord.members": {
+		"message": "{count, plural, one {# 名成员} other {# 名成员}}"
+	},
+	"app.project.extras.discord.online": {
+		"message": "{count} 人在线"
+	},
+	"app.project.extras.discord.partnered": {
+		"message": "合作伙伴"
+	},
+	"app.project.extras.loading": {
+		"message": "正在加载"
+	},
+	"app.project.extras.modgrade.cannot-check": {
+		"message": "{count, plural, one {# 个文件} other {# 个文件}}无法下载以进行检查"
+	},
+	"app.project.extras.modgrade.checked": {
+		"message": "已检查 {checked} / {total, plural, one {# 个最新文件} other {# 个最新文件}}"
+	},
+	"app.project.extras.modgrade.last-checked": {
+		"message": "上次检查于 {time}"
+	},
+	"app.project.extras.modgrade.load-error": {
+		"message": "加载 Modgrade 数据失败"
+	},
+	"app.project.extras.modgrade.malware": {
+		"message": "发现恶意软件"
+	},
+	"app.project.extras.modgrade.malware-elsewhere": {
+		"message": "仅在其他平台上发现恶意软件"
+	},
+	"app.project.extras.modgrade.not-checked": {
+		"message": "尚未检查"
+	},
+	"app.project.extras.modgrade.partly-checked": {
+		"message": "部分已检查"
+	},
+	"app.project.extras.modgrade.passed": {
+		"message": "未发现问题"
+	},
+	"app.project.extras.modgrade.possible-malware": {
+		"message": "包含的项目中可能存在恶意软件"
+	},
+	"app.project.extras.modgrade.read-in-part": {
+		"message": "{count, plural, one {# 个文件} other {# 个文件}}仅部分可读"
+	},
+	"app.project.extras.modgrade.some-files": {
+		"message": "仅部分文件受影响"
+	},
+	"app.project.extras.modgrade.view-report": {
+		"message": "在 Modgrade 上查看"
+	},
+	"app.project.extras.modgrade.warning": {
+		"message": "发现可疑代码"
+	},
+	"app.project.extras.modpacks.load-error": {
+		"message": "加载整合包失败"
+	},
+	"app.project.extras.modpacks.none": {
+		"message": "未找到相关整合包"
+	},
+	"app.project.extras.modpacks.title": {
+		"message": "整合包"
+	},
+	"app.project.extras.platforms.load-error": {
+		"message": "加载其他平台失败"
+	},
+	"app.project.extras.platforms.title": {
+		"message": "其他平台"
+	},
+	"app.project.extras.repository.forks": {
+		"message": "{count, plural, one {# 个 Fork} other {# 个 Fork}}"
+	},
+	"app.project.extras.repository.load-error": {
+		"message": "加载仓库数据失败"
+	},
+	"app.project.extras.repository.open-issues": {
+		"message": "{count, plural, one {# 个未关闭议题} other {# 个未关闭议题}}"
+	},
+	"app.project.extras.repository.open-prs": {
+		"message": "{count, plural, one {# 个未关闭 PR} other {# 个未关闭 PR}}"
+	},
+	"app.project.extras.repository.stars": {
+		"message": "{count, plural, one {# 个星标} other {# 个星标}}"
+	},
+	"app.project.extras.repository.title": {
+		"message": "代码仓库"
+	},
+	"app.project.extras.sidebar.customize": {
+		"message": "自定义侧边栏"
+	},
+	"app.project.extras.sidebar.done": {
+		"message": "完成"
+	},
+	"app.project.extras.sidebar.drag-to-reorder": {
+		"message": "拖动以重新排序"
+	},
+	"app.project.extras.sidebar.hide-card": {
+		"message": "隐藏板块"
+	},
+	"app.project.extras.sidebar.revert": {
+		"message": "还原"
+	},
+	"app.project.extras.sidebar.show-card": {
+		"message": "显示板块"
+	},
+	"app.project.extras.tools.copied": {
+		"message": "已复制！"
+	},
+	"app.project.extras.tools.copy-packwiz": {
+		"message": "复制 packwiz 命令"
+	},
+	"app.project.extras.tools.decompile-slicer": {
+		"message": "使用 slicer 反编译"
+	},
+	"app.project.extras.tools.generate-embed": {
+		"message": "生成嵌入代码"
+	},
+	"app.project.extras.tools.title": {
+		"message": "工具"
 	},
 	"app.project.sign-in-to-follow": {
 		"message": "登录后关注"
@@ -1883,6 +2138,15 @@
 	"collection.following.name": {
 		"message": "已关注的项目"
 	},
+	"collection.label.created-at": {
+		"message": "创建于 {ago}"
+	},
+	"collection.label.curated-by": {
+		"message": "整理者："
+	},
+	"collection.label.updated-at": {
+		"message": "更新于 {ago}"
+	},
 	"collection.loading": {
 		"message": "正在加载..."
 	},
@@ -1897,6 +2161,99 @@
 	},
 	"collection.open-on-web": {
 		"message": "在网页中打开"
+	},
+	"collection.pack.action": {
+		"message": "从合集创建实例"
+	},
+	"collection.pack.cant-include": {
+		"message": "无法包含"
+	},
+	"collection.pack.cant-include-description": {
+		"message": "插件和整合包无法添加到实例中。"
+	},
+	"collection.pack.choose-version": {
+		"message": "选择 Minecraft 版本"
+	},
+	"collection.pack.conflict": {
+		"message": "与其他项目冲突"
+	},
+	"collection.pack.create-count": {
+		"message": "创建实例（{count, plural, one {# 个项目} other {# 个项目}}）"
+	},
+	"collection.pack.creating": {
+		"message": "正在创建实例…"
+	},
+	"collection.pack.dependencies-toggle": {
+		"message": "包含依赖项"
+	},
+	"collection.pack.dependencies-toggle-description": {
+		"message": "添加所含模组运行所需的依赖模组。"
+	},
+	"collection.pack.dependency": {
+		"message": "缺少必需的依赖项"
+	},
+	"collection.pack.dependency-tag": {
+		"message": "依赖项"
+	},
+	"collection.pack.export": {
+		"message": "导出整合包"
+	},
+	"collection.pack.failure": {
+		"message": "无法创建实例，你可以重试。"
+	},
+	"collection.pack.included": {
+		"message": "已包含"
+	},
+	"collection.pack.kind.datapack": {
+		"message": "数据包"
+	},
+	"collection.pack.kind.mod": {
+		"message": "模组"
+	},
+	"collection.pack.kind.resourcepack": {
+		"message": "资源包"
+	},
+	"collection.pack.kind.shader": {
+		"message": "光影"
+	},
+	"collection.pack.loader": {
+		"message": "加载器"
+	},
+	"collection.pack.none-included": {
+		"message": "没有项目拥有适配此游戏版本和加载器的版本。"
+	},
+	"collection.pack.not-compatible": {
+		"message": "不兼容"
+	},
+	"collection.pack.not-compatible-description": {
+		"message": "没有适配 {loader} {gameVersion} 的版本。"
+	},
+	"collection.pack.not-compatible-version-description": {
+		"message": "没有适配 {gameVersion} 的版本。"
+	},
+	"collection.pack.open": {
+		"message": "打开实例"
+	},
+	"collection.pack.partial": {
+		"message": "安装已停止，且未能清理未完成的实例。"
+	},
+	"collection.pack.preview-error": {
+		"message": "无法检查兼容性，请重试。"
+	},
+	"collection.pack.progress": {
+		"message": "已安装 {completed} / {total} 个项目"
+	},
+	"collection.pack.project-count": {
+		"message": "{count, plural, one {# 个兼容项目} other {# 个兼容项目}}"
+	},
+	"collection.pack.resolving-progress": {
+		"message": "正在查找适配版本… {done, number} / {total, number}"
+	},
+	"collection.pack.success": {
+		"message": "{name} 已准备就绪，可以游玩。"
+	},
+	"collection.pack.title": {
+		"message": "从合集创建实例"
 	},
 	"collection.projects-count.one": {
 		"message": "个项目"
@@ -2204,6 +2561,18 @@
 	"friends.requests.none": {
 		"message": "你没有待处理的好友请求 :C"
 	},
+	"hosting.loader.delete-local-server": {
+		"message": "删除服务器"
+	},
+	"hosting.loader.delete-local-server.button": {
+		"message": "删除服务器"
+	},
+	"hosting.loader.delete-local-server.confirm": {
+		"message": "确定要从此电脑永久删除此本地服务器吗？此操作无法撤销。"
+	},
+	"hosting.loader.delete-local-server.description": {
+		"message": "从你的电脑永久删除此本地服务器，包括其中的世界、模组、配置文件和本地备份。"
+	},
 	"instance.action.play-again": {
 		"message": "再启动一个副本"
 	},
@@ -2389,6 +2758,15 @@
 	},
 	"noctrinth.instance.stop-copy": {
 		"message": "停止 {name} · {time}"
+	},
+	"noctrinth.local-server.description": {
+		"message": "无需购买托管订阅，直接在你的电脑上运行 Minecraft Java 版服务器。"
+	},
+	"noctrinth.local-server.title": {
+		"message": "在本机托管"
+	},
+	"noctrinth.local-server.wip": {
+		"message": "本机自托管仍在开发中，部分功能暂不可用。"
 	},
 	"noctrinth.news.modrinth-news": {
 		"message": "Modrinth 新闻"
@@ -2822,11 +3200,809 @@
 	"search.sort.verified-plays": {
 		"message": "已验证游玩次数"
 	},
+	"server.settings.tabs.admin-billing": {
+		"message": "管理员账单"
+	},
+	"server.settings.tabs.advanced": {
+		"message": "高级"
+	},
+	"server.settings.tabs.backups": {
+		"message": "备份"
+	},
+	"server.settings.tabs.billing": {
+		"message": "账单"
+	},
+	"server.settings.tabs.general": {
+		"message": "常规"
+	},
+	"server.settings.tabs.installation": {
+		"message": "安装"
+	},
+	"server.settings.tabs.network": {
+		"message": "网络"
+	},
+	"server.settings.tabs.properties": {
+		"message": "属性"
+	},
+	"server.settings.tabs.sharing": {
+		"message": "共享"
+	},
+	"server.settings.tabs.support": {
+		"message": "支持"
+	},
+	"servers.hosting.accept": {
+		"message": "你必须同意 Minecraft EULA 才能继续。"
+	},
+	"servers.hosting.access": {
+		"message": "访问权限"
+	},
+	"servers.hosting.account": {
+		"message": "你需要一个 Modrinth 账号才能添加账单信息。"
+	},
+	"servers.hosting.actions": {
+		"message": "操作"
+	},
+	"servers.hosting.address": {
+		"message": "复制服务器地址"
+	},
+	"servers.hosting.advanced": {
+		"message": "高级属性"
+	},
+	"servers.hosting.agree": {
+		"message": "我已阅读并同意"
+	},
+	"servers.hosting.agreeFull": {
+		"message": "我已阅读并同意 Minecraft EULA"
+	},
+	"servers.hosting.all": {
+		"message": "所有服务器"
+	},
+	"servers.hosting.allocationExample": {
+		"message": "例如：备用端口分配"
+	},
+	"servers.hosting.back": {
+		"message": "返回所有服务器"
+	},
+	"servers.hosting.backup": {
+		"message": "备份"
+	},
+	"servers.hosting.backupError": {
+		"message": "创建备份时出错"
+	},
+	"servers.hosting.backupExists": {
+		"message": "你已经有一个名为 {name} 的备份。"
+	},
+	"servers.hosting.backupWarning": {
+		"message": "建议先创建一个<backup>备份</backup>。此操作不可撤销，可能会永久更改你的世界或服务器文件。"
+	},
+	"servers.hosting.backups": {
+		"message": "备份"
+	},
+	"servers.hosting.billing": {
+		"message": "前往账单设置"
+	},
+	"servers.hosting.broken": {
+		"message": "损坏的备份包"
+	},
+	"servers.hosting.cancel": {
+		"message": "取消"
+	},
+	"servers.hosting.change": {
+		"message": "更改"
+	},
+	"servers.hosting.cheats": {
+		"message": "允许作弊"
+	},
+	"servers.hosting.check": {
+		"message": "检查"
+	},
+	"servers.hosting.checking": {
+		"message": "正在检查可用性..."
+	},
+	"servers.hosting.close": {
+		"message": "关闭登录提示"
+	},
+	"servers.hosting.command": {
+		"message": "启动命令"
+	},
+	"servers.hosting.commandDescription": {
+		"message": "服务器启动时运行的命令。"
+	},
+	"servers.hosting.configuring": {
+		"message": "正在配置服务器..."
+	},
+	"servers.hosting.confirm": {
+		"message": "确认更改"
+	},
+	"servers.hosting.connect": {
+		"message": "你的好友可以使用此地址连接到你的服务器。"
+	},
+	"servers.hosting.connection": {
+		"message": "无法连接到服务器。"
+	},
+	"servers.hosting.console": {
+		"message": "控制台"
+	},
+	"servers.hosting.contact": {
+		"message": "请联系 Modrinth 支持团队。"
+	},
+	"servers.hosting.content": {
+		"message": "内容"
+	},
+	"servers.hosting.copied": {
+		"message": "已复制服务器地址"
+	},
+	"servers.hosting.copiedText": {
+		"message": "服务器地址已复制到你的剪贴板。"
+	},
+	"servers.hosting.copy": {
+		"message": "复制 ID"
+	},
+	"servers.hosting.copyValue": {
+		"message": "复制"
+	},
+	"servers.hosting.createBackup": {
+		"message": "创建备份"
+	},
+	"servers.hosting.createPort": {
+		"message": "创建端口分配"
+	},
+	"servers.hosting.custom": {
+		"message": "自定义"
+	},
+	"servers.hosting.data": {
+		"message": "服务器数据"
+	},
+	"servers.hosting.debug": {
+		"message": "下载 WS 调试 JSON"
+	},
+	"servers.hosting.defaultValue": {
+		"message": "默认值"
+	},
+	"servers.hosting.deletePort": {
+		"message": "正在删除端口分配"
+	},
+	"servers.hosting.deleted": {
+		"message": "文件已删除"
+	},
+	"servers.hosting.different": {
+		"message": "你的服务器已处于该套餐中，请选择其他套餐。"
+	},
+	"servers.hosting.difficulty": {
+		"message": "难度"
+	},
+	"servers.hosting.discount": {
+		"message": "立省 16%"
+	},
+	"servers.hosting.dismiss": {
+		"message": "关闭通知时出错"
+	},
+	"servers.hosting.dns": {
+		"message": "DNS 记录"
+	},
+	"servers.hosting.domain": {
+		"message": "设置你的个人域名，通过自定义 DNS 记录连接到你的服务器。"
+	},
+	"servers.hosting.domainError": {
+		"message": "检查可用性时出错"
+	},
+	"servers.hosting.domainUsed": {
+		"message": "你输入的子域名已被占用。"
+	},
+	"servers.hosting.downgrade": {
+		"message": "无需付款。你的降级将在当前计费周期结束时生效。"
+	},
+	"servers.hosting.drop": {
+		"message": "移除客户端模组"
+	},
+	"servers.hosting.dropDescription": {
+		"message": "安装整合包时直接移除仅限客户端的文件，而非在服务器上保留为禁用状态。从下次安装起生效。"
+	},
+	"servers.hosting.dropError": {
+		"message": "更新“移除客户端模组”设置失败"
+	},
+	"servers.hosting.emptyName": {
+		"message": "服务器名称不能为空。"
+	},
+	"servers.hosting.error": {
+		"message": "发生错误。"
+	},
+	"servers.hosting.errorMessage": {
+		"message": "错误信息"
+	},
+	"servers.hosting.errorName": {
+		"message": "错误名称"
+	},
+	"servers.hosting.errors": {
+		"message": "错误"
+	},
+	"servers.hosting.eula": {
+		"message": "Minecraft EULA"
+	},
+	"servers.hosting.example": {
+		"message": "一个 Minecraft 服务器"
+	},
+	"servers.hosting.exportDns": {
+		"message": "导出"
+	},
+	"servers.hosting.extraPorts": {
+		"message": "为地图网页查看器或语音聊天模组等需要公网访问的功能创建额外端口。"
+	},
+	"servers.hosting.failure": {
+		"message": "出了点问题"
+	},
+	"servers.hosting.failureShort": {
+		"message": "出了点问题..."
+	},
+	"servers.hosting.fileDeleted": {
+		"message": "你的文件已被删除。"
+	},
+	"servers.hosting.files": {
+		"message": "文件"
+	},
+	"servers.hosting.flight": {
+		"message": "允许飞行"
+	},
+	"servers.hosting.folder": {
+		"message": "打开文件夹"
+	},
+	"servers.hosting.free": {
+		"message": "此子域名可用。"
+	},
+	"servers.hosting.gamemode": {
+		"message": "游戏模式"
+	},
+	"servers.hosting.hideExtra": {
+		"message": "隐藏额外版本"
+	},
+	"servers.hosting.hidePassword": {
+		"message": "隐藏密码"
+	},
+	"servers.hosting.hostname": {
+		"message": "主机名"
+	},
+	"servers.hosting.icon": {
+		"message": "图标"
+	},
+	"servers.hosting.id": {
+		"message": "服务器 ID"
+	},
+	"servers.hosting.info": {
+		"message": "信息"
+	},
+	"servers.hosting.installing": {
+		"message": "正在安装..."
+	},
+	"servers.hosting.java": {
+		"message": "Java 版本"
+	},
+	"servers.hosting.javaDescription": {
+		"message": "你的服务器所使用的 Java 版本。"
+	},
+	"servers.hosting.large": {
+		"message": "大"
+	},
+	"servers.hosting.launchSftp": {
+		"message": "启动 SFTP"
+	},
+	"servers.hosting.linked": {
+		"message": "已关联至"
+	},
+	"servers.hosting.loading": {
+		"message": "正在加载..."
+	},
+	"servers.hosting.maxPlayers": {
+		"message": "最大玩家数"
+	},
+	"servers.hosting.medalExpiry": {
+		"message": "你的 Medal 合作 Modrinth 服务器将在 {days} 天 {hours} 小时 {minutes} 分 {seconds} 秒后到期。"
+	},
+	"servers.hosting.medium": {
+		"message": "中"
+	},
+	"servers.hosting.memory": {
+		"message": "内存"
+	},
+	"servers.hosting.message": {
+		"message": "错误信息"
+	},
+	"servers.hosting.missing": {
+		"message": "缺失备份包错误"
+	},
+	"servers.hosting.missingProperties": {
+		"message": "server.properties 中缺少部分预期属性——这通常意味着服务器尚未完成首次启动。"
+	},
+	"servers.hosting.mode": {
+		"message": "{value, select, survival {生存} creative {创造} hardcore {极限} peaceful {和平} easy {简单} normal {普通} hard {困难} other {{value}}}"
+	},
+	"servers.hosting.month": {
+		"message": "月"
+	},
+	"servers.hosting.monthly": {
+		"message": "按月计费"
+	},
+	"servers.hosting.more": {
+		"message": "更多服务器选项"
+	},
+	"servers.hosting.motd": {
+		"message": "服务器标语（MOTD）"
+	},
+	"servers.hosting.moved": {
+		"message": "已移动"
+	},
+	"servers.hosting.movedTo": {
+		"message": "已移动至 {path}"
+	},
+	"servers.hosting.name": {
+		"message": "名称"
+	},
+	"servers.hosting.nameScope": {
+		"message": "此名称仅在 Modrinth 上可见。"
+	},
+	"servers.hosting.networkDetails": {
+		"message": "我们无法加载你服务器的网络设置。已知信息如下："
+	},
+	"servers.hosting.networkError": {
+		"message": "加载网络设置失败"
+	},
+	"servers.hosting.newMethod": {
+		"message": "使用新的付款方式"
+	},
+	"servers.hosting.noBackup": {
+		"message": "当前备份为空"
+	},
+	"servers.hosting.noMethod": {
+		"message": "未选择付款方式"
+	},
+	"servers.hosting.noProperties": {
+		"message": "未找到属性"
+	},
+	"servers.hosting.noRam": {
+		"message": "此地区暂无 {ram} GB 内存的套餐可用。"
+	},
+	"servers.hosting.noRepo": {
+		"message": "此服务器没有备份仓库。"
+	},
+	"servers.hosting.node": {
+		"message": "节点"
+	},
+	"servers.hosting.nodeIssue": {
+		"message": "托管你服务器的节点暂时不可用，我们正在努力解决此问题。"
+	},
+	"servers.hosting.original": {
+		"message": "原始错误"
+	},
+	"servers.hosting.otherProperties": {
+		"message": "可在<files>“文件”标签页</files>中编辑 server.properties 的其他属性。"
+	},
+	"servers.hosting.overview": {
+		"message": "概览"
+	},
+	"servers.hosting.packs": {
+		"message": "读取所有备份包数据（非常慢）"
+	},
+	"servers.hosting.password": {
+		"message": "密码"
+	},
+	"servers.hosting.payMonthly": {
+		"message": "按月支付"
+	},
+	"servers.hosting.payQuarterly": {
+		"message": "按季支付"
+	},
+	"servers.hosting.payment": {
+		"message": "付款方式"
+	},
+	"servers.hosting.perMonth": {
+		"message": "/ 月"
+	},
+	"servers.hosting.performance": {
+		"message": "性能"
+	},
+	"servers.hosting.plan": {
+		"message": "套餐"
+	},
+	"servers.hosting.plans": {
+		"message": "查看套餐"
+	},
+	"servers.hosting.platform": {
+		"message": "平台"
+	},
+	"servers.hosting.play": {
+		"message": "游玩"
+	},
+	"servers.hosting.players": {
+		"message": "玩家"
+	},
+	"servers.hosting.port": {
+		"message": "端口"
+	},
+	"servers.hosting.ports": {
+		"message": "端口分配"
+	},
+	"servers.hosting.prepareDesc": {
+		"message": "你的服务器硬件正在准备中，很快即可使用！"
+	},
+	"servers.hosting.preparing": {
+		"message": "我们正在准备你的服务器"
+	},
+	"servers.hosting.primary": {
+		"message": "主分配"
+	},
+	"servers.hosting.promo": {
+		"message": "想和<friends>好友</friends>一起玩吗？"
+	},
+	"servers.hosting.promoDesc": {
+		"message": "只需轻点几下即可通过 Modrinth 创建服务器。"
+	},
+	"servers.hosting.propertiesFailed": {
+		"message": "更新服务器属性失败"
+	},
+	"servers.hosting.propertiesHelp": {
+		"message": "在此编辑服务器设置。打开<files>文件</files>可编辑完整文件。详情请参阅 <wiki>Minecraft Wiki</wiki>。"
+	},
+	"servers.hosting.propertiesSaved": {
+		"message": "你的服务器属性已成功更改。"
+	},
+	"servers.hosting.propertiesUpdated": {
+		"message": "服务器属性已更新"
+	},
+	"servers.hosting.prorated": {
+		"message": "Modrinth 托管（{plan}）— 按 {days, plural, one {# 天} other {# 天}}折算"
+	},
+	"servers.hosting.quarter": {
+		"message": "3 个月"
+	},
+	"servers.hosting.quarterly": {
+		"message": "按季计费"
+	},
+	"servers.hosting.queue": {
+		"message": "此操作完成后即可开始其他操作。此页面会自动刷新。"
+	},
+	"servers.hosting.radius": {
+		"message": "保护半径"
+	},
+	"servers.hosting.raw": {
+		"message": "原始结果"
+	},
+	"servers.hosting.recommendation": {
+		"message": "建议操作"
+	},
+	"servers.hosting.reconnect": {
+		"message": "请稍候，我们正在重新连接到你的服务器。"
+	},
+	"servers.hosting.recurring": {
+		"message": "点击“订阅”即表示你正在购买自动续费订阅。"
+	},
+	"servers.hosting.region": {
+		"message": "地区"
+	},
+	"servers.hosting.register": {
+		"message": "登录或创建账号"
+	},
+	"servers.hosting.reload": {
+		"message": "重新加载"
+	},
+	"servers.hosting.remove": {
+		"message": "端口分配已移除"
+	},
+	"servers.hosting.removed": {
+		"message": "你的端口分配已被移除。"
+	},
+	"servers.hosting.renameError": {
+		"message": "重命名备份时出错"
+	},
+	"servers.hosting.renamed": {
+		"message": "已重命名"
+	},
+	"servers.hosting.renamedTo": {
+		"message": "已重命名为 {name}"
+	},
+	"servers.hosting.renaming": {
+		"message": "正在重命名..."
+	},
+	"servers.hosting.renew": {
+		"message": "从今天起，每 {period} 将向你收取 {price}，直至你取消订阅。你可随时在设置中取消。"
+	},
+	"servers.hosting.repairs": {
+		"message": "修复"
+	},
+	"servers.hosting.repoCheck": {
+		"message": "检查备份仓库是否损坏并进行修复。操作运行期间，仓库的备份将暂停。"
+	},
+	"servers.hosting.repoLoading": {
+		"message": "正在加载备份仓库…"
+	},
+	"servers.hosting.repository": {
+		"message": "备份仓库修复"
+	},
+	"servers.hosting.reserve": {
+		"message": "端口分配已预留"
+	},
+	"servers.hosting.reserved": {
+		"message": "你的端口分配已预留。"
+	},
+	"servers.hosting.reset": {
+		"message": "重置"
+	},
+	"servers.hosting.resetIcon": {
+		"message": "重置图标"
+	},
+	"servers.hosting.resourcePack": {
+		"message": "资源包"
+	},
+	"servers.hosting.resources": {
+		"message": "存储空间和共享 CPU 核心数取决于你选择的内存大小，无法单独配置。"
+	},
+	"servers.hosting.restoreError": {
+		"message": "恢复备份失败"
+	},
+	"servers.hosting.restoreWarning": {
+		"message": "恢复服务器将替换当前的世界和服务器文件。自该备份以来所做的任何更改都将永久丢失。"
+	},
+	"servers.hosting.results": {
+		"message": "检查结果"
+	},
+	"servers.hosting.retry": {
+		"message": "重试"
+	},
+	"servers.hosting.review": {
+		"message": "查看"
+	},
+	"servers.hosting.run": {
+		"message": "运行"
+	},
+	"servers.hosting.runtime": {
+		"message": "Java 运行时"
+	},
+	"servers.hosting.runtimeDescription": {
+		"message": "你的服务器将使用的 Java 运行时。"
+	},
+	"servers.hosting.safe": {
+		"message": "你的数据安全无虞。问题解决后，你的服务器将立即恢复在线。"
+	},
+	"servers.hosting.save": {
+		"message": "保存更改"
+	},
+	"servers.hosting.search": {
+		"message": "搜索服务器属性"
+	},
+	"servers.hosting.searchEmpty": {
+		"message": "没有匹配“{query}”的属性。"
+	},
+	"servers.hosting.searchHint": {
+		"message": "搜索服务器属性..."
+	},
+	"servers.hosting.selectPayment": {
+		"message": "选择付款方式"
+	},
+	"servers.hosting.server": {
+		"message": "服务器"
+	},
+	"servers.hosting.serverAddress": {
+		"message": "服务器地址"
+	},
+	"servers.hosting.serverName": {
+		"message": "服务器名称"
+	},
+	"servers.hosting.settings": {
+		"message": "服务器设置"
+	},
+	"servers.hosting.settingsFailed": {
+		"message": "更新服务器设置失败"
+	},
+	"servers.hosting.settingsSaved": {
+		"message": "你的服务器设置已成功更改。"
+	},
+	"servers.hosting.settingsUpdated": {
+		"message": "服务器设置已更新"
+	},
+	"servers.hosting.showAll": {
+		"message": "显示所有版本"
+	},
+	"servers.hosting.showPassword": {
+		"message": "显示密码"
+	},
+	"servers.hosting.signIn": {
+		"message": "登录以继续购买"
+	},
+	"servers.hosting.slow": {
+		"message": "不推荐。将下载并校验每一个备份包，在大型仓库上可能需要数小时。仅在常规检查通过但恢复仍然失败时使用。"
+	},
+	"servers.hosting.small": {
+		"message": "小"
+	},
+	"servers.hosting.soon": {
+		"message": "即将推出"
+	},
+	"servers.hosting.spawn": {
+		"message": "启用出生点保护"
+	},
+	"servers.hosting.stack": {
+		"message": "堆栈追踪"
+	},
+	"servers.hosting.started": {
+		"message": "，已启动"
+	},
+	"servers.hosting.starting": {
+		"message": "每月 {price} 起"
+	},
+	"servers.hosting.startingServer": {
+		"message": "正在启动服务器..."
+	},
+	"servers.hosting.stopFirst": {
+		"message": "恢复备份前请先停止服务器。"
+	},
+	"servers.hosting.stopping": {
+		"message": "正在停止"
+	},
+	"servers.hosting.storage": {
+		"message": "存储空间"
+	},
+	"servers.hosting.stripe": {
+		"message": "加载 Stripe 付款界面时出错。"
+	},
+	"servers.hosting.subdomainChars": {
+		"message": "子域名只能包含字母、数字和连字符。"
+	},
+	"servers.hosting.subdomainLength": {
+		"message": "子域名长度至少为 5 个字符。"
+	},
+	"servers.hosting.subdomainTaken": {
+		"message": "子域名不可用"
+	},
+	"servers.hosting.subscribe": {
+		"message": "订阅"
+	},
+	"servers.hosting.support": {
+		"message": "如果重新加载无效，请联系 Modrinth 支持团队。"
+	},
+	"servers.hosting.suspended": {
+		"message": "服务器已暂停"
+	},
+	"servers.hosting.taken": {
+		"message": "此子域名已被占用。"
+	},
+	"servers.hosting.tax": {
+		"message": "税费"
+	},
+	"servers.hosting.textCopied": {
+		"message": "已复制文本"
+	},
+	"servers.hosting.timestamp": {
+		"message": "时间戳"
+	},
+	"servers.hosting.tooFast": {
+		"message": "你创建备份过于频繁，请稍候再试。"
+	},
+	"servers.hosting.total": {
+		"message": "总计"
+	},
+	"servers.hosting.type": {
+		"message": "类型"
+	},
+	"servers.hosting.typeHere": {
+		"message": "在此输入..."
+	},
+	"servers.hosting.unavailable": {
+		"message": "服务器节点不可用"
+	},
+	"servers.hosting.unknown": {
+		"message": "未知"
+	},
+	"servers.hosting.unsaved": {
+		"message": "你有未保存的更改。"
+	},
+	"servers.hosting.update": {
+		"message": "端口分配已更新"
+	},
+	"servers.hosting.updateError": {
+		"message": "尝试更新服务器设置时发生错误。"
+	},
+	"servers.hosting.updatePort": {
+		"message": "更新端口分配"
+	},
+	"servers.hosting.updated": {
+		"message": "你的端口分配已更新。"
+	},
+	"servers.hosting.upgrade": {
+		"message": "今天将按当前计费周期的剩余时间向你收费。周期结束后，你的订阅将按每 {period} {price}（另加适用税费）自动续费，直至你取消订阅。你可随时在设置中取消。"
+	},
+	"servers.hosting.upgradeDesc": {
+		"message": "你的服务器硬件正在升级中，很快将恢复在线！"
+	},
+	"servers.hosting.upgradePlan": {
+		"message": "升级"
+	},
+	"servers.hosting.upgrading": {
+		"message": "服务器升级中"
+	},
+	"servers.hosting.uploadIcon": {
+		"message": "上传图标"
+	},
+	"servers.hosting.username": {
+		"message": "用户名"
+	},
+	"servers.hosting.verifyDomain": {
+		"message": "验证子域名是否可用失败。"
+	},
+	"servers.hosting.versions": {
+		"message": "游戏版本"
+	},
+	"servers.hosting.whitelist": {
+		"message": "启用白名单"
+	},
+	"servers.hosting.wsAuth": {
+		"message": "WebSocket 身份验证失败，请尝试刷新页面。"
+	},
+	"servers.hosting.year": {
+		"message": "年"
+	},
 	"servers.list-empty.no-servers-description": {
 		"message": "在 Noctrinth 中一站式安装模组、邀请好友并一起游玩。"
 	},
 	"servers.list-empty.play-with-friends-description": {
 		"message": "邀请好友通过 Noctrinth 一键加入并游玩你的服务器。"
+	},
+	"servers.manage.local.actions-label": {
+		"message": "服务器操作"
+	},
+	"servers.manage.local.delete.button": {
+		"message": "删除服务器"
+	},
+	"servers.manage.local.delete.confirm": {
+		"message": "确定要从你的电脑永久删除“{name}”及其所有本地文件和备份吗？"
+	},
+	"servers.manage.local.delete.title": {
+		"message": "删除服务器"
+	},
+	"servers.manage.local.open-folder.button": {
+		"message": "打开文件夹"
+	},
+	"servers.settings.advanced.local.folder.open": {
+		"message": "打开文件夹"
+	},
+	"servers.settings.advanced.local.folder.title": {
+		"message": "服务器文件夹"
+	},
+	"servers.settings.advanced.local.memory.description": {
+		"message": "分配给此本地服务器的最大内存（最高 {max} MiB）。更改后请重启服务器。"
+	},
+	"servers.settings.advanced.local.memory.save": {
+		"message": "保存"
+	},
+	"servers.settings.advanced.local.memory.saved-title": {
+		"message": "内存上限已更新"
+	},
+	"servers.settings.advanced.local.memory.title": {
+		"message": "内存分配（RAM）"
+	},
+	"servers.settings.network.local.addresses.lan": {
+		"message": "局域网（LAN）"
+	},
+	"servers.settings.network.local.addresses.this-pc": {
+		"message": "本机"
+	},
+	"servers.settings.network.local.addresses.title": {
+		"message": "连接地址"
+	},
+	"servers.settings.network.local.lan.description": {
+		"message": "绑定到所有网络接口（0.0.0.0），以便局域网内的玩家加入。"
+	},
+	"servers.settings.network.local.lan.title": {
+		"message": "允许通过网络建立连接"
+	},
+	"servers.settings.network.local.port.description": {
+		"message": "Minecraft 服务器使用的 TCP 端口（默认：25565）。更改后请重启。"
+	},
+	"servers.settings.network.local.port.title": {
+		"message": "服务器端口"
+	},
+	"servers.settings.network.local.save": {
+		"message": "保存"
+	},
+	"servers.settings.network.local.saved-title": {
+		"message": "网络设置已保存"
 	},
 	"settings.billing.charges.interval": {
 		"message": "{interval, select, fiveDays {5 天试用} monthly {按月} quarterly {按季} yearly {按年} other {{interval}}}"

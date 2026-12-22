@@ -1334,9 +1334,6 @@
   "app.library.leave-shared-instance.modal.header": {
     "message": "{count, plural, other {离开#个共享实例}}"
   },
-  "app.library.search.instances-placeholder": {
-    "message": "搜索{count, plural, one {# 个实例} other {# 个实例}}……"
-  },
   "app.library.search.label": {
     "message": "搜索实例"
   },

@@ -1334,9 +1334,6 @@
   "app.library.leave-shared-instance.modal.header": {
     "message": "{count, plural, one {Geteilte Instanz verlassen} other {# geteilte Instanzen verlassen}}"
   },
-  "app.library.search.instances-placeholder": {
-    "message": "{count, plural, one {# Sicherung} other {# Sicherungen}} durchsuchen..."
-  },
   "app.library.search.label": {
     "message": "Instanzen durchsuchen"
   },

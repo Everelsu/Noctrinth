@@ -32,41 +32,45 @@ function tags(displayOnly: boolean) {
 </script>
 
 <template>
-	<ProjectCard
-		:link="ctx.links.project(hit)"
-		:title="hit.name"
-		:icon-url="hit.icon_url ?? undefined"
-		:author="{
-			name: hit.organization == null ? hit.author : hit.organization,
-			link:
-				hit.organization_id == null
-					? `/user/${encodeURIComponent(hit.author_id ?? hit.author)}`
-					: ctx.links.organization(hit.organization_id),
-		}"
-		:date-updated="hit.date_modified"
-		:date-published="hit.date_created"
-		:displayed-date="view.sort.value.name === 'newest' ? 'published' : 'updated'"
-		:downloads="hit.downloads"
-		:summary="hit.summary"
-		:tags="tags(true)"
-		:all-tags="tags(false)"
-		:deprioritized-tags="view.deprioritizedTags.value"
-		:exclude-loaders="view.excludeLoaders.value"
-		:followers="hit.follows"
-		:banner="hit.featured_gallery ?? undefined"
-		:color="hit.color ?? undefined"
-		:environment="
-			['mod', 'modpack'].includes(ctx.projectType.value)
-				? hit.project_loader_fields?.environment?.[0]
-				: undefined
-		"
-		:layout="view.layout.value"
+	<div
+		class="contents"
 		@contextmenu.prevent.stop="(event: MouseEvent) => ctx.onContextMenu?.(event, hit)"
-		@mouseenter="ctx.onHover?.(hit)"
-		@mouseleave="ctx.onHoverEnd?.()"
 	>
-		<template v-if="actions.length" #actions>
-			<CardActions :actions="actions" />
-		</template>
-	</ProjectCard>
+		<ProjectCard
+			:link="ctx.links.project(hit)"
+			:title="hit.name"
+			:icon-url="hit.icon_url ?? undefined"
+			:author="{
+				name: hit.organization == null ? hit.author : hit.organization,
+				link:
+					hit.organization_id == null
+						? `/user/${encodeURIComponent(hit.author_id ?? hit.author)}`
+						: ctx.links.organization(hit.organization_id),
+			}"
+			:date-updated="hit.date_modified"
+			:date-published="hit.date_created"
+			:displayed-date="view.sort.value.name === 'newest' ? 'published' : 'updated'"
+			:downloads="hit.downloads"
+			:summary="hit.summary"
+			:tags="tags(true)"
+			:all-tags="tags(false)"
+			:deprioritized-tags="view.deprioritizedTags.value"
+			:exclude-loaders="view.excludeLoaders.value"
+			:followers="hit.follows"
+			:banner="hit.featured_gallery ?? undefined"
+			:color="hit.color ?? undefined"
+			:environment="
+				['mod', 'modpack'].includes(ctx.projectType.value)
+					? hit.project_loader_fields?.environment?.[0]
+					: undefined
+			"
+			:layout="view.layout.value"
+			@mouseenter="ctx.onHover?.(hit)"
+			@mouseleave="ctx.onHoverEnd?.()"
+		>
+			<template v-if="actions.length" #actions>
+				<CardActions :actions="actions" />
+			</template>
+		</ProjectCard>
+	</div>
 </template>

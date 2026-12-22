@@ -1,10 +1,16 @@
 import type { Labrinth } from '@modrinth/api-client'
 import {
+	BookmarkIcon,
 	CheckIcon,
+	ClipboardCopyIcon,
 	CurseForgeIcon,
+	DownloadIcon,
+	GlobeIcon,
+	HeartIcon,
 	PlugIcon,
 	PlusIcon,
 	SpinnerIcon,
+	StarIcon,
 	TrashIcon,
 } from '@modrinth/assets'
 import type {
@@ -16,6 +22,7 @@ import type {
 	BrowseSearchResults,
 	BrowseTags,
 	BrowseToggle,
+	ButtonMenuOption,
 	CardAction,
 	ComboboxOption,
 	ServerInstallRequest,
@@ -57,21 +64,28 @@ import {
 	curseforgeEnabled,
 	curseforgeIdOf,
 	curseforgeKeys,
+	curseforgeNumericId,
 	curseforgeProjectQueryOptions,
 	curseforgeSearch,
+	type CurseforgeSearchHit,
 	isCurseforgeContent,
 	isCurseforgeId,
+	useCurseforgeFavorites,
 } from '@/helpers/curseforge'
 import { curseforgeSettings } from '@/helpers/curseforge-settings'
 import { get_content_items, remove_project } from '@/helpers/instance'
+import { followProject, getUserFollowedProjects, unfollowProject } from '@/helpers/modrinth-api'
+import { get as getCreds } from '@/helpers/mr_auth.ts'
 import {
 	invokePluginAction,
 	pluginContentSources,
 	searchPluginContentSource,
 } from '@/helpers/noctrinth-plugins'
+import { openExternalUrl } from '@/platform/external-links'
 import { injectContentInstall } from '@/providers/content-install'
 import { injectServerInstall } from '@/providers/server-install'
 
+import { downloadProjectFileToDisk } from './download-project-file'
 import { browseTagsQueryOptions, installedProjectIdsQueryOptions, settleQuery } from './queries'
 import type { AppBrowseTargets } from './use-app-browse-targets'
 import { useAppServerBrowse } from './use-app-server-browse'
@@ -149,6 +163,46 @@ const messages = defineMessages({
 	},
 	shadersProjectType: { id: 'app.browse.project-type.shaders', defaultMessage: 'Shaders' },
 	serversProjectType: { id: 'app.browse.project-type.servers', defaultMessage: 'Servers' },
+	saveToCollection: {
+		id: 'app.browse.context.save-to-collection',
+		defaultMessage: 'Save to collection',
+	},
+	signInToFollow: {
+		id: 'app.project.sign-in-to-follow',
+		defaultMessage: 'Sign in to follow',
+	},
+	signInToSave: {
+		id: 'app.collection.save-button.sign-in',
+		defaultMessage: 'Sign in to Modrinth to save projects.',
+	},
+	downloadFile: {
+		id: 'app.browse.context.download-file',
+		defaultMessage: 'Download file…',
+	},
+	downloadUnavailable: {
+		id: 'app.browse.context.download-unavailable',
+		defaultMessage: 'No downloadable file was found for this project.',
+	},
+	downloadSaved: {
+		id: 'app.browse.context.download-saved',
+		defaultMessage: 'File downloaded',
+	},
+	openOnCurseforge: {
+		id: 'app.browse.context.open-on-curseforge',
+		defaultMessage: 'Open on CurseForge',
+	},
+	addFavorite: {
+		id: 'app.curseforge.project.add-favorite',
+		defaultMessage: 'Add to favorites',
+	},
+	removeFavorite: {
+		id: 'app.curseforge.project.remove-favorite',
+		defaultMessage: 'Remove from favorites',
+	},
+	linkCopied: {
+		id: 'app.project.copy-link.copied',
+		defaultMessage: 'Link copied to clipboard',
+	},
 })
 
 export function useBrowseTags() {
@@ -192,12 +246,26 @@ function prefetchInstallProjectVersions(projectId: string) {
 export function useAppBrowseManager({
 	tags,
 	targets,
+	openSaveToCollection,
 }: {
 	tags: Readonly<Ref<BrowseTags>>
 	targets: AppBrowseTargets
+	openSaveToCollection?: (projectId: string, projectTitle: string, event?: MouseEvent) => void
 }) {
 	const { formatMessage } = useVIntl()
-	const { handleError } = injectNotificationManager()
+	const { handleError, addNotification } = injectNotificationManager()
+	const curseforgeFavorites = useCurseforgeFavorites()
+	const currentUserId = ref<string | null>(null)
+	const followedProjectIds = ref<Set<string>>(new Set())
+
+	void getCreds()
+		.then(async (creds) => {
+			if (!creds) return
+			currentUserId.value = creds.user_id
+			const followed = await getUserFollowedProjects(creds.user_id).catch(() => [])
+			followedProjectIds.value = new Set(followed.map((p) => p.id))
+		})
+		.catch(() => {})
 	const { installingServerProjects, playServerProject, showAddServerToInstanceModal } =
 		injectServerInstall()
 	const { install: installVersion } = injectContentInstall()
@@ -1243,11 +1311,131 @@ export function useAppBrowseManager({
 		onHover: prefetchCurseforgeProject,
 		onHoverEnd: () => clearTimeout(hoverPrefetchTimer),
 		onContextMenu: (event, hit) => {
-			if (!hit.project_id.startsWith('plugin:') && ftbId(hit.project_id) === null) {
-				appServerBrowse.handleRightClick(event, hit)
-			}
+			if (hit.project_id.startsWith('plugin:') || ftbId(hit.project_id) !== null) return
+			openProjectContextMenu(event, hit)
 		},
 	})
+
+	function openProjectContextMenu(event: MouseEvent, hit: BrowseHit) {
+		const isCf = isCurseforgeId(hit.project_id)
+		const isServer = hit.project_types?.includes('minecraft_java_server')
+		const projectUrl = isCf
+			? ((hit as CurseforgeSearchHit).website_url ??
+				`https://www.curseforge.com/projects/${curseforgeNumericId(hit.project_id)}`)
+			: `https://modrinth.com/${hit.project_types?.[0] ?? 'project'}/${hit.slug ?? hit.project_id}`
+
+		const menuOptions: ButtonMenuOption[] = []
+
+		if (isCf) {
+			const fav = curseforgeFavorites.isFavorite(hit.project_id)
+			menuOptions.push({
+				id: 'favorite',
+				label: formatMessage(fav ? messages.removeFavorite : messages.addFavorite),
+				icon: StarIcon,
+				action: () => curseforgeFavorites.toggleFavorite(hit.project_id),
+			})
+		} else {
+			const signedIn = !!currentUserId.value
+			const following = followedProjectIds.value.has(hit.project_id)
+			menuOptions.push({
+				id: 'follow',
+				label: formatMessage(
+					following ? commonMessages.unfollowButton : commonMessages.followButton,
+				),
+				icon: HeartIcon,
+				disabled: !signedIn,
+				tooltip: !signedIn ? formatMessage(messages.signInToFollow) : undefined,
+				action: async () => {
+					try {
+						if (following) {
+							await unfollowProject(hit.project_id)
+							const next = new Set(followedProjectIds.value)
+							next.delete(hit.project_id)
+							followedProjectIds.value = next
+						} else {
+							await followProject(hit.project_id)
+							const next = new Set(followedProjectIds.value)
+							next.add(hit.project_id)
+							followedProjectIds.value = next
+						}
+					} catch (error) {
+						handleError(error)
+					}
+				},
+			})
+
+			if (openSaveToCollection) {
+				menuOptions.push({
+					id: 'save_to_collection',
+					label: formatMessage(messages.saveToCollection),
+					icon: BookmarkIcon,
+					disabled: !signedIn,
+					tooltip: !signedIn ? formatMessage(messages.signInToSave) : undefined,
+					action: () => openSaveToCollection(hit.project_id, hit.name ?? hit.slug ?? '', event),
+				})
+			}
+		}
+
+		if (!isServer) {
+			menuOptions.push({
+				id: 'download_file',
+				label: formatMessage(messages.downloadFile),
+				icon: DownloadIcon,
+				action: async () => {
+					try {
+						const outcome = await downloadProjectFileToDisk({
+							hit,
+							projectType: projectType.value,
+							selectedFilters: view.filters.value,
+							providedFilters: providedFilters.value,
+							overriddenProvidedFilterTypes: view.overriddenProvidedFilterTypes.value,
+						})
+						if (outcome === 'unavailable') {
+							addNotification({
+								title: hit.name ?? hit.slug ?? '',
+								text: formatMessage(messages.downloadUnavailable),
+								type: 'warning',
+							})
+						} else if (outcome === 'saved') {
+							addNotification({
+								title: formatMessage(messages.downloadSaved),
+								text: hit.name ?? hit.slug ?? '',
+								type: 'success',
+							})
+						}
+					} catch (error) {
+						handleError(error)
+					}
+				},
+			})
+		}
+
+		menuOptions.push(
+			{ type: 'divider' },
+			{
+				id: 'open_link',
+				label: formatMessage(
+					isCf ? messages.openOnCurseforge : commonMessages.openInModrinthButton,
+				),
+				icon: GlobeIcon,
+				action: () => void openExternalUrl(projectUrl),
+			},
+			{
+				id: 'copy_link',
+				label: formatMessage(commonMessages.copyLinkButton),
+				icon: ClipboardCopyIcon,
+				action: () => {
+					void navigator.clipboard.writeText(projectUrl)
+					addNotification({
+						title: formatMessage(messages.linkCopied),
+						type: 'success',
+					})
+				},
+			},
+		)
+
+		appServerBrowse.contextMenuRef.value?.open(event, menuOptions)
+	}
 
 	return {
 		contextMenuRef: appServerBrowse.contextMenuRef,

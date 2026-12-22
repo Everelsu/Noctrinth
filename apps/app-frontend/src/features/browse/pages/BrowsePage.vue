@@ -16,6 +16,7 @@ import {
 } from '@modrinth/ui'
 import { computed, ref } from 'vue'
 
+import SaveToCollectionModal from '@/components/ui/modal/SaveToCollectionModal.vue'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import InstanceHeaderBadges from '@/features/instances/InstanceHeaderBadges.vue'
 import InstanceMetadataItems from '@/features/instances/InstanceMetadataItems.vue'
@@ -49,6 +50,7 @@ const { formatMessage } = useVIntl()
 const appSettings = useAppSettings()
 
 const setupModal = ref<ServerSetupModalHandle | null>(null)
+const saveToCollectionModal = ref<InstanceType<typeof SaveToCollectionModal> | null>(null)
 const browseTags = useBrowseTags()
 const targets = useAppBrowseTargets({ setupModal })
 const { active, server, target } = targets
@@ -67,7 +69,12 @@ const {
 	availablePluginSources,
 	activePluginSourceId,
 	isFtb,
-} = useAppBrowseManager({ tags: browseTags.tags, targets })
+} = useAppBrowseManager({
+	tags: browseTags.tags,
+	targets,
+	openSaveToCollection: (projectId, projectTitle, event) =>
+		saveToCollectionModal.value?.show(projectId, projectTitle, event),
+})
 
 const activeBrowseSource = computed(() =>
 	browseSourceOptions.value.find((option) => option.value === browseSource.value),
@@ -174,6 +181,7 @@ const browseSourceMenuOptions = computed<ButtonMenuOption[]>(() =>
 						<GlobeIcon /> {{ option.label }} <ExternalIcon />
 					</template>
 				</ContextMenu>
+				<SaveToCollectionModal ref="saveToCollectionModal" />
 			</template>
 		</BrowsePageLayout>
 		<ServerInstallSetupModal

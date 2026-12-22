@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
 	BoxIcon,
+	BoxPlusIcon,
 	CalendarIcon,
 	EditIcon,
 	ExternalIcon,
@@ -51,6 +52,7 @@ import { useRoute, useRouter } from 'vue-router'
 import CollectionDeleteModal from '@/components/ui/modal/CollectionDeleteModal.vue'
 import CollectionEditModal from '@/components/ui/modal/CollectionEditModal.vue'
 import { rememberProjects } from '@/features/projects/catalog-queries'
+import CollectionPackModal from '@/features/projects/CollectionPackModal.vue'
 import { invalidateCollectionLists, useFollowingCollection } from '@/features/projects/collections'
 import {
 	type Collection,
@@ -105,6 +107,7 @@ const messages = defineMessages({
 	sortFollowers: { id: 'collection.sort.followers', defaultMessage: 'Followers' },
 	sortUpdated: { id: 'collection.sort.updated', defaultMessage: 'Recently updated' },
 	searchPlaceholder: { id: 'collection.search-placeholder', defaultMessage: 'Search projects...' },
+	createPack: { id: 'collection.pack.action', defaultMessage: 'Create instance from collection' },
 })
 
 const searchQuery = ref('')
@@ -149,6 +152,12 @@ function formatSortOption(option: SortMode): string {
 
 const editModal = ref<InstanceType<typeof CollectionEditModal>>()
 const deleteModal = ref<InstanceType<typeof CollectionDeleteModal>>()
+const packModal = ref<InstanceType<typeof CollectionPackModal>>()
+
+function openPackModal(event: MouseEvent) {
+	if (!collection.value || !projects.value?.length) return
+	packModal.value?.show(event, collection.value.name, projects.value, collection.value.projects)
+}
 
 const id = ref(String(route.params.id))
 const path = ref(route.fullPath)
@@ -328,6 +337,7 @@ async function removeProject(projectId: string) {
 	<div class="w-full min-h-full p-2 !animate-none">
 		<CollectionEditModal ref="editModal" @saved="onEditSaved" />
 		<CollectionDeleteModal ref="deleteModal" @deleted="onDeleted" />
+		<CollectionPackModal ref="packModal" />
 		<div v-if="isPending" class="flex justify-center py-16"><LoadingIndicator /></div>
 		<div v-else-if="!collection" class="py-12 text-center">
 			<Button v-if="isFollowing && !viewer" @click="auth.requestSignIn(route.fullPath)">{{
@@ -369,12 +379,16 @@ async function removeProject(projectId: string) {
 							}}</PageHeaderMetadataItem>
 						</PageHeaderMetadata>
 					</template>
-					<template v-if="!isFollowing" #actions>
+					<template #actions>
 						<PageHeaderActions>
+							<Button v-if="projects?.length" @click="openPackModal">
+								<BoxPlusIcon />{{ formatMessage(messages.createPack) }}
+							</Button>
 							<Button v-if="isOwner" @click="editModal?.show(collection)"
 								><EditIcon />{{ formatMessage(messages.edit) }}</Button
 							>
 							<TeleportOverflowMenu
+								v-if="!isFollowing"
 								:options="options"
 								:label="formatMessage(messages.more)"
 								type="quiet"

@@ -68,6 +68,36 @@
 					"url": "https://api.purpurmc.org/*"
 				},
 				{
+					"url": "https://api.github.com/*"
+				},
+				{
+					"url": "https://gitlab.com/api/v4/*"
+				},
+				{
+					"url": "https://codeberg.org/api/v1/*"
+				},
+				{
+					"url": "https://api.bitbucket.org/2.0/*"
+				},
+				{
+					"url": "https://discord.com/api/v9/invites/*"
+				},
+				{
+					"url": "https://modgrade.com/api/v1/*"
+				},
+				{
+					"url": "https://api.curse.tools/*"
+				},
+				{
+					"url": "https://hangar.papermc.io/api/v1/*"
+				},
+				{
+					"url": "https://api.spiget.org/v2/*"
+				},
+				{
+					"url": "https://api.smithed.dev/v2/*"
+				},
+				{
 					"url": "http://localhost:8000/*"
 				},
 				{

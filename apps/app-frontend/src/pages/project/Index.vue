@@ -8,52 +8,75 @@
 				class="!mb-0 border-x-0 border-t-0 !rounded-none pr-6"
 				@dismiss="dismissGameAwardsVotingDetails"
 			/>
-			<ProjectSidebarCompatibility
-				v-if="!isServerProject"
-				:project="data"
-				:tags="{ loaders: allLoaders, gameVersions: allGameVersions }"
-				:project-v3="projectV3"
-				:variant="sidebarVariant"
-				:class="sidebarSectionClass"
-			/>
-			<ProjectSidebarServerInfo
-				v-if="isServerProject"
-				:project-v3="projectV3"
-				:tags="{ loaders: allLoaders, gameVersions: allGameVersions }"
-				:required-content="serverRequiredContent"
-				:recommended-version="serverRecommendedVersion"
-				:supported-versions="serverSupportedVersions"
-				:loaders="serverModpackLoaders"
-				:ping="serverPing"
-				:status-online="serverStatusOnline"
-				:class="sidebarSectionClass"
-			/>
-			<ProjectSidebarLinks
-				link-target="_blank"
-				:project="data"
-				:project-v3="projectV3"
-				:variant="sidebarVariant"
-				:hide-donation-divider="sidebarRedesign"
-				:class="sidebarSectionClass"
-			/>
-			<ProjectSidebarTags :project="data" :variant="sidebarVariant" :class="sidebarSectionClass" />
-			<ProjectCreators
-				:organization="organization"
-				:members="members"
-				:org-link="(slug) => `/organization/${encodeURIComponent(slug)}`"
-				:user-link="(username) => `/user/${encodeURIComponent(username)}`"
-				:variant="sidebarVariant"
-				:class="sidebarSectionClass"
-			/>
-			<ProjectSidebarDetails
-				:project="data"
+			<ProjectExtrasSidebar
+				:project-id="data.id"
+				:project-title="data.title"
+				:project-slug="data.slug"
+				:project-type="data.project_type"
+				:is-server-project="isServerProject"
+				:authors="projectAuthorNames"
 				:has-versions="data.versions.length > 0"
-				:link-target="`_blank`"
-				:hide-license="isServerProject"
-				:show-followers="isServerProject"
+				:has-links="hasProjectLinks"
+				:has-tags="hasProjectTags"
+				:version-id="activeVersionId"
+				:source-url="data.source_url || projectV3?.link_urls?.source?.url"
+				:discord-url="data.discord_url || projectV3?.link_urls?.discord?.url"
+				:latest-jar-url="latestJarUrl"
 				:variant="sidebarVariant"
-				:class="sidebarSectionClass"
-			/>
+				@open-graph="openDependencyGraph"
+			>
+				<template #compatibility>
+					<ProjectSidebarCompatibility
+						v-if="!isServerProject"
+						:project="data"
+						:tags="{ loaders: allLoaders, gameVersions: allGameVersions }"
+						:project-v3="projectV3"
+						:variant="sidebarVariant"
+					/>
+					<ProjectSidebarServerInfo
+						v-if="isServerProject"
+						:project-v3="projectV3"
+						:tags="{ loaders: allLoaders, gameVersions: allGameVersions }"
+						:required-content="serverRequiredContent"
+						:recommended-version="serverRecommendedVersion"
+						:supported-versions="serverSupportedVersions"
+						:loaders="serverModpackLoaders"
+						:ping="serverPing"
+						:status-online="serverStatusOnline"
+					/>
+				</template>
+				<template #links>
+					<ProjectSidebarLinks
+						link-target="_blank"
+						:project="data"
+						:project-v3="projectV3"
+						:variant="sidebarVariant"
+						:hide-donation-divider="sidebarRedesign"
+					/>
+				</template>
+				<template #tags>
+					<ProjectSidebarTags :project="data" :variant="sidebarVariant" />
+				</template>
+				<template #creators>
+					<ProjectCreators
+						:organization="organization"
+						:members="members"
+						:org-link="(slug) => `/organization/${encodeURIComponent(slug)}`"
+						:user-link="(username) => `/user/${encodeURIComponent(username)}`"
+						:variant="sidebarVariant"
+					/>
+				</template>
+				<template #details>
+					<ProjectSidebarDetails
+						:project="data"
+						:has-versions="data.versions.length > 0"
+						:link-target="`_blank`"
+						:hide-license="isServerProject"
+						:show-followers="isServerProject"
+						:variant="sidebarVariant"
+					/>
+				</template>
+			</ProjectExtrasSidebar>
 		</Teleport>
 		<div class="flex flex-col gap-4 p-6">
 			<StickyBrowseHeader v-if="projectInstallTarget">
@@ -227,8 +250,24 @@
 							},
 						]"
 					/>
-					<div id="project-tabs-actions" class="flex items-center empty:hidden" />
+					<div class="flex flex-wrap items-center gap-2">
+						<Button
+							v-if="!isServerProject && data.versions.length"
+							size="sm"
+							@click="openDependencyGraph"
+						>
+							<ListTreeIcon aria-hidden="true" />{{ formatMessage(messages.dependencyGraph) }}
+						</Button>
+						<div id="project-tabs-actions" class="flex items-center empty:hidden" />
+					</div>
 				</div>
+				<DependencyGraphModal
+					v-if="!isServerProject && data.versions.length"
+					ref="dependencyGraphModal"
+					:project-id="data.id"
+					:project-name="data.title"
+					:project-icon="data.icon_url"
+				/>
 				<RouterView v-slot="{ Component, route: tabRoute }">
 					<div v-if="Component" :key="tabRoute.path" class="nm-page-enter">
 						<div v-if="versionsPending" class="flex justify-center p-8">
@@ -310,6 +349,7 @@ import {
 	ExternalIcon,
 	GlobeIcon,
 	HeartIcon,
+	ListTreeIcon,
 	MoreVerticalIcon,
 	PlayIcon,
 	PlusIcon,
@@ -355,6 +395,7 @@ import InstanceIndicator from '@/components/ui/InstanceIndicator.vue'
 import SaveToCollectionButton from '@/components/ui/SaveToCollectionButton.vue'
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { downloadProjectFileToDisk } from '@/features/browse/download-project-file'
 import { useServerInstallContent } from '@/features/browse/server-install-content'
 import StickyBrowseHeader from '@/features/browse/StickyBrowseHeader.vue'
 import InstanceHeaderBadges from '@/features/instances/InstanceHeaderBadges.vue'
@@ -365,6 +406,8 @@ import {
 	projectOptions,
 	teamOptions,
 } from '@/features/projects/catalog-queries'
+import DependencyGraphModal from '@/features/projects/DependencyGraphModal.vue'
+import ProjectExtrasSidebar from '@/features/projects/extras/ProjectExtrasSidebar.vue'
 import ProjectPageSkeleton from '@/features/projects/ProjectPageSkeleton.vue'
 import { getServerAddress } from '@/features/servers/address'
 import { fetchCachedServerStatus, getFreshCachedServerStatus } from '@/features/servers/queries'
@@ -418,9 +461,6 @@ const queryClient = useQueryClient()
 const appSettings = useAppSettings()
 const sidebarRedesign = computed(() => appSettings.getFeatureFlag('project_sidebar_redesign'))
 const sidebarVariant = computed(() => (sidebarRedesign.value ? 'browse' : 'legacy'))
-const sidebarSectionClass = computed(() =>
-	sidebarRedesign.value ? 'project-sidebar-section' : 'project-sidebar-section-legacy',
-)
 const { formatMessage } = useVIntl()
 
 const messages = defineMessages({
@@ -430,6 +470,10 @@ const messages = defineMessages({
 	descriptionTab: { id: 'app.project.tab.description', defaultMessage: 'Description' },
 	versionsTab: { id: 'app.project.tab.versions', defaultMessage: 'Versions' },
 	galleryTab: { id: 'app.project.tab.gallery', defaultMessage: 'Gallery' },
+	dependencyGraph: {
+		id: 'app.dependency-graph.action',
+		defaultMessage: 'Dependency graph',
+	},
 	loadError: {
 		id: 'app.project.load-error',
 		defaultMessage: 'Project data could not be loaded.',
@@ -454,6 +498,18 @@ const messages = defineMessages({
 	linkCopied: {
 		id: 'app.project.copy-link.copied',
 		defaultMessage: 'Link copied to clipboard',
+	},
+	downloadFile: {
+		id: 'app.browse.context.download-file',
+		defaultMessage: 'Download file…',
+	},
+	downloadUnavailable: {
+		id: 'app.browse.context.download-unavailable',
+		defaultMessage: 'No downloadable file was found for this project.',
+	},
+	downloadSaved: {
+		id: 'app.browse.context.download-saved',
+		defaultMessage: 'File downloaded',
 	},
 })
 
@@ -531,6 +587,20 @@ const versionQuery = useQuery(
 	),
 )
 const versions = computed(() => versionQuery.data.value ?? [])
+const activeVersionId = computed(() =>
+	route.name === 'Version' ? String(route.params.version) : undefined,
+)
+const latestJarUrl = computed(() => {
+	const target = activeVersionId.value
+		? versions.value.find((v) => v.id === activeVersionId.value)
+		: versions.value[0]
+	const file = target?.files?.find((f) => f.primary) ?? target?.files?.[0]
+	return file?.url ?? null
+})
+const dependencyGraphModal = ref()
+function openDependencyGraph(event) {
+	dependencyGraphModal.value?.show(event, activeVersionId.value)
+}
 const versionsPending = computed(() => needsVersions.value && versionQuery.isLoading.value)
 const versionsError = computed(
 	() => needsVersions.value && versionQuery.isError.value && !versionQuery.data.value,
@@ -540,6 +610,35 @@ const members = shallowRef([])
 const categories = shallowRef([])
 const { data: organization } = useQuery(
 	computed(() => organizationOptions(client, queryClient, data.value?.organization ?? '')),
+)
+const projectAuthorNames = computed(() => {
+	const names = new Set()
+	if (organization.value?.name) names.add(organization.value.name)
+	if (organization.value?.slug) names.add(organization.value.slug)
+	for (const member of members.value ?? []) {
+		if (member?.user?.username) names.add(member.user.username)
+	}
+	for (const member of organization.value?.members ?? []) {
+		if (member?.user?.username) names.add(member.user.username)
+	}
+	return [...names]
+})
+const hasProjectLinks = computed(
+	() =>
+		!!(
+			data.value?.issues_url ||
+			data.value?.source_url ||
+			data.value?.wiki_url ||
+			data.value?.discord_url ||
+			data.value?.site_url ||
+			projectV3.value?.link_urls?.site?.url ||
+			projectV3.value?.link_urls?.store?.url ||
+			data.value?.donation_urls?.length
+		),
+)
+const hasProjectTags = computed(
+	() =>
+		!!((data.value?.categories?.length ?? 0) + (data.value?.additional_categories?.length ?? 0)),
 )
 const instance = ref(null)
 const instanceProjects = ref(null)
@@ -782,7 +881,46 @@ const serverProjectHeaderMoreActions = computed(() => [
 		action: reportProject,
 	},
 ])
+async function downloadLatestProjectFile() {
+	if (!data.value) return
+	try {
+		const outcome = await downloadProjectFileToDisk({
+			hit: {
+				project_id: data.value.id,
+				slug: data.value.slug,
+				name: data.value.title,
+				project_types: [data.value.project_type],
+			},
+			projectType: data.value.project_type,
+			selectedFilters: [],
+			providedFilters: [],
+			overriddenProvidedFilterTypes: [],
+		})
+		if (outcome === 'unavailable') {
+			addNotification({
+				title: data.value.title,
+				text: formatMessage(messages.downloadUnavailable),
+				type: 'warning',
+			})
+		} else if (outcome === 'saved') {
+			addNotification({
+				title: formatMessage(messages.downloadSaved),
+				text: data.value.title,
+				type: 'success',
+			})
+		}
+	} catch (err) {
+		handleError(err)
+	}
+}
 const projectHeaderMoreActions = computed(() => [
+	{
+		id: 'download-file',
+		label: formatMessage(messages.downloadFile),
+		icon: DownloadIcon,
+		shown: !!data.value?.versions?.length,
+		action: downloadLatestProjectFile,
+	},
 	{
 		id: 'copy-link',
 		label: formatMessage(commonMessages.copyLinkButton),

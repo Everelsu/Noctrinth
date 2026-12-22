@@ -47,10 +47,15 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { downloadProjectFileToDisk } from '@/features/browse/download-project-file'
+import ProjectExtrasSidebar from '@/features/projects/extras/ProjectExtrasSidebar.vue'
+import { SIDEBAR_HEADING_CLASS } from '@/features/projects/extras/sidebar-layout'
 import ProjectPageSkeleton from '@/features/projects/ProjectPageSkeleton.vue'
 import {
 	curseforgeDescriptionQueryOptions,
 	curseforgeFilesIn,
+	curseforgeFilesQueryOptions,
 	curseforgeIdOf,
 	curseforgeKeys,
 	curseforgeProjectQueryOptions,
@@ -75,6 +80,9 @@ const { formatMessage } = useVIntl()
 const route = useRoute()
 const router = useRouter()
 const queryClient = useQueryClient()
+const appSettings = useAppSettings()
+const sidebarRedesign = computed(() => appSettings.getFeatureFlag('project_sidebar_redesign'))
+const sidebarVariant = computed(() => (sidebarRedesign.value ? 'browse' : 'legacy'))
 const { install: installVersion } = injectContentInstall()
 
 const messages = defineMessages({
@@ -108,10 +116,23 @@ const messages = defineMessages({
 		id: 'app.curseforge.project.load-error',
 		defaultMessage: 'This CurseForge project could not be loaded.',
 	},
+	downloadFile: {
+		id: 'app.browse.context.download-file',
+		defaultMessage: 'Download file…',
+	},
+	downloadUnavailable: {
+		id: 'app.browse.context.download-unavailable',
+		defaultMessage: 'No downloadable file was found for this project.',
+	},
+	downloadSaved: {
+		id: 'app.browse.context.download-saved',
+		defaultMessage: 'File downloaded',
+	},
 })
 
 const projectQuery = useQuery(computed(() => curseforgeProjectQueryOptions(props.id)))
 const descriptionQuery = useQuery(computed(() => curseforgeDescriptionQueryOptions(props.id)))
+const filesQuery = useQuery(computed(() => curseforgeFilesQueryOptions(props.id)))
 const project = computed(() => projectQuery.data.value ?? null)
 /** The search hit that led here, enough to draw the header while loading. */
 const summary = computed(
@@ -278,6 +299,28 @@ function authorLink(username: string) {
 
 const createdAt = computed(() => project.value?.date_created ?? null)
 const updatedAt = computed(() => project.value?.date_modified ?? null)
+const authorNames = computed(() =>
+	(project.value?.authors ?? []).map((a) => a.name).filter(Boolean),
+)
+const hasLinks = computed(
+	() =>
+		!!(
+			linksProject.value &&
+			(linksProject.value.issues_url ||
+				linksProject.value.source_url ||
+				linksProject.value.wiki_url ||
+				linksProject.value.site_url)
+		),
+)
+const latestJarUrl = computed(() => {
+	const files = filesQuery.data.value ?? []
+	const chosen = files.find(
+		(f) => f.launcher_download && f.file_name?.toLowerCase().endsWith('.jar'),
+	)
+	if (!chosen) return null
+	const fileId = String(chosen.id)
+	return `https://edge.forgecdn.net/files/${fileId.slice(0, 4)}/${Number(fileId.slice(4))}/${encodeURIComponent(chosen.file_name)}`
+})
 
 /** What the shared Description and Gallery tabs, and the versions tabs, read. */
 const tabProject = computed(() => ({
@@ -362,18 +405,58 @@ async function copyProjectLink() {
 	}
 }
 
+async function downloadLatestFile() {
+	try {
+		const outcome = await downloadProjectFileToDisk({
+			hit: {
+				project_id: props.id,
+				slug: project.value?.slug ?? props.id,
+				name: headerProject.value?.title ?? props.id,
+				project_types: [projectType.value],
+			} as CurseforgeSearchHit,
+			projectType: projectType.value,
+			selectedFilters: [],
+			providedFilters: [],
+			overriddenProvidedFilterTypes: [],
+		})
+		if (outcome === 'unavailable') {
+			addNotification({
+				title: headerProject.value?.title ?? props.id,
+				text: formatMessage(messages.downloadUnavailable),
+				type: 'warning',
+			})
+		} else if (outcome === 'saved') {
+			addNotification({
+				title: formatMessage(messages.downloadSaved),
+				text: headerProject.value?.title ?? props.id,
+				type: 'success',
+			})
+		}
+	} catch (err) {
+		handleError(err)
+	}
+}
+
 /** The header's ⋮ menu, as a Modrinth project's page has it. */
 const moreActions = computed(() => [
+	{
+		id: 'download-file',
+		label: formatMessage(messages.downloadFile),
+		icon: DownloadIcon,
+		action: downloadLatestFile,
+	},
 	{
 		id: 'copy-link',
 		label: formatMessage(commonMessages.copyLinkButton),
 		icon: ClipboardCopyIcon,
+		shown: !!websiteUrl.value,
 		action: copyProjectLink,
 	},
 	{
 		id: 'open-in-browser',
 		label: formatMessage(messages.openOnCurseforge),
 		icon: ExternalIcon,
+		shown: !!websiteUrl.value,
 		action: () => websiteUrl.value && openUrl(websiteUrl.value),
 	},
 ])
@@ -413,63 +496,107 @@ async function install(fileId: string | null = null) {
 <template>
 	<div>
 		<Teleport to="#sidebar-teleport-target">
-			<ProjectSidebarCompatibility
-				v-if="sidebarProject"
-				:project="sidebarProject"
-				:tags="{ loaders: allLoaders, gameVersions: allGameVersions }"
-				class="project-sidebar-section"
-			/>
-			<ProjectSidebarLinks
-				v-if="linksProject"
-				link-target="_blank"
-				:project="linksProject"
-				class="project-sidebar-section"
-			/>
-			<ProjectSidebarTags
-				v-if="categoryTags.length > 0"
-				:project="{ categories: categoryTags, additional_categories: [] }"
-				class="project-sidebar-section"
-			/>
-			<ProjectSidebarCreators
-				v-if="creators.length > 0"
-				:members="creators"
-				:org-link="() => ''"
-				:user-link="authorLink"
-				link-target="_blank"
-				user-link-target="_blank"
-				class="project-sidebar-section"
-			/>
-			<div v-if="createdAt || updatedAt" class="project-sidebar-section flex flex-col gap-3">
-				<h2 class="m-0 text-lg">{{ formatMessage(commonMessages.detailsLabel) }}</h2>
-				<div
-					class="flex flex-col gap-3 [&>div>svg]:mt-[1px] [&>div>svg]:shrink-0 [&>div]:flex [&>div]:items-start [&>div]:gap-2"
-				>
-					<div v-if="createdAt" v-tooltip="formatDateTime(createdAt)">
-						<CalendarIcon aria-hidden="true" />
-						<div>
-							{{
-								capitalizeString(
-									formatMessage(commonMessages.projectCreated, {
-										date: formatRelativeTime(createdAt),
-									}),
-								)
-							}}
+			<ProjectExtrasSidebar
+				v-if="project"
+				:project-id="props.id"
+				:project-title="project.name"
+				:project-slug="project.slug ?? ''"
+				:project-type="projectType"
+				platform="curseforge"
+				:authors="authorNames"
+				:has-versions="true"
+				:has-compatibility="!!sidebarProject"
+				:has-links="hasLinks"
+				:has-tags="categoryTags.length > 0"
+				:has-creators="creators.length > 0"
+				:has-details="!!(createdAt || updatedAt)"
+				:source-url="project.source_url"
+				:latest-jar-url="latestJarUrl"
+				:variant="sidebarVariant"
+			>
+				<template #compatibility>
+					<ProjectSidebarCompatibility
+						v-if="sidebarProject"
+						:project="sidebarProject"
+						:tags="{ loaders: allLoaders, gameVersions: allGameVersions }"
+						:variant="sidebarVariant"
+					/>
+				</template>
+				<template #links>
+					<ProjectSidebarLinks
+						v-if="linksProject"
+						link-target="_blank"
+						:project="linksProject"
+						:variant="sidebarVariant"
+						:hide-donation-divider="sidebarRedesign"
+					/>
+				</template>
+				<template #tags>
+					<ProjectSidebarTags
+						v-if="categoryTags.length > 0"
+						:project="{ categories: categoryTags, additional_categories: [] }"
+						:variant="sidebarVariant"
+					/>
+				</template>
+				<template #creators>
+					<ProjectSidebarCreators
+						v-if="creators.length > 0"
+						:members="creators"
+						:org-link="() => ''"
+						:user-link="authorLink"
+						link-target="_blank"
+						user-link-target="_blank"
+						:variant="sidebarVariant"
+					/>
+				</template>
+				<template #details>
+					<div
+						v-if="createdAt || updatedAt"
+						class="flex flex-col"
+						:class="sidebarVariant === 'browse' ? 'gap-2' : 'gap-3'"
+					>
+						<h3 v-if="sidebarVariant === 'browse'" :class="SIDEBAR_HEADING_CLASS">
+							{{ formatMessage(commonMessages.detailsLabel) }}
+						</h3>
+						<h2 v-else class="m-0 text-lg font-semibold leading-none text-contrast">
+							{{ formatMessage(commonMessages.detailsLabel) }}
+						</h2>
+						<div
+							class="flex flex-col gap-3 [&>div>svg]:shrink-0 [&>div]:flex [&>div]:items-start [&>div]:gap-2"
+							:class="
+								sidebarVariant === 'browse'
+									? 'text-sm [&>div>svg]:mt-0.5 [&>div>svg]:size-4'
+									: '[&>div>svg]:mt-[1px]'
+							"
+						>
+							<div v-if="createdAt" v-tooltip="formatDateTime(createdAt)">
+								<CalendarIcon aria-hidden="true" />
+								<div>
+									{{
+										capitalizeString(
+											formatMessage(commonMessages.projectCreated, {
+												date: formatRelativeTime(createdAt),
+											}),
+										)
+									}}
+								</div>
+							</div>
+							<div v-if="updatedAt" v-tooltip="formatDateTime(updatedAt)">
+								<VersionIcon aria-hidden="true" />
+								<div>
+									{{
+										capitalizeString(
+											formatMessage(commonMessages.projectUpdated, {
+												date: formatRelativeTime(updatedAt),
+											}),
+										)
+									}}
+								</div>
+							</div>
 						</div>
 					</div>
-					<div v-if="updatedAt" v-tooltip="formatDateTime(updatedAt)">
-						<VersionIcon aria-hidden="true" />
-						<div>
-							{{
-								capitalizeString(
-									formatMessage(commonMessages.projectUpdated, {
-										date: formatRelativeTime(updatedAt),
-									}),
-								)
-							}}
-						</div>
-					</div>
-				</div>
-			</div>
+				</template>
+			</ProjectExtrasSidebar>
 		</Teleport>
 		<div v-if="headerProject" class="flex flex-col gap-4 p-6">
 			<div
@@ -509,7 +636,6 @@ async function install(fileId: string | null = null) {
 						<StarIcon :class="favorite ? 'fill-current text-brand-orange' : ''" />
 					</IconButton>
 					<TeleportOverflowMenu
-						v-if="websiteUrl"
 						type="quiet"
 						size="xl"
 						:label="formatMessage(messages.moreOptions)"

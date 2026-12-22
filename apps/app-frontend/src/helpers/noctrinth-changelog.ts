@@ -42,6 +42,30 @@ export interface NoctrinthVersionEntry {
 
 export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 	{
+		version: '0.25.1',
+		date: '2026-12-22T00:00:00+09:00',
+		body: `### Added
+- Added customizable drag-and-drop project sidebars on Modrinth and CurseForge project pages with tools (embed generator, \`packwiz\` command copy, \`slicer\` decompiler), expandable dependencies, modpacks, cross-platform links, repository stats, Discord server info, and Modgrade safety checks.
+- Added an interactive force-directed dependency graph modal with zoom, drag, depth control, dependency-type filters, live search, and in-app navigation.
+- Added a right-click context menu on Discover project cards (Modrinth and CurseForge) with Follow / Add to favorites, Save to collection, Download file to disk, Open on web, and Copy link, plus a direct "Download file…" action in project page menus.
+- Added an auto-hiding Modrinth notifications popout in the title bar with unread badge, project grouping, inline invite actions, pagination, and built-in notification history.
+
+### Changed
+- Synced with Modrinth App 0.25.1, including closing instance settings automatically after instance deletion and updated Crowdin translations.
+- Replaced the standalone Notifications page with the title-bar popout backed by a slim entity cache, lazy history enrichment, debounced storage writes, and visibility-aware polling.
+- Completed 100% app translation coverage for \`ru-RU\`, \`uk-UA\`, \`de-DE\`, \`de-CH\`, \`es-ES\`, \`es-419\`, \`pt-BR\`, and \`zh-CN\`, and updated language coverage statistics.`,
+		body_ru: `### Добавлено
+- Добавлена настраиваемая боковая панель с перетаскиванием блоков на страницах проектов Modrinth и CurseForge: инструменты (генератор виджета, копирование команды \`packwiz\`, декомпиляция в \`slicer\`), зависимости, сборки, ссылки на другие платформы, статистика репозитория, информация о сервере Discord и проверка безопасности Modgrade.
+- Добавлен интерактивный граф зависимостей с масштабированием, перетаскиванием узлов, выбором глубины, фильтрами типов зависимостей, живым поиском и переходами внутри лаунчера.
+- Добавлено контекстное меню по ПКМ на карточках проектов в «Исследовании» (Modrinth и CurseForge): подписка / добавление в избранное, сохранение в коллекцию, скачивание файла на диск, открытие на сайте и копирование ссылки, а также действие «Скачать файл…» в меню страницы проекта.
+- Добавлена всплывающая панель уведомлений Modrinth в верхней панели лаунчера: кнопка автоматически скрывается при отсутствии непрочитанных и появляется при наведении, поддерживает группировку по проектам, принятие/отклонение приглашений, пагинацию и встроенную историю.
+
+### Изменено
+- Синхронизация с Modrinth App 0.25.1: автоматическое закрытие настроек сборки после её удаления и обновлённые переводы Crowdin.
+- Отдельная страница уведомлений заменена на всплывашку в шапке с облегчённым кешем сущностей, ленивой догрузкой истории, отложенной записью в хранилище и фоновым обновлением.
+- Доведено до 100% покрытие переводов лаунчера для \`ru-RU\`, \`uk-UA\`, \`de-DE\`, \`de-CH\`, \`es-ES\`, \`es-419\`, \`pt-BR\` и \`zh-CN\`, обновлена таблица процентов покрытия языков.`,
+	},
+	{
 		version: '0.25.0',
 		date: '2026-12-21T00:00:00+09:00',
 		body: `### Added

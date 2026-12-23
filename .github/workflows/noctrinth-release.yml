@@ -133,11 +133,11 @@ jobs:
         include:
           - platform: macos-latest
             args: '--features updater --target universal-apple-darwin'
-          - platform: ubuntu-22.04
+          - platform: ubuntu-24.04
             args: '--features updater'
           - platform: windows-latest
             args: '--features updater'
-          - platform: ubuntu-22.04-arm
+          - platform: ubuntu-24.04-arm
             args: '--features updater'
           - platform: windows-11-arm
             args: '--features updater --target aarch64-pc-windows-msvc'
@@ -159,7 +159,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Linux dependencies
-        if: startsWith(matrix.platform, 'ubuntu-22.04')
+        if: startsWith(matrix.platform, 'ubuntu-')
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -274,17 +274,19 @@ jobs:
           GITHUB_TOKEN: ${{ inputs.mode == 'release' && github.token || '' }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # linuxdeploy's bundled strip rejects RELR (.relr.dyn) sections on Ubuntu 24.04.
+          NO_STRIP: 'true'
         with:
           projectPath: apps/app
           releaseId: ${{ inputs.mode == 'release' && needs.prepare.outputs.release_id || '' }}
           tagName: ${{ inputs.mode == 'release' && needs.prepare.outputs.tag || '' }}
           releaseDraft: ${{ inputs.mode == 'release' }}
           updaterJsonKeepUniversal: ${{ matrix.platform == 'macos-latest' }}
-          tauriScript: ${{ startsWith(matrix.platform, 'ubuntu-22.04') && 'bash ../../scripts/build-noctrinth-linux.sh' || '' }}
+          tauriScript: ${{ startsWith(matrix.platform, 'ubuntu-') && 'bash ../../scripts/build-noctrinth-linux.sh' || '' }}
           args: ${{ matrix.args }}
 
       - name: Verify Linux bundles declare their bundle type
-        if: startsWith(matrix.platform, 'ubuntu-22.04')
+        if: startsWith(matrix.platform, 'ubuntu-')
         shell: bash
         run: |
           set -eo pipefail
@@ -751,7 +753,7 @@ jobs:
           printf '| Platform | Result | Failed step |\n| --- | --- | --- |\n' >> "$GITHUB_STEP_SUMMARY"
           jq -r '
             ([.[].jobs[]] | sort_by(.id) | INDEX(.name)) as $jobs |
-            (["macos-latest", "windows-latest", "windows-11-arm", "ubuntu-22.04", "ubuntu-22.04-arm"][] |
+            (["macos-latest", "windows-latest", "windows-11-arm", "ubuntu-24.04", "ubuntu-24.04-arm"][] |
               . as $platform | $jobs["Build (\($platform))"] as $job |
               "| \($platform) | \($job.conclusion // "skipped") | \(([$job.steps[]? | select(.conclusion == "failure") | .name][0]) // "—") |"),
             "",

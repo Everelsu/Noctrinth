@@ -53,7 +53,10 @@ export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 ### Changed
 - Synced with Modrinth App 0.25.1, including closing instance settings automatically after instance deletion and updated Crowdin translations.
 - Replaced the standalone Notifications page with the title-bar popout backed by a slim entity cache, lazy history enrichment, debounced storage writes, and visibility-aware polling.
-- Completed 100% app translation coverage for \`ru-RU\`, \`uk-UA\`, \`de-DE\`, \`de-CH\`, \`es-ES\`, \`es-419\`, \`pt-BR\`, and \`zh-CN\`, and updated language coverage statistics.`,
+- Completed 100% app translation coverage for \`ru-RU\`, \`uk-UA\`, \`de-DE\`, \`de-CH\`, \`es-ES\`, \`es-419\`, \`pt-BR\`, and \`zh-CN\`, and updated language coverage statistics.
+
+### Fixed
+- Fixed severe UI lag in Linux AppImage builds on Wayland/NVIDIA by upgrading Linux release runners from Ubuntu 22.04 to Ubuntu 24.04 with a modern bundled WebKitGTK ([#15](https://github.com/Everelsu/Noctrinth/issues/15)).`,
 		body_ru: `### Добавлено
 - Добавлена настраиваемая боковая панель с перетаскиванием блоков на страницах проектов Modrinth и CurseForge: инструменты (генератор виджета, копирование команды \`packwiz\`, декомпиляция в \`slicer\`), зависимости, сборки, ссылки на другие платформы, статистика репозитория, информация о сервере Discord и проверка безопасности Modgrade.
 - Добавлен интерактивный граф зависимостей с масштабированием, перетаскиванием узлов, выбором глубины, фильтрами типов зависимостей, живым поиском и переходами внутри лаунчера.
@@ -63,7 +66,10 @@ export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 ### Изменено
 - Синхронизация с Modrinth App 0.25.1: автоматическое закрытие настроек сборки после её удаления и обновлённые переводы Crowdin.
 - Отдельная страница уведомлений заменена на всплывашку в шапке с облегчённым кешем сущностей, ленивой догрузкой истории, отложенной записью в хранилище и фоновым обновлением.
-- Доведено до 100% покрытие переводов лаунчера для \`ru-RU\`, \`uk-UA\`, \`de-DE\`, \`de-CH\`, \`es-ES\`, \`es-419\`, \`pt-BR\` и \`zh-CN\`, обновлена таблица процентов покрытия языков.`,
+- Доведено до 100% покрытие переводов лаунчера для \`ru-RU\`, \`uk-UA\`, \`de-DE\`, \`de-CH\`, \`es-ES\`, \`es-419\`, \`pt-BR\` и \`zh-CN\`, обновлена таблица процентов покрытия языков.
+
+### Исправлено
+- Исправлены сильные лаги интерфейса в Linux AppImage на Wayland/NVIDIA за счёт перевода Linux-сборки с Ubuntu 22.04 на Ubuntu 24.04 с актуальным WebKitGTK ([#15](https://github.com/Everelsu/Noctrinth/issues/15)).`,
 	},
 	{
 		version: '0.25.0',

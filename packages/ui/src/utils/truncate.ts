@@ -30,3 +30,15 @@ export function truncatedTooltip(
 	const wraps = getComputedStyle(el).whiteSpace !== 'nowrap'
 	return wraps && el.scrollHeight > el.clientHeight ? tooltipText : undefined
 }
+
+/**
+ * Returns a lazy tooltip getter so truncation (`scrollWidth` / `getComputedStyle`)
+ * is only measured on hover/focus instead of forcing synchronous layout during render.
+ */
+export function lazyTruncatedTooltip(
+	element: HTMLElement | Ref<HTMLElement | null> | null | undefined,
+	tooltipText: string,
+): (() => string | undefined) | undefined {
+	if (!tooltipText) return undefined
+	return () => truncatedTooltip(element, tooltipText)
+}

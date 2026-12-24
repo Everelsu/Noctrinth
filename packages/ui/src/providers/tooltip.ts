@@ -3,9 +3,11 @@ import type { App, Directive } from 'vue'
 import { ref } from 'vue'
 
 export type TooltipPlacement = Placement
+export type TooltipTextGetter = () => string | null | undefined
 export type TooltipProps =
 	| string
-	| { text: string; delay?: number; class?: string }
+	| TooltipTextGetter
+	| { text: string | TooltipTextGetter; delay?: number; class?: string }
 	| null
 	| undefined
 export type TooltipDirective = Directive<HTMLElement, TooltipProps>
@@ -377,6 +379,18 @@ export function installTooltipDirective(app: App) {
 	} satisfies TooltipDirective)
 
 	function sync(el: HTMLElement, value: TooltipProps, modifiers: Record<string, boolean>) {
+		if (isLazyTooltip(value)) {
+			releaseFocusable(el, addedTabIndex)
+			releaseAriaLabel(el, addedAriaLabel)
+			bindTooltipSource(el, {
+				placement: tooltipPlacement(modifiers),
+				getText: () => tooltipText(value),
+				delay: tooltipDelay(value),
+				panelClass:
+					typeof value === 'string' || typeof value === 'function' ? undefined : value?.class,
+			})
+			return
+		}
 		const text = tooltipText(value)
 		if (!text) {
 			releaseFocusable(el, addedTabIndex)
@@ -390,22 +404,38 @@ export function installTooltipDirective(app: App) {
 			placement: tooltipPlacement(modifiers),
 			getText: () => tooltipText(value),
 			delay: tooltipDelay(value),
-			panelClass: typeof value === 'string' ? undefined : value?.class,
+			panelClass:
+				typeof value === 'string' || typeof value === 'function' ? undefined : value?.class,
 		})
 	}
+}
+
+function isLazyTooltip(value: TooltipProps): boolean {
+	if (typeof value === 'function') return true
+	return value != null && typeof value === 'object' && typeof value.text === 'function'
 }
 
 function tooltipText(value: TooltipProps): string | null {
 	if (value == null) {
 		return null
 	}
-	return typeof value === 'string' ? value : (value.text ?? null)
+	if (typeof value === 'function') {
+		return value() ?? null
+	}
+	if (typeof value === 'string') {
+		return value
+	}
+	if (typeof value.text === 'function') {
+		return value.text() ?? null
+	}
+	return value.text ?? null
 }
 
 function tooltipDelay(value: TooltipProps): number | undefined {
 	if (
 		value == null ||
 		typeof value === 'string' ||
+		typeof value === 'function' ||
 		typeof value.delay !== 'number' ||
 		!Number.isFinite(value.delay)
 	) {

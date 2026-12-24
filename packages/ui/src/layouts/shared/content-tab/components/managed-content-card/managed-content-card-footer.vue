@@ -15,7 +15,7 @@ import { Button } from '#ui/components/base/buttons'
 import { useFormatDateTime } from '#ui/composables/format-date-time'
 import { useRelativeTime } from '#ui/composables/how-ago'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
-import { truncatedTooltip } from '#ui/utils/truncate'
+import { lazyTruncatedTooltip } from '#ui/utils/truncate'
 
 import type { ManagedContentCardData } from '../../types'
 
@@ -144,7 +144,7 @@ const showAction = computed(
 						/>
 						<span
 							ref="managerNameRef"
-							v-tooltip="truncatedTooltip(managerNameRef, data.manager.name)"
+							v-tooltip="lazyTruncatedTooltip(managerNameRef, data.manager.name)"
 							class="truncate"
 						>
 							{{ data.manager.name }}

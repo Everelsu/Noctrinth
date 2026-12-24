@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Avatar, truncatedTooltip, useVisibleOnce } from '@modrinth/ui'
+import { Avatar, lazyTruncatedTooltip, useVisibleOnce } from '@modrinth/ui'
 import { computed, ref, useTemplateRef } from 'vue'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'
@@ -91,14 +91,14 @@ const versionRef = ref<HTMLElement | null>(null)
 		>
 			<p
 				ref="nameRef"
-				v-tooltip="truncatedTooltip(nameRef, instance.name)"
+				v-tooltip="lazyTruncatedTooltip(nameRef, instance.name)"
 				class="m-0 w-full truncate text-base font-semibold leading-5 text-contrast"
 			>
 				{{ instance.name }}
 			</p>
 			<p
 				ref="versionRef"
-				v-tooltip="truncatedTooltip(versionRef, `${instance.loader} ${instance.game_version}`)"
+				v-tooltip="lazyTruncatedTooltip(versionRef, `${instance.loader} ${instance.game_version}`)"
 				class="m-0 w-full truncate text-sm font-medium capitalize leading-[18px] text-primary"
 			>
 				{{ instance.loader }} {{ instance.game_version }}

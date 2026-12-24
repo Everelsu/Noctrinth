@@ -88,8 +88,13 @@ function checkOverflow() {
 		Number.parseFloat(outerStyles.paddingLeft) + Number.parseFloat(outerStyles.paddingRight)
 	const availableWidth = outerRef.value.clientWidth - horizontalPadding
 	const overflow = innerRef.value.scrollWidth - availableWidth
-	isOverflowing.value = overflow > 0
-	overflowAmount.value = overflow
+	const nextOverflowing = overflow > 0
+	if (isOverflowing.value !== nextOverflowing) {
+		isOverflowing.value = nextOverflowing
+	}
+	if (overflowAmount.value !== overflow) {
+		overflowAmount.value = overflow
+	}
 }
 
 function onMouseEnter() {
@@ -115,20 +120,33 @@ function onAnimationIteration() {
 }
 
 let resizeObserver: ResizeObserver | null = null
+let rafId: number | null = null
+
+function scheduleOverflowCheck() {
+	if (rafId !== null) return
+	rafId = requestAnimationFrame(() => {
+		rafId = null
+		checkOverflow()
+	})
+}
 
 onMounted(() => {
-	checkOverflow()
-	resizeObserver = new ResizeObserver(checkOverflow)
+	scheduleOverflowCheck()
+	resizeObserver = new ResizeObserver(scheduleOverflowCheck)
 	if (outerRef.value) resizeObserver.observe(outerRef.value)
 	if (innerRef.value) resizeObserver.observe(innerRef.value)
 })
 
 onBeforeUnmount(() => {
 	resizeObserver?.disconnect()
+	if (rafId !== null) {
+		cancelAnimationFrame(rafId)
+		rafId = null
+	}
 })
 
 watch(breadcrumbs, () => {
-	requestAnimationFrame(checkOverflow)
+	scheduleOverflowCheck()
 })
 </script>
 

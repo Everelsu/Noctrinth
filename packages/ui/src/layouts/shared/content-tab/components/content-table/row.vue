@@ -5,7 +5,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import AutoLink from '#ui/components/base/AutoLink.vue'
 import Checkbox from '#ui/components/base/Checkbox.vue'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
-import { truncatedTooltip } from '#ui/utils/truncate'
+import { lazyTruncatedTooltip } from '#ui/utils/truncate'
 
 import type { ContentSide, ContentTableItem } from '../../types'
 import ContentEnabledFor from '../ContentEnabledFor.vue'
@@ -177,7 +177,7 @@ function splitHalves(value: string) {
 			<template v-if="row.version">
 				<AutoLink
 					v-if="row.version.version_number"
-					v-tooltip="truncatedTooltip(versionNumberRef, row.version.version_number)"
+					v-tooltip="lazyTruncatedTooltip(versionNumberRef, row.version.version_number)"
 					:target="linkTarget(row.versionLink)"
 					:to="row.versionLink"
 					class="inline-flex min-w-0 font-semibold leading-6 text-contrast !decoration-contrast"
@@ -191,7 +191,7 @@ function splitHalves(value: string) {
 					}}</span>
 				</AutoLink>
 				<span
-					v-tooltip="truncatedTooltip(fileNameRef, row.version.file_name)"
+					v-tooltip="lazyTruncatedTooltip(fileNameRef, row.version.file_name)"
 					class="flex min-w-0 leading-6 text-secondary"
 				>
 					<span ref="fileNameRef" class="min-w-0 truncate">{{

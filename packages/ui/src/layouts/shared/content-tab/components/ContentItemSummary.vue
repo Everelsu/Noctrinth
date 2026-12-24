@@ -11,7 +11,7 @@ import { defineMessages, useVIntl } from '#ui/composables/i18n'
 import { contentTabMessages } from '#ui/layouts/shared/content-tab/messages'
 import { PROJECT_TYPE_ICONS } from '#ui/utils/auto-icons'
 import { commonMessages, getProjectTypeTitleMessage } from '#ui/utils/common-messages'
-import { truncatedTooltip } from '#ui/utils/truncate'
+import { lazyTruncatedTooltip } from '#ui/utils/truncate'
 
 import type {
 	ClientWarningType,
@@ -172,7 +172,7 @@ function linkTarget(link: unknown) {
 					<span v-if="projectTypeIcon" class="sr-only">{{ projectTypeLabel }}: </span>
 					<span
 						ref="titleRef"
-						v-tooltip="truncatedTooltip(titleRef, projectTitle)"
+						v-tooltip="lazyTruncatedTooltip(titleRef, projectTitle)"
 						class="min-w-0 truncate"
 						>{{ projectTitle }}</span
 					>
@@ -221,7 +221,7 @@ function linkTarget(link: unknown) {
 						/>
 						<span
 							ref="sourceTitleRef"
-							v-tooltip="truncatedTooltip(sourceTitleRef, source.project.title)"
+							v-tooltip="lazyTruncatedTooltip(sourceTitleRef, source.project.title)"
 							class="truncate text-sm leading-5 text-secondary"
 						>
 							{{ source.project.title }}
@@ -245,7 +245,7 @@ function linkTarget(link: unknown) {
 					/>
 					<span
 						ref="ownerNameRef"
-						v-tooltip="truncatedTooltip(ownerNameRef, owner.name)"
+						v-tooltip="lazyTruncatedTooltip(ownerNameRef, owner.name)"
 						class="truncate text-sm leading-5 text-secondary"
 						>{{ owner.name }}</span
 					>
@@ -272,7 +272,7 @@ function linkTarget(link: unknown) {
 					>
 						<span
 							ref="compactVersionNumberRef"
-							v-tooltip="truncatedTooltip(compactVersionNumberRef, version.version_number)"
+							v-tooltip="lazyTruncatedTooltip(compactVersionNumberRef, version.version_number)"
 							class="block truncate"
 						>
 							{{ version.version_number }}

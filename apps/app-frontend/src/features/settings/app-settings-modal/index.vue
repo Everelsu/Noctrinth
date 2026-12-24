@@ -435,11 +435,15 @@ defineExpose({
 
 const { progress, version: downloadingVersion } = injectAppUpdateDownloadProgress()
 
+declare const __NOCTRINTH_VERSION__: string
+
 const { data: appInfo } = useQuery({
 	queryKey: ['app-info'],
 	networkMode: 'always',
 	queryFn: async () => ({
-		version: await getVersion(),
+		version:
+			(typeof __NOCTRINTH_VERSION__ === 'string' && __NOCTRINTH_VERSION__.trim()) ||
+			(await getVersion()),
 		osPlatform: getOsPlatform(),
 		osVersion: getOsVersion(),
 	}),

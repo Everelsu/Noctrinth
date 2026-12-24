@@ -42,6 +42,40 @@ export interface NoctrinthVersionEntry {
 
 export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 	{
+		version: '0.25.1+1',
+		date: '2026-12-25T00:00:00+09:00',
+		body: `### Added
+- Added CurseForge dependency tree support in the project sidebar and interactive dependency graph modal.
+- Added the "Choose version" split button on CurseForge Discover cards when installing into an instance.
+- Displayed full Noctrinth build metadata (such as \`+1\`, \`+2\`) in the Settings sidebar footer.
+
+### Changed
+- Removed the duplicate "Dependency graph" button from the project tabs bar (still accessible from the Dependencies sidebar section).
+- Enabled \`opt-level = 3\` for release builds and switched Linux CI/release linking to \`mold\`.
+
+### Fixed
+- Fixed severe WebKit CPU spikes and UI lag on the Mods tab by evaluating truncated tooltips lazily on hover/focus instead of during render ([#18](https://github.com/Everelsu/Noctrinth/issues/18)).
+- Fixed deleted singleplayer worlds reappearing corrupted after relaunching the launcher by atomically staging world directories before removal and preventing \`session.lock\` recreation.
+- Fixed custom accent buttons showing the default purple border and low-contrast text on dark/saturated accents without affecting other colored buttons.
+- Fixed CurseForge project descriptions clipping wide images and showing an empty body before loading completes.
+- Fixed tab indicator pills (\`TabFrame\` / \`NavTabs\`) shifting vertically after minimizing and restoring the window or when overflowing horizontally.`,
+		body_ru: `### Добавлено
+- Добавлена поддержка дерева зависимостей и интерактивного графа зависимостей для проектов CurseForge в боковой панели.
+- Добавлена кнопка «Выбор версии» на карточках CurseForge в «Исследовании» при установке в сборку.
+- В футере настроек теперь отображается полный номер сборки Noctrinth (включая \`+1\`, \`+2\` и т. д.).
+
+### Изменено
+- Убрана дублирующая кнопка «Граф зависимостей» из полосы вкладок проекта (граф по-прежнему открывается из секции «Зависимости» в сайдбаре).
+- Для релизных сборок включён \`opt-level = 3\`, а для Linux CI и релизов подключён линкер \`mold\`.
+
+### Исправлено
+- Исправлена высокая нагрузка на CPU и лаги WebKit на вкладке модов: проверка обрезанных подсказок переведена на ленивый расчёт при наведении/фокусе вместо вызова во время рендера ([#18](https://github.com/Everelsu/Noctrinth/issues/18)).
+- Исправлен баг, при котором удалённый одиночный мир восстанавливался битым после перезахода: папка мира сначала атомарно переносится во временную директорию, а чтение миров больше не пересоздаёт \`session.lock\`.
+- Исправлены обводка и контраст текста на кастомных акцентных кнопках без влияния на остальные цветные кнопки.
+- Исправлено обрезание широких картинок и пустое отображение описаний у сборок и проектов CurseForge.
+- Исправлено съезжание подложки активной вкладки (\`TabFrame\` / \`NavTabs\`) после сворачивания и разворачивания окна или при горизонтальном переполнении.`,
+	},
+	{
 		version: '0.25.1',
 		date: '2026-12-22T00:00:00+09:00',
 		body: `### Added

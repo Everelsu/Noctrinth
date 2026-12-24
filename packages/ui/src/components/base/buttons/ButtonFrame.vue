@@ -46,7 +46,7 @@ const iconOnlySizeClasses: Record<ButtonSize, string> = {
 const typeClasses: Record<ButtonType, string> = {
 	base: 'button-frame--base bg-surface-4 text-contrast [&>svg]:text-primary',
 	colored:
-		'button-frame--colored bg-[--button-color] text-[var(--color-accent-contrast)] [&>svg]:text-inherit',
+		'button-frame--colored bg-[--button-color] text-[var(--button-contrast,var(--color-accent-contrast))] [&>svg]:text-inherit',
 	'colored-text':
 		'button-frame--colored-text bg-surface-4 text-[--button-color] [&>svg]:text-inherit',
 	outlined:
@@ -58,7 +58,7 @@ const interactionClasses: Record<ButtonInteraction, string> = {
 	surface:
 		'[&:not(:disabled):not([aria-disabled=true]):hover]:bg-surface-4 [&:not(:disabled):not([aria-disabled=true]):focus-visible]:bg-surface-4',
 	filled:
-		'[&:not(:disabled):not([aria-disabled=true]):hover]:!bg-[--button-color] [&:not(:disabled):not([aria-disabled=true]):focus-visible]:!bg-[--button-color] [&:not(:disabled):not([aria-disabled=true]):hover]:!text-[var(--color-accent-contrast)] [&:not(:disabled):not([aria-disabled=true]):focus-visible]:!text-[var(--color-accent-contrast)] [&:not(:disabled):not([aria-disabled=true]):hover>svg]:!text-[var(--color-accent-contrast)] [&:not(:disabled):not([aria-disabled=true]):focus-visible>svg]:!text-[var(--color-accent-contrast)]',
+		'[&:not(:disabled):not([aria-disabled=true]):hover]:!bg-[--button-color] [&:not(:disabled):not([aria-disabled=true]):focus-visible]:!bg-[--button-color] [&:not(:disabled):not([aria-disabled=true]):hover]:!text-[var(--button-contrast,var(--color-accent-contrast))] [&:not(:disabled):not([aria-disabled=true]):focus-visible]:!text-[var(--button-contrast,var(--color-accent-contrast))] [&:not(:disabled):not([aria-disabled=true]):hover>svg]:!text-[var(--button-contrast,var(--color-accent-contrast))] [&:not(:disabled):not([aria-disabled=true]):focus-visible>svg]:!text-[var(--button-contrast,var(--color-accent-contrast))]',
 	none: '[&:not(:disabled):not([aria-disabled=true]):hover]:!brightness-100 [&:not(:disabled):not([aria-disabled=true]):focus-visible]:!brightness-100',
 }
 
@@ -131,9 +131,13 @@ const style = computed((): CSSProperties | undefined => {
 	)
 		return undefined
 
+	const resolvedColor = props.color ?? 'brand'
 	return {
-		'--button-color': colorVariables[props.color ?? 'brand'],
-		'--button-stroke': strokeVariables[props.color ?? 'brand'],
+		'--button-color': colorVariables[resolvedColor],
+		'--button-stroke': strokeVariables[resolvedColor],
+		...(resolvedColor === 'brand' || resolvedColor === 'purple'
+			? { '--button-contrast': 'var(--color-brand-contrast, var(--color-accent-contrast))' }
+			: {}),
 	} as CSSProperties
 })
 

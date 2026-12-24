@@ -33,8 +33,8 @@ function buttonColor(action: CardAction) {
 	return buttonType(action) === 'base' ? undefined : actionColor(action)
 }
 
-function buttonInteraction(action: CardAction) {
-	return action.type === 'outlined' && action.hoverColor ? 'filled' : undefined
+function buttonInteraction(_action: CardAction) {
+	return undefined
 }
 
 function actionIcon(action: CardAction) {

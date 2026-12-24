@@ -244,7 +244,16 @@ function getTabElement(index: number): HTMLElement | null {
 function getSliderPosition() {
 	const el = getTabElement(currentActiveIndex.value)
 	const parent = scrollContainer.value
-	if (!el || !parent) return null
+	if (
+		!el ||
+		!parent ||
+		parent.offsetWidth === 0 ||
+		parent.offsetHeight === 0 ||
+		el.offsetWidth === 0 ||
+		el.offsetHeight === 0
+	) {
+		return null
+	}
 
 	return measureSliderInsets(parent, el)
 }
@@ -308,11 +317,25 @@ function positionSlider(animate = true) {
 	animateSliderTo(newPosition)
 }
 
+let resetRafId: number | null = null
+
 function resetSliderPosition() {
 	if (!sliderReady.value || currentActiveIndex.value === -1) {
 		return
 	}
-	positionSlider(false)
+	if (resetRafId !== null) {
+		cancelAnimationFrame(resetRafId)
+	}
+	resetRafId = requestAnimationFrame(() => {
+		resetRafId = null
+		positionSlider(false)
+	})
+}
+
+function handleVisibilityChange() {
+	if (!document.hidden) {
+		resetSliderPosition()
+	}
 }
 
 function setActiveTab(index: number, isSubpage: boolean) {
@@ -390,11 +413,19 @@ onMounted(() => {
 	if (scrollContainer.value) {
 		resizeObserver.observe(scrollContainer.value)
 	}
+	window.addEventListener('resize', resetSliderPosition)
+	document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
 onUnmounted(() => {
 	resizeObserver?.disconnect()
 	removeAfterEach?.()
+	window.removeEventListener('resize', resetSliderPosition)
+	document.removeEventListener('visibilitychange', handleVisibilityChange)
+	if (resetRafId !== null) {
+		cancelAnimationFrame(resetRafId)
+		resetRafId = null
+	}
 })
 
 watch(scrollContainer, (container, previousContainer) => {

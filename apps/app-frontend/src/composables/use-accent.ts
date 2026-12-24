@@ -172,6 +172,9 @@ const GRADIENT_VARIABLES = [
 	'--modal-overlay-standard',
 	'--loading-bar-gradient',
 	'--splash-wash',
+	'--color-brand-stroke',
+	'--color-purple-stroke',
+	'--color-brand-contrast',
 ] as const
 
 const HEX = /^#([0-9a-f]{3,8})$/i
@@ -268,6 +271,14 @@ function hueOf(color: [number, number, number]): number {
 
 function lightnessOf(color: [number, number, number]): number {
 	return toOklab(color)[0]
+}
+
+function relativeLuminance([red, green, blue]: [number, number, number]): number {
+	return (
+		0.2126 * toLinear(red / 255) +
+		0.7152 * toLinear(green / 255) +
+		0.0722 * toLinear(blue / 255)
+	)
 }
 
 function round(value: number, places: number): number {
@@ -435,6 +446,13 @@ function paint(html: HTMLElement, { rgb, tint }: AccentPaint): void {
 		html.style.setProperty(variable, value)
 	}
 	html.style.setProperty('--loading-bar-gradient', loadingBarGradient(accent, theme.active))
+	const stroke = `color-mix(in oklab, rgb(${accent}) ${theme.active === 'light' ? '70%' : '55%'}, black)`
+	html.style.setProperty('--color-brand-stroke', stroke)
+	html.style.setProperty('--color-purple-stroke', stroke)
+	html.style.setProperty(
+		'--color-brand-contrast',
+		relativeLuminance(rgb) > 0.34 ? '#000000' : '#ffffff',
+	)
 
 	if (!tint) return clear(html, SURFACE_VARIABLES)
 

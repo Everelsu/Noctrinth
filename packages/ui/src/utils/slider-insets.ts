@@ -20,16 +20,10 @@ export function measureSliderInsets(container: HTMLElement, target: HTMLElement)
 		element = parent
 	}
 
-	const style = (container.ownerDocument.defaultView ?? window).getComputedStyle(container)
-	const innerWidth =
-		container.offsetWidth - container.clientLeft - (parseFloat(style.borderRightWidth) || 0)
-	const innerHeight =
-		container.offsetHeight - container.clientTop - (parseFloat(style.borderBottomWidth) || 0)
-
 	return {
 		left,
 		top,
-		right: innerWidth - left - target.offsetWidth,
-		bottom: innerHeight - top - target.offsetHeight,
+		right: container.clientWidth - left - target.offsetWidth,
+		bottom: container.clientHeight - top - target.offsetHeight,
 	}
 }

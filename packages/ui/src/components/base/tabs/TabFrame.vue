@@ -91,7 +91,16 @@ function tabElements() {
 function getSliderPosition() {
 	const parent = container.value
 	const tab = tabElements()[props.activeIndex]
-	if (!parent || !tab) return null
+	if (
+		!parent ||
+		!tab ||
+		parent.clientWidth === 0 ||
+		parent.clientHeight === 0 ||
+		tab.offsetWidth === 0 ||
+		tab.offsetHeight === 0
+	) {
+		return null
+	}
 
 	return measureSliderInsets(parent, tab)
 }
@@ -140,14 +149,35 @@ function readTabsSignature() {
 }
 
 let resizeObserver: ResizeObserver | undefined
+let resetRafId: number | null = null
+
+function scheduleReset() {
+	const view = ownerWindow()
+	if (!view) return
+	if (resetRafId !== null) {
+		view.cancelAnimationFrame(resetRafId)
+	}
+	resetRafId = view.requestAnimationFrame(() => {
+		resetRafId = null
+		positionSlider(false)
+	})
+}
+
+function handleVisibilityChange() {
+	if (!document.hidden) {
+		scheduleReset()
+	}
+}
 
 onMounted(() => {
 	tabsSignature = readTabsSignature()
 	positionSlider(false)
 	const view = ownerWindow()
 	if (!container.value || !view) return
-	resizeObserver = new view.ResizeObserver(() => positionSlider(false))
+	resizeObserver = new view.ResizeObserver(scheduleReset)
 	resizeObserver.observe(container.value)
+	view.addEventListener('resize', scheduleReset)
+	document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
 onUpdated(() => {
@@ -160,6 +190,13 @@ onUpdated(() => {
 onUnmounted(() => {
 	resizeObserver?.disconnect()
 	clearTimeout(slideEndTimeout)
+	const view = ownerWindow()
+	view?.removeEventListener('resize', scheduleReset)
+	document.removeEventListener('visibilitychange', handleVisibilityChange)
+	if (resetRafId !== null) {
+		view?.cancelAnimationFrame(resetRafId)
+		resetRafId = null
+	}
 })
 
 watch(

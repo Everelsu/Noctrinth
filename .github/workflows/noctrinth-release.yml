@@ -145,8 +145,8 @@ jobs:
     runs-on: ${{ matrix.platform }}
 
     env:
-      # Optimize release binaries aggressively for size (fat LTO + single codegen unit).
-      CARGO_PROFILE_RELEASE_OPT_LEVEL: z
+      # Optimize release binaries for speed (opt-level 3 + fat LTO + single codegen unit).
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
       CARGO_PROFILE_RELEASE_LTO: fat
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
       # Public Stripe publishable key used by the frontend build (safe to expose).
@@ -206,6 +206,15 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup mold
+        if: startsWith(matrix.platform, 'ubuntu-')
+        uses: rui314/setup-mold@v1
+
+      - name: Enable mold linker
+        if: startsWith(matrix.platform, 'ubuntu-')
+        shell: bash
+        run: echo "RUSTFLAGS=${RUSTFLAGS:-} -C link-arg=-fuse-ld=mold" >> "$GITHUB_ENV"
 
       - name: Add Windows ARM64 target
         if: matrix.platform == 'windows-11-arm'

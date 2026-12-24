@@ -49,6 +49,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { downloadProjectFileToDisk } from '@/features/browse/download-project-file'
+import DependencyGraphModal from '@/features/projects/DependencyGraphModal.vue'
 import ProjectExtrasSidebar from '@/features/projects/extras/ProjectExtrasSidebar.vue'
 import { SIDEBAR_HEADING_CLASS } from '@/features/projects/extras/sidebar-layout'
 import ProjectPageSkeleton from '@/features/projects/ProjectPageSkeleton.vue'
@@ -322,6 +323,17 @@ const latestJarUrl = computed(() => {
 	return `https://edge.forgecdn.net/files/${fileId.slice(0, 4)}/${Number(fileId.slice(4))}/${encodeURIComponent(chosen.file_name)}`
 })
 
+const activeVersionId = computed(() => {
+	const param = route.params.version
+	if (typeof param === 'string' && param.length > 0) return param
+	return filesQuery.data.value?.[0]?.id
+})
+
+const dependencyGraphModal = ref<InstanceType<typeof DependencyGraphModal>>()
+function openDependencyGraph(event: MouseEvent) {
+	dependencyGraphModal.value?.show(event, activeVersionId.value)
+}
+
 /** What the shared Description and Gallery tabs, and the versions tabs, read. */
 const tabProject = computed(() => ({
 	id: props.id,
@@ -504,15 +516,17 @@ async function install(fileId: string | null = null) {
 				:project-type="projectType"
 				platform="curseforge"
 				:authors="authorNames"
-				:has-versions="true"
+				:has-versions="(filesQuery.data.value?.length ?? 0) > 0"
 				:has-compatibility="!!sidebarProject"
 				:has-links="hasLinks"
 				:has-tags="categoryTags.length > 0"
 				:has-creators="creators.length > 0"
 				:has-details="!!(createdAt || updatedAt)"
+				:version-id="activeVersionId"
 				:source-url="project.source_url"
 				:latest-jar-url="latestJarUrl"
 				:variant="sidebarVariant"
+				@open-graph="openDependencyGraph"
 			>
 				<template #compatibility>
 					<ProjectSidebarCompatibility
@@ -649,19 +663,29 @@ async function install(fileId: string | null = null) {
 				<NavTabs :links="tabs" />
 				<div id="project-tabs-actions" class="flex items-center empty:hidden" />
 			</div>
+			<DependencyGraphModal
+				v-if="(filesQuery.data.value?.length ?? 0) > 0"
+				ref="dependencyGraphModal"
+				platform="curseforge"
+				:project-id="props.id"
+				:project-name="headerProject.title"
+				:project-icon="headerProject.icon_url"
+			/>
 			<RouterView
 				v-slot="{ Component, route: tabRoute }"
 				:project="tabProject"
+				:fallback-description="headerProject?.description"
 				:instance="instance"
 				:installed="installed"
 				:installed-version="installedVersion"
 				:installing="installing"
 				:install="install"
 			>
-				<div v-if="Component" :key="tabRoute.path" class="nm-page-enter">
+				<div v-if="Component" :key="tabRoute.path" class="nm-page-enter min-w-0">
 					<component
 						:is="Component"
 						:project="tabProject"
+						:fallback-description="headerProject?.description"
 						:instance="instance"
 						:installed="installed"
 						:installed-version="installedVersion"

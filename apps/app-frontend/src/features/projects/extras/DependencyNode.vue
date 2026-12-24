@@ -54,6 +54,7 @@
 				:depth="depth + 1"
 				:children-by-project-id="childrenByProjectId"
 				:siblings-have-children="childrenHaveGrandchildren"
+				:platform="platform"
 			/>
 		</ul>
 	</li>
@@ -89,6 +90,7 @@ const props = defineProps<{
 	depth: number
 	childrenByProjectId: Map<string, EnrichedDep[]>
 	siblingsHaveChildren?: boolean
+	platform?: 'modrinth' | 'curseforge'
 }>()
 
 const expanded = ref(false)
@@ -102,6 +104,10 @@ const childrenHaveGrandchildren = computed(() =>
 )
 
 const projectRoute = computed(() => {
+	if (props.platform === 'curseforge') {
+		if (!props.dep.project_id) return null
+		return { path: `/curseforge/${encodeURIComponent(props.dep.project_id)}`, query: route.query }
+	}
 	const id = props.dep.project?.slug || props.dep.project_id
 	if (!id) return null
 	return { path: `/project/${encodeURIComponent(id)}`, query: route.query }

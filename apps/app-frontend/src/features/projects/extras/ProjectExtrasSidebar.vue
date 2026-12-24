@@ -40,6 +40,7 @@
 								v-else-if="cardId === 'dependencies'"
 								:project-id="projectId"
 								:version-id="versionId"
+								:platform="platform"
 								:variant="variant"
 							/>
 							<ProjectExtrasModpacks
@@ -119,6 +120,7 @@
 						v-else-if="cardId === 'dependencies'"
 						:project-id="projectId"
 						:version-id="versionId"
+						:platform="platform"
 						:variant="variant"
 						@open-graph="emit('open-graph', $event)"
 					/>
@@ -289,9 +291,10 @@ const availableCardIds = computed<SidebarCardId[]>(() =>
 			)
 		}
 		if (props.platform === 'curseforge') {
-			if (id === 'dependencies' || id === 'modpacks' || id === 'discord' || id === 'modgrade') {
+			if (id === 'modpacks' || id === 'discord' || id === 'modgrade') {
 				return false
 			}
+			if (id === 'dependencies' && !props.hasVersions) return false
 			if (id === 'tools' && !props.projectSlug && !props.latestJarUrl) return false
 			if (id === 'repository' && !hasRepo.value) return false
 			return true

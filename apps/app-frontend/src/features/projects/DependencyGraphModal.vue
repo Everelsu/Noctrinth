@@ -287,6 +287,8 @@ import { useRoute, useRouter } from 'vue-router'
 import {
 	buildEnrichedDeps,
 	type EnrichedDep,
+	fetchCurseforgeDependencyGraphLayer,
+	fetchCurseforgeDependencyGraphRoot,
 	fetchDependencyGraphLayer,
 	fetchDependencyGraphRoot,
 	indexProjectsById,
@@ -304,6 +306,7 @@ const props = defineProps<{
 	projectId: string
 	projectName: string
 	projectIcon?: string | null
+	platform?: 'modrinth' | 'curseforge'
 }>()
 
 const { formatMessage } = useVIntl()
@@ -638,11 +641,32 @@ async function initGraph() {
 	loadingProgress.value = 0
 
 	try {
-		const { project: rootProject, dependencies: rootDependencies } = await fetchDependencyGraphRoot(
-			client,
-			props.projectId,
-			activeVersionId.value,
-		)
+		const isCurseforge = props.platform === 'curseforge'
+		const knownCurseforgeProjects = new Map<
+			string,
+			import('@modrinth/api-client').Labrinth.Projects.v3.Project
+		>()
+
+		let rootProject: import('@modrinth/api-client').Labrinth.Projects.v3.Project
+		let rootDependencies: import('./extras/dependency-tree').RawDep[]
+
+		if (isCurseforge) {
+			const root = await fetchCurseforgeDependencyGraphRoot(
+				props.projectId,
+				props.projectName,
+				props.projectIcon,
+				activeVersionId.value,
+			)
+			rootProject = root.project
+			rootDependencies = root.dependencies
+			for (const [id, project] of root.knownProjectsById) {
+				knownCurseforgeProjects.set(id, project)
+			}
+		} else {
+			const root = await fetchDependencyGraphRoot(client, props.projectId, activeVersionId.value)
+			rootProject = root.project
+			rootDependencies = root.dependencies
+		}
 		if (runId !== initRunId) return
 
 		const rootId = rootProject.id
@@ -676,14 +700,35 @@ async function initGraph() {
 				discovered > 0 ? (expandedProjectIds.size / discovered) * 100 : 100,
 			)
 
-			const { projects, dependenciesByProjectId } = await fetchDependencyGraphLayer(
-				client,
-				unexpandedDependencies,
-			)
+			let projects: import('@modrinth/api-client').Labrinth.Projects.v3.Project[]
+			let dependenciesByProjectId: Map<string, import('./extras/dependency-tree').RawDep[]>
+
+			if (isCurseforge) {
+				const layer = await fetchCurseforgeDependencyGraphLayer(
+					unexpandedDependencies,
+					knownCurseforgeProjects,
+				)
+				projects = layer.projects
+				dependenciesByProjectId = layer.dependenciesByProjectId
+				for (const [id, project] of layer.discoveredProjectsById) {
+					if (!knownCurseforgeProjects.has(id)) {
+						knownCurseforgeProjects.set(id, project)
+					}
+				}
+			} else {
+				const layer = await fetchDependencyGraphLayer(client, unexpandedDependencies)
+				projects = layer.projects
+				dependenciesByProjectId = layer.dependenciesByProjectId
+			}
 			if (runId !== initRunId) return
 
 			const projectsById = indexProjectsById(projects)
 			projectsById.set(rootId, rootProject)
+			for (const [id, project] of knownCurseforgeProjects) {
+				if (!projectsById.has(id)) {
+					projectsById.set(id, project)
+				}
+			}
 
 			for (const { sourceId, dependencies } of frontier) {
 				const source = nodeById.get(sourceId)
@@ -721,8 +766,15 @@ async function initGraph() {
 function onNodeLinkClick(event: MouseEvent, node: GraphNode) {
 	event.preventDefault()
 	if (getDragMoved() || node.isRoot) return
-	const targetId = node.project?.slug || node.id
 	modal.value?.hide()
+	if (props.platform === 'curseforge') {
+		void router.push({
+			path: `/curseforge/${encodeURIComponent(node.id)}`,
+			query: route.query,
+		})
+		return
+	}
+	const targetId = node.project?.slug || node.id
 	void router.push({
 		path: `/project/${encodeURIComponent(targetId)}`,
 		query: route.query,

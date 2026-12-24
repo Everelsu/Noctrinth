@@ -40,6 +40,7 @@
 						:depth="0"
 						:children-by-project-id="childrenByProjectId"
 						:siblings-have-children="rootsHaveChildren"
+						:platform="platform"
 					/>
 				</ul>
 				<button
@@ -85,7 +86,7 @@ import {
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 
-import { fetchDependencyTree } from './dependency-tree'
+import { fetchCurseforgeDependencyTree, fetchDependencyTree } from './dependency-tree'
 import DependencyNode from './DependencyNode.vue'
 import { SIDEBAR_HEADING_CLASS } from './sidebar-layout'
 
@@ -94,6 +95,7 @@ const PREVIEW_LIMIT = 6
 const props = defineProps<{
 	projectId: string
 	versionId?: string
+	platform?: 'modrinth' | 'curseforge'
 	variant?: ProjectSidebarVariant
 }>()
 
@@ -133,10 +135,14 @@ const treeQuery = useQuery(
 			'project',
 			'extras',
 			'dependency-tree',
+			props.platform ?? 'modrinth',
 			props.projectId,
 			props.versionId ?? 'latest',
 		],
-		queryFn: () => fetchDependencyTree(client, props.projectId, props.versionId),
+		queryFn: () =>
+			props.platform === 'curseforge'
+				? fetchCurseforgeDependencyTree(props.projectId, props.versionId)
+				: fetchDependencyTree(client, props.projectId, props.versionId),
 		enabled: !!props.projectId,
 		staleTime: 5 * 60_000,
 		retry: false,

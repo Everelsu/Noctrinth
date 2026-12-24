@@ -1,5 +1,5 @@
 <template>
-	<Card>
+	<Card class="min-w-0 overflow-hidden">
 		<NoctrinthTranslatableDescription
 			:description="project.body"
 			:fallback-description="fallbackDescription"

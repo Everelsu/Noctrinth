@@ -10,7 +10,7 @@
  * the text shimmers while the service works.
  */
 import { LanguagesIcon, SpinnerIcon } from '@modrinth/assets'
-import { Button, defineMessages, useVIntl } from '@modrinth/ui'
+import { Button, defineMessages, MarkdownBody, useVIntl } from '@modrinth/ui'
 import { renderHighlightedString } from '@modrinth/utils'
 import { computed, onMounted, ref, unref, watch } from 'vue'
 
@@ -231,13 +231,11 @@ onMounted(() => {
 
 		<Transition name="nt-swap" mode="out-in">
 			<!-- Both sides went through the description sanitiser. -->
-			<!-- eslint-disable vue/no-v-html -->
-			<div
+			<MarkdownBody
 				:key="showTranslated && translation ? 'translated' : 'original'"
-				class="markdown-body nt-body"
-				v-html="showTranslated && translation ? lazyMedia(translation.html) : originalHtml"
+				class="nt-body"
+				:html="showTranslated && translation ? lazyMedia(translation.html) : originalHtml"
 			/>
-			<!-- eslint-enable vue/no-v-html -->
 		</Transition>
 	</div>
 </template>
@@ -350,8 +348,26 @@ onMounted(() => {
 }
 
 /* The text itself shimmers and dims a little while it is being translated. */
+.nt {
+	min-width: 0;
+	max-width: 100%;
+	overflow-x: hidden;
+}
+
 .nt-body {
+	min-width: 0;
+	max-width: 100%;
 	transition: opacity 0.3s ease;
+
+	:deep(img) {
+		max-width: 100%;
+		height: auto !important;
+	}
+
+	:deep(iframe),
+	:deep(video) {
+		max-width: 100%;
+	}
 }
 
 .is-working .nt-body {

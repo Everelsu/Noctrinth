@@ -250,16 +250,7 @@
 							},
 						]"
 					/>
-					<div class="flex flex-wrap items-center gap-2">
-						<Button
-							v-if="!isServerProject && data.versions.length"
-							size="sm"
-							@click="openDependencyGraph"
-						>
-							<ListTreeIcon aria-hidden="true" />{{ formatMessage(messages.dependencyGraph) }}
-						</Button>
-						<div id="project-tabs-actions" class="flex items-center empty:hidden" />
-					</div>
+					<div id="project-tabs-actions" class="flex items-center empty:hidden" />
 				</div>
 				<DependencyGraphModal
 					v-if="!isServerProject && data.versions.length"
@@ -349,7 +340,6 @@ import {
 	ExternalIcon,
 	GlobeIcon,
 	HeartIcon,
-	ListTreeIcon,
 	MoreVerticalIcon,
 	PlayIcon,
 	PlusIcon,
@@ -470,10 +460,6 @@ const messages = defineMessages({
 	descriptionTab: { id: 'app.project.tab.description', defaultMessage: 'Description' },
 	versionsTab: { id: 'app.project.tab.versions', defaultMessage: 'Versions' },
 	galleryTab: { id: 'app.project.tab.gallery', defaultMessage: 'Gallery' },
-	dependencyGraph: {
-		id: 'app.dependency-graph.action',
-		defaultMessage: 'Dependency graph',
-	},
 	loadError: {
 		id: 'app.project.load-error',
 		defaultMessage: 'Project data could not be loaded.',

@@ -1214,7 +1214,13 @@ export function createContentInstall(opts: {
 		instanceId: string | null | undefined,
 		callback: ContentInstallCallback,
 		createInstanceCallback: (instanceId: string) => void,
-		hints?: { preferredLoader?: string; preferredGameVersion?: string; showProjectInfo?: boolean },
+		hints?: {
+			preferredLoader?: string
+			preferredGameVersion?: string
+			showProjectInfo?: boolean
+			chooseVersion?: boolean
+			onInstallStart?: () => void
+		},
 	) {
 		const { project, versions } = await loadCurseforgeForInstall(projectId)
 
@@ -1243,7 +1249,17 @@ export function createContentInstall(opts: {
 				opts.handleError(`${project.title} has no files to install`)
 				return
 			}
-			if (isVersionCompatible(version, project, instance)) {
+			if (hints?.chooseVersion) {
+				await showIncompatibilityWarning(
+					instance,
+					project,
+					versions,
+					version,
+					callback,
+					'install',
+					hints.onInstallStart,
+				)
+			} else if (isVersionCompatible(version, project, instance)) {
 				const installed = await installCurseforgeVersion(instanceId, project, version)
 				callback(version.id, installed, instanceId)
 			} else {

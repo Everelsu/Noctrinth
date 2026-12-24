@@ -62,6 +62,7 @@ import {
 	CURSEFORGE_PROJECT_TYPES,
 	curseforgeCategoriesQueryOptions,
 	curseforgeEnabled,
+	curseforgeFilesQueryOptions,
 	curseforgeIdOf,
 	curseforgeKeys,
 	curseforgeNumericId,
@@ -115,6 +116,10 @@ const messages = defineMessages({
 	addToAnInstance: {
 		id: 'app.browse.add-to-an-instance',
 		defaultMessage: 'Add to an instance',
+	},
+	chooseVersion: {
+		id: 'browse.install.choose-version',
+		defaultMessage: 'Choose version',
 	},
 	environmentProvidedByServer: {
 		id: 'search.filter.locked.server-environment.title',
@@ -979,6 +984,44 @@ export function useAppBrowseManager({
 		return isServerContext.value && SERVER_INSTALL_TYPES.includes(type as BrowseInstallContentType)
 	}
 
+	async function runExternalInstall(
+		hit: BrowseHit,
+		currentProjectType: string,
+		chooseVersion = false,
+	) {
+		if (!chooseVersion) setInstanceInstalling(hit.project_id, true)
+		try {
+			const selected = selectedPreferences(currentProjectType)
+			await installVersion(
+				hit.project_id,
+				null,
+				instance.value ? instance.value.id : null,
+				'SearchCard',
+				(versionId, installedProjectIds, targetInstanceId) => {
+					setInstanceInstalling(hit.project_id, false)
+					if (versionId) {
+						onSearchResultsInstalled(
+							installedProjectIds ?? [hit.project_id],
+							targetInstanceId ?? instance.value?.id,
+						)
+					}
+				},
+				(profile) => {
+					router.push(`/instance/${encodeURIComponent(profile)}`)
+				},
+				{
+					preferredLoader: instance.value?.loader ?? selected.loaders?.[0],
+					preferredGameVersion: instance.value?.game_version ?? selected.gameVersions?.[0],
+					chooseVersion,
+					onInstallStart: () => setInstanceInstalling(hit.project_id, true),
+				},
+			)
+		} catch (error) {
+			setInstanceInstalling(hit.project_id, false)
+			handleError(error instanceof Error ? error : new Error(String(error)))
+		}
+	}
+
 	function getExternalSourceCardActions(hit: BrowseHit, currentProjectType: string): CardAction[] {
 		const isModpack = currentProjectType === 'modpack'
 		const isInstalling = instanceInstallingIds.value.has(hit.project_id)
@@ -986,6 +1029,7 @@ export function useAppBrowseManager({
 		const installed = !isModpack && isInstalled(hit)
 		const shouldUseInstallIcon = !!instance.value || isModpack
 		const canRemove = installed && canRemoveNewlyInstalled(hit.project_id)
+		const canChooseVersion = isCurseforgeId(hit.project_id) && !!instance.value && !isModpack
 
 		return [
 			{
@@ -1015,36 +1059,17 @@ export function useAppBrowseManager({
 						await removeNewlyInstalledProject(hit)
 						return
 					}
-					setInstanceInstalling(hit.project_id, true)
-					try {
-						const selected = selectedPreferences(currentProjectType)
-						await installVersion(
-							hit.project_id,
-							null,
-							instance.value ? instance.value.id : null,
-							'SearchCard',
-							(versionId, installedProjectIds, targetInstanceId) => {
-								setInstanceInstalling(hit.project_id, false)
-								if (versionId) {
-									onSearchResultsInstalled(
-										installedProjectIds ?? [hit.project_id],
-										targetInstanceId ?? instance.value?.id,
-									)
-								}
-							},
-							(profile) => {
-								router.push(`/instance/${encodeURIComponent(profile)}`)
-							},
-							{
-								preferredLoader: instance.value?.loader ?? selected.loaders?.[0],
-								preferredGameVersion: instance.value?.game_version ?? selected.gameVersions?.[0],
-							},
-						)
-					} catch (error) {
-						setInstanceInstalling(hit.project_id, false)
-						handleError(error instanceof Error ? error : new Error(String(error)))
-					}
+					await runExternalInstall(hit, currentProjectType, false)
 				},
+				dropdown: canChooseVersion
+					? {
+							label: formatMessage(messages.chooseVersion),
+							hidden: installed,
+							onClick: () => runExternalInstall(hit, currentProjectType, true),
+							onHover: () =>
+								void queryClient.prefetchQuery(curseforgeFilesQueryOptions(hit.project_id)),
+						}
+					: undefined,
 			},
 		]
 	}

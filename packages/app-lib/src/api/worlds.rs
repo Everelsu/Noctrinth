@@ -332,6 +332,13 @@ async fn get_singleplayer_worlds_in_instance(
     let mut tasks = JoinSet::new();
     while let Some(world_dir) = entries.next_entry().await? {
         let world_path = world_dir.path();
+        if world_dir
+            .file_name()
+            .to_str()
+            .is_some_and(|name| name.starts_with(".noctrinth-deleting-"))
+        {
+            continue;
+        }
         if !world_path.join("level.dat").exists() {
             continue;
         }
@@ -819,25 +826,29 @@ fn find_available_name(dir: &Path, file_name: &str, extension: &str) -> String {
 }
 
 pub async fn delete_world(instance: &Path, world: &str) -> Result<()> {
-    let world = get_world_dir(instance, world);
-    let lock = get_world_session_lock(&world).await?;
-    let lock_path = world.join("session.lock");
-
-    let mut dir = io::read_dir(&world).await?;
-    while let Some(entry) = dir.next_entry().await? {
-        let path = entry.path();
-        if entry.file_type().await?.is_dir() {
-            io::remove_dir_all(path).await?;
-            continue;
-        }
-        if path != lock_path {
-            io::remove_file(path).await?;
-        }
+    let world_dir = get_world_dir(instance, world);
+    if !world_dir.exists() {
+        return Ok(());
     }
 
+    // Verify Minecraft is not actively holding the world lock before removing it.
+    let lock = get_world_session_lock(&world_dir).await?;
     drop(lock);
-    io::remove_file(lock_path).await?;
-    io::remove_dir(world).await?;
+
+    // Move the world directory out of the way atomically first.
+    // On Windows this also fails cleanly if another process holds a file inside
+    // the world instead of leaving a half-deleted/corrupted world behind, and
+    // prevents the watcher / world reader from recreating `session.lock` while
+    // files are being removed.
+    let saves_dir = instance.join("saves");
+    let staging =
+        saves_dir.join(format!(".noctrinth-deleting-{}", uuid::Uuid::new_v4()));
+    tokio::fs::rename(&world_dir, &staging)
+        .await
+        .map_err(|e| io::IOError::with_path(e, &world_dir))?;
+
+    LEVEL_METADATA.lock().remove(&world_dir.join("level.dat"));
+    io::remove_dir_all(&staging).await?;
 
     Ok(())
 }
@@ -873,6 +884,16 @@ async fn get_world_session_lock(world: &Path) -> Result<tokio::fs::File> {
 async fn try_get_world_session_lock(
     world: &Path,
 ) -> Result<Option<tokio::fs::File>> {
+    if !world.join("level.dat").is_file() {
+        return Err(io::IOError::IOPathError {
+            source: std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                "world level.dat does not exist",
+            ),
+            path: world.to_string_lossy().into_owned(),
+        }
+        .into());
+    }
     let file = tokio::fs::File::options()
         .create(true)
         .write(true)

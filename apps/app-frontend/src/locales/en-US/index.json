@@ -224,6 +224,21 @@
   "app.appearance-settings.accent.verdant": {
     "message": "Verdant"
   },
+  "app.appearance-settings.accent-text.auto": {
+    "message": "Auto"
+  },
+  "app.appearance-settings.accent-text.dark": {
+    "message": "Dark"
+  },
+  "app.appearance-settings.accent-text.description": {
+    "message": "Choose whether text and icons on accent buttons are automatic, dark, or light."
+  },
+  "app.appearance-settings.accent-text.light": {
+    "message": "Light"
+  },
+  "app.appearance-settings.accent-text.title": {
+    "message": "Accent button text"
+  },
   "app.appearance-settings.compact-mode.description": {
     "message": "Display library instances in a compact row layout."
   },

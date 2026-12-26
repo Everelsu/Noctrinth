@@ -330,24 +330,33 @@ export function accentColorOf(id: string, active: string = theme.active): string
  * opens in the right colour rather than repainting itself once the settings
  * arrive.
  */
+export type AccentContrastMode = 'auto' | 'dark' | 'light'
+
 const CACHE_KEY = 'noctrinth-accent'
 
-function readCache(): { preset: string; tint: boolean } {
+function knownContrast(value: unknown): AccentContrastMode {
+	return value === 'dark' || value === 'light' || value === 'auto' ? value : 'auto'
+}
+
+function readCache(): { preset: string; tint: boolean; contrast: AccentContrastMode } {
 	try {
 		const raw = localStorage.getItem(CACHE_KEY)
-		const cached = raw ? (JSON.parse(raw) as { preset?: unknown; tint?: unknown }) : null
+		const cached = raw
+			? (JSON.parse(raw) as { preset?: unknown; tint?: unknown; contrast?: unknown })
+			: null
 		return {
 			preset: knownAccent(cached?.preset) ?? DEFAULT_ACCENT_PRESET,
 			tint: cached?.tint !== false,
+			contrast: knownContrast(cached?.contrast),
 		}
 	} catch {
-		return { preset: DEFAULT_ACCENT_PRESET, tint: true }
+		return { preset: DEFAULT_ACCENT_PRESET, tint: true, contrast: 'auto' }
 	}
 }
 
-function writeCache(preset: string, tint: boolean): void {
+function writeCache(preset: string, tint: boolean, contrast: AccentContrastMode): void {
 	try {
-		localStorage.setItem(CACHE_KEY, JSON.stringify({ preset, tint }))
+		localStorage.setItem(CACHE_KEY, JSON.stringify({ preset, tint, contrast }))
 	} catch (error) {
 		console.warn('Failed to remember the accent for the next launch:', error)
 	}
@@ -356,6 +365,7 @@ function writeCache(preset: string, tint: boolean): void {
 const cached = readCache()
 const presetId = ref(cached.preset)
 const tintBackground = ref(cached.tint)
+const contrastMode = ref<AccentContrastMode>(cached.contrast)
 const theme = useTheme()
 
 /** The colour a preset is drawn in under the theme currently on screen. */
@@ -449,10 +459,7 @@ function paint(html: HTMLElement, { rgb, tint }: AccentPaint): void {
 	const stroke = `color-mix(in oklab, rgb(${accent}) ${theme.active === 'light' ? '70%' : '55%'}, black)`
 	html.style.setProperty('--color-brand-stroke', stroke)
 	html.style.setProperty('--color-purple-stroke', stroke)
-	html.style.setProperty(
-		'--color-brand-contrast',
-		relativeLuminance(rgb) > 0.34 ? '#000000' : '#ffffff',
-	)
+	applyContrastOverride(html, rgb)
 
 	if (!tint) return clear(html, SURFACE_VARIABLES)
 
@@ -473,6 +480,25 @@ function paint(html: HTMLElement, { rgb, tint }: AccentPaint): void {
 	}
 }
 
+function applyContrastOverride(html: HTMLElement, rgb: Rgb | null): void {
+	if (contrastMode.value === 'dark') {
+		html.style.setProperty('--color-brand-contrast', '#000000')
+		return
+	}
+	if (contrastMode.value === 'light') {
+		html.style.setProperty('--color-brand-contrast', '#ffffff')
+		return
+	}
+	if (rgb) {
+		html.style.setProperty(
+			'--color-brand-contrast',
+			relativeLuminance(rgb) > 0.34 ? '#000000' : '#ffffff',
+		)
+	} else {
+		html.style.removeProperty('--color-brand-contrast')
+	}
+}
+
 let iconTimer: ReturnType<typeof setTimeout> | undefined
 let frame = 0
 let animateNextChange = false
@@ -490,6 +516,7 @@ function applyAccent(id: string, tint: boolean, animate: boolean, immediately: b
 			paint(html, target)
 		} else {
 			clear(html, ALL_VARIABLES)
+			applyContrastOverride(html, null)
 			painted = target
 		}
 	}
@@ -529,10 +556,16 @@ function applyAccent(id: string, tint: boolean, animate: boolean, immediately: b
 // Each theme carries its own alphas, and a preset is drawn differently on light
 // than on dark, so the override is recomputed rather than kept.
 watch(
-	[presetId, tintBackground, () => theme.active],
-	([id, tint, active], previous) => {
+	[presetId, tintBackground, contrastMode, () => theme.active],
+	([id, tint, contrast, active], previous) => {
 		cancelAnimationFrame(frame)
-		applyAccent(id, tint, animateNextChange, previous?.[2] !== active)
+		const contrastOnly =
+			previous !== undefined &&
+			previous[0] === id &&
+			previous[1] === tint &&
+			previous[3] === active &&
+			previous[2] !== contrast
+		applyAccent(id, tint, animateNextChange, previous?.[3] !== active || contrastOnly)
 		animateNextChange = false
 
 		// Remembering it, and the window's own icon, which is the last purple thing
@@ -540,7 +573,8 @@ watch(
 		// the icon is redrawn by the backend, along with every shortcut's.
 		clearTimeout(iconTimer)
 		iconTimer = setTimeout(() => {
-			writeCache(id, tint)
+			writeCache(id, tint, contrast)
+			if (contrastOnly) return
 			const color = accentColorOf(id)
 			if (!color) return
 			void import('@/helpers/noctrinth-window-icon').then(({ paintWindowIcon }) =>
@@ -560,8 +594,15 @@ export function useAccentPreset() {
 	return {
 		id: presetId,
 		tintBackground,
+		contrastMode,
 		preset: computed(() => findAccentPreset(presetId.value) ?? ACCENT_PRESETS[0]),
 	}
+}
+
+export function setAccentContrastMode(mode: AccentContrastMode): void {
+	const next = knownContrast(mode)
+	if (contrastMode.value === next) return
+	contrastMode.value = next
 }
 
 /** Sets the accent without going through the settings tab — used at startup. */

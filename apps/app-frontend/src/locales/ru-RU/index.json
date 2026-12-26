@@ -143,6 +143,21 @@
   "app.ads-consent.title": {
     "message": "Конфиденциальность и реклама на Modrinth"
   },
+  "app.appearance-settings.accent-text.auto": {
+    "message": "Авто"
+  },
+  "app.appearance-settings.accent-text.dark": {
+    "message": "Чёрный"
+  },
+  "app.appearance-settings.accent-text.description": {
+    "message": "Выберите цвет текста и иконок на акцентных кнопках: автоматически, чёрный или белый."
+  },
+  "app.appearance-settings.accent-text.light": {
+    "message": "Белый"
+  },
+  "app.appearance-settings.accent-text.title": {
+    "message": "Текст на акцентных кнопках"
+  },
   "app.appearance-settings.compact-mode.description": {
     "message": "Отображать сборки в библиотеке компактным списком."
   },

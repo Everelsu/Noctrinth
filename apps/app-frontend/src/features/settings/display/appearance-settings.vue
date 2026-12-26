@@ -10,6 +10,7 @@ import {
 	injectUserPreferences,
 	isSeasonalAppearanceTheme,
 	provideAppearanceSettings,
+	SegmentedControl,
 	Toggle,
 	useSavable,
 	useVIntl,
@@ -23,10 +24,12 @@ import {
 	ACCENT_PRESETS,
 	accentColorFor,
 	accentColorOf,
+	type AccentContrastMode,
 	type AccentPreset,
 	DEFAULT_ACCENT_PRESET,
 	findAccentPreset,
 	isCustomAccent,
+	setAccentContrastMode,
 	setAccentPreset,
 	useAccentPreset,
 } from '@/composables/use-accent.ts'
@@ -85,6 +88,26 @@ const messages = defineMessages({
 	accentTintTitle: {
 		id: 'app.appearance-settings.accent-tint.title',
 		defaultMessage: 'Tint the background too',
+	},
+	accentTextTitle: {
+		id: 'app.appearance-settings.accent-text.title',
+		defaultMessage: 'Accent button text',
+	},
+	accentTextDescription: {
+		id: 'app.appearance-settings.accent-text.description',
+		defaultMessage: 'Choose whether text and icons on accent buttons are automatic, dark, or light.',
+	},
+	accentTextAuto: {
+		id: 'app.appearance-settings.accent-text.auto',
+		defaultMessage: 'Auto',
+	},
+	accentTextDark: {
+		id: 'app.appearance-settings.accent-text.dark',
+		defaultMessage: 'Dark',
+	},
+	accentTextLight: {
+		id: 'app.appearance-settings.accent-text.light',
+		defaultMessage: 'Light',
 	},
 	fontTitle: {
 		id: 'app.appearance-settings.font.title',
@@ -313,6 +336,24 @@ watch(
 	{ immediate: true },
 )
 
+const accentContrastItems: AccentContrastMode[] = ['auto', 'dark', 'light']
+
+function formatAccentContrast(mode: AccentContrastMode): string {
+	switch (mode) {
+		case 'dark':
+			return formatMessage(messages.accentTextDark)
+		case 'light':
+			return formatMessage(messages.accentTextLight)
+		default:
+			return formatMessage(messages.accentTextAuto)
+	}
+}
+
+const accentContrastModel = computed<AccentContrastMode>({
+	get: () => accent.contrastMode.value,
+	set: (value) => setAccentContrastMode(value),
+})
+
 async function saveAppearanceSettings(): Promise<void> {
 	try {
 		await save()
@@ -463,6 +504,23 @@ provideAppearanceSettings({
 				v-model="current.accentTintBackground"
 				aria-labelledby="accent-tint-label"
 				:disabled="current.accentPreset === DEFAULT_ACCENT_PRESET"
+			/>
+		</div>
+
+		<div class="mt-3 flex flex-wrap items-center justify-between gap-4">
+			<div class="min-w-0">
+				<h3 id="accent-text-label" class="m-0 text-lg font-semibold text-contrast">
+					{{ formatMessage(messages.accentTextTitle) }}
+				</h3>
+				<p class="m-0 mt-1 text-secondary">
+					{{ formatMessage(messages.accentTextDescription) }}
+				</p>
+			</div>
+			<SegmentedControl
+				v-model="accentContrastModel"
+				:items="accentContrastItems"
+				:format-label="formatAccentContrast"
+				:aria-label="formatMessage(messages.accentTextTitle)"
 			/>
 		</div>
 	</div>

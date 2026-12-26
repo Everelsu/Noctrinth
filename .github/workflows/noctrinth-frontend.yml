@@ -2,6 +2,14 @@ name: Noctrinth frontend build
 
 on:
   workflow_call:
+    inputs:
+      upload_dist:
+        description: 'Upload apps/app-frontend/dist as a workflow artifact for downstream Tauri builds'
+        type: boolean
+        default: false
+    secrets:
+      CURSEFORGE_API_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -10,6 +18,8 @@ jobs:
   build:
     name: Production frontend
     runs-on: ubuntu-24.04
+    env:
+      VITE_STRIPE_PUBLISHABLE_KEY: pk_live_51JbFxJJygY5LJFfKLVVldb10HlLt24p421OWRsTOWc5sXYFOnFUXWieSc6HD3PHo25ktx8db1WcHr36XGFvZFVUz00V9ixrCs5
     steps:
       - uses: actions/checkout@v7
         with:
@@ -19,9 +29,24 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: Prepare CurseForge API key
+        if: secrets.CURSEFORGE_API_KEY != ''
+        env:
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+        run: |
+          printf 'VITE_CURSEFORGE_API_KEY=%s\n' "$CURSEFORGE_API_KEY" \
+            > apps/app-frontend/.env.local
       - run: node scripts/sync-version.mjs
       - run: pnpm install --frozen-lockfile
       - name: Build app frontend
         run: pnpm turbo run build --filter=@modrinth/app-frontend
       - name: Check installer selection and updater publication
         run: node --test scripts/lib/site-home.test.mjs scripts/release-updater.test.mjs
+      - name: Upload built frontend dist
+        if: inputs.upload_dist
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-frontend-dist
+          path: apps/app-frontend/dist
+          if-no-files-found: error
+          retention-days: 1

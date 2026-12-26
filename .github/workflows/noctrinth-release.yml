@@ -18,6 +18,15 @@ on:
         description: 'Optional: reuse staged micropatch artifacts from a previous run ID (micropatch mode only)'
         type: string
         default: ''
+      macos_runner:
+        description: 'macOS runner image (switch pool if macos-latest queue is congested)'
+        type: choice
+        options:
+          - macos-15
+          - macos-15-intel
+          - macos-26-intel
+          - macos-latest
+        default: macos-15
 
 run-name: Noctrinth ${{ inputs.mode }} · ${{ inputs.tag || github.ref_name }}
 
@@ -82,9 +91,19 @@ jobs:
             exit 1
           fi
 
-          if ! release=$(gh release view "$TAG" --json databaseId,isDraft,isPrerelease,isImmutable); then
-            echo "::error::Release $TAG was not found or could not be read. For a new release, save it as a draft first."
-            exit 1
+          if ! release=$(gh release view "$TAG" --json databaseId,isDraft,isPrerelease,isImmutable 2>/dev/null); then
+            if [[ "$MODE" == release && "$declared" != *+* ]]; then
+              echo "Draft release $TAG not found; creating it automatically."
+              create_args=(--draft --title "Noctrinth v$version" --notes "")
+              if [[ "$prerelease" == true ]]; then
+                create_args+=(--prerelease)
+              fi
+              gh release create "$TAG" "${create_args[@]}"
+              release=$(gh release view "$TAG" --json databaseId,isDraft,isPrerelease,isImmutable)
+            else
+              echo "::error::Release $TAG was not found or could not be read."
+              exit 1
+            fi
           fi
           if [[ "$MODE" == micropatch ]]; then
             if [[ "$declared" != *+* || ! "${declared#*+}" =~ ^[1-9][0-9]*$ || "$prerelease" == true ]] ||
@@ -120,6 +139,9 @@ jobs:
     needs: prepare
     if: inputs.mode != 'micropatch' || inputs.source_run_id == ''
     uses: ./.github/workflows/noctrinth-frontend.yml
+    with:
+      upload_dist: true
+    secrets: inherit
 
   release:
     name: Build (${{ matrix.platform }})
@@ -142,12 +164,12 @@ jobs:
           - platform: windows-11-arm
             args: '--features updater --target aarch64-pc-windows-msvc'
 
-    runs-on: ${{ matrix.platform }}
+    runs-on: ${{ matrix.platform == 'macos-latest' && inputs.macos_runner || matrix.platform }}
 
     env:
-      # Optimize release binaries for speed (opt-level 3 + fat LTO + single codegen unit).
+      # Optimize release binaries for speed (opt-level 3 + multi-threaded thin LTO + single codegen unit).
       CARGO_PROFILE_RELEASE_OPT_LEVEL: 3
-      CARGO_PROFILE_RELEASE_LTO: fat
+      CARGO_PROFILE_RELEASE_LTO: thin
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
       # Public Stripe publishable key used by the frontend build (safe to expose).
       VITE_STRIPE_PUBLISHABLE_KEY: pk_live_51JbFxJJygY5LJFfKLVVldb10HlLt24p421OWRsTOWc5sXYFOnFUXWieSc6HD3PHo25ktx8db1WcHr36XGFvZFVUz00V9ixrCs5
@@ -276,6 +298,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile ${{ matrix.platform == 'windows-11-arm' && '--cpu=x64' || '' }}
 
+      - name: Download prebuilt frontend dist
+        uses: actions/download-artifact@v8
+        with:
+          name: app-frontend-dist
+          path: apps/app-frontend/dist
+
+      - name: Configure Tauri to reuse prebuilt frontend
+        shell: bash
+        run: |
+          printf '{"build":{"beforeBuildCommand":""}}\n' > apps/app/tauri.ci-prebuilt.conf.json
+
       - name: Build and sign installers
         id: tauri
         uses: tauri-apps/tauri-action@v0
@@ -292,7 +325,7 @@ jobs:
           releaseDraft: ${{ inputs.mode == 'release' }}
           updaterJsonKeepUniversal: ${{ matrix.platform == 'macos-latest' }}
           tauriScript: ${{ startsWith(matrix.platform, 'ubuntu-') && 'bash ../../scripts/build-noctrinth-linux.sh' || '' }}
-          args: ${{ matrix.args }}
+          args: --config tauri.ci-prebuilt.conf.json ${{ matrix.args }}
 
       - name: Verify Linux bundles declare their bundle type
         if: startsWith(matrix.platform, 'ubuntu-')
@@ -634,6 +667,28 @@ jobs:
             fi
             sleep "$delay"
           done
+
+      - name: Remove superseded micropatch assets
+        if: inputs.mode == 'micropatch'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+
+          declared=$(tr -d '[:space:]' < VERSION)
+          asset_version=${declared/+/-build.}
+          assets=$(gh release view "$TAG" --json assets | jq -r --arg keep_us "Noctrinth_${asset_version}_" --arg keep_rpm "Noctrinth-${asset_version}-" '
+            .assets[].name | select(
+              endswith(".sig") or (
+                (startswith("Noctrinth_") or startswith("Noctrinth-")) and
+                ((startswith($keep_us) or startswith($keep_rpm)) | not)
+              )
+            )
+          ')
+          while IFS= read -r asset; do
+            if [[ -n "$asset" ]] && ! gh release delete-asset "$TAG" "$asset" --yes; then
+              echo "::warning::Could not remove superseded release asset $asset."
+            fi
+          done <<< "$assets"
 
       - name: Remove intermediate updater assets
         if: inputs.mode == 'release'

@@ -77,13 +77,17 @@ export function useScrollViewport(options: ScrollViewportOptions = {}) {
 		containerOffset.value = 0
 	}
 
-	function handleScroll() {
-		if (scrollContainer.value) {
-			scrollTop.value = getScrollTop(scrollContainer.value)
-			updateContainerOffset()
-		}
+	let scrollRafId: number | null = null
 
-		options.onScroll?.()
+	function handleScroll() {
+		if (scrollRafId !== null) return
+		scrollRafId = requestAnimationFrame(() => {
+			scrollRafId = null
+			if (scrollContainer.value) {
+				scrollTop.value = getScrollTop(scrollContainer.value)
+			}
+			options.onScroll?.()
+		})
 	}
 
 	function handleResize() {
@@ -116,6 +120,10 @@ export function useScrollViewport(options: ScrollViewportOptions = {}) {
 			container.removeEventListener('scroll', handleScroll)
 			window.removeEventListener('resize', handleResize)
 			resizeObserver?.disconnect()
+			if (scrollRafId !== null) {
+				cancelAnimationFrame(scrollRafId)
+				scrollRafId = null
+			}
 		})
 	})
 

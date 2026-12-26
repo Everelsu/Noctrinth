@@ -430,11 +430,18 @@ function rowClass(row: ContentTableItem, index: number, isLast: boolean, section
 							:class="lastGroupedEntryKey === entry.key && !flat ? 'rounded-b-[20px]' : ''"
 							:style="{ height: `${SECTION_EMPTY_HEIGHT}px` }"
 						/>
-						<DragRow
+						<component
+							:is="canDrag ? DragRow : 'div'"
 							v-else
-							:row-id="entry.row.id"
-							:section-id="entry.section.id"
-							:disabled="!canDrag || dragDisabled || !!entry.row.disabled"
+							v-bind="
+								canDrag
+									? {
+											rowId: entry.row.id,
+											sectionId: entry.section.id,
+											disabled: dragDisabled || !!entry.row.disabled,
+										}
+									: {}
+							"
 						>
 							<TableRow
 								:data-content-card-item="entry.row.id"
@@ -476,7 +483,7 @@ function rowClass(row: ContentTableItem, index: number, isLast: boolean, section
 									<slot name="row-actions-after" :item="entry.row" />
 								</template>
 							</TableRow>
-						</DragRow>
+						</component>
 					</template>
 				</div>
 			</div>

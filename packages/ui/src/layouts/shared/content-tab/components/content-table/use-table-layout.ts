@@ -39,14 +39,32 @@ function rowActionsWidth(
 	actions: Set<ContentTableAction>,
 	extraWidths: number[],
 ) {
-	const widths = [...extraWidths]
-	if (row.synced) widths.push(ACTION_WIDTHS.synced)
-	if (showsVersionAction(row, actions)) widths.push(ACTION_WIDTHS.version)
-	if (showsToggleAction(row, actions)) widths.push(ACTION_WIDTHS.toggle)
-	if (showsRemoveAction(row, actions)) widths.push(ACTION_WIDTHS.remove)
-	if (row.overflowOptions?.length) widths.push(ACTION_WIDTHS.menu)
-	const total = widths.reduce((sum, width) => sum + width, 0)
-	return total + Math.max(0, widths.length - 1) * ACTION_GAP
+	let total = 0
+	let count = extraWidths.length
+	for (let i = 0; i < count; i++) {
+		total += extraWidths[i]
+	}
+	if (row.synced) {
+		total += ACTION_WIDTHS.synced
+		count++
+	}
+	if (showsVersionAction(row, actions)) {
+		total += ACTION_WIDTHS.version
+		count++
+	}
+	if (showsToggleAction(row, actions)) {
+		total += ACTION_WIDTHS.toggle
+		count++
+	}
+	if (showsRemoveAction(row, actions)) {
+		total += ACTION_WIDTHS.remove
+		count++
+	}
+	if (row.overflowOptions?.length) {
+		total += ACTION_WIDTHS.menu
+		count++
+	}
+	return total + Math.max(0, count - 1) * ACTION_GAP
 }
 
 export interface ContentTableLayoutOptions {
@@ -68,16 +86,15 @@ export function useContentTableLayout(options: ContentTableLayoutOptions) {
 	const hasActionsColumn = computed(() => options.actions.value !== undefined)
 	const actionSet = computed(() => new Set(options.actions.value ?? []))
 
-	const actionsWidth = computed(() =>
-		options.rows.value.reduce(
-			(maximum, row) =>
-				Math.max(
-					maximum,
-					rowActionsWidth(row, actionSet.value, options.extraActionWidths(row).slice()),
-				),
-			actionsLabelWidth.value,
-		),
-	)
+	const actionsWidth = computed(() => {
+		const currentActions = actionSet.value
+		let maximum = actionsLabelWidth.value
+		for (const row of options.rows.value) {
+			const width = rowActionsWidth(row, currentActions, options.extraActionWidths(row))
+			if (width > maximum) maximum = width
+		}
+		return maximum
+	})
 
 	const controlColumns = computed(() => [
 		...(options.showEnabledFor.value ? [Math.ceil(enabledForWidth.value)] : []),

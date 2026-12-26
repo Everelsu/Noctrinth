@@ -61,7 +61,7 @@
 			type="button"
 			class="launch-face absolute inset-y-0 left-0 flex items-center justify-center overflow-hidden rounded-2xl border-0 bg-transparent p-0 text-base font-extrabold"
 			:class="busy ? 'cursor-default' : 'cursor-pointer'"
-			:style="{ color: colors.text }"
+			:style="{ color: colors.mainText }"
 			:initial="false"
 			:animate="{ width: mainWidth }"
 			:transition="mainSpring"
@@ -80,12 +80,9 @@
 		</Motion>
 
 		<Motion
-			v-tooltip="againVisible ? labels.again : undefined"
-			as="button"
-			type="button"
-			class="launch-face absolute left-0 top-0 grid size-12 place-items-center rounded-full border-0 bg-transparent p-0"
-			:class="[againDisabled ? 'cursor-default' : 'cursor-pointer', { 'again-busy': againBusy }]"
-			:style="{ color: colors.text, pointerEvents: againVisible ? 'auto' : 'none' }"
+			as="div"
+			class="absolute left-0 top-0 size-12"
+			:style="{ pointerEvents: againVisible ? 'auto' : 'none' }"
 			:initial="false"
 			:animate="{
 				x: againVisible ? mainWidth + GAP : mainWidth - HEIGHT,
@@ -93,16 +90,24 @@
 				scale: againVisible ? 1 : 0.55,
 			}"
 			:transition="liquidSpring"
-			:disabled="againDisabled || !againVisible"
-			:aria-label="labels.again"
-			:aria-hidden="!againVisible"
-			:tabindex="againVisible ? 0 : -1"
-			@click="emit('again')"
 		>
-			<Transition name="nm-pop" mode="out-in">
-				<LoaderSpinnerIcon v-if="againBusy" key="busy" class="size-6 motion-safe:animate-spin" />
-				<PlayIcon v-else key="play" class="size-6" />
-			</Transition>
+			<button
+				v-tooltip="againVisible ? labels.again : undefined"
+				type="button"
+				class="launch-face relative grid size-full place-items-center rounded-full border-0 bg-transparent p-0"
+				:class="[againDisabled ? 'cursor-default' : 'cursor-pointer', { 'again-busy': againBusy }]"
+				:style="{ color: colors.againText }"
+				:disabled="againDisabled || !againVisible"
+				:aria-label="labels.again"
+				:aria-hidden="!againVisible"
+				:tabindex="againVisible ? 0 : -1"
+				@click="emit('again')"
+			>
+				<Transition name="nm-pop" mode="out-in">
+					<LoaderSpinnerIcon v-if="againBusy" key="busy" class="size-6 motion-safe:animate-spin" />
+					<PlayIcon v-else key="play" class="size-6" />
+				</Transition>
+			</button>
 		</Motion>
 	</Motion>
 </template>
@@ -116,6 +121,7 @@
  * Stop button and back into it.
  */
 import { LoaderSpinnerIcon, PlayIcon, StopCircleIcon } from '@modrinth/assets'
+import { usePreferredReducedMotion } from '@vueuse/core'
 import { Motion } from 'motion-v'
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 
@@ -138,15 +144,18 @@ const GAP = 14
 /** Horizontal padding, the icon and the gap after it, around the measured label. */
 const CHROME = 14 * 2 + 24 + 8
 
-const reducedMotion =
-	typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const mainSpring = reducedMotion
-	? { duration: 0 }
-	: { type: 'spring' as const, stiffness: 380, damping: 32, mass: 0.9 }
+const reducedMotion = usePreferredReducedMotion()
+const mainSpring = computed(() =>
+	reducedMotion.value === 'reduce'
+		? { duration: 0 }
+		: { type: 'spring' as const, stiffness: 380, damping: 32, mass: 0.9 },
+)
 /** Looser, so the drop overshoots and settles like something liquid. */
-const liquidSpring = reducedMotion
-	? { duration: 0 }
-	: { type: 'spring' as const, stiffness: 240, damping: 17, mass: 0.9 }
+const liquidSpring = computed(() =>
+	reducedMotion.value === 'reduce'
+		? { duration: 0 }
+		: { type: 'spring' as const, stiffness: 240, damping: 17, mass: 0.9 },
+)
 
 const gooId = `nm-launch-goo-${useId()}`
 const label = computed(() => props.labels[props.state])
@@ -169,11 +178,14 @@ const colors = computed(() => {
 	const read = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback
 	const brand = read('--color-brand', '#bd85ff')
 	const red = read('--color-red', '#ff496e')
+	const accentContrast = read('--color-accent-contrast', '#000000')
+	const brandContrast = read('--color-brand-contrast', accentContrast)
 	const stopping = props.state === 'stop' || props.state === 'stopping'
 	return {
 		main: stopping ? red : brand,
 		again: brand,
-		text: read('--color-accent-contrast', '#000000'),
+		mainText: stopping ? accentContrast : brandContrast,
+		againText: brandContrast,
 	}
 })
 

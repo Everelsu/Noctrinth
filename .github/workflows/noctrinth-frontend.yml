@@ -30,12 +30,13 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - name: Prepare CurseForge API key
-        if: secrets.CURSEFORGE_API_KEY != ''
         env:
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: |
-          printf 'VITE_CURSEFORGE_API_KEY=%s\n' "$CURSEFORGE_API_KEY" \
-            > apps/app-frontend/.env.local
+          if [[ -n "$CURSEFORGE_API_KEY" ]]; then
+            printf 'VITE_CURSEFORGE_API_KEY=%s\n' "$CURSEFORGE_API_KEY" \
+              > apps/app-frontend/.env.local
+          fi
       - run: node scripts/sync-version.mjs
       - run: pnpm install --frozen-lockfile
       - name: Build app frontend

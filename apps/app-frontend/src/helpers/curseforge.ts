@@ -325,10 +325,17 @@ export async function curseforgeGetFiles(
 	})
 }
 
+export interface CurseforgeRequiredFileDependency {
+	project_id: string
+	slug: string | null
+	name: string | null
+}
+
 export interface CurseforgeRequiredFileDependencies {
 	project_id: string
 	file_id: string
 	required_project_ids: string[]
+	required_dependencies?: CurseforgeRequiredFileDependency[]
 }
 
 export function curseforgeGetRequiredFileDependencies(files: [string, string][]) {

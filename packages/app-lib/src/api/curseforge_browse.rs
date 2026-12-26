@@ -1107,10 +1107,18 @@ fn dependency_type(relation_type: i64) -> Option<&'static str> {
 }
 
 #[derive(Serialize)]
+pub struct RequiredFileDependency {
+    project_id: String,
+    slug: Option<String>,
+    name: Option<String>,
+}
+
+#[derive(Serialize)]
 pub struct RequiredFileDependencies {
     project_id: String,
     file_id: String,
     required_project_ids: Vec<String>,
+    required_dependencies: Vec<RequiredFileDependency>,
 }
 
 pub async fn get_required_file_dependencies(
@@ -1155,30 +1163,63 @@ pub async fn get_required_file_dependencies(
         .try_collect()
         .await?;
 
-    Ok(batches
+    let matched_files: Vec<ApiFile> = batches
         .into_iter()
         .flatten()
-        .filter_map(|file| {
-            if !requested.remove(&(file.mod_id, file.id)) {
-                return None;
+        .filter(|file| requested.remove(&(file.mod_id, file.id)))
+        .collect();
+
+    let dep_ids: HashSet<String> = matched_files
+        .iter()
+        .flat_map(|file| file.dependencies.iter())
+        .filter(|dependency| {
+            matches!(
+                dependency_type(dependency.relation_type),
+                Some("required" | "embedded")
+            )
+        })
+        .map(|dependency| dependency.mod_id.to_string())
+        .collect();
+
+    let resolved_projects = if dep_ids.is_empty() {
+        HashMap::new()
+    } else {
+        crate::api::curseforge_metadata::resolve(
+            &dep_ids,
+            &HashSet::new(),
+            &state,
+        )
+        .await
+        .projects
+    };
+
+    Ok(matched_files
+        .into_iter()
+        .map(|file| {
+            let mut required_project_ids = Vec::new();
+            let mut required_dependencies = Vec::new();
+            for dependency in file.dependencies.iter().filter(|dependency| {
+                matches!(
+                    dependency_type(dependency.relation_type),
+                    Some("required" | "embedded")
+                )
+            }) {
+                let numeric_id = dependency.mod_id.to_string();
+                let prefixed_id = format!("{ID_PREFIX}{numeric_id}");
+                let resolved = resolved_projects.get(&numeric_id);
+                required_project_ids.push(prefixed_id.clone());
+                required_dependencies.push(RequiredFileDependency {
+                    project_id: prefixed_id,
+                    slug: resolved.and_then(|project| project.slug.clone()),
+                    name: resolved.map(|project| project.name.clone()),
+                });
             }
-            Some(RequiredFileDependencies {
+            RequiredFileDependencies {
                 project_id: format!("{ID_PREFIX}{}", file.mod_id),
                 file_id: file.id.to_string(),
-                required_project_ids: file
-                    .dependencies
-                    .iter()
-                    .filter(|dependency| {
-                        matches!(
-                            dependency_type(dependency.relation_type),
-                            Some("required" | "embedded")
-                        )
-                    })
-                    .map(|dependency| {
-                        format!("{ID_PREFIX}{}", dependency.mod_id)
-                    })
-                    .collect(),
-            })
+                required_project_ids,
+                required_dependencies,
+            }
         })
         .collect())
 }
@@ -1543,6 +1584,151 @@ pub async fn install_project(
     .await
 }
 
+const MAX_DEPENDENCY_DEPTH: usize = 4;
+
+fn normalize_content_key(value: &str) -> Option<String> {
+    let normalized: String = value
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .map(|c| c.to_ascii_lowercase())
+        .collect();
+    if normalized.len() >= 3 {
+        Some(normalized)
+    } else {
+        None
+    }
+}
+
+#[derive(Default)]
+struct InstalledContentIndex {
+    project_ids: HashSet<String>,
+    slugs: HashSet<String>,
+    normalized_keys: HashSet<String>,
+    file_names: HashSet<String>,
+    hashes: HashSet<String>,
+}
+
+impl InstalledContentIndex {
+    async fn load(instance_id: &str) -> crate::Result<Self> {
+        let mut index = Self::default();
+        index.project_ids.extend(
+            crate::api::instance::get_installed_project_ids(instance_id)
+                .await?,
+        );
+        if let Ok(items) =
+            crate::api::instance::get_content_items(instance_id, None).await
+        {
+            for item in items {
+                if !item.enabled {
+                    continue;
+                }
+                if !item.file_name.is_empty() {
+                    index.file_names.insert(item.file_name.to_ascii_lowercase());
+                }
+                if let Some(hash) = item.hash {
+                    if !hash.is_empty() {
+                        index.hashes.insert(hash.to_ascii_lowercase());
+                    }
+                }
+                if let Some(project) = item.project {
+                    index.project_ids.insert(project.id);
+                    if let Some(slug) = project.slug {
+                        let lower = slug.to_ascii_lowercase();
+                        if !lower.is_empty() {
+                            index.slugs.insert(lower);
+                        }
+                        if let Some(key) = normalize_content_key(&slug) {
+                            index.normalized_keys.insert(key);
+                        }
+                    }
+                    if let Some(key) = normalize_content_key(&project.title) {
+                        index.normalized_keys.insert(key);
+                    }
+                }
+                if let Some(embedded) = item.embedded_metadata {
+                    if let Some(name) = embedded.name {
+                        if let Some(key) = normalize_content_key(&name) {
+                            index.normalized_keys.insert(key);
+                        }
+                    }
+                }
+            }
+        }
+        Ok(index)
+    }
+
+    fn has_project_id(&self, project_id: i64) -> bool {
+        self.project_ids.contains(&project_id.to_string())
+    }
+
+    fn has_mod(&self, project: &ApiMod) -> bool {
+        if self.has_project_id(project.id) {
+            return true;
+        }
+        if let Some(slug) = &project.slug {
+            if self.slugs.contains(&slug.to_ascii_lowercase()) {
+                return true;
+            }
+            if let Some(key) = normalize_content_key(slug) {
+                if self.normalized_keys.contains(&key) {
+                    return true;
+                }
+            }
+        }
+        if let Some(key) = normalize_content_key(&project.name) {
+            if self.normalized_keys.contains(&key) {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn has_file(&self, file: &ApiFile) -> bool {
+        if !file.file_name.is_empty()
+            && self
+                .file_names
+                .contains(&file.file_name.to_ascii_lowercase())
+        {
+            return true;
+        }
+        for hash in &file.hashes {
+            if hash.algo == 1
+                && !hash.value.is_empty()
+                && self.hashes.contains(&hash.value.to_ascii_lowercase())
+            {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn record(&mut self, project: Option<&ApiMod>, file: &ApiFile) {
+        self.project_ids.insert(file.mod_id.to_string());
+        if !file.file_name.is_empty() {
+            self.file_names.insert(file.file_name.to_ascii_lowercase());
+        }
+        for hash in &file.hashes {
+            if hash.algo == 1 && !hash.value.is_empty() {
+                self.hashes.insert(hash.value.to_ascii_lowercase());
+            }
+        }
+        if let Some(project) = project {
+            if let Some(slug) = &project.slug {
+                let lower = slug.to_ascii_lowercase();
+                if !lower.is_empty() {
+                    self.slugs.insert(lower);
+                }
+                if let Some(key) = normalize_content_key(slug) {
+                    self.normalized_keys.insert(key);
+                }
+            }
+            if let Some(key) = normalize_content_key(&project.name) {
+                self.normalized_keys.insert(key);
+            }
+        }
+    }
+}
+
 async fn install_project_inner(
     instance_id: &str,
     project_id: &str,
@@ -1559,95 +1745,132 @@ async fn install_project_inner(
         .transpose()
         .map_err(|_| input("Not a CurseForge file id"))?;
 
-    let installed_ids: HashSet<String> =
-        crate::api::instance::get_installed_project_ids(instance_id)
-            .await?
-            .into_iter()
-            .collect();
+    let mut installed = InstalledContentIndex::load(instance_id).await?;
     let mut outcome = InstallOutcome::default();
-    let file = match file_id {
-        Some(file_id) => {
-            let file: Data<ApiFile> = get(
-                &format!("{API}/mods/{project_id}/files/{file_id}"),
-                &state,
-            )
-            .await?;
-            file.data
+    let mut queue = vec![(project_id, file_id, 0usize)];
+    let mut visited = HashSet::new();
+
+    while let Some((project_id, file_id, depth)) = queue.pop() {
+        if !visited.insert(project_id) || depth > MAX_DEPENDENCY_DEPTH {
+            continue;
         }
-        None => {
-            let project: Data<ApiMod> =
-                get(&format!("{API}/mods/{project_id}"), &state).await?;
-            let loader = match project_type_of(project.data.class_id) {
-                "mod" => match content_set.loader {
-                    ModLoader::Vanilla => None,
-                    loader => loader_id(loader.as_str()),
-                },
-                _ => None,
-            };
-            let files = list_files(
-                project_id,
-                Some(&content_set.game_version),
-                loader,
-                &state,
-            )
-            .await?;
-            let mut picked = pick_file(files);
-            // Files from before CurseForge tagged loaders carry none, and
-            // CurseForge's own app takes such a file for a Forge one.
-            if picked.is_none() && loader == loader_id("forge") {
-                let untagged = list_files(
-                    project_id,
-                    Some(&content_set.game_version),
-                    None,
+        if depth > 0 && installed.has_project_id(project_id) {
+            continue;
+        }
+
+        let mut loaded_project: Option<ApiMod> = None;
+        let file = match file_id {
+            Some(file_id) => {
+                let file: Data<ApiFile> = get(
+                    &format!("{API}/mods/{project_id}/files/{file_id}"),
                     &state,
                 )
-                .await?
-                .into_iter()
-                .filter(ApiFile::has_no_loader_tag)
-                .collect();
-                picked = pick_file(untagged);
+                .await?;
+                file.data
             }
-            match picked {
-                Some(file) => file,
-                None => {
-                    return Err(input(format!(
-                        "{} has no file for Minecraft {}{}",
-                        project.data.name,
-                        content_set.game_version,
-                        loader
-                            .and_then(loader_name)
-                            .map(|loader| format!(" with {loader}"))
-                            .unwrap_or_default()
-                    )));
+            None => {
+                let project: Data<ApiMod> =
+                    get(&format!("{API}/mods/{project_id}"), &state).await?;
+                if depth > 0 && installed.has_mod(&project.data) {
+                    continue;
+                }
+                let loader = match project_type_of(project.data.class_id) {
+                    "mod" => match content_set.loader {
+                        ModLoader::Vanilla => None,
+                        loader => loader_id(loader.as_str()),
+                    },
+                    _ => None,
+                };
+                let files = list_files(
+                    project_id,
+                    Some(&content_set.game_version),
+                    loader,
+                    &state,
+                )
+                .await?;
+                let mut picked = pick_file(files);
+                // Files from before CurseForge tagged loaders carry none, and
+                // CurseForge's own app takes such a file for a Forge one.
+                if picked.is_none() && loader == loader_id("forge") {
+                    let untagged = list_files(
+                        project_id,
+                        Some(&content_set.game_version),
+                        None,
+                        &state,
+                    )
+                    .await?
+                    .into_iter()
+                    .filter(ApiFile::has_no_loader_tag)
+                    .collect();
+                    picked = pick_file(untagged);
+                }
+                match picked {
+                    Some(file) => {
+                        loaded_project = Some(project.data);
+                        file
+                    }
+                    None if depth > 0 => {
+                        outcome.missing_dependencies.push(MissingDependency {
+                            project_id: format!("{ID_PREFIX}{project_id}"),
+                            website_url: project.data.website_url(),
+                            name: Some(project.data.name),
+                        });
+                        continue;
+                    }
+                    None => {
+                        return Err(input(format!(
+                            "{} has no file for Minecraft {}{}",
+                            project.data.name,
+                            content_set.game_version,
+                            loader
+                                .and_then(loader_name)
+                                .map(|loader| format!(" with {loader}"))
+                                .unwrap_or_default()
+                        )));
+                    }
                 }
             }
+        };
+
+        if depth > 0 && installed.has_file(&file) {
+            continue;
         }
-    };
 
-    refuse_incompatible(&file, &installed_ids, &state).await?;
-    // Installing another version of something already there replaces
-    // it, rather than leaving two copies of the same mod side by side.
-    if installed_ids.contains(&project_id.to_string()) {
-        remove_installed(instance_id, project_id).await?;
-    }
+        if depth == 0 {
+            refuse_incompatible(&file, &installed.project_ids, &state).await?;
+            // Installing another version of something already there replaces
+            // it, rather than leaving two copies of the same mod side by side.
+            if installed.has_project_id(project_id) {
+                remove_installed(instance_id, project_id).await?;
+            }
+        }
 
-    if install_file(instance_id, &file, &state).await? {
-        outcome
-            .installed
-            .push(format!("{ID_PREFIX}{}", file.mod_id));
-    } else {
-        let pending = curseforge_blocked::settle(
-            instance_id,
-            vec![file.as_blocked()],
-            &state,
-        )
-        .await;
-        if pending.is_empty() {
+        for dependency in &file.dependencies {
+            if dependency.relation_type == RELATION_REQUIRED {
+                queue.push((dependency.mod_id, None, depth + 1));
+            }
+        }
+
+        if install_file(instance_id, &file, &state).await? {
+            installed.record(loaded_project.as_ref(), &file);
             outcome
                 .installed
                 .push(format!("{ID_PREFIX}{}", file.mod_id));
+        } else {
+            let pending = curseforge_blocked::settle(
+                instance_id,
+                vec![file.as_blocked()],
+                &state,
+            )
+            .await;
+            if pending.is_empty() {
+                installed.record(loaded_project.as_ref(), &file);
+                outcome
+                    .installed
+                    .push(format!("{ID_PREFIX}{}", file.mod_id));
+            }
+            outcome.pending.extend(pending);
         }
-        outcome.pending.extend(pending);
     }
     Ok(outcome)
 }

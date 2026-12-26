@@ -28,7 +28,7 @@ import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { injectInstancePage } from '@/features/instances/instance-context'
 import { instanceContentQueryOptions, instanceKeys } from '@/features/instances/queries'
 import { injectSharedInstance } from '@/features/instances/shared-instance-context'
-import { get_version_many } from '@/helpers/cache.js'
+import { get_project_many, get_version_many } from '@/helpers/cache.js'
 import {
 	curseforgeGetRequiredFileDependencies,
 	curseforgeIdOf,
@@ -280,32 +280,58 @@ export function useInstanceContentManager() {
 
 	const upload = useContentUpload({ instance, items, isInstanceBusy, refetchContent })
 
+	function normalizeContentKey(value: string | null | undefined): string | null {
+		if (!value) return null
+		const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, '')
+		return normalized.length >= 3 ? normalized : null
+	}
+
+	function targetMatchKeys(item: ContentItem): { slugs: Set<string>; keys: Set<string> } {
+		const slugs = new Set<string>()
+		const keys = new Set<string>()
+		const slug = item.project?.slug?.toLowerCase()
+		if (slug) {
+			slugs.add(slug)
+			const key = normalizeContentKey(slug)
+			if (key) keys.add(key)
+		}
+		const titleKey = normalizeContentKey(item.project?.title)
+		if (titleKey) keys.add(titleKey)
+		const embeddedKey = normalizeContentKey(item.embedded_metadata?.name)
+		if (embeddedKey) keys.add(embeddedKey)
+		return { slugs, keys }
+	}
+
+	function matchesBySlugOrName(
+		matchers: { slugs: Set<string>; keys: Set<string> },
+		slug: string | null | undefined,
+		name: string | null | undefined,
+	): boolean {
+		const normalizedSlug = slug?.toLowerCase()
+		if (normalizedSlug && matchers.slugs.has(normalizedSlug)) return true
+		const slugKey = normalizeContentKey(slug)
+		if (slugKey && matchers.keys.has(slugKey)) return true
+		const nameKey = normalizeContentKey(name)
+		if (nameKey && matchers.keys.has(nameKey)) return true
+		return false
+	}
+
 	async function findDependents(targets: ContentItem[]) {
-		if (instancePage.isServerInstance.value) return null
+		if (instancePage.isServerInstance.value || targets.length === 0) return null
 		const deletingIds = new Set(targets.map((item) => item.id))
 		const remainingItems = installedItems.value.filter((item) => !deletingIds.has(item.id))
-		const hasModrinthTarget = targets.some(
-			(item) => !isCurseforgeContent(item) && (item.project?.id || item.version?.id),
+		const versionIds = [
+			...new Set(
+				remainingItems.flatMap((item) =>
+					!isCurseforgeContent(item) && item.version?.id ? [item.version.id] : [],
+				),
+			),
+		]
+		const curseforgeFiles: [string, string][] = remainingItems.flatMap((item) =>
+			isCurseforgeContent(item) && item.project?.id && item.version?.id
+				? [[curseforgeIdOf(item.project.id), item.version.id] as [string, string]]
+				: [],
 		)
-		const hasCurseforgeTarget = targets.some(
-			(item) => isCurseforgeContent(item) && item.project?.id,
-		)
-		const versionIds = hasModrinthTarget
-			? [
-					...new Set(
-						remainingItems.flatMap((item) =>
-							!isCurseforgeContent(item) && item.version?.id ? [item.version.id] : [],
-						),
-					),
-				]
-			: []
-		const curseforgeFiles: [string, string][] = hasCurseforgeTarget
-			? remainingItems.flatMap((item) =>
-					isCurseforgeContent(item) && item.project?.id && item.version?.id
-						? [[curseforgeIdOf(item.project.id), item.version.id] as [string, string]]
-						: [],
-				)
-			: []
 		if (versionIds.length === 0 && curseforgeFiles.length === 0) return null
 
 		const [versions, curseforgeFilesWithDependencies] = await Promise.all([
@@ -323,36 +349,101 @@ export function useInstanceContentManager() {
 				: Promise.resolve([]),
 		])
 
+		const targetMatchers = new Map(targets.map((item) => [item.id, targetMatchKeys(item)]))
 		const modrinthTargets = targets.filter((item) => !isCurseforgeContent(item))
+		const nonModrinthTargets = targets.filter((item) => isCurseforgeContent(item) || !item.project?.id)
 		const modrinthRemaining = remainingItems.filter((item) => !isCurseforgeContent(item))
 		const modrinthDependents =
 			modrinthTargets.length > 0 && versions.length > 0
 				? findDependentItems(modrinthTargets, modrinthRemaining, versions)
 				: []
 
+		const dependentsByItemId = new Map<
+			string,
+			{ item: ContentItem; dependencies: Map<string, ContentItem> }
+		>()
+		const recordDependent = (candidate: ContentItem, matchedTargets: ContentItem[]) => {
+			if (matchedTargets.length === 0) return
+			let entry = dependentsByItemId.get(candidate.id)
+			if (!entry) {
+				entry = { item: candidate, dependencies: new Map() }
+				dependentsByItemId.set(candidate.id, entry)
+			}
+			for (const dep of matchedTargets) {
+				entry.dependencies.set(dep.id, dep)
+			}
+		}
+
+		for (const dependent of modrinthDependents) {
+			recordDependent(dependent.item, dependent.dependencies)
+		}
+
+		// Cross-source match: Modrinth mods depending on a target installed from CurseForge or locally.
+		if (nonModrinthTargets.length > 0 && versions.length > 0) {
+			const requiredModrinthProjectIds = [
+				...new Set(
+					versions.flatMap((version) =>
+						(version.dependencies ?? [])
+							.filter((dep) => dep.dependency_type === 'required' && dep.project_id)
+							.map((dep) => dep.project_id!),
+					),
+				),
+			]
+			if (requiredModrinthProjectIds.length > 0) {
+				const requiredProjects = (await get_project_many(requiredModrinthProjectIds).catch(
+					() => [],
+				)) as Labrinth.Projects.v2.Project[]
+				const projectById = new Map(requiredProjects.map((project) => [project.id, project]))
+				const versionById = new Map(versions.map((version) => [version.id, version]))
+
+				for (const candidate of modrinthRemaining) {
+					if (!candidate.version?.id) continue
+					const version = versionById.get(candidate.version.id)
+					if (!version) continue
+					const matched: ContentItem[] = []
+					for (const dep of version.dependencies ?? []) {
+						if (dep.dependency_type !== 'required' || !dep.project_id) continue
+						const depProject = projectById.get(dep.project_id)
+						if (!depProject) continue
+						for (const target of nonModrinthTargets) {
+							const matcher = targetMatchers.get(target.id)
+							if (matcher && matchesBySlugOrName(matcher, depProject.slug, depProject.title)) {
+								matched.push(target)
+							}
+						}
+					}
+					recordDependent(candidate, matched)
+				}
+			}
+		}
+
 		const curseforgeDependencies = new Map(
-			curseforgeFilesWithDependencies.map((file) => [
-				`${file.project_id}:${file.file_id}`,
-				new Set(file.required_project_ids),
-			]),
+			curseforgeFilesWithDependencies.map((file) => [`${file.project_id}:${file.file_id}`, file]),
 		)
-		const curseforgeDependents = remainingItems.flatMap((candidate) => {
+		for (const candidate of remainingItems) {
 			if (!isCurseforgeContent(candidate) || !candidate.project?.id || !candidate.version?.id)
-				return []
-			const curseforgeRefs = curseforgeDependencies.get(
+				continue
+			const fileDeps = curseforgeDependencies.get(
 				`${curseforgeIdOf(candidate.project.id)}:${candidate.version.id}`,
 			)
-			if (!curseforgeRefs) return []
-			const dependencies = targets.filter(
-				(item) =>
-					isCurseforgeContent(item) &&
-					item.project?.id &&
-					curseforgeRefs.has(curseforgeIdOf(item.project.id)),
-			)
-			return dependencies.length > 0 ? [{ item: candidate, dependencies }] : []
-		})
+			if (!fileDeps) continue
+			const refIds = new Set(fileDeps.required_project_ids)
+			const depMetas = fileDeps.required_dependencies ?? []
+			const matched = targets.filter((target) => {
+				if (isCurseforgeContent(target) && target.project?.id) {
+					if (refIds.has(curseforgeIdOf(target.project.id))) return true
+				}
+				const matcher = targetMatchers.get(target.id)
+				if (!matcher) return false
+				return depMetas.some((dep) => matchesBySlugOrName(matcher, dep.slug, dep.name))
+			})
+			recordDependent(candidate, matched)
+		}
 
-		const dependents = [...modrinthDependents, ...curseforgeDependents]
+		const dependents = [...dependentsByItemId.values()].map(({ item, dependencies }) => ({
+			item,
+			dependencies: [...dependencies.values()],
+		}))
 		return dependents.length > 0 ? { items: targets, dependents } : null
 	}
 

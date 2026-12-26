@@ -95,7 +95,8 @@ const messages = defineMessages({
 	},
 	accentTextDescription: {
 		id: 'app.appearance-settings.accent-text.description',
-		defaultMessage: 'Choose whether text and icons on accent buttons are automatic, dark, or light.',
+		defaultMessage:
+			'Choose whether text and icons on accent buttons are automatic, dark, or light.',
 	},
 	accentTextAuto: {
 		id: 'app.appearance-settings.accent-text.auto',

@@ -351,7 +351,9 @@ export function useInstanceContentManager() {
 
 		const targetMatchers = new Map(targets.map((item) => [item.id, targetMatchKeys(item)]))
 		const modrinthTargets = targets.filter((item) => !isCurseforgeContent(item))
-		const nonModrinthTargets = targets.filter((item) => isCurseforgeContent(item) || !item.project?.id)
+		const nonModrinthTargets = targets.filter(
+			(item) => isCurseforgeContent(item) || !item.project?.id,
+		)
 		const modrinthRemaining = remainingItems.filter((item) => !isCurseforgeContent(item))
 		const modrinthDependents =
 			modrinthTargets.length > 0 && versions.length > 0

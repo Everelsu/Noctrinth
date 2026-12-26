@@ -1,6 +1,10 @@
 import type { AbstractModrinthClient, Labrinth } from '@modrinth/api-client'
 
-import { curseforgeGetFiles, curseforgeGetVersion, type CurseforgeVersion } from '@/helpers/curseforge'
+import {
+	curseforgeGetFiles,
+	curseforgeGetVersion,
+	type CurseforgeVersion,
+} from '@/helpers/curseforge'
 
 export interface RawDep {
 	project_id: string

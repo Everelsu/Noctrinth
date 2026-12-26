@@ -275,9 +275,7 @@ function lightnessOf(color: [number, number, number]): number {
 
 function relativeLuminance([red, green, blue]: [number, number, number]): number {
 	return (
-		0.2126 * toLinear(red / 255) +
-		0.7152 * toLinear(green / 255) +
-		0.0722 * toLinear(blue / 255)
+		0.2126 * toLinear(red / 255) + 0.7152 * toLinear(green / 255) + 0.0722 * toLinear(blue / 255)
 	)
 }
 

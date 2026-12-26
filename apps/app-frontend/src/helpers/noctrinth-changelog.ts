@@ -42,6 +42,26 @@ export interface NoctrinthVersionEntry {
 
 export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 	{
+		version: '0.25.1+2',
+		date: '2026-12-26T00:00:00+09:00',
+		body: `### Added
+- Added an "Accent button text" selector (\`Auto\` / \`Dark\` / \`Light\`) in Appearance settings so text and icons on accent buttons stay readable and consistent across all presets and custom colours.
+- Added cross-source dependent mod detection when deleting or disabling mods: removing a library installed from Modrinth now warns about dependent CurseForge mods (and vice versa, including local \`.jar\` files).
+
+### Fixed
+- Restored automatic installation of required CurseForge mod dependencies with cross-platform deduplication (skipping dependencies already installed from Modrinth, CurseForge, or manually by project ID, slug, name, filename, or SHA1).
+- Fixed the "Launch another copy" button overlapping the Stop icon when OS animations are disabled (\`prefers-reduced-motion\`), and made spring animations react immediately when OS animation settings are toggled ([#19](https://github.com/Everelsu/Noctrinth/issues/19)).
+- Further reduced Mods tab CPU overhead and scrolling layout thrashing on WebKit by coalescing virtual scroll updates in \`requestAnimationFrame\`, sharing a single \`Shift\` listener across rows, and skipping drag wrappers when dragging is disabled ([#18](https://github.com/Everelsu/Noctrinth/issues/18)).`,
+		body_ru: `### Добавлено
+- Добавлен выбор цвета текста на акцентных кнопках («Авто» / «Чёрный» / «Белый») в настройках внешнего вида, а кнопка запуска теперь использует тот же контраст, что и остальные акцентные кнопки.
+- Добавлено кросс-источниковое определение зависимых модов при удалении или отключении: при удалении библиотеки с Modrinth теперь показываются зависящие от неё моды с CurseForge (и наоборот, включая локальные \`.jar\`).
+
+### Исправлено
+- Возвращена автоматическая установка обязательных зависимостей для модов с CurseForge с кросс-платформенной защитой от дубликатов (пропуск уже установленных зависимостей с Modrinth, CurseForge или вручную по ID, slug, названию, имени файла и SHA1).
+- Исправлено наложение кнопки «Запустить ещё копию» на иконку «Остановить» при отключённых анимациях ОС (\`prefers-reduced-motion\`), а также добавлено мгновенное переключение пружинных анимаций при изменении настройки анимаций в ОС ([#19](https://github.com/Everelsu/Noctrinth/issues/19)).
+- Дополнительно снижена нагрузка на CPU и количество перерасчётов разметки при скролле вкладки модов на WebKit: скролл объединён в \`requestAnimationFrame\`, слушатель \`Shift\` вынесен в общий синглтон, а обёртки drag-and-drop не монтируются без перетаскивания ([#18](https://github.com/Everelsu/Noctrinth/issues/18)).`,
+	},
+	{
 		version: '0.25.1+1',
 		date: '2026-12-25T00:00:00+09:00',
 		body: `### Added

@@ -1,18 +1,8 @@
-<script lang="ts">
-import { PointerActivationConstraints } from '@dnd-kit/dom'
-import { KeyboardSensor, PointerSensor } from '@dnd-kit/vue'
-
-const DRAG_ROW_SENSORS = [
-	PointerSensor.configure({
-		activationConstraints: [new PointerActivationConstraints.Distance({ value: 5 })],
-	}),
-	KeyboardSensor,
-]
-</script>
-
 <script setup lang="ts">
 import { useDraggable, useDroppable } from '@dnd-kit/vue'
 import { ref } from 'vue'
+
+import { DRAG_ROW_SENSORS } from './shared'
 
 const props = defineProps<{
 	rowId: string

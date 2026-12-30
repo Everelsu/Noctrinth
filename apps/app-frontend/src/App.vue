@@ -2,7 +2,6 @@
 import { ModrinthApiError } from '@modrinth/api-client'
 import {
 	ArrowLeftRightIcon,
-	BookOpenIcon,
 	CompassIcon,
 	ImageIcon,
 	LogInIcon,
@@ -111,7 +110,6 @@ import { useQuickInstanceLimit } from '@/composables/use-quick-instance-limit.ts
 import { isDarkTheme, useTheme } from '@/composables/use-theme.ts'
 import { config } from '@/config'
 import { useBrowseRoutePrefetch } from '@/features/browse/use-browse-route-prefetch'
-import { guideMessages } from '@/features/guides/guide-messages'
 import { useInteractiveGuide } from '@/features/guides/use-interactive-guide'
 import ServerPlayHandler from '@/features/hosting/play-handler.vue'
 import { prefetchHostingData } from '@/features/hosting/prefetch'
@@ -129,6 +127,7 @@ import SharedInstanceLockNotice from '@/features/instances/SharedInstanceLockNot
 import { maxMemoryQueryOptions } from '@/features/java/queries'
 import SharedInstanceModals from '@/features/library/shared-instances/SharedInstanceModals.vue'
 import { provideMinecraftAccounts } from '@/features/minecraft-accounts/context'
+import NotificationsIndicator from '@/features/notifications/NotificationsIndicator.vue'
 import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
 import { provideSettingsActions } from '@/features/settings/settings-actions'
 import NewUpdateModal from '@/features/updates/new-update-modal/index.vue'
@@ -180,6 +179,9 @@ import {
 	invokePluginAction,
 	pluginActions,
 	pluginPages,
+	refreshPluginThemePatches,
+	runPluginHooks,
+	setPluginAppContext,
 	setPluginLaunchAccountProvider,
 	setPluginNotificationHandler,
 } from '@/helpers/noctrinth-plugins'
@@ -1001,13 +1003,22 @@ async function setupApp() {
 	)
 
 	const initPluginsAndPrefetch = () => {
+		setPluginAppContext({ router, queryClient })
 		setPluginNotificationHandler(addNotification)
 		setPluginLaunchAccountProvider(() => {
 			const account = minecraftAccounts.value?.selectedAccount
 			if (!account) return undefined
 			return 'auth_provider' in account ? account.auth_provider : 'microsoft'
 		})
-		void initNoctrinthPlugins()
+		void initNoctrinthPlugins().then(() => refreshPluginThemePatches(route.path))
+		router.afterEach((to, from) => {
+			void refreshPluginThemePatches(to.path)
+			void runPluginHooks('onNavigate', {
+				path: to.path,
+				fullPath: to.fullPath,
+				from: from.fullPath,
+			})
+		})
 		if (osType === 'linux') return
 
 		const loaders = [
@@ -1679,6 +1690,7 @@ useAppEvent(
 			emitPluginEvent('instance:launch', { instanceId: e.instance_id, uuid: e.uuid })
 		} else if (e.event === 'finished') {
 			emitPluginEvent('instance:exit', { instanceId: e.instance_id, uuid: e.uuid })
+			void runPluginHooks('afterInstanceExit', { instanceId: e.instance_id, uuid: e.uuid })
 		}
 	},
 	appEvents,
@@ -2435,7 +2447,7 @@ function handleContextMenu(event) {
 
 provideAppUpdateDownloadProgress(appUpdateDownload)
 
-const { openHub: openGuideHub, registerGuideActions } = useInteractiveGuide()
+const { registerGuideActions } = useInteractiveGuide()
 registerGuideActions({
 	'open-create-modal': () => installationModal.value?.show(),
 	'open-create-custom': () =>
@@ -2616,13 +2628,7 @@ registerGuideActions({
 			>
 				<PlugIcon />
 			</NavButton>
-			<NavButton
-				v-tooltip.right="formatMessage(guideMessages.navTooltip)"
-				data-guide="nav-guides"
-				:to="() => openGuideHub()"
-			>
-				<BookOpenIcon />
-			</NavButton>
+			<NotificationsIndicator />
 			<NavButton
 				v-tooltip.right="formatMessage(commonMessages.settingsLabel)"
 				data-guide="nav-settings"

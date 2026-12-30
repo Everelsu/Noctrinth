@@ -556,9 +556,11 @@ fn main() {
                     tauri::RunEvent::ExitRequested { .. }
                         | tauri::RunEvent::Exit
                 ) {
-                    tauri::async_runtime::block_on(
-                        api::noctrinth_plugins::stop_all_plugin_hosts(),
-                    );
+                    tauri::async_runtime::block_on(async {
+                        api::noctrinth_plugins::stop_all_plugin_hosts().await;
+                        api::noctrinth_plugins::stop_all_plugin_dev_watchers()
+                            .await;
+                    });
                 }
 
                 if matches!(&event, tauri::RunEvent::ExitRequested { .. }) {

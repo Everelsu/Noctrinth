@@ -1,4 +1,5 @@
 export type NoctrinthPluginType = 'theme' | 'content-source' | 'extension'
+export type NoctrinthPluginExecutionMode = 'webview' | 'worker'
 
 export type NoctrinthPluginEvent =
 	| 'instance:launch'
@@ -6,6 +7,22 @@ export type NoctrinthPluginEvent =
 	| 'instance:crash'
 	| 'download:complete'
 	| 'settings:change'
+
+export type NoctrinthPluginHookName =
+	| 'beforeInstanceLaunch'
+	| 'afterInstanceExit'
+	| 'beforeContentInstall'
+	| 'transformDescription'
+	| 'onNavigate'
+
+export type NoctrinthPluginHookResult<T = Record<string, unknown>> =
+	| { action: 'continue' }
+	| { action: 'modify'; payload: Partial<T> }
+	| { action: 'cancel'; reason?: string }
+
+export type NoctrinthPluginHookHandler<T = Record<string, unknown>> = (
+	payload: T,
+) => NoctrinthPluginHookResult<T> | void | Promise<NoctrinthPluginHookResult<T> | void>
 
 export type NoctrinthInstancePermission = 'read' | 'write' | 'launch'
 export type NoctrinthFilePermission = 'read' | 'write'
@@ -39,17 +56,42 @@ export interface NoctrinthPluginSettingCondition {
 
 export interface NoctrinthPluginSettingField {
 	key: string
-	type: 'string' | 'boolean' | 'number' | 'select' | 'color'
+	type:
+		| 'string'
+		| 'textarea'
+		| 'boolean'
+		| 'number'
+		| 'slider'
+		| 'select'
+		| 'color'
+		| 'header'
+		| 'divider'
+		| 'text'
+		| 'button'
 	label: string
 	description?: string
 	placeholder?: string
 	default?: string | boolean | number
 	min?: number
 	max?: number
+	step?: number
+	unit?: string
 	cssVar?: string
+	dataAttr?: string
 	group?: string
+	buttonLabel?: string
+	actionId?: string
+	onClick?: () => void | Promise<void>
 	when?: NoctrinthPluginSettingCondition
 	options?: Array<{ value: string; label: string }>
+}
+
+export interface NoctrinthPluginThemePatch {
+	id?: string
+	file?: string
+	css?: string
+	route?: string
+	when?: NoctrinthPluginSettingCondition
 }
 
 export interface NoctrinthPluginPreset {
@@ -127,6 +169,7 @@ export interface NoctrinthPluginGrantedFolder {
 export type NoctrinthPluginFsTarget =
 	| { type: 'instance'; instanceId: string; path: string }
 	| { type: 'folder'; folderId: string; path: string }
+	| { type: 'path'; basePath: string; path: string }
 
 export interface NoctrinthPluginFileChunkInfo {
 	offset: number
@@ -183,14 +226,18 @@ export interface NoctrinthPluginManifest {
 	id: string
 	name: string
 	version: string
-	apiVersion: 1
+	apiVersion: 1 | 2
+	execution?: NoctrinthPluginExecutionMode
 	type: NoctrinthPluginType
 	author?: string
 	description?: string
 	homepage?: string
 	icon?: string
 	banner?: string
+	screenshots?: string[]
+	tags?: string[]
 	styles?: string[]
+	patches?: NoctrinthPluginThemePatch[]
 	entry?: string
 	permissions?: NoctrinthPluginPermissions
 	settings?: NoctrinthPluginSettingField[]
@@ -399,6 +446,34 @@ export interface NoctrinthPluginSdk {
 	}
 	on(event: NoctrinthPluginEvent, handler: (payload: Record<string, unknown>) => void): void
 	log(...args: unknown[]): void
+}
+
+export interface NoctrinthWebviewPluginContext extends NoctrinthPluginSdk {
+	readonly router: unknown
+	readonly queryClient: unknown
+	injectCss(css: string, id?: string): () => void
+	onCleanup(fn: () => void): void
+	hooks: {
+		register<T = Record<string, unknown>>(
+			name: NoctrinthPluginHookName,
+			handler: NoctrinthPluginHookHandler<T>,
+		): () => void
+	}
+	fs: {
+		list(basePath: string, relDir?: string): Promise<NoctrinthPluginInstanceFileEntry[]>
+		read(basePath: string, relPath: string): Promise<string>
+		readBytes(basePath: string, relPath: string): Promise<Uint8Array>
+		write(basePath: string, relPath: string, content: string): Promise<void>
+		writeBytes(basePath: string, relPath: string, bytes: Uint8Array): Promise<void>
+		remove(basePath: string, relPath: string, opts?: { recursive?: boolean }): Promise<void>
+	}
+}
+
+export interface NoctrinthWebviewPluginModule {
+	manifest?: Partial<NoctrinthPluginManifest>
+	onLoad?(ctx: NoctrinthWebviewPluginContext): void | Promise<void>
+	onUnload?(): void | Promise<void>
+	createSettings?(ctx: NoctrinthWebviewPluginContext): NoctrinthPluginSettingField[]
 }
 
 declare global {

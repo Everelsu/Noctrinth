@@ -16,15 +16,37 @@
 			"type": "string",
 			"pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
 		},
-		"apiVersion": { "type": "integer", "const": 1 },
+		"apiVersion": { "type": "integer", "enum": [1, 2] },
+		"execution": { "type": "string", "enum": ["webview", "worker"] },
 		"type": { "type": "string", "enum": ["theme", "content-source", "extension"] },
 		"author": { "type": "string", "maxLength": 80 },
 		"description": { "type": "string", "maxLength": 300 },
 		"homepage": { "type": "string", "format": "uri" },
 		"icon": { "type": "string" },
 		"banner": { "type": "string" },
+		"screenshots": { "type": "array", "items": { "type": "string" } },
 		"tags": { "type": "array", "items": { "type": "string" } },
 		"styles": { "type": "array", "items": { "type": "string" } },
+		"patches": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": { "type": "string" },
+					"file": { "type": "string" },
+					"css": { "type": "string" },
+					"route": { "type": "string" },
+					"when": {
+						"type": "object",
+						"required": ["key", "equals"],
+						"properties": {
+							"key": { "type": "string" },
+							"equals": {}
+						}
+					}
+				}
+			}
+		},
 		"entry": { "type": "string" },
 		"permissions": {
 			"type": "object",
@@ -69,14 +91,34 @@
 				"required": ["key", "type", "label"],
 				"properties": {
 					"key": { "type": "string", "minLength": 1 },
-					"type": { "type": "string", "enum": ["string", "boolean", "number", "select", "color"] },
+					"type": {
+						"type": "string",
+						"enum": [
+							"string",
+							"textarea",
+							"boolean",
+							"number",
+							"slider",
+							"select",
+							"color",
+							"header",
+							"divider",
+							"text",
+							"button"
+						]
+					},
 					"label": { "type": "string", "minLength": 1 },
 					"description": { "type": "string" },
 					"placeholder": { "type": "string" },
 					"default": {},
 					"min": { "type": "number" },
 					"max": { "type": "number" },
+					"step": { "type": "number" },
+					"unit": { "type": "string" },
 					"cssVar": { "type": "string", "pattern": "^--[a-zA-Z0-9-]+$" },
+					"dataAttr": { "type": "string" },
+					"buttonLabel": { "type": "string" },
+					"actionId": { "type": "string" },
 					"group": { "type": "string" },
 					"when": {
 						"type": "object",

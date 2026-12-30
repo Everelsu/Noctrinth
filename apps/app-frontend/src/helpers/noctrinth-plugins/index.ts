@@ -1,2 +1,5 @@
+export * from './hooks'
 export * from './runtime'
+export * from './themes'
 export * from './types'
+export { pluginDynamicSettings, setPluginAppContext } from './webview-loader'

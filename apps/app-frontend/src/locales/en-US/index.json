@@ -3479,134 +3479,155 @@
   "app.organization.projects.empty": {
     "message": "This organization has no projects in this category."
   },
-  "app.plugins.action.browse-catalog": {
-    "message": "Browse catalog"
+  "app.plugins.analyzer.clean": {
+    "message": "No suspicious patterns detected across {count} scanned files."
   },
-  "app.plugins.action.docs": {
-    "message": "Docs"
+  "app.plugins.analyzer.domains": {
+    "message": "External hosts referenced"
   },
-  "app.plugins.action.homepage": {
-    "message": "Plugin website"
+  "app.plugins.analyzer.findings": {
+    "message": "Analyzer findings ({count})"
   },
-  "app.plugins.action.install": {
-    "message": "Install"
+  "app.plugins.analyzer.header": {
+    "message": "Install local package"
   },
-  "app.plugins.action.install-zip": {
-    "message": "Install from .zip"
+  "app.plugins.analyzer.high-warning.body": {
+    "message": "Local plugins run with full access to Noctrinth. Only install packages from authors you trust."
   },
-  "app.plugins.action.logs": {
-    "message": "Plugin logs"
+  "app.plugins.analyzer.high-warning.title": {
+    "message": "Static analyzer flagged potentially sensitive code"
   },
-  "app.plugins.action.more": {
-    "message": "More actions"
+  "app.plugins.analyzer.install-anyway": {
+    "message": "Trust & install"
   },
-  "app.plugins.action.open-folder": {
-    "message": "Open folder"
+  "app.plugins.analyzer.risk.high": {
+    "message": "High risk"
   },
-  "app.plugins.action.refresh": {
-    "message": "Refresh"
+  "app.plugins.analyzer.risk.low": {
+    "message": "Low risk"
   },
-  "app.plugins.action.reload": {
-    "message": "Reload plugin"
+  "app.plugins.analyzer.risk.medium": {
+    "message": "Medium risk"
   },
-  "app.plugins.action.update": {
-    "message": "Update"
+  "app.plugins.analyzer.single-file": {
+    "message": "Single-file plugin"
   },
-  "app.plugins.action.update-all": {
-    "message": "Update all ({count})"
-  },
-  "app.plugins.badge.installed": {
-    "message": "Installed"
+  "app.plugins.badge.dev": {
+    "message": "Dev"
   },
   "app.plugins.badge.local": {
     "message": "Local"
   },
+  "app.plugins.badge.watching": {
+    "message": "Hot-Reload"
+  },
   "app.plugins.catalog.empty": {
-    "message": "No plugins match your search."
+    "message": "No plugins match your current search."
   },
   "app.plugins.catalog.error": {
-    "message": "Could not load the plugin catalog."
+    "message": "Could not load plugin catalog"
   },
-  "app.plugins.catalog.reset": {
+  "app.plugins.dev.catalog-reset": {
     "message": "Reset"
   },
-  "app.plugins.catalog.search": {
-    "message": "Search plugins..."
+  "app.plugins.dev.catalog-url": {
+    "message": "Catalog URL"
   },
-  "app.plugins.catalog.url": {
-    "message": "Catalog index URL"
+  "app.plugins.dev.copy-sdk": {
+    "message": "Copy sdk.d.ts"
   },
-  "app.plugins.catalog.url.description": {
-    "message": "JSON index used to discover and verify community plugins."
+  "app.plugins.dev.hot-reload": {
+    "message": "Hot-Reload"
   },
-  "app.plugins.description": {
-    "message": "Extend Noctrinth with themes, content sources, and sandboxed extensions."
+  "app.plugins.dev.link-button": {
+    "message": "Link folder"
   },
-  "app.plugins.disclaimer.body": {
-    "message": "Plugins are created by third-party authors. Noctrinth is not responsible for the safety, reliability, data loss, or any malicious code in installed plugins. Only install plugins from sources you trust."
+  "app.plugins.dev.link-desc": {
+    "message": "Load a plugin or theme directly from a local folder with automatic Hot-Reload when files change."
   },
-  "app.plugins.disclaimer.header": {
-    "message": "Third-party plugins"
+  "app.plugins.dev.link-empty": {
+    "message": "No dev folders linked yet."
   },
-  "app.plugins.empty.installed.description": {
-    "message": "Install a verified plugin from the catalog or load a local .zip archive."
+  "app.plugins.dev.link-title": {
+    "message": "Linked dev folders"
   },
-  "app.plugins.empty.installed.heading": {
-    "message": "No plugins installed"
+  "app.plugins.dev.logs-all": {
+    "message": "All plugins"
   },
-  "app.plugins.folders.add-readonly": {
-    "message": "Add read-only folder"
-  },
-  "app.plugins.folders.add-readwrite": {
-    "message": "Add folder"
-  },
-  "app.plugins.folders.badge-readonly": {
-    "message": "Read-only"
-  },
-  "app.plugins.folders.badge-readwrite": {
-    "message": "Read & write"
-  },
-  "app.plugins.folders.empty": {
-    "message": "No folders granted yet. Choose a folder to let this plugin access it."
-  },
-  "app.plugins.folders.revoke": {
-    "message": "Revoke"
-  },
-  "app.plugins.folders.title": {
-    "message": "Granted folders"
-  },
-  "app.plugins.full-access.approved": {
-    "message": "Approved for v{version} ({sha})"
-  },
-  "app.plugins.full-access.confirm-button": {
-    "message": "Allow full access"
-  },
-  "app.plugins.full-access.confirm-desc": {
-    "message": "\"{name}\" v{version} (SHA-256: {sha}) will be allowed to launch an external program with your OS user permissions. Approval applies only to this exact release and is revoked on update."
-  },
-  "app.plugins.full-access.confirm-title": {
-    "message": "Allow full access for \"{name}\"?"
-  },
-  "app.plugins.full-access.inactive": {
-    "message": "Allows this plugin to run an external program with your user permissions. Approval is pinned to this exact release."
-  },
-  "app.plugins.full-access.reapproval": {
-    "message": "This plugin was updated to v{version}. Re-approve full access to allow its external program to run."
-  },
-  "app.plugins.full-access.title": {
-    "message": "Full access mode"
-  },
-  "app.plugins.install.review": {
-    "message": "Review {name} v{version}"
-  },
-  "app.plugins.install.review-file": {
-    "message": "Archive: {file}"
-  },
-  "app.plugins.logs.clear": {
+  "app.plugins.dev.logs-clear": {
     "message": "Clear"
   },
-  "app.plugins.logs.empty": {
-    "message": "No log output yet."
+  "app.plugins.dev.logs-empty": {
+    "message": "No console output recorded yet."
+  },
+  "app.plugins.dev.logs-title": {
+    "message": "Plugin console"
+  },
+  "app.plugins.dev.sdk-copied": {
+    "message": "Copied sdk.d.ts to clipboard"
+  },
+  "app.plugins.dev.template-create": {
+    "message": "Pick folder & create"
+  },
+  "app.plugins.dev.template-desc": {
+    "message": "Scaffold a ready-to-edit v2 plugin or configurable theme and link it with Hot-Reload enabled."
+  },
+  "app.plugins.dev.template-id": {
+    "message": "Plugin ID"
+  },
+  "app.plugins.dev.template-name": {
+    "message": "Display name"
+  },
+  "app.plugins.dev.template-title": {
+    "message": "Create plugin template"
+  },
+  "app.plugins.dev.template-type": {
+    "message": "Type"
+  },
+  "app.plugins.dev.tools-title": {
+    "message": "Developer utilities"
+  },
+  "app.plugins.drop.hint": {
+    "message": "Supports .zip packages and single-file .noctrinth.js / .mjs plugins"
+  },
+  "app.plugins.drop.title": {
+    "message": "Drop plugin package to install"
+  },
+  "app.plugins.homepage": {
+    "message": "Homepage"
+  },
+  "app.plugins.install": {
+    "message": "Install"
+  },
+  "app.plugins.install-file": {
+    "message": "Install file"
+  },
+  "app.plugins.installed": {
+    "message": "Installed"
+  },
+  "app.plugins.installed.empty-body": {
+    "message": "Install packages from the Catalog, drag & drop a .zip or .js file here, or link a local dev folder."
+  },
+  "app.plugins.installed.empty-title": {
+    "message": "No plugins installed yet"
+  },
+  "app.plugins.logs": {
+    "message": "Logs"
+  },
+  "app.plugins.marketplace.title": {
+    "message": "Plugins & Themes"
+  },
+  "app.plugins.more-actions": {
+    "message": "More actions"
+  },
+  "app.plugins.open-docs": {
+    "message": "Plugin documentation"
+  },
+  "app.plugins.open-folder": {
+    "message": "Open plugins folder"
+  },
+  "app.plugins.open-plugin-folder": {
+    "message": "Open folder"
   },
   "app.plugins.permissions.domains": {
     "message": "Network: {domains}"
@@ -3632,68 +3653,113 @@
   "app.plugins.permissions.theme-css": {
     "message": "Can apply CSS to the launcher interface"
   },
-  "app.plugins.permissions.title": {
-    "message": "Permissions"
-  },
   "app.plugins.permissions.ui": {
     "message": "UI: {perms}"
   },
   "app.plugins.quick-css.clear": {
     "message": "Clear"
   },
-  "app.plugins.quick-css.description": {
-    "message": "Custom CSS applied live on top of the current theme."
+  "app.plugins.quick-css.desc": {
+    "message": "Inject custom CSS tweaks directly into Noctrinth with live preview."
   },
   "app.plugins.quick-css.title": {
     "message": "Quick CSS"
   },
-  "app.plugins.remove.confirm": {
+  "app.plugins.refresh": {
+    "message": "Refresh"
+  },
+  "app.plugins.reload": {
+    "message": "Reload"
+  },
+  "app.plugins.remove": {
     "message": "Remove"
   },
-  "app.plugins.remove.description": {
-    "message": "Remove \"{name}\" from Noctrinth? Its files will be deleted."
+  "app.plugins.remove.desc": {
+    "message": "Remove \"{name}\" from Noctrinth? Its saved settings will stay intact."
   },
   "app.plugins.remove.title": {
     "message": "Remove plugin?"
   },
+  "app.plugins.runtime-error.header": {
+    "message": "Runtime error"
+  },
   "app.plugins.safe-mode.body": {
-    "message": "All plugins and Quick CSS are temporarily paused. Press Ctrl+Shift+Alt+P anytime if a broken theme or plugin locks up the UI."
+    "message": "All plugins, themes, and Quick CSS are temporarily paused. Press Ctrl+Shift+Alt+P anytime to enter Safe Mode."
   },
   "app.plugins.safe-mode.exit": {
     "message": "Exit Safe Mode"
   },
   "app.plugins.safe-mode.header": {
-    "message": "Safe Mode is active"
+    "message": "Plugins Safe Mode is active"
   },
   "app.plugins.safe-mode.hint": {
-    "message": "Safe Mode: press Ctrl+Shift+Alt+P anytime (or launch with --safe-mode) to disable all plugins and Quick CSS if something breaks the UI."
+    "message": "Temporarily disable all plugins, themes, and Quick CSS if something breaks. Shortcut: Ctrl+Shift+Alt+P."
   },
   "app.plugins.safe-mode.title": {
     "message": "Safe Mode"
   },
-  "app.plugins.settings": {
-    "message": "Plugin settings"
+  "app.plugins.search-placeholder": {
+    "message": "Search plugins and themes…"
   },
-  "app.plugins.tab.catalog": {
+  "app.plugins.settings": {
+    "message": "Settings"
+  },
+  "app.plugins.settings-modal.header": {
+    "message": "{name} — Settings"
+  },
+  "app.plugins.settings.empty": {
+    "message": "No configurable settings."
+  },
+  "app.plugins.settings.presets": {
+    "message": "Presets"
+  },
+  "app.plugins.settings.reset-all": {
+    "message": "Reset all"
+  },
+  "app.plugins.settings.reset-field": {
+    "message": "Reset to default"
+  },
+  "app.plugins.settings.run-action": {
+    "message": "Run"
+  },
+  "app.plugins.tabs.catalog": {
     "message": "Catalog"
   },
-  "app.plugins.tab.installed": {
+  "app.plugins.tabs.dev": {
+    "message": "Dev"
+  },
+  "app.plugins.tabs.installed": {
     "message": "Installed"
   },
-  "app.plugins.title": {
-    "message": "Plugins"
+  "app.plugins.tabs.themes": {
+    "message": "Themes"
+  },
+  "app.plugins.themes.catalog-heading": {
+    "message": "Available themes"
+  },
+  "app.plugins.themes.customize": {
+    "message": "Customize"
+  },
+  "app.plugins.themes.empty": {
+    "message": "No themes installed yet. Pick one from the catalog or create your own in Dev."
+  },
+  "app.plugins.themes.installed-heading": {
+    "message": "Installed themes"
+  },
+  "app.plugins.toast.created": {
+    "message": "Created & linked template: {name}"
   },
   "app.plugins.toast.installed": {
-    "message": "Installed \"{name}\""
+    "message": "Installed {name}"
+  },
+  "app.plugins.toast.linked": {
+    "message": "Linked dev folder: {name}"
   },
   "app.plugins.toast.reloaded": {
-    "message": "Reloaded \"{name}\""
-  },
-  "app.plugins.toast.removed": {
-    "message": "Removed \"{name}\""
+    "message": "Reloaded {name}"
   },
   "app.plugins.toast.updated-all": {
-    "message": "Updated {count} plugin(s)"
+    "message": "Updated {count} plugins"
   },
   "app.plugins.type.all": {
     "message": "All"
@@ -3706,6 +3772,21 @@
   },
   "app.plugins.type.theme": {
     "message": "Theme"
+  },
+  "app.plugins.unlink": {
+    "message": "Unlink"
+  },
+  "app.plugins.unlink.desc": {
+    "message": "Unlink \"{name}\" from Noctrinth? Your source files on disk will not be deleted."
+  },
+  "app.plugins.unlink.title": {
+    "message": "Unlink dev folder?"
+  },
+  "app.plugins.update-all": {
+    "message": "Update all ({count})"
+  },
+  "app.plugins.update-to": {
+    "message": "Update v{version}"
   },
   "app.project.actions.label": {
     "message": "Project actions"
@@ -7658,9 +7739,6 @@
   "noctrinth.local-server.title": {
     "message": "Host on this PC"
   },
-  "noctrinth.local-server.wip": {
-    "message": "Self-hosting is still in development. Some features are unavailable."
-  },
   "noctrinth.news.modrinth-news": {
     "message": "Modrinth News"
   },
@@ -8074,6 +8152,150 @@
   },
   "servers.list-empty.sign-in-button": {
     "message": "Sign in to Modrinth"
+  },
+  "servers.local.access.action-success": {
+    "message": "Updated player list"
+  },
+  "servers.local.access.add": {
+    "message": "Add"
+  },
+  "servers.local.access.ban": {
+    "message": "Ban"
+  },
+  "servers.local.access.ban-reason-placeholder": {
+    "message": "Reason (optional)"
+  },
+  "servers.local.access.banned.description": {
+    "message": "Players blocked from joining this server (banned-players.json)."
+  },
+  "servers.local.access.banned.empty": {
+    "message": "No banned players."
+  },
+  "servers.local.access.banned.title": {
+    "message": "Banned players"
+  },
+  "servers.local.access.kick": {
+    "message": "Kick"
+  },
+  "servers.local.access.online.empty-running": {
+    "message": "No players are currently online."
+  },
+  "servers.local.access.online.empty-stopped": {
+    "message": "Start the server to see online players."
+  },
+  "servers.local.access.online.title": {
+    "message": "Online players"
+  },
+  "servers.local.access.operators.description": {
+    "message": "Players with administrator commands on this server (ops.json)."
+  },
+  "servers.local.access.operators.empty": {
+    "message": "No operators added yet."
+  },
+  "servers.local.access.operators.title": {
+    "message": "Operators (OP)"
+  },
+  "servers.local.access.refresh": {
+    "message": "Refresh"
+  },
+  "servers.local.access.remove": {
+    "message": "Remove"
+  },
+  "servers.local.access.unban": {
+    "message": "Unban"
+  },
+  "servers.local.access.username-placeholder": {
+    "message": "Minecraft username..."
+  },
+  "servers.local.access.whitelist.description": {
+    "message": "Only allow listed players to join when whitelist is enabled (whitelist.json)."
+  },
+  "servers.local.access.whitelist.empty": {
+    "message": "Whitelist is empty."
+  },
+  "servers.local.access.whitelist.title": {
+    "message": "Whitelist"
+  },
+  "servers.local.access.whitelist.toggle": {
+    "message": "Require whitelist"
+  },
+  "servers.local.files.import-world": {
+    "message": "Import world folder"
+  },
+  "servers.local.files.import-world.stop-first": {
+    "message": "Stop the server before importing a world"
+  },
+  "servers.local.files.import-world.success": {
+    "message": "World imported successfully"
+  },
+  "servers.local.files.upload-large": {
+    "message": "Copy file from disk"
+  },
+  "servers.local.files.upload-large.success": {
+    "message": "Copied {count, plural, one {# file} other {# files}} to server"
+  },
+  "servers.local.play.address.lan": {
+    "message": "Local network (LAN)"
+  },
+  "servers.local.play.address.this-pc": {
+    "message": "This PC"
+  },
+  "servers.local.play.button.create-instance": {
+    "message": "Create client instance"
+  },
+  "servers.local.play.button.export-mrpack": {
+    "message": "Export .mrpack for friends"
+  },
+  "servers.local.play.button.open-folder": {
+    "message": "Open server folder"
+  },
+  "servers.local.play.button.play": {
+    "message": "Play on server"
+  },
+  "servers.local.play.button.start-and-play": {
+    "message": "Start server & play"
+  },
+  "servers.local.play.compatible": {
+    "message": "Compatible"
+  },
+  "servers.local.play.connect.description": {
+    "message": "Launch Minecraft directly into this server or copy an address to share with friends."
+  },
+  "servers.local.play.connect.title": {
+    "message": "Join your local server"
+  },
+  "servers.local.play.create-instance.success-title": {
+    "message": "Client instance created"
+  },
+  "servers.local.play.export.success-text": {
+    "message": "Saved to {path}"
+  },
+  "servers.local.play.export.success-title": {
+    "message": "Client modpack exported"
+  },
+  "servers.local.play.instance.empty": {
+    "message": "No installed instances found. Create a matching client instance below."
+  },
+  "servers.local.play.instance.label": {
+    "message": "Client instance"
+  },
+  "servers.local.play.instance.placeholder": {
+    "message": "Select an instance from your library"
+  },
+  "servers.local.play.share.description": {
+    "message": "Create a matching client instance for yourself or export a .mrpack file to send to friends."
+  },
+  "servers.local.play.share.title": {
+    "message": "Client pack & friends"
+  },
+  "servers.local.play.status.running": {
+    "message": "Running"
+  },
+  "servers.local.play.status.starting": {
+    "message": "Starting"
+  },
+  "servers.local.play.status.stopped": {
+    "message": "Stopped"
   },
   "servers.settings.network.local.addresses.this-pc": {
     "message": "This PC"

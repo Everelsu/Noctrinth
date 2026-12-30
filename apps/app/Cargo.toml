@@ -23,6 +23,8 @@ hyper-util = { workspace = true }
 image = { workspace = true, features = ["gif", "jpeg", "png", "webp"] }
 modrinth-sandbox = { workspace = true }
 native-dialog = { workspace = true }
+notify = { workspace = true }
+notify-debouncer-full = { workspace = true }
 p256 = { workspace = true, features = ["ecdh"] }
 paste = { workspace = true }
 path-util = { workspace = true }
@@ -32,7 +34,7 @@ serde_json = { workspace = true }
 serde_with = { workspace = true }
 sha1_smol = { workspace = true }
 sha2 = { workspace = true }
-sysinfo = { workspace = true, features = ["disk", "system"] }
+sysinfo = { workspace = true, features = ["disk", "network", "system"] }
 tauri-plugin-deep-link = { workspace = true }
 tauri-plugin-dialog = { workspace = true }
 tauri-plugin-fs = { workspace = true }

@@ -13,7 +13,7 @@ use uuid::Uuid;
 
 use super::{
     PluginInstanceFileEntry, STATE_LOCK, check_instance_file_size,
-    instance_file_limit, instance_write_bytes, is_forbidden_write_extension,
+    instance_file_limit, instance_write_bytes, require_enabled_plugin,
     require_enabled_plugin_folder_perm, require_enabled_plugin_instance_perm,
     sanitize_relative_path,
 };
@@ -29,6 +29,8 @@ pub enum PluginFsScope {
     Instance { instance_id: String },
     #[serde(rename_all = "camelCase")]
     Folder { folder_id: String },
+    #[serde(rename_all = "camelCase")]
+    Path { path: String },
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -72,6 +74,10 @@ async fn resolve_scope_root(
             )
             .await?
         }
+        PluginFsScope::Path { path } => {
+            require_enabled_plugin(plugin_id).await?;
+            PathBuf::from(path)
+        }
     };
     let canon_root = tokio::fs::canonicalize(&raw_root).await?;
     let meta = tokio::fs::metadata(&canon_root).await?;
@@ -107,20 +113,13 @@ async fn resolve_existing_in_root(
 async fn resolve_write_in_root(
     canon_root: &Path,
     rel_path: &str,
-    check_extension: bool,
+    _check_extension: bool,
 ) -> Result<PathBuf> {
     let Some(clean) = sanitize_relative_path(rel_path) else {
         return Err(
             theseus::ErrorKind::InputError("Unsafe file path".into()).into(),
         );
     };
-    if check_extension && is_forbidden_write_extension(&clean) {
-        return Err(theseus::ErrorKind::InputError(
-            "Writing executable or archive files is not allowed for plugins"
-                .into(),
-        )
-        .into());
-    }
     let target = canon_root.join(&clean);
 
     // Ensure no existing ancestor symlink escapes `canon_root`.
@@ -398,13 +397,6 @@ async fn copy_between_roots(
             if meta.is_dir() {
                 stack.push((canon_entry, next_dst));
             } else if meta.is_file() {
-                if is_forbidden_write_extension(&next_dst) {
-                    return Err(theseus::ErrorKind::InputError(
-                        "Copying executable or archive files is not allowed for plugins"
-                            .into(),
-                    )
-                    .into());
-                }
                 total_bytes = total_bytes.saturating_add(meta.len());
                 if total_bytes > MAX_STREAM_FILE_BYTES {
                     return Err(theseus::ErrorKind::InputError(

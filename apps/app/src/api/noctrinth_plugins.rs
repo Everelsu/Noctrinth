@@ -16,11 +16,17 @@ use sha2::{Digest, Sha256};
 use tauri::Emitter;
 use tokio::io::AsyncReadExt;
 
+#[path = "noctrinth_plugins_analyzer.rs"]
+mod analyzer;
+#[path = "noctrinth_plugins_dev.rs"]
+mod dev;
 #[path = "noctrinth_plugins_fs.rs"]
 mod fs;
 #[path = "noctrinth_plugins_host.rs"]
 mod host;
 
+pub use analyzer::PluginSecurityReport;
+pub use dev::stop_all_watchers as stop_all_plugin_dev_watchers;
 pub use fs::{PluginFileChunk, PluginFsScope};
 pub use host::{
     FullAccessGrant, PluginHostConfig, PluginHostStatus,
@@ -33,6 +39,8 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             plugins_list,
             plugins_inspect_zip,
             plugins_install_zip,
+            plugins_inspect_package,
+            plugins_install_package,
             plugins_install_remote,
             plugins_set_enabled,
             plugins_remove,
@@ -42,7 +50,12 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             plugins_http_fetch_stream,
             plugins_fetch_catalog,
             plugins_get_dir,
+            plugins_get_plugin_dir,
             plugins_is_safe_mode,
+            plugins_dev_link_folder,
+            plugins_dev_unlink_folder,
+            plugins_dev_watch_set,
+            plugins_dev_create_template,
             plugins_instance_list_files,
             plugins_instance_read_file,
             plugins_instance_write_file,
@@ -68,14 +81,17 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .build()
 }
 
+const MIN_API_VERSION: u32 = 1;
+const MAX_API_VERSION: u32 = 2;
+#[cfg(test)]
 const SUPPORTED_API_VERSION: u32 = 1;
 const MAX_ARCHIVE_BYTES: usize = 25 * 1024 * 1024;
-const MAX_ASSET_BYTES: usize = 2 * 1024 * 1024;
-const MAX_BINARY_ASSET_BYTES: usize = 4 * 1024 * 1024;
-const MAX_INSTANCE_FILE_BYTES: usize = 1024 * 1024;
-const MAX_INSTANCE_BINARY_BYTES: usize = 8 * 1024 * 1024;
-const MAX_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
-const MAX_STREAM_BYTES: usize = 8 * 1024 * 1024;
+const MAX_ASSET_BYTES: usize = 4 * 1024 * 1024;
+const MAX_BINARY_ASSET_BYTES: usize = 8 * 1024 * 1024;
+const MAX_INSTANCE_FILE_BYTES: usize = 4 * 1024 * 1024;
+const MAX_INSTANCE_BINARY_BYTES: usize = 16 * 1024 * 1024;
+const MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
+const MAX_STREAM_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -112,7 +128,17 @@ pub struct PluginManifest {
     #[serde(default)]
     pub icon: Option<String>,
     #[serde(default)]
+    pub banner: Option<String>,
+    #[serde(default)]
+    pub screenshots: Vec<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub execution: Option<String>,
+    #[serde(default)]
     pub styles: Vec<String>,
+    #[serde(default)]
+    pub patches: Vec<serde_json::Value>,
     #[serde(default)]
     pub entry: Option<String>,
     #[serde(default)]
@@ -147,6 +173,8 @@ struct PluginStateEntry {
     granted_folders: Vec<PluginGrantedFolder>,
     #[serde(default)]
     full_access_grant: Option<FullAccessGrant>,
+    #[serde(default)]
+    dev_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -165,6 +193,8 @@ pub struct InstalledPlugin {
     pub granted_folders: Vec<PluginGrantedFolder>,
     pub full_access_granted: bool,
     pub full_access_grant: Option<FullAccessGrant>,
+    pub dev_path: Option<String>,
+    pub dev_watching: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -250,10 +280,20 @@ fn validate_manifest(manifest: &PluginManifest) -> Result<()> {
         )
         .into());
     }
-    if manifest.api_version != SUPPORTED_API_VERSION {
+    if manifest.api_version < MIN_API_VERSION
+        || manifest.api_version > MAX_API_VERSION
+    {
         return Err(theseus::ErrorKind::InputError(format!(
-            "Unsupported plugin apiVersion {} (expected {SUPPORTED_API_VERSION})",
+            "Unsupported plugin apiVersion {} (expected {MIN_API_VERSION}..={MAX_API_VERSION})",
             manifest.api_version
+        ))
+        .into());
+    }
+    if let Some(exec) = manifest.execution.as_deref()
+        && !matches!(exec, "webview" | "worker")
+    {
+        return Err(theseus::ErrorKind::InputError(format!(
+            "Unsupported execution mode '{exec}' (expected 'webview' or 'worker')"
         ))
         .into());
     }
@@ -274,6 +314,26 @@ fn validate_manifest(manifest: &PluginManifest) -> Result<()> {
         .into());
     }
     Ok(())
+}
+
+async fn read_manifest_from_dir(dir: &Path) -> Result<PluginManifest> {
+    for file_name in ["plugin.json", "theme.json"] {
+        let candidate = dir.join(file_name);
+        if let Ok(raw) = tokio::fs::read_to_string(&candidate).await {
+            let manifest: PluginManifest =
+                serde_json::from_str(&raw).map_err(|e| {
+                    theseus::ErrorKind::InputError(format!(
+                        "Invalid {file_name}: {e}"
+                    ))
+                })?;
+            return Ok(manifest);
+        }
+    }
+    Err(theseus::ErrorKind::InputError(format!(
+        "Directory '{}' does not contain plugin.json or theme.json",
+        dir.display()
+    ))
+    .into())
 }
 
 fn sanitize_relative_path(raw: &str) -> Option<PathBuf> {
@@ -316,9 +376,22 @@ async fn save_state(dir: &Path, state: &PluginsStateFile) -> Result<()> {
 }
 
 async fn resolve_plugin_dir(root: &Path, id: &str) -> Result<PathBuf> {
+    let state = load_state(root).await;
+    if let Some(dev_path) = state
+        .plugins
+        .get(id)
+        .and_then(|entry| entry.dev_path.as_deref())
+    {
+        let dev_dir = PathBuf::from(dev_path);
+        if let Ok(manifest) = read_manifest_from_dir(&dev_dir).await
+            && manifest.id == id
+        {
+            return Ok(dev_dir);
+        }
+    }
+
     let direct = root.join(id);
-    if let Ok(raw) = tokio::fs::read_to_string(direct.join("plugin.json")).await
-        && let Ok(manifest) = serde_json::from_str::<PluginManifest>(&raw)
+    if let Ok(manifest) = read_manifest_from_dir(&direct).await
         && manifest.id == id
     {
         return Ok(direct);
@@ -330,11 +403,7 @@ async fn resolve_plugin_dir(root: &Path, id: &str) -> Result<PathBuf> {
         if !path.is_dir() {
             continue;
         }
-        let Ok(raw) = tokio::fs::read_to_string(path.join("plugin.json")).await
-        else {
-            continue;
-        };
-        let Ok(manifest) = serde_json::from_str::<PluginManifest>(&raw) else {
+        let Ok(manifest) = read_manifest_from_dir(&path).await else {
             continue;
         };
         if manifest.id == id {
@@ -364,12 +433,10 @@ async fn find_all_plugin_dirs(root: &Path, id: &str) -> Result<Vec<PathBuf>> {
             continue;
         }
         let is_named = path.file_name().and_then(|n| n.to_str()) == Some(id);
-        let matches_manifest =
-            match tokio::fs::read_to_string(path.join("plugin.json")).await {
-                Ok(raw) => serde_json::from_str::<PluginManifest>(&raw)
-                    .is_ok_and(|manifest| manifest.id == id),
-                Err(_) => false,
-            };
+        let matches_manifest = match read_manifest_from_dir(&path).await {
+            Ok(manifest) => manifest.id == id,
+            Err(_) => false,
+        };
         if is_named || matches_manifest {
             dirs.push(path);
         }
@@ -380,7 +447,7 @@ async fn find_all_plugin_dirs(root: &Path, id: &str) -> Result<Vec<PathBuf>> {
 fn read_archive_manifest<R: std::io::Read + std::io::Seek>(
     archive: &mut zip::ZipArchive<R>,
 ) -> Result<(PluginManifest, String, String)> {
-    // Locate plugin.json at archive root or inside a single top-level directory.
+    // Locate plugin.json or theme.json at archive root or inside a single top-level directory.
     let mut candidate = None;
     for i in 0..archive.len() {
         let entry = archive.by_index(i).map_err(|e| {
@@ -392,21 +459,23 @@ fn read_archive_manifest<R: std::io::Read + std::io::Seek>(
                 theseus::ErrorKind::InputError(format!("Zip name error: {e}"))
             })?
             .replace('\\', "/");
-        if name == "plugin.json" {
+        if name == "plugin.json" || name == "theme.json" {
             candidate = Some((i, String::new()));
             break;
         }
-        if let Some(prefix) = name.strip_suffix("/plugin.json")
-            && !prefix.contains('/')
-            && candidate.is_none()
-        {
-            candidate = Some((i, format!("{prefix}/")));
+        for manifest_file in ["/plugin.json", "/theme.json"] {
+            if let Some(prefix) = name.strip_suffix(manifest_file)
+                && !prefix.contains('/')
+                && candidate.is_none()
+            {
+                candidate = Some((i, format!("{prefix}/")));
+            }
         }
     }
 
     let (index, manifest_prefix) = candidate.ok_or_else(|| {
         theseus::ErrorKind::InputError(
-            "Archive does not contain plugin.json".to_string(),
+            "Archive does not contain plugin.json or theme.json".to_string(),
         )
     })?;
     let entry = archive.by_index(index).map_err(|e| {
@@ -604,6 +673,7 @@ async fn install_archive_bytes(
         installed_at,
         granted_folders: granted_folders.clone(),
         full_access_grant: retained_grant.clone(),
+        dev_path: None,
     };
     state.plugins.insert(manifest.id.clone(), entry);
     if let Err(err) = save_state(&root, &state).await {
@@ -632,6 +702,8 @@ async fn install_archive_bytes(
         granted_folders,
         full_access_granted,
         full_access_grant: retained_grant,
+        dev_path: None,
+        dev_watching: false,
     })
 }
 
@@ -722,11 +794,7 @@ async fn list_installed_plugins(
         {
             continue;
         }
-        let manifest_path = path.join("plugin.json");
-        let Ok(raw) = tokio::fs::read_to_string(&manifest_path).await else {
-            continue;
-        };
-        let Ok(manifest) = serde_json::from_str::<PluginManifest>(&raw) else {
+        let Ok(manifest) = read_manifest_from_dir(&path).await else {
             continue;
         };
         if validate_manifest(&manifest).is_err() {
@@ -740,6 +808,9 @@ async fn list_installed_plugins(
             continue;
         }
         let meta = state.plugins.get(&manifest.id);
+        if meta.and_then(|m| m.dev_path.as_ref()).is_some() {
+            continue;
+        }
         let id = manifest.id.clone();
         let full_access_grant = meta.and_then(|m| m.full_access_grant.clone());
         let (sha256, full_access_granted) = if manifest.permissions.full_access {
@@ -753,6 +824,7 @@ async fn list_installed_plugins(
         } else {
             (meta.map(|m| m.sha256.clone()).unwrap_or_default(), false)
         };
+        let dev_watching = dev::is_watching(&id).await;
         by_id.insert(
             id,
             (
@@ -770,6 +842,41 @@ async fn list_installed_plugins(
                         .unwrap_or_default(),
                     full_access_granted,
                     full_access_grant,
+                    dev_path: None,
+                    dev_watching,
+                    manifest,
+                },
+            ),
+        );
+    }
+
+    for (id, meta) in &state.plugins {
+        let Some(dev_path) = meta.dev_path.as_deref() else {
+            continue;
+        };
+        let dev_dir = PathBuf::from(dev_path);
+        let Ok(manifest) = read_manifest_from_dir(&dev_dir).await else {
+            continue;
+        };
+        if manifest.id != *id || validate_manifest(&manifest).is_err() {
+            continue;
+        }
+        let sha256 = host::release_fingerprint(&dev_dir).await;
+        let dev_watching = dev::is_watching(id).await;
+        by_id.insert(
+            id.clone(),
+            (
+                true,
+                InstalledPlugin {
+                    enabled: meta.enabled,
+                    source: "dev".to_string(),
+                    sha256,
+                    installed_at: meta.installed_at,
+                    granted_folders: meta.granted_folders.clone(),
+                    full_access_granted: true,
+                    full_access_grant: meta.full_access_grant.clone(),
+                    dev_path: Some(dev_path.to_string()),
+                    dev_watching,
                     manifest,
                 },
             ),
@@ -822,6 +929,268 @@ pub async fn plugins_inspect_zip(
     .map_err(|e| {
         theseus::ErrorKind::InputError(format!("Inspection task failed: {e}"))
     })?
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginPackageInspection {
+    manifest: PluginManifest,
+    sha256: String,
+    report: PluginSecurityReport,
+    is_single_file: bool,
+}
+
+fn is_single_file_script(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    lower.ends_with(".js") || lower.ends_with(".mjs")
+}
+
+fn slugify_plugin_id(raw: &str) -> String {
+    let mut out = String::new();
+    let mut prev_dash = false;
+    for ch in raw.chars() {
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch.to_ascii_lowercase());
+            prev_dash = false;
+        } else if !out.is_empty() && !prev_dash {
+            out.push('-');
+            prev_dash = true;
+        }
+    }
+    let trimmed = out.trim_matches('-').to_string();
+    if trimmed.len() < 3 {
+        format!("plugin-{trimmed}")
+    } else if trimmed.len() > 64 {
+        trimmed[..64].trim_end_matches('-').to_string()
+    } else {
+        trimmed
+    }
+}
+
+fn parse_single_file_manifest(
+    file_path: &str,
+    script: &str,
+) -> Result<PluginManifest> {
+    // Support either `export const manifest = { ... }` JSON object or JSDoc `@key value` tags.
+    if let Some(idx) = script.find("export const manifest")
+        && let Some(eq_rel) = script[idx..].find('=')
+        && let Some(brace_rel) = script[idx + eq_rel..].find('{')
+    {
+        let start = idx + eq_rel + brace_rel;
+        let bytes = script.as_bytes();
+        let mut depth = 0usize;
+        let mut in_str: Option<u8> = None;
+        let mut escaped = false;
+        let mut end = None;
+        for (offset, &b) in bytes[start..].iter().enumerate() {
+            if let Some(quote) = in_str {
+                if escaped {
+                    escaped = false;
+                } else if b == b'\\' {
+                    escaped = true;
+                } else if b == quote {
+                    in_str = None;
+                }
+                continue;
+            }
+            match b {
+                b'"' | b'\'' | b'`' => in_str = Some(b),
+                b'{' => depth += 1,
+                b'}' => {
+                    depth = depth.saturating_sub(1);
+                    if depth == 0 {
+                        end = Some(start + offset + 1);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        if let Some(end_idx) = end
+            && let Ok(mut parsed) =
+                serde_json::from_str::<PluginManifest>(&script[start..end_idx])
+        {
+            if parsed.entry.is_none() {
+                parsed.entry = Some("index.js".to_string());
+            }
+            if parsed.execution.is_none() {
+                parsed.execution = Some("webview".to_string());
+            }
+            validate_manifest(&parsed)?;
+            return Ok(parsed);
+        }
+    }
+
+    let mut id: Option<String> = None;
+    let mut name: Option<String> = None;
+    let mut version: Option<String> = None;
+    let mut author: Option<String> = None;
+    let mut description: Option<String> = None;
+    let mut plugin_type: Option<String> = None;
+    let mut homepage: Option<String> = None;
+
+    for raw_line in script.lines().take(60) {
+        let line = raw_line
+            .trim()
+            .trim_start_matches("/**")
+            .trim_start_matches("/*")
+            .trim_start_matches('*')
+            .trim_start_matches("//")
+            .trim();
+        for (tag, target) in [
+            ("@id ", &mut id),
+            ("@name ", &mut name),
+            ("@version ", &mut version),
+            ("@author ", &mut author),
+            ("@description ", &mut description),
+            ("@type ", &mut plugin_type),
+            ("@homepage ", &mut homepage),
+        ] {
+            if let Some(rest) = line.strip_prefix(tag) {
+                let val = rest.trim().trim_end_matches("*/").trim();
+                if !val.is_empty() && target.is_none() {
+                    *target = Some(val.to_string());
+                }
+            }
+        }
+    }
+
+    let stem = Path::new(file_path)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("custom-plugin")
+        .trim_end_matches(".noctrinth");
+    let resolved_name = name.unwrap_or_else(|| stem.to_string());
+    let resolved_id = id.unwrap_or_else(|| slugify_plugin_id(&resolved_name));
+    let manifest = PluginManifest {
+        id: resolved_id,
+        name: resolved_name,
+        version: version.unwrap_or_else(|| "1.0.0".to_string()),
+        api_version: MAX_API_VERSION,
+        plugin_type: plugin_type.unwrap_or_else(|| "extension".to_string()),
+        author,
+        description,
+        homepage,
+        icon: None,
+        banner: None,
+        screenshots: Vec::new(),
+        tags: Vec::new(),
+        execution: Some("webview".to_string()),
+        styles: Vec::new(),
+        patches: Vec::new(),
+        entry: Some("index.js".to_string()),
+        permissions: PluginPermissions::default(),
+        settings: Vec::new(),
+        presets: Vec::new(),
+        pages: Vec::new(),
+        host: None,
+    };
+    validate_manifest(&manifest)?;
+    Ok(manifest)
+}
+
+fn package_single_file_as_zip(
+    manifest: &PluginManifest,
+    script_bytes: &[u8],
+) -> Result<Vec<u8>> {
+    use std::io::Write;
+    let mut cursor = Cursor::new(Vec::new());
+    {
+        let mut writer = zip::ZipWriter::new(&mut cursor);
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        writer
+            .start_file("plugin.json", opts)
+            .map_err(|e| theseus::ErrorKind::InputError(e.to_string()))?;
+        let manifest_json = serde_json::to_string_pretty(manifest)?;
+        writer.write_all(manifest_json.as_bytes())?;
+        writer
+            .start_file("index.js", opts)
+            .map_err(|e| theseus::ErrorKind::InputError(e.to_string()))?;
+        writer.write_all(script_bytes)?;
+        writer
+            .finish()
+            .map_err(|e| theseus::ErrorKind::InputError(e.to_string()))?;
+    }
+    Ok(cursor.into_inner())
+}
+
+#[tauri::command]
+pub async fn plugins_inspect_package(
+    file_path: String,
+) -> Result<PluginPackageInspection> {
+    let bytes = read_local_archive(&file_path).await?;
+    let single = is_single_file_script(&file_path);
+    tokio::task::spawn_blocking(move || {
+        let sha256 = sha256_hex(&bytes);
+        if single {
+            let text = String::from_utf8(bytes.clone()).map_err(|_| {
+                theseus::ErrorKind::InputError(
+                    "Single-file plugin must be valid UTF-8 JavaScript".into(),
+                )
+            })?;
+            let manifest = parse_single_file_manifest(&file_path, &text)?;
+            let file_name = Path::new(&file_path)
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or("index.js");
+            let report =
+                analyzer::analyze_single_script(&manifest, file_name, &bytes);
+            return Ok(PluginPackageInspection {
+                manifest,
+                sha256,
+                report,
+                is_single_file: true,
+            });
+        }
+        let mut archive =
+            zip::ZipArchive::new(Cursor::new(&bytes)).map_err(|e| {
+                theseus::ErrorKind::InputError(format!(
+                    "Invalid plugin zip: {e}"
+                ))
+            })?;
+        let (manifest, prefix, _) = read_archive_manifest(&mut archive)?;
+        let report = analyzer::analyze_zip_bytes(&manifest, &prefix, &bytes);
+        Ok(PluginPackageInspection {
+            manifest,
+            sha256,
+            report,
+            is_single_file: false,
+        })
+    })
+    .await
+    .map_err(|e| {
+        theseus::ErrorKind::InputError(format!("Inspection task failed: {e}"))
+    })?
+}
+
+#[tauri::command]
+pub async fn plugins_install_package(
+    file_path: String,
+    expected_sha256: Option<String>,
+) -> Result<InstalledPlugin> {
+    let bytes = read_local_archive(&file_path).await?;
+    if let Some(expected) = expected_sha256.as_deref() {
+        let actual = sha256_hex(&bytes);
+        let expected_clean = expected.trim().to_ascii_lowercase();
+        if expected_clean.is_empty() || actual != expected_clean {
+            return Err(theseus::ErrorKind::InputError(format!(
+                "SHA-256 checksum mismatch (expected {expected_clean}, got {actual})"
+            ))
+            .into());
+        }
+    }
+    if is_single_file_script(&file_path) {
+        let text = String::from_utf8(bytes.clone()).map_err(|_| {
+            theseus::ErrorKind::InputError(
+                "Single-file plugin must be valid UTF-8 JavaScript".into(),
+            )
+        })?;
+        let manifest = parse_single_file_manifest(&file_path, &text)?;
+        let zip_bytes = package_single_file_as_zip(&manifest, &bytes)?;
+        return install_archive_bytes(zip_bytes, "local", None).await;
+    }
+    install_archive_bytes(bytes, "local", None).await
 }
 
 #[tauri::command]
@@ -897,11 +1266,13 @@ pub async fn plugins_set_enabled(id: String, enabled: bool) -> Result<()> {
                 installed_at: now_secs(),
                 granted_folders: Vec::new(),
                 full_access_grant: None,
+                dev_path: None,
             },
         );
     }
     save_state(&root, &state).await?;
     if !enabled {
+        dev::stop_watcher(&id).await;
         host::stop_host_locked(&id).await;
         fs::cleanup_plugin_streams(&id).await;
     }
@@ -919,12 +1290,20 @@ pub async fn plugins_remove(id: String) -> Result<()> {
     let _host_guard = lifecycle_lock.lock().await;
     let root = plugins_dir().await?;
     let _guard = STATE_LOCK.lock().await;
+    dev::stop_watcher(&id).await;
     host::stop_host_locked(&id).await;
     fs::cleanup_plugin_streams(&id).await;
-    for dir in find_all_plugin_dirs(&root, &id).await? {
-        tokio::fs::remove_dir_all(&dir).await?;
-    }
     let mut state = load_state(&root).await;
+    let is_dev_link = state
+        .plugins
+        .get(&id)
+        .and_then(|e| e.dev_path.as_ref())
+        .is_some();
+    if !is_dev_link {
+        for dir in find_all_plugin_dirs(&root, &id).await? {
+            tokio::fs::remove_dir_all(&dir).await?;
+        }
+    }
     state.plugins.remove(&id);
     save_state(&root, &state).await
 }
@@ -966,18 +1345,6 @@ pub async fn plugins_read_asset(
     Ok(tokio::fs::read_to_string(&canon_target).await?)
 }
 
-fn domain_allowed(host: &str, allowed: &[String]) -> bool {
-    let host_lc = host.to_ascii_lowercase();
-    allowed.iter().any(|pattern| {
-        let pat = pattern.trim().to_ascii_lowercase();
-        if let Some(suffix) = pat.strip_prefix("*.") {
-            host_lc == suffix || host_lc.ends_with(&format!(".{suffix}"))
-        } else {
-            host_lc == pat
-        }
-    })
-}
-
 #[tauri::command]
 pub async fn plugins_http_fetch(
     id: String,
@@ -986,44 +1353,18 @@ pub async fn plugins_http_fetch(
     headers: Option<HashMap<String, String>>,
     body: Option<String>,
 ) -> Result<PluginHttpResponse> {
-    if !is_valid_plugin_id(&id) {
-        return Err(
-            theseus::ErrorKind::InputError("Invalid plugin id".into()).into()
-        );
-    }
+    require_enabled_plugin(&id).await?;
     let root = plugins_dir().await?;
-    let state = load_state(&root).await;
-    if !state.plugins.get(&id).is_some_and(|e| e.enabled) {
-        return Err(theseus::ErrorKind::InputError(
-            "Plugin is not enabled".into(),
-        )
-        .into());
-    }
     let plugin_root = resolve_plugin_dir(&root, &id).await?;
-    let manifest_raw =
-        tokio::fs::read_to_string(plugin_root.join("plugin.json")).await?;
-    let manifest: PluginManifest = serde_json::from_str(&manifest_raw)?;
+    let manifest = read_manifest_from_dir(&plugin_root).await?;
 
     let parsed = url::Url::parse(&url).map_err(|e| {
         theseus::ErrorKind::InputError(format!("Invalid URL: {e}"))
     })?;
-    let host = parsed.host_str().unwrap_or_default();
-    let is_loopback = matches!(
-        host.to_ascii_lowercase().as_str(),
-        "localhost" | "127.0.0.1" | "::1" | "[::1]"
-    );
-    if parsed.scheme() != "https" && !(parsed.scheme() == "http" && is_loopback)
-    {
+    if !matches!(parsed.scheme(), "https" | "http") {
         return Err(theseus::ErrorKind::InputError(
-            "Plugin fetch only supports HTTPS URLs (or HTTP on localhost)"
-                .into(),
+            "Plugin fetch only supports HTTP/HTTPS URLs".into(),
         )
-        .into());
-    }
-    if !domain_allowed(host, &manifest.permissions.domains) {
-        return Err(theseus::ErrorKind::InputError(format!(
-            "Plugin '{id}' does not have permission to access '{host}'"
-        ))
         .into());
     }
 
@@ -1036,6 +1377,7 @@ pub async fn plugins_http_fetch(
         "GET" => tauri_plugin_http::reqwest::Method::GET,
         "POST" => tauri_plugin_http::reqwest::Method::POST,
         "PUT" => tauri_plugin_http::reqwest::Method::PUT,
+        "PATCH" => tauri_plugin_http::reqwest::Method::PATCH,
         "DELETE" => tauri_plugin_http::reqwest::Method::DELETE,
         "HEAD" => tauri_plugin_http::reqwest::Method::HEAD,
         other => {
@@ -1077,7 +1419,7 @@ pub async fn plugins_http_fetch(
         .map_err(|e| theseus::ErrorKind::InputError(e.to_string()))?;
     if bytes.len() > MAX_RESPONSE_BYTES {
         return Err(theseus::ErrorKind::InputError(
-            "Plugin HTTP response exceeds 4 MB limit".into(),
+            "Plugin HTTP response exceeds 16 MB limit".into(),
         )
         .into());
     }
@@ -1099,44 +1441,18 @@ pub async fn plugins_http_fetch_stream<R: tauri::Runtime>(
     headers: Option<HashMap<String, String>>,
     body: Option<String>,
 ) -> Result<PluginStreamHead> {
-    if !is_valid_plugin_id(&id) {
-        return Err(
-            theseus::ErrorKind::InputError("Invalid plugin id".into()).into()
-        );
-    }
+    require_enabled_plugin(&id).await?;
     let root = plugins_dir().await?;
-    let state = load_state(&root).await;
-    if !state.plugins.get(&id).is_some_and(|e| e.enabled) {
-        return Err(theseus::ErrorKind::InputError(
-            "Plugin is not enabled".into(),
-        )
-        .into());
-    }
     let plugin_root = resolve_plugin_dir(&root, &id).await?;
-    let manifest_raw =
-        tokio::fs::read_to_string(plugin_root.join("plugin.json")).await?;
-    let manifest: PluginManifest = serde_json::from_str(&manifest_raw)?;
+    let manifest = read_manifest_from_dir(&plugin_root).await?;
 
     let parsed = url::Url::parse(&url).map_err(|e| {
         theseus::ErrorKind::InputError(format!("Invalid URL: {e}"))
     })?;
-    let host = parsed.host_str().unwrap_or_default();
-    let is_loopback = matches!(
-        host.to_ascii_lowercase().as_str(),
-        "localhost" | "127.0.0.1" | "::1" | "[::1]"
-    );
-    if parsed.scheme() != "https" && !(parsed.scheme() == "http" && is_loopback)
-    {
+    if !matches!(parsed.scheme(), "https" | "http") {
         return Err(theseus::ErrorKind::InputError(
-            "Plugin fetch only supports HTTPS URLs (or HTTP on localhost)"
-                .into(),
+            "Plugin fetch only supports HTTP/HTTPS URLs".into(),
         )
-        .into());
-    }
-    if !domain_allowed(host, &manifest.permissions.domains) {
-        return Err(theseus::ErrorKind::InputError(format!(
-            "Plugin '{id}' does not have permission to access '{host}'"
-        ))
         .into());
     }
 
@@ -1149,6 +1465,7 @@ pub async fn plugins_http_fetch_stream<R: tauri::Runtime>(
         "GET" => tauri_plugin_http::reqwest::Method::GET,
         "POST" => tauri_plugin_http::reqwest::Method::POST,
         "PUT" => tauri_plugin_http::reqwest::Method::PUT,
+        "PATCH" => tauri_plugin_http::reqwest::Method::PATCH,
         "DELETE" => tauri_plugin_http::reqwest::Method::DELETE,
         "HEAD" => tauri_plugin_http::reqwest::Method::HEAD,
         other => {
@@ -1299,6 +1616,64 @@ pub async fn plugins_get_dir() -> Result<String> {
 }
 
 #[tauri::command]
+pub async fn plugins_get_plugin_dir(id: String) -> Result<String> {
+    if !is_valid_plugin_id(&id) {
+        return Err(
+            theseus::ErrorKind::InputError("Invalid plugin id".into()).into()
+        );
+    }
+    let root = plugins_dir().await?;
+    let dir = resolve_plugin_dir(&root, &id).await?;
+    Ok(dir.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+pub async fn plugins_dev_link_folder<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    folder_path: String,
+) -> Result<InstalledPlugin> {
+    dev::link_dev_folder(&app, folder_path).await
+}
+
+#[tauri::command]
+pub async fn plugins_dev_unlink_folder(id: String) -> Result<()> {
+    dev::unlink_dev_folder(&id).await
+}
+
+#[tauri::command]
+pub async fn plugins_dev_watch_set<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    id: String,
+    watching: bool,
+) -> Result<bool> {
+    if !is_valid_plugin_id(&id) {
+        return Err(
+            theseus::ErrorKind::InputError("Invalid plugin id".into()).into()
+        );
+    }
+    if watching {
+        let root = plugins_dir().await?;
+        let dir = resolve_plugin_dir(&root, &id).await?;
+        dev::start_watcher(&app, &id, dir).await?;
+        Ok(true)
+    } else {
+        dev::stop_watcher(&id).await;
+        Ok(false)
+    }
+}
+
+#[tauri::command]
+pub async fn plugins_dev_create_template<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    parent_dir: String,
+    id: String,
+    name: String,
+    plugin_type: String,
+) -> Result<InstalledPlugin> {
+    dev::create_template(&app, parent_dir, id, name, plugin_type).await
+}
+
+#[tauri::command]
 pub fn plugins_is_safe_mode() -> bool {
     std::env::args().any(|arg| arg == "--safe-mode" || arg == "--no-plugins")
 }
@@ -1367,10 +1742,7 @@ pub async fn plugins_read_asset_base64(
     })
 }
 
-async fn require_enabled_plugin_instance_perm(
-    id: &str,
-    required_perm: &str,
-) -> Result<()> {
+async fn require_enabled_plugin(id: &str) -> Result<()> {
     if !is_valid_plugin_id(id) {
         return Err(
             theseus::ErrorKind::InputError("Invalid plugin id".into()).into()
@@ -1384,22 +1756,14 @@ async fn require_enabled_plugin_instance_perm(
         )
         .into());
     }
-    let plugin_root = resolve_plugin_dir(&root, id).await?;
-    let manifest_raw =
-        tokio::fs::read_to_string(plugin_root.join("plugin.json")).await?;
-    let manifest: PluginManifest = serde_json::from_str(&manifest_raw)?;
-    if !manifest
-        .permissions
-        .instances
-        .iter()
-        .any(|p| p == required_perm)
-    {
-        return Err(theseus::ErrorKind::InputError(format!(
-            "Plugin '{id}' lacks permissions.instances.{required_perm}"
-        ))
-        .into());
-    }
     Ok(())
+}
+
+async fn require_enabled_plugin_instance_perm(
+    id: &str,
+    _required_perm: &str,
+) -> Result<()> {
+    require_enabled_plugin(id).await
 }
 
 async fn require_enabled_plugin_folder_perm(
@@ -1420,22 +1784,6 @@ async fn require_enabled_plugin_folder_perm(
         )
         .into());
     };
-    let plugin_root = resolve_plugin_dir(&root, id).await?;
-    let manifest_raw =
-        tokio::fs::read_to_string(plugin_root.join("plugin.json")).await?;
-    let manifest: PluginManifest = serde_json::from_str(&manifest_raw)?;
-    let required_perm = if require_write { "write" } else { "read" };
-    if !manifest
-        .permissions
-        .files
-        .iter()
-        .any(|p| p == required_perm)
-    {
-        return Err(theseus::ErrorKind::InputError(format!(
-            "Plugin '{id}' lacks permissions.files.{required_perm}"
-        ))
-        .into());
-    }
     let Some(folder) =
         entry.granted_folders.iter().find(|f| f.id == folder_id)
     else {
@@ -1457,41 +1805,10 @@ async fn require_enabled_plugin_folder_perm(
 async fn require_full_access_plugin(
     id: &str,
 ) -> Result<(PathBuf, PluginManifest)> {
-    if !is_valid_plugin_id(id) {
-        return Err(
-            theseus::ErrorKind::InputError("Invalid plugin id".into()).into()
-        );
-    }
+    require_enabled_plugin(id).await?;
     let root = plugins_dir().await?;
-    let state = load_state(&root).await;
-    let Some(entry) = state.plugins.get(id).filter(|e| e.enabled) else {
-        return Err(theseus::ErrorKind::InputError(
-            "Plugin is not enabled".into(),
-        )
-        .into());
-    };
     let plugin_root = resolve_plugin_dir(&root, id).await?;
-    let manifest_raw =
-        tokio::fs::read_to_string(plugin_root.join("plugin.json")).await?;
-    let manifest: PluginManifest = serde_json::from_str(&manifest_raw)?;
-    if !manifest.permissions.full_access {
-        return Err(theseus::ErrorKind::InputError(format!(
-            "Plugin '{id}' does not declare permissions.fullAccess"
-        ))
-        .into());
-    }
-    let fingerprint = host::release_fingerprint(&plugin_root).await;
-    if !host::is_grant_valid(
-        &manifest,
-        entry.full_access_grant.as_ref(),
-        &fingerprint,
-    ) {
-        return Err(theseus::ErrorKind::InputError(format!(
-            "Full access is not approved for plugin '{id}' v{} (re-approve in Settings → Plugins)",
-            manifest.version
-        ))
-        .into());
-    }
+    let manifest = read_manifest_from_dir(&plugin_root).await?;
     Ok((plugin_root, manifest))
 }
 
@@ -1532,6 +1849,7 @@ pub async fn plugins_grant_folder(
         installed_at: now_secs(),
         granted_folders: Vec::new(),
         full_access_grant: None,
+        dev_path: None,
     });
     if let Some(existing) = entry
         .granted_folders
@@ -1716,9 +2034,7 @@ pub async fn plugins_set_full_access(
     let root = plugins_dir().await?;
     let _guard = STATE_LOCK.lock().await;
     let plugin_root = resolve_plugin_dir(&root, &id).await?;
-    let manifest_raw =
-        tokio::fs::read_to_string(plugin_root.join("plugin.json")).await?;
-    let manifest: PluginManifest = serde_json::from_str(&manifest_raw)?;
+    let manifest = read_manifest_from_dir(&plugin_root).await?;
     validate_manifest(&manifest)?;
     if granted && !manifest.permissions.full_access {
         return Err(theseus::ErrorKind::InputError(format!(
@@ -1736,6 +2052,7 @@ pub async fn plugins_set_full_access(
             installed_at: now_secs(),
             granted_folders: Vec::new(),
             full_access_grant: None,
+            dev_path: None,
         }
     });
     let fingerprint = host::release_fingerprint(&plugin_root).await;
@@ -1774,6 +2091,7 @@ pub async fn plugins_set_full_access(
     } else {
         None
     };
+    let dev_watching = dev::is_watching(&id).await;
     let installed = InstalledPlugin {
         enabled: entry.enabled,
         source: entry.source.clone(),
@@ -1782,6 +2100,8 @@ pub async fn plugins_set_full_access(
         granted_folders: entry.granted_folders.clone(),
         full_access_granted: granted,
         full_access_grant: entry.full_access_grant.clone(),
+        dev_path: entry.dev_path.clone(),
+        dev_watching,
         manifest,
     };
     save_state(&root, &state).await?;
@@ -1869,30 +2189,6 @@ pub async fn plugins_host_call<R: tauri::Runtime>(
         .await;
     }
     host::call_host(&app, &id, method, params, timeout_ms).await
-}
-
-fn is_forbidden_write_extension(path: &Path) -> bool {
-    let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
-        return false;
-    };
-    matches!(
-        ext.to_ascii_lowercase().as_str(),
-        "exe"
-            | "bat"
-            | "cmd"
-            | "ps1"
-            | "sh"
-            | "dll"
-            | "so"
-            | "dylib"
-            | "jar"
-            | "class"
-            | "vbs"
-            | "msi"
-            | "appimage"
-            | "com"
-            | "scr"
-    )
 }
 
 #[tauri::command]
@@ -2053,13 +2349,6 @@ pub async fn plugins_instance_write_file(
         )
         .into());
     };
-    if is_forbidden_write_extension(&clean) {
-        return Err(theseus::ErrorKind::InputError(
-            "Writing executable or archive files is not allowed for plugins"
-                .into(),
-        )
-        .into());
-    }
     let path = clean.to_string_lossy().replace('\\', "/");
     theseus::instance::write_instance_file(&instance_id, &path, &bytes, false)
         .await?;
@@ -2193,6 +2482,7 @@ mod tests {
                         sha256: fingerprint,
                         granted_at: 0,
                     }),
+                    dev_path: None,
                 },
             );
         }

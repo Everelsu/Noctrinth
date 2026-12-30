@@ -639,6 +639,24 @@ export async function run(
 	serverAddress: string | null = null,
 	additional = false,
 ): Promise<unknown> {
+	const { hasPluginHooks, runPluginHooks } = await import('@/helpers/noctrinth-plugins/hooks')
+	if (hasPluginHooks('beforeInstanceLaunch')) {
+		const outcome = await runPluginHooks('beforeInstanceLaunch', {
+			instanceId,
+			serverAddress,
+			additional,
+		})
+		if (outcome.cancelled) {
+			if (outcome.reason) throw new Error(outcome.reason)
+			return undefined
+		}
+		instanceId = String(outcome.payload.instanceId ?? instanceId)
+		serverAddress =
+			outcome.payload.serverAddress === undefined
+				? serverAddress
+				: (outcome.payload.serverAddress as string | null)
+		additional = Boolean(outcome.payload.additional ?? additional)
+	}
 	return await invoke('plugin:instance|instance_run', { instanceId, serverAddress, additional })
 }
 

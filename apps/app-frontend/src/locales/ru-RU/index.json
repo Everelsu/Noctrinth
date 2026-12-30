@@ -539,6 +539,9 @@
   "app.home.jump-back-in.title": {
     "message": "Недавнее"
   },
+  "app.hosting.title": {
+    "message": "Серверы"
+  },
   "app.hosting.update-required.description": {
     "message": "Обновитесь, чтобы использовать Modrinth Hosting через Modrinth App"
   },
@@ -1603,6 +1606,288 @@
   },
   "app.notification.warning": {
     "message": "Внимание"
+  },
+  "app.plugins.analyzer.clean": {
+    "message": "Подозрительных паттернов не найдено (проверено файлов: {count})."
+  },
+  "app.plugins.analyzer.domains": {
+    "message": "Упомянутые внешние хосты"
+  },
+  "app.plugins.analyzer.findings": {
+    "message": "Находки анализатора ({count})"
+  },
+  "app.plugins.analyzer.header": {
+    "message": "Установка локального пакета"
+  },
+  "app.plugins.analyzer.high-warning.body": {
+    "message": "Локальные плагины работают с полным доступом к Noctrinth. Устанавливайте пакеты только от авторов, которым доверяете."
+  },
+  "app.plugins.analyzer.high-warning.title": {
+    "message": "Анализатор обнаружил потенциально чувствительный код"
+  },
+  "app.plugins.analyzer.install-anyway": {
+    "message": "Доверять и установить"
+  },
+  "app.plugins.analyzer.risk.high": {
+    "message": "Высокий риск"
+  },
+  "app.plugins.analyzer.risk.low": {
+    "message": "Низкий риск"
+  },
+  "app.plugins.analyzer.risk.medium": {
+    "message": "Средний риск"
+  },
+  "app.plugins.analyzer.single-file": {
+    "message": "Однофайловый плагин"
+  },
+  "app.plugins.badge.dev": {
+    "message": "Dev"
+  },
+  "app.plugins.badge.local": {
+    "message": "Локальный"
+  },
+  "app.plugins.badge.watching": {
+    "message": "Hot-Reload"
+  },
+  "app.plugins.catalog.empty": {
+    "message": "По вашему запросу ничего не найдено."
+  },
+  "app.plugins.catalog.error": {
+    "message": "Не удалось загрузить каталог плагинов"
+  },
+  "app.plugins.dev.catalog-reset": {
+    "message": "Сбросить"
+  },
+  "app.plugins.dev.catalog-url": {
+    "message": "URL каталога"
+  },
+  "app.plugins.dev.copy-sdk": {
+    "message": "Скопировать sdk.d.ts"
+  },
+  "app.plugins.dev.hot-reload": {
+    "message": "Hot-Reload"
+  },
+  "app.plugins.dev.link-button": {
+    "message": "Подключить папку"
+  },
+  "app.plugins.dev.link-desc": {
+    "message": "Загружайте плагин или тему напрямую из локальной папки с автоматическим Hot-Reload при сохранении файлов."
+  },
+  "app.plugins.dev.link-empty": {
+    "message": "Dev-папки ещё не подключены."
+  },
+  "app.plugins.dev.link-title": {
+    "message": "Подключённые dev-папки"
+  },
+  "app.plugins.dev.logs-all": {
+    "message": "Все плагины"
+  },
+  "app.plugins.dev.logs-clear": {
+    "message": "Очистить"
+  },
+  "app.plugins.dev.logs-empty": {
+    "message": "Записей в консоли пока нет."
+  },
+  "app.plugins.dev.logs-title": {
+    "message": "Консоль плагинов"
+  },
+  "app.plugins.dev.sdk-copied": {
+    "message": "sdk.d.ts скопирован в буфер обмена"
+  },
+  "app.plugins.dev.template-create": {
+    "message": "Выбрать папку и создать"
+  },
+  "app.plugins.dev.template-desc": {
+    "message": "Сгенерируйте готовый шаблон v2-плагина или конфигурируемой темы и сразу подключите его с Hot-Reload."
+  },
+  "app.plugins.dev.template-id": {
+    "message": "ID плагина"
+  },
+  "app.plugins.dev.template-name": {
+    "message": "Отображаемое название"
+  },
+  "app.plugins.dev.template-title": {
+    "message": "Создать шаблон плагина"
+  },
+  "app.plugins.dev.template-type": {
+    "message": "Тип"
+  },
+  "app.plugins.dev.tools-title": {
+    "message": "Инструменты разработчика"
+  },
+  "app.plugins.drop.hint": {
+    "message": "Поддерживаются архивы .zip и однофайловые плагины .noctrinth.js / .mjs"
+  },
+  "app.plugins.drop.title": {
+    "message": "Перетащите пакет плагина для установки"
+  },
+  "app.plugins.homepage": {
+    "message": "Сайт"
+  },
+  "app.plugins.install": {
+    "message": "Установить"
+  },
+  "app.plugins.install-file": {
+    "message": "Установить файл"
+  },
+  "app.plugins.installed": {
+    "message": "Установлено"
+  },
+  "app.plugins.installed.empty-body": {
+    "message": "Установите пакеты из каталога, перетащите сюда .zip или .js файл, либо подключите локальную dev-папку."
+  },
+  "app.plugins.installed.empty-title": {
+    "message": "Плагины ещё не установлены"
+  },
+  "app.plugins.logs": {
+    "message": "Логи"
+  },
+  "app.plugins.marketplace.title": {
+    "message": "Плагины и темы"
+  },
+  "app.plugins.more-actions": {
+    "message": "Другие действия"
+  },
+  "app.plugins.open-docs": {
+    "message": "Документация плагинов"
+  },
+  "app.plugins.open-folder": {
+    "message": "Открыть папку плагинов"
+  },
+  "app.plugins.open-plugin-folder": {
+    "message": "Открыть папку"
+  },
+  "app.plugins.quick-css.clear": {
+    "message": "Очистить"
+  },
+  "app.plugins.quick-css.desc": {
+    "message": "Применяйте собственный CSS прямо в Noctrinth с мгновенным предпросмотром."
+  },
+  "app.plugins.quick-css.title": {
+    "message": "Quick CSS"
+  },
+  "app.plugins.refresh": {
+    "message": "Обновить"
+  },
+  "app.plugins.reload": {
+    "message": "Перезагрузить"
+  },
+  "app.plugins.remove": {
+    "message": "Удалить"
+  },
+  "app.plugins.remove.desc": {
+    "message": "Удалить «{name}» из Noctrinth? Его сохранённые настройки останутся."
+  },
+  "app.plugins.remove.title": {
+    "message": "Удалить плагин?"
+  },
+  "app.plugins.runtime-error.header": {
+    "message": "Ошибка выполнения"
+  },
+  "app.plugins.safe-mode.body": {
+    "message": "Все плагины, темы и Quick CSS временно остановлены. Нажмите Ctrl+Shift+Alt+P в любой момент для входа в безопасный режим."
+  },
+  "app.plugins.safe-mode.exit": {
+    "message": "Выйти из безопасного режима"
+  },
+  "app.plugins.safe-mode.header": {
+    "message": "Безопасный режим плагинов активен"
+  },
+  "app.plugins.safe-mode.hint": {
+    "message": "Временно отключить все плагины, темы и Quick CSS, если что-то сломалось. Горячая клавиша: Ctrl+Shift+Alt+P."
+  },
+  "app.plugins.safe-mode.title": {
+    "message": "Безопасный режим"
+  },
+  "app.plugins.search-placeholder": {
+    "message": "Поиск плагинов и тем…"
+  },
+  "app.plugins.settings": {
+    "message": "Настройки"
+  },
+  "app.plugins.settings-modal.header": {
+    "message": "{name} — Настройки"
+  },
+  "app.plugins.settings.empty": {
+    "message": "Нет настраиваемых параметров."
+  },
+  "app.plugins.settings.presets": {
+    "message": "Пресеты"
+  },
+  "app.plugins.settings.reset-all": {
+    "message": "Сбросить всё"
+  },
+  "app.plugins.settings.reset-field": {
+    "message": "Сбросить по умолчанию"
+  },
+  "app.plugins.settings.run-action": {
+    "message": "Запустить"
+  },
+  "app.plugins.tabs.catalog": {
+    "message": "Каталог"
+  },
+  "app.plugins.tabs.dev": {
+    "message": "Разработка"
+  },
+  "app.plugins.tabs.installed": {
+    "message": "Установленные"
+  },
+  "app.plugins.tabs.themes": {
+    "message": "Темы"
+  },
+  "app.plugins.themes.catalog-heading": {
+    "message": "Доступные темы"
+  },
+  "app.plugins.themes.customize": {
+    "message": "Настроить"
+  },
+  "app.plugins.themes.empty": {
+    "message": "Темы ещё не установлены. Выберите тему из каталога или создайте свою во вкладке «Разработка»."
+  },
+  "app.plugins.themes.installed-heading": {
+    "message": "Установленные темы"
+  },
+  "app.plugins.toast.created": {
+    "message": "Создан и подключён шаблон: {name}"
+  },
+  "app.plugins.toast.installed": {
+    "message": "Установлен {name}"
+  },
+  "app.plugins.toast.linked": {
+    "message": "Подключена dev-папка: {name}"
+  },
+  "app.plugins.toast.reloaded": {
+    "message": "Перезагружен {name}"
+  },
+  "app.plugins.toast.updated-all": {
+    "message": "Обновлено плагинов: {count}"
+  },
+  "app.plugins.type.all": {
+    "message": "Все"
+  },
+  "app.plugins.type.content-source": {
+    "message": "Источник контента"
+  },
+  "app.plugins.type.extension": {
+    "message": "Расширение"
+  },
+  "app.plugins.type.theme": {
+    "message": "Тема"
+  },
+  "app.plugins.unlink": {
+    "message": "Отвязать"
+  },
+  "app.plugins.unlink.desc": {
+    "message": "Отвязать «{name}» от Noctrinth? Исходные файлы на диске удалены не будут."
+  },
+  "app.plugins.unlink.title": {
+    "message": "Отвязать dev-папку?"
+  },
+  "app.plugins.update-all": {
+    "message": "Обновить все ({count})"
+  },
+  "app.plugins.update-to": {
+    "message": "Обновить v{version}"
   },
   "app.project.actions.label": {
     "message": "Действия с проектом"
@@ -4790,6 +5075,12 @@
   "modal.modrinth-account-required.waiting-for-browser": {
     "message": "Ожидание подтверждения браузера..."
   },
+  "noctrinth.local-server.description": {
+    "message": "Запускайте сервер Minecraft Java на своём компьютере без подписки на хостинг."
+  },
+  "noctrinth.local-server.title": {
+    "message": "Хостинг на этом ПК"
+  },
   "onboarding-checklist.create-instance": {
     "message": "Создайте сборку"
   },
@@ -4831,6 +5122,159 @@
   },
   "search.filter.locked.server-environment.title": {
     "message": "В серверной сборке доступны только клиентские моды"
+  },
+  "servers.list-empty.modrinth-hosting-label": {
+    "message": "Modrinth Hosting"
+  },
+  "servers.list-empty.sign-in-button": {
+    "message": "Войти в Modrinth"
+  },
+  "servers.local.access.action-success": {
+    "message": "Список игроков обновлён"
+  },
+  "servers.local.access.add": {
+    "message": "Добавить"
+  },
+  "servers.local.access.ban": {
+    "message": "Забанить"
+  },
+  "servers.local.access.ban-reason-placeholder": {
+    "message": "Причина (необязательно)"
+  },
+  "servers.local.access.banned.description": {
+    "message": "Игроки, которым запрещён вход на этот сервер (banned-players.json)."
+  },
+  "servers.local.access.banned.empty": {
+    "message": "Забаненных игроков нет."
+  },
+  "servers.local.access.banned.title": {
+    "message": "Забаненные игроки"
+  },
+  "servers.local.access.kick": {
+    "message": "Кикнуть"
+  },
+  "servers.local.access.online.empty-running": {
+    "message": "Сейчас на сервере нет игроков."
+  },
+  "servers.local.access.online.empty-stopped": {
+    "message": "Запустите сервер, чтобы видеть игроков онлайн."
+  },
+  "servers.local.access.online.title": {
+    "message": "Игроки онлайн"
+  },
+  "servers.local.access.operators.description": {
+    "message": "Игроки с правами администратора на этом сервере (ops.json)."
+  },
+  "servers.local.access.operators.empty": {
+    "message": "Операторы пока не добавлены."
+  },
+  "servers.local.access.operators.title": {
+    "message": "Операторы (OP)"
+  },
+  "servers.local.access.refresh": {
+    "message": "Обновить"
+  },
+  "servers.local.access.remove": {
+    "message": "Удалить"
+  },
+  "servers.local.access.unban": {
+    "message": "Разбанить"
+  },
+  "servers.local.access.username-placeholder": {
+    "message": "Ник игрока Minecraft..."
+  },
+  "servers.local.access.whitelist.description": {
+    "message": "Если включено, заходить смогут только игроки из списка (whitelist.json)."
+  },
+  "servers.local.access.whitelist.empty": {
+    "message": "Белый список пуст."
+  },
+  "servers.local.access.whitelist.title": {
+    "message": "Белый список"
+  },
+  "servers.local.access.whitelist.toggle": {
+    "message": "Требовать белый список"
+  },
+  "servers.local.files.import-world": {
+    "message": "Импортировать папку мира"
+  },
+  "servers.local.files.import-world.stop-first": {
+    "message": "Остановите сервер перед импортом мира"
+  },
+  "servers.local.files.import-world.success": {
+    "message": "Мир успешно импортирован"
+  },
+  "servers.local.files.upload-large": {
+    "message": "Скопировать файл с диска"
+  },
+  "servers.local.files.upload-large.success": {
+    "message": "Скопировано файлов на сервер: {count}"
+  },
+  "servers.local.play.address.lan": {
+    "message": "Локальная сеть (LAN)"
+  },
+  "servers.local.play.address.this-pc": {
+    "message": "Этот ПК"
+  },
+  "servers.local.play.button.create-instance": {
+    "message": "Создать клиентскую сборку"
+  },
+  "servers.local.play.button.export-mrpack": {
+    "message": "Экспорт .mrpack для друзей"
+  },
+  "servers.local.play.button.open-folder": {
+    "message": "Открыть папку сервера"
+  },
+  "servers.local.play.button.play": {
+    "message": "Играть на сервере"
+  },
+  "servers.local.play.button.start-and-play": {
+    "message": "Запустить сервер и играть"
+  },
+  "servers.local.play.compatible": {
+    "message": "Совместима"
+  },
+  "servers.local.play.connect.description": {
+    "message": "Запустите Minecraft сразу на этот сервер или скопируйте адрес для друзей."
+  },
+  "servers.local.play.connect.title": {
+    "message": "Подключение к локальному серверу"
+  },
+  "servers.local.play.create-instance.success-title": {
+    "message": "Клиентская сборка создана"
+  },
+  "servers.local.play.export.success-text": {
+    "message": "Сохранено в {path}"
+  },
+  "servers.local.play.export.success-title": {
+    "message": "Клиентский модпак экспортирован"
+  },
+  "servers.local.play.instance.empty": {
+    "message": "Нет установленных сборок. Создайте подходящую клиентскую сборку ниже."
+  },
+  "servers.local.play.instance.label": {
+    "message": "Клиентская сборка"
+  },
+  "servers.local.play.instance.placeholder": {
+    "message": "Выберите сборку из библиотеки"
+  },
+  "servers.local.play.share.description": {
+    "message": "Создайте подходящую клиентскую сборку для себя или экспортируйте .mrpack для друзей."
+  },
+  "servers.local.play.share.title": {
+    "message": "Клиентская сборка и друзья"
+  },
+  "servers.local.play.status.running": {
+    "message": "Работает"
+  },
+  "servers.local.play.status.starting": {
+    "message": "Запускается"
+  },
+  "servers.local.play.status.stopped": {
+    "message": "Остановлен"
+  },
+  "servers.settings.network.local.addresses.this-pc": {
+    "message": "Этот ПК"
   },
   "settings.sidebar.label.account": {
     "message": "Аккаунт"

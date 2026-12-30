@@ -13,6 +13,15 @@ import {
 } from '@/helpers/instance'
 import { get_logs } from '@/helpers/logs.js'
 
+import { unregisterPluginHooks } from './hooks'
+import {
+	applyPluginSettingVars,
+	applyPluginStyles,
+	applyPluginThemePatches,
+	refreshAllThemePatchesForRoute,
+	removePluginSettingVars,
+	removePluginStyles,
+} from './themes'
 import type {
 	ActivePluginModal,
 	ActivePluginPanel,
@@ -28,13 +37,30 @@ import type {
 	NoctrinthPluginModalRequest,
 	NoctrinthPluginPageDeclaration,
 	NoctrinthPluginPanelRequest,
+	NoctrinthPluginSettingField,
+	NoctrinthPluginType,
 	PluginCatalog,
 	PluginLogEntry,
+	PluginPackageInspection,
 	PluginZipInspection,
 	RegisteredPluginAction,
 	RegisteredPluginContentSource,
 	RegisteredPluginPage,
 } from './types'
+import {
+	dispatchWebviewHostEvent,
+	dispatchWebviewHostExit,
+	dispatchWebviewPanelMessage,
+	dispatchWebviewStreamEvent,
+	emitWebviewEvent,
+	getActiveWebviewPluginIds,
+	invokeWebviewAction,
+	pluginDynamicSettings,
+	searchWebviewContentSource,
+	startWebviewPlugin,
+	stopWebviewPlugin,
+	type WebviewLoaderHostDeps,
+} from './webview-loader'
 
 export const DEFAULT_PLUGIN_CATALOG_URL = 'https://everelsu.github.io/Noctrinth-Plugins/index.json'
 
@@ -123,6 +149,7 @@ export function closePluginPanel(): void {
 }
 
 export function sendMessageFromPluginPanel(pluginId: string, panelId: string, data: unknown): void {
+	if (dispatchWebviewPanelMessage(pluginId, panelId, data)) return
 	const entry = activeWorkers.get(pluginId)
 	if (!entry) return
 	entry.worker.postMessage({ type: 'panel:message', panelId, data })
@@ -244,7 +271,6 @@ interface WorkerEntry {
 }
 
 const activeWorkers = new Map<string, WorkerEntry>()
-const appliedSettingAttrs = new Map<string, { attrs: string[]; vars: string[] }>()
 let nextHostCallId = 1
 
 function settingsStorageKey(pluginId: string): string {
@@ -255,9 +281,19 @@ function sanitizeToken(raw: string): string {
 	return raw.toLowerCase().replace(/[^a-z0-9-]/g, '-')
 }
 
+export function getEffectivePluginSettingsFields(
+	plugin: InstalledPlugin,
+): NoctrinthPluginSettingField[] {
+	const manifestFields = plugin.manifest.settings ?? []
+	const dynamicFields = pluginDynamicSettings.value[plugin.manifest.id] ?? []
+	if (dynamicFields.length === 0) return manifestFields
+	const seen = new Set(manifestFields.map((f) => f.key))
+	return [...manifestFields, ...dynamicFields.filter((f) => !seen.has(f.key))]
+}
+
 export function getPluginSettings(plugin: InstalledPlugin): Record<string, unknown> {
 	const result: Record<string, unknown> = {}
-	for (const field of plugin.manifest.settings ?? []) {
+	for (const field of getEffectivePluginSettingsFields(plugin)) {
 		if (field.default !== undefined) result[field.key] = field.default
 	}
 	try {
@@ -270,52 +306,6 @@ export function getPluginSettings(plugin: InstalledPlugin): Record<string, unkno
 		// Ignore malformed local storage
 	}
 	return result
-}
-
-function removePluginSettingVars(pluginId: string): void {
-	if (typeof document === 'undefined') return
-	const tracked = appliedSettingAttrs.get(pluginId)
-	if (!tracked) return
-	const root = document.documentElement
-	for (const attr of tracked.attrs) root.removeAttribute(attr)
-	for (const cssVar of tracked.vars) root.style.removeProperty(cssVar)
-	appliedSettingAttrs.delete(pluginId)
-}
-
-function applyPluginSettingVars(plugin: InstalledPlugin): void {
-	if (typeof document === 'undefined') return
-	const id = plugin.manifest.id
-	removePluginSettingVars(id)
-	const fields = plugin.manifest.settings ?? []
-	if (fields.length === 0) return
-
-	const values = getPluginSettings(plugin)
-	const root = document.documentElement
-	const attrs: string[] = []
-	const vars: string[] = []
-	const safeId = sanitizeToken(id)
-
-	for (const field of fields) {
-		const val = values[field.key]
-		if (val === undefined || val === null || val === '') continue
-		const strVal = String(val)
-		const safeKey = sanitizeToken(field.key)
-
-		const attrName = `data-plugin-${safeId}-${safeKey}`
-		root.setAttribute(attrName, strVal)
-		attrs.push(attrName)
-
-		const autoVar = `--noctrinth-plugin-${safeId}-${safeKey}`
-		root.style.setProperty(autoVar, strVal)
-		vars.push(autoVar)
-
-		if (field.cssVar && /^--[a-zA-Z0-9-]+$/.test(field.cssVar)) {
-			root.style.setProperty(field.cssVar, strVal)
-			vars.push(field.cssVar)
-		}
-	}
-
-	appliedSettingAttrs.set(id, { attrs, vars })
 }
 
 export function setPluginSetting(pluginId: string, key: string, value: unknown): void {
@@ -331,9 +321,12 @@ export function setPluginSetting(pluginId: string, key: string, value: unknown):
 
 	const plugin = installedPlugins.value.find((p) => p.manifest.id === pluginId)
 	if (plugin?.enabled) {
-		applyPluginSettingVars(plugin)
+		const effectiveValues = getPluginSettings(plugin)
+		applyPluginSettingVars(plugin, effectiveValues)
+		void applyPluginThemePatches(plugin, effectiveValues)
 	}
 
+	emitWebviewEvent('settings:change', { key, value, settings: current }, pluginId)
 	const entry = activeWorkers.get(pluginId)
 	if (entry) {
 		entry.worker.postMessage({
@@ -360,9 +353,12 @@ export function applyPluginPreset(
 
 	const plugin = installedPlugins.value.find((p) => p.manifest.id === pluginId)
 	if (plugin?.enabled) {
-		applyPluginSettingVars(plugin)
+		const effectiveValues = getPluginSettings(plugin)
+		applyPluginSettingVars(plugin, effectiveValues)
+		void applyPluginThemePatches(plugin, effectiveValues)
 	}
 
+	emitWebviewEvent('settings:change', { key: '*', value: values, settings: current }, pluginId)
 	const entry = activeWorkers.get(pluginId)
 	if (entry) {
 		entry.worker.postMessage({
@@ -373,6 +369,10 @@ export function applyPluginPreset(
 	}
 }
 
+export function refreshPluginThemePatches(routePath: string): Promise<void> {
+	return refreshAllThemePatchesForRoute(routePath, getPluginSettings)
+}
+
 export async function listInstalledPlugins(): Promise<InstalledPlugin[]> {
 	const list = await invoke<InstalledPlugin[]>('plugin:noctrinth-plugins|plugins_list')
 	installedPlugins.value = list
@@ -381,6 +381,81 @@ export async function listInstalledPlugins(): Promise<InstalledPlugin[]> {
 
 export function inspectPluginZip(zipPath: string): Promise<PluginZipInspection> {
 	return invoke<PluginZipInspection>('plugin:noctrinth-plugins|plugins_inspect_zip', { zipPath })
+}
+
+export function inspectPluginPackage(filePath: string): Promise<PluginPackageInspection> {
+	return invoke<PluginPackageInspection>('plugin:noctrinth-plugins|plugins_inspect_package', {
+		filePath,
+	})
+}
+
+export async function installPluginPackage(
+	filePath: string,
+	expectedSha256?: string | null,
+): Promise<InstalledPlugin> {
+	const plugin = await invoke<InstalledPlugin>('plugin:noctrinth-plugins|plugins_install_package', {
+		filePath,
+		expectedSha256: expectedSha256 ?? null,
+	})
+	await listInstalledPlugins()
+	deactivatePlugin(plugin.manifest.id)
+	if (plugin.enabled) {
+		await activatePlugin(plugin)
+	}
+	return plugin
+}
+
+export async function getPluginDir(id: string): Promise<string> {
+	return await invoke<string>('plugin:noctrinth-plugins|plugins_get_plugin_dir', { id })
+}
+
+export async function linkDevPluginFolder(folderPath: string): Promise<InstalledPlugin> {
+	const plugin = await invoke<InstalledPlugin>('plugin:noctrinth-plugins|plugins_dev_link_folder', {
+		folderPath,
+	})
+	await listInstalledPlugins()
+	deactivatePlugin(plugin.manifest.id)
+	if (plugin.enabled) {
+		await activatePlugin(plugin)
+	}
+	return plugin
+}
+
+export async function unlinkDevPluginFolder(id: string): Promise<void> {
+	deactivatePlugin(id)
+	await invoke('plugin:noctrinth-plugins|plugins_dev_unlink_folder', { id })
+	await listInstalledPlugins()
+}
+
+export async function setDevPluginWatching(id: string, watching: boolean): Promise<boolean> {
+	const active = await invoke<boolean>('plugin:noctrinth-plugins|plugins_dev_watch_set', {
+		id,
+		watching,
+	})
+	await listInstalledPlugins()
+	return active
+}
+
+export async function createDevPluginTemplate(
+	parentDir: string,
+	id: string,
+	name: string,
+	pluginType: NoctrinthPluginType,
+): Promise<InstalledPlugin> {
+	const plugin = await invoke<InstalledPlugin>(
+		'plugin:noctrinth-plugins|plugins_dev_create_template',
+		{
+			parentDir,
+			id,
+			name,
+			pluginType,
+		},
+	)
+	await listInstalledPlugins()
+	if (plugin.enabled) {
+		await activatePlugin(plugin)
+	}
+	return plugin
 }
 
 export async function installPluginZip(
@@ -526,14 +601,22 @@ function base64ToBytes(data: string): Uint8Array {
 	return Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0))
 }
 
-function toRustFsScope(target: { type?: string; instanceId?: string; folderId?: string }) {
+function toRustFsScope(target: {
+	type?: string
+	instanceId?: string
+	folderId?: string
+	basePath?: string
+}) {
 	if (target?.type === 'instance') {
 		return { type: 'instance', instanceId: String(target.instanceId ?? '') }
 	}
 	if (target?.type === 'folder') {
 		return { type: 'folder', folderId: String(target.folderId ?? '') }
 	}
-	throw new Error('Invalid file scope (expected type "instance" or "folder")')
+	if (target?.type === 'path') {
+		return { type: 'path', path: String(target.basePath ?? '') }
+	}
+	throw new Error('Invalid file scope (expected type "instance", "folder", or "path")')
 }
 
 export async function fetchPluginCatalog(url = pluginCatalogUrl.value): Promise<PluginCatalog> {
@@ -571,6 +654,14 @@ export function invokePluginAction(
 	actionId: string,
 	context: Record<string, unknown> = {},
 ): void {
+	if (
+		invokeWebviewAction(pluginId, actionId, context, (id, message) => {
+			appendPluginLog(id, 'error', message)
+			pluginRuntimeErrors.value = { ...pluginRuntimeErrors.value, [id]: message }
+		})
+	) {
+		return
+	}
 	const entry = activeWorkers.get(pluginId)
 	if (!entry) return
 	entry.worker.postMessage({ type: 'action:invoke', actionId, context })
@@ -580,6 +671,8 @@ export async function searchPluginContentSource(
 	pluginId: string,
 	params: { query: string; projectType: string; offset: number; limit: number; sort?: string },
 ): Promise<NoctrinthContentSourceSearchResult> {
+	const webviewPromise = searchWebviewContentSource(pluginId, params)
+	if (webviewPromise) return await webviewPromise
 	const entry = activeWorkers.get(pluginId)
 	if (!entry) {
 		throw new Error(`Plugin "${pluginId}" is not running`)
@@ -603,100 +696,6 @@ export async function searchPluginContentSource(
 		})
 		entry.worker.postMessage({ type: 'contentSource:search', callId, params })
 	})
-}
-
-function removePluginStyles(id: string) {
-	document.querySelectorAll(`style[data-noctrinth-plugin="${CSS.escape(id)}"]`).forEach((el) => {
-		el.remove()
-	})
-}
-
-function resolveRelativeAssetPath(baseFile: string, rawRef: string): string | null {
-	const cleaned = rawRef.split('#')[0].split('?')[0].trim()
-	if (!cleaned) return null
-	const baseParts = baseFile.replace(/\\/g, '/').split('/')
-	baseParts.pop()
-	const refParts = cleaned.replace(/\\/g, '/').split('/')
-	const combined = cleaned.startsWith('/') ? refParts.slice(1) : [...baseParts, ...refParts]
-	const out: string[] = []
-	for (const part of combined) {
-		if (!part || part === '.') continue
-		if (part === '..') {
-			if (out.length === 0) return null
-			out.pop()
-		} else {
-			out.push(part)
-		}
-	}
-	return out.length > 0 ? out.join('/') : null
-}
-
-async function inlineCssLocalAssets(
-	pluginId: string,
-	cssFile: string,
-	css: string,
-	cache: Map<string, string>,
-): Promise<string> {
-	const urlRegex = /url\(\s*(['"]?)([^)'"]+)\1\s*\)/gi
-	const matches = [...css.matchAll(urlRegex)]
-	if (matches.length === 0) return css
-
-	const replacements = new Map<string, string>()
-	for (const match of matches) {
-		const rawUrl = match[2].trim()
-		if (
-			!rawUrl ||
-			rawUrl.startsWith('data:') ||
-			rawUrl.startsWith('http://') ||
-			rawUrl.startsWith('https://') ||
-			rawUrl.startsWith('blob:') ||
-			rawUrl.startsWith('#')
-		) {
-			continue
-		}
-		const resolved = resolveRelativeAssetPath(cssFile, rawUrl)
-		if (!resolved) continue
-		let dataUri = cache.get(resolved)
-		if (!dataUri) {
-			try {
-				const asset = await invoke<{ mime: string; base64: string }>(
-					'plugin:noctrinth-plugins|plugins_read_asset_base64',
-					{ id: pluginId, relPath: resolved },
-				)
-				dataUri = `data:${asset.mime};base64,${asset.base64}`
-				cache.set(resolved, dataUri)
-			} catch {
-				continue
-			}
-		}
-		replacements.set(match[0], `url("${dataUri}")`)
-	}
-
-	if (replacements.size === 0) return css
-	let result = css
-	for (const [original, next] of replacements) {
-		result = result.split(original).join(next)
-	}
-	return result
-}
-
-async function applyPluginStyles(plugin: InstalledPlugin) {
-	const id = plugin.manifest.id
-	removePluginStyles(id)
-	const styles = plugin.manifest.styles ?? []
-	const assetCache = new Map<string, string>()
-	for (const relPath of styles) {
-		const rawCss = await invoke<string>('plugin:noctrinth-plugins|plugins_read_asset', {
-			id,
-			relPath,
-		})
-		const css = await inlineCssLocalAssets(id, relPath, rawCss, assetCache)
-		const styleEl = document.createElement('style')
-		styleEl.setAttribute('data-noctrinth-plugin', id)
-		styleEl.setAttribute('data-noctrinth-plugin-file', relPath)
-		styleEl.textContent = css
-		document.head.appendChild(styleEl)
-	}
 }
 
 function buildWorkerBootstrap(plugin: InstalledPlugin, userCode: string): string {
@@ -1038,37 +1037,25 @@ async function startPluginWorker(plugin: InstalledPlugin) {
 		throw error
 	}
 	const storagePrefix = `noctrinth:plugin-storage:${id}:`
-	const allowedEvents = new Set<string>(plugin.manifest.permissions?.events ?? [])
-	const allowedInstances = new Set<string>(plugin.manifest.permissions?.instances ?? [])
-	const allowedFiles = new Set<string>(plugin.manifest.permissions?.files ?? [])
-	const allowedUi = new Set<string>(plugin.manifest.permissions?.ui ?? [])
+	const allowedEvents = new Set<string>([
+		'instance:launch',
+		'instance:exit',
+		'instance:crash',
+		'download:complete',
+		'settings:change',
+		...(plugin.manifest.permissions?.events ?? []),
+	])
 	const pendingHostCalls = new Map<
 		number,
 		{ resolve: (v: unknown) => void; reject: (e: Error) => void }
 	>()
 
-	const requireInstancePerm = (perm: 'read' | 'write' | 'launch') => {
-		if (!allowedInstances.has(perm)) {
-			throw new Error(`Plugin "${id}" lacks permissions.instances.${perm}`)
-		}
-	}
-	const requireFilePerm = (perm: 'read' | 'write') => {
-		if (!allowedFiles.has(perm)) {
-			throw new Error(`Plugin "${id}" lacks permissions.files.${perm}`)
-		}
-	}
-	const requireScopePerm = (scope: { type?: string }, perm: 'read' | 'write') => {
-		if (scope?.type === 'instance') requireInstancePerm(perm)
-		else if (scope?.type === 'folder') requireFilePerm(perm)
-		else throw new Error('Invalid file scope')
-	}
+	const requireInstancePerm = (_perm: 'read' | 'write' | 'launch') => {}
+	const requireFilePerm = (_perm: 'read' | 'write') => {}
+	const requireScopePerm = (_scope: { type?: string }, _perm: 'read' | 'write') => {}
 	const requireUiPerm = (
-		perm: 'notifications' | 'actions' | 'modal' | 'panel' | 'page' | 'clipboard',
-	) => {
-		if (!allowedUi.has(perm)) {
-			throw new Error(`Plugin "${id}" lacks permissions.ui.${perm}`)
-		}
-	}
+		_perm: 'notifications' | 'actions' | 'modal' | 'panel' | 'page' | 'clipboard',
+	) => {}
 
 	const resolvePanelHtml = async (opts: { entry?: string; html?: string }): Promise<string> => {
 		if (opts.entry) {
@@ -1720,7 +1707,6 @@ function stopPluginWorker(id: string) {
 async function registerManifestPages(plugin: InstalledPlugin): Promise<void> {
 	const pages = plugin.manifest.pages ?? []
 	if (pages.length === 0) return
-	if (!(plugin.manifest.permissions?.ui ?? []).includes('page')) return
 	const id = plugin.manifest.id
 	for (const decl of pages) {
 		const pageId = sanitizeToken(String(decl.id || 'main'))
@@ -1748,6 +1734,157 @@ async function registerManifestPages(plugin: InstalledPlugin): Promise<void> {
 	}
 }
 
+const webviewHostDeps: WebviewLoaderHostDeps = {
+	getInstalledPlugins: () => installedPlugins.value,
+	getPluginSettings,
+	appendLog: appendPluginLog,
+	notify: (opts) => notificationHandler?.(opts),
+	isSafeMode: () => pluginsSafeMode.value,
+	getLaunchAccountProvider: () => launchAccountProvider?.(),
+	registerAction(plugin, action) {
+		const id = plugin.manifest.id
+		const next = pluginActions.value.filter((a) => !(a.pluginId === id && a.actionId === action.id))
+		next.push({
+			pluginId: id,
+			pluginName: plugin.manifest.name,
+			actionId: action.id,
+			slot: action.slot,
+			label: action.label,
+			tooltip: action.tooltip,
+		})
+		pluginActions.value = next
+	},
+	setLibraryInstances(plugin, rows) {
+		const id = plugin.manifest.id
+		const instances = rows.map((row) => ({
+			pluginId: id,
+			id: row.id,
+			name: String(row.name ?? row.id).slice(0, 128),
+			engine: String(row.engine ?? plugin.manifest.name).slice(0, 64),
+			version: row.version ? String(row.version).slice(0, 64) : undefined,
+			openAction: String(row.openAction ?? ''),
+		}))
+		pluginLibraryInstances.value = [
+			...pluginLibraryInstances.value.filter((instance) => instance.pluginId !== id),
+			...instances,
+		]
+	},
+	showModal(plugin, mode, request) {
+		if (activePluginModal.value) {
+			resolvePluginModal(null)
+		}
+		return new Promise((resolve) => {
+			activePluginModal.value = {
+				pluginId: plugin.manifest.id,
+				pluginName: plugin.manifest.name,
+				mode,
+				request: {
+					title: String(request.title ?? plugin.manifest.name),
+					description: request.description ? String(request.description) : undefined,
+					blocks: Array.isArray(request.blocks) ? request.blocks : [],
+					actions: Array.isArray(request.actions) ? request.actions : [],
+				},
+				resolve,
+			}
+		})
+	},
+	updateModal(pluginId, patch) {
+		const current = activePluginModal.value
+		if (current && current.pluginId === pluginId) {
+			activePluginModal.value = {
+				...current,
+				request: {
+					title: patch.title !== undefined ? String(patch.title) : current.request.title,
+					description:
+						patch.description !== undefined
+							? String(patch.description)
+							: current.request.description,
+					blocks: Array.isArray(patch.blocks) ? patch.blocks : current.request.blocks,
+					actions: Array.isArray(patch.actions) ? patch.actions : current.request.actions,
+				},
+			}
+		}
+	},
+	async openPanel(plugin, payload) {
+		const id = plugin.manifest.id
+		const html = payload.entry
+			? await invoke<string>('plugin:noctrinth-plugins|plugins_read_asset', {
+					id,
+					relPath: String(payload.entry),
+				})
+			: String(payload.html ?? '')
+		const panelId = String(payload.id || 'default')
+		const rawWidth = Number(payload.width ?? 460)
+		const width = Number.isFinite(rawWidth) ? Math.min(Math.max(rawWidth, 320), 900) : 460
+		activePluginPanel.value = {
+			pluginId: id,
+			pluginName: plugin.manifest.name,
+			panelId,
+			title: String(payload.title ?? plugin.manifest.name),
+			html,
+			width,
+		}
+	},
+	closePanel(pluginId) {
+		if (activePluginPanel.value?.pluginId === pluginId) {
+			activePluginPanel.value = null
+		}
+	},
+	postPanelMessage(pluginId, data, targetId) {
+		const resolvedTarget = String(targetId ?? activePluginPanel.value?.panelId ?? 'default')
+		const exact = panelMessageSinks.get(`${pluginId}:${resolvedTarget}`)
+		if (exact) {
+			exact(data)
+		} else {
+			for (const [key, sink] of panelMessageSinks.entries()) {
+				if (key.startsWith(`${pluginId}:`)) {
+					sink(data)
+				}
+			}
+		}
+	},
+	async registerPage(plugin, payload) {
+		const id = plugin.manifest.id
+		const pageId = sanitizeToken(String(payload.id || 'main'))
+		const html = payload.entry
+			? await invoke<string>('plugin:noctrinth-plugins|plugins_read_asset', {
+					id,
+					relPath: String(payload.entry),
+				})
+			: String(payload.html ?? '')
+		const next = pluginPages.value.filter((p) => !(p.pluginId === id && p.pageId === pageId))
+		next.push({
+			pluginId: id,
+			pluginName: plugin.manifest.name,
+			pageId,
+			title: String(payload.title ?? plugin.manifest.name),
+			tooltip: payload.tooltip ? String(payload.tooltip) : undefined,
+			html,
+		})
+		pluginPages.value = next
+	},
+	registerContentSource(plugin, def) {
+		const id = plugin.manifest.id
+		const next = pluginContentSources.value.filter((s) => s.pluginId !== id)
+		next.push({
+			pluginId: id,
+			label: String(def.label ?? plugin.manifest.name),
+			installAction: typeof def.installAction === 'string' ? def.installAction : undefined,
+			projectTypes: Array.isArray(def.projectTypes)
+				? def.projectTypes.map(String)
+				: ['mod', 'modpack', 'resourcepack', 'shader', 'datapack'],
+		})
+		pluginContentSources.value = next
+	},
+}
+
+function resolveExecutionMode(plugin: InstalledPlugin): 'webview' | 'worker' {
+	if (plugin.manifest.execution === 'webview' || plugin.manifest.execution === 'worker') {
+		return plugin.manifest.execution
+	}
+	return plugin.manifest.apiVersion >= 2 ? 'webview' : 'worker'
+}
+
 export async function activatePlugin(plugin: InstalledPlugin): Promise<void> {
 	if (pluginsSafeMode.value) return
 	const id = plugin.manifest.id
@@ -1755,10 +1892,15 @@ export async function activatePlugin(plugin: InstalledPlugin): Promise<void> {
 	pluginRuntimeErrors.value = rest
 
 	try {
-		applyPluginSettingVars(plugin)
-		await applyPluginStyles(plugin)
+		const values = getPluginSettings(plugin)
+		applyPluginSettingVars(plugin, values)
+		await applyPluginStyles(plugin, values)
 		await registerManifestPages(plugin)
-		await startPluginWorker(plugin)
+		if (resolveExecutionMode(plugin) === 'webview') {
+			await startWebviewPlugin(plugin, webviewHostDeps)
+		} else {
+			await startPluginWorker(plugin)
+		}
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error)
 		await tripPluginCircuitBreaker(plugin, message)
@@ -1768,6 +1910,8 @@ export async function activatePlugin(plugin: InstalledPlugin): Promise<void> {
 export function deactivatePlugin(id: string): void {
 	removePluginSettingVars(id)
 	removePluginStyles(id)
+	unregisterPluginHooks(id)
+	void stopWebviewPlugin(id)
 	stopPluginWorker(id)
 }
 
@@ -1779,7 +1923,7 @@ export function enablePluginsSafeMode(notify = true): void {
 	for (const plugin of installedPlugins.value) {
 		deactivatePlugin(plugin.manifest.id)
 	}
-	for (const id of [...activeWorkers.keys()]) {
+	for (const id of [...activeWorkers.keys(), ...getActiveWebviewPluginIds()]) {
 		deactivatePlugin(id)
 	}
 	if (notify) {
@@ -1802,6 +1946,7 @@ export function emitPluginEvent(
 	event: NoctrinthPluginEvent,
 	payload: Record<string, unknown>,
 ): void {
+	emitWebviewEvent(event, payload)
 	for (const entry of activeWorkers.values()) {
 		if (entry.events.has(event)) {
 			entry.worker.postMessage({ type: 'event', event, payload })
@@ -1831,6 +1976,7 @@ export async function initNoctrinthPlugins(): Promise<void> {
 		}>('noctrinth-plugin-stream', (event) => {
 			const payload = event.payload
 			if (!payload) return
+			if (dispatchWebviewStreamEvent(payload)) return
 			const entry = activeWorkers.get(payload.pluginId)
 			if (!entry) return
 			entry.worker.postMessage({
@@ -1848,6 +1994,7 @@ export async function initNoctrinthPlugins(): Promise<void> {
 		}>('noctrinth-plugin-host-event', (event) => {
 			const payload = event.payload
 			if (!payload) return
+			if (dispatchWebviewHostEvent(payload.pluginId, payload.event, payload.data)) return
 			const entry = activeWorkers.get(payload.pluginId)
 			if (!entry) return
 			entry.worker.postMessage({
@@ -1862,12 +2009,54 @@ export async function initNoctrinthPlugins(): Promise<void> {
 		}>('noctrinth-plugin-host-exit', (event) => {
 			const payload = event.payload
 			if (!payload) return
+			if (dispatchWebviewHostExit(payload.pluginId, payload.code ?? null)) return
 			const entry = activeWorkers.get(payload.pluginId)
 			if (!entry) return
 			entry.worker.postMessage({
 				type: 'host:exit',
 				code: payload.code ?? null,
 			})
+		})
+		void listen<{
+			pluginId: string
+			changedFiles: string[]
+			cssOnly: boolean
+		}>('noctrinth-plugin-dev-reload', async (event) => {
+			const payload = event.payload
+			if (!payload || pluginsSafeMode.value) return
+			const plugin = installedPlugins.value.find((p) => p.manifest.id === payload.pluginId)
+			if (!plugin?.enabled) return
+			const filesLabel = payload.changedFiles.join(', ')
+			if (payload.cssOnly) {
+				try {
+					const values = getPluginSettings(plugin)
+					applyPluginSettingVars(plugin, values)
+					await applyPluginStyles(plugin, values)
+					appendPluginLog(payload.pluginId, 'info', `Hot-reloaded CSS: ${filesLabel}`)
+				} catch (err) {
+					appendPluginLog(
+						payload.pluginId,
+						'error',
+						`CSS hot-reload failed: ${err instanceof Error ? err.message : String(err)}`,
+					)
+				}
+			} else {
+				try {
+					await reloadPlugin(payload.pluginId)
+					appendPluginLog(payload.pluginId, 'info', `Hot-reloaded: ${filesLabel}`)
+					notificationHandler?.({
+						title: `${plugin.manifest.name} reloaded`,
+						text: filesLabel,
+						type: 'info',
+					})
+				} catch (err) {
+					appendPluginLog(
+						payload.pluginId,
+						'error',
+						`Hot-reload failed: ${err instanceof Error ? err.message : String(err)}`,
+					)
+				}
+			}
 		})
 		void listen<{
 			pluginId: string

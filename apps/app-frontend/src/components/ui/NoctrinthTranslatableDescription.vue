@@ -14,6 +14,7 @@ import { Button, defineMessages, MarkdownBody, useVIntl } from '@modrinth/ui'
 import { renderHighlightedString } from '@modrinth/utils'
 import { computed, onMounted, ref, unref, watch } from 'vue'
 
+import { hasPluginHooks, runPluginHooks } from '@/helpers/noctrinth-plugins/hooks'
 import {
 	detectLanguage,
 	languageName,
@@ -127,6 +128,31 @@ watch(
 	},
 	{ immediate: true },
 )
+const displayedHtml = computed(() =>
+	showTranslated.value && translation.value
+		? lazyMedia(translation.value.html)
+		: originalHtml.value,
+)
+const transformedHtml = ref<string | null>(null)
+watch(
+	displayedHtml,
+	async (html, _, onCleanup) => {
+		if (!hasPluginHooks('transformDescription')) {
+			transformedHtml.value = null
+			return
+		}
+		let cancelled = false
+		onCleanup(() => {
+			cancelled = true
+		})
+		const outcome = await runPluginHooks('transformDescription', { html })
+		if (cancelled) return
+		transformedHtml.value =
+			!outcome.cancelled && typeof outcome.payload.html === 'string' ? outcome.payload.html : null
+	},
+	{ immediate: true },
+)
+const finalHtml = computed(() => transformedHtml.value ?? displayedHtml.value)
 const tabsActionHost = ref<HTMLElement | null>(null)
 const showInfo = computed(() =>
 	Boolean(error.value || (showTranslated.value && translation.value) || detected.value),
@@ -234,7 +260,7 @@ onMounted(() => {
 			<MarkdownBody
 				:key="showTranslated && translation ? 'translated' : 'original'"
 				class="nt-body"
-				:html="showTranslated && translation ? lazyMedia(translation.html) : originalHtml"
+				:html="finalHtml"
 			/>
 		</Transition>
 	</div>
@@ -351,7 +377,7 @@ onMounted(() => {
 .nt {
 	min-width: 0;
 	max-width: 100%;
-	overflow-x: hidden;
+	overflow-x: clip;
 }
 
 .nt-body {

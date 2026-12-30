@@ -10,7 +10,6 @@ import {
 	useVIntl,
 } from '@modrinth/ui'
 import { useQueryClient } from '@tanstack/vue-query'
-import { openUrl } from '@tauri-apps/plugin-opener'
 import dayjs from 'dayjs'
 import { nextTick, type Ref, ref } from 'vue'
 import type { Router } from 'vue-router'
@@ -611,7 +610,7 @@ export function createContentInstall(opts: {
 									name: org.name,
 									iconUrl: org.icon_url,
 									circle: false,
-									link: () => openUrl(`https://modrinth.com/organization/${orgSlug}`),
+									link: `/organization/${encodeURIComponent(orgSlug)}`,
 								},
 							}
 						}
@@ -1073,6 +1072,24 @@ export function createContentInstall(opts: {
 			onInstallStart?: () => void
 		},
 	) {
+		const { hasPluginHooks, runPluginHooks } = await import('@/helpers/noctrinth-plugins/hooks')
+		if (hasPluginHooks('beforeContentInstall')) {
+			const outcome = await runPluginHooks('beforeContentInstall', {
+				projectId,
+				versionId: versionId ?? null,
+				instanceId: instanceId ?? null,
+				source: _source,
+			})
+			if (outcome.cancelled) {
+				if (outcome.reason) opts.handleError(outcome.reason)
+				callback()
+				return
+			}
+			projectId = String(outcome.payload.projectId ?? projectId)
+			versionId = (outcome.payload.versionId as string | null | undefined) ?? versionId
+			instanceId = (outcome.payload.instanceId as string | null | undefined) ?? instanceId
+		}
+
 		const packId = ftbId(projectId)
 		if (packId !== null) {
 			const pack = await queryClient.fetchQuery(ftbPackQuery(packId))

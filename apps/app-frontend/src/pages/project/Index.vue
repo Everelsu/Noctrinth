@@ -16,8 +16,11 @@
 				:is-server-project="isServerProject"
 				:authors="projectAuthorNames"
 				:has-versions="data.versions.length > 0"
+				:has-compatibility="isServerProject || data.versions.length > 0"
 				:has-links="hasProjectLinks"
 				:has-tags="hasProjectTags"
+				:has-creators="true"
+				:has-details="true"
 				:version-id="activeVersionId"
 				:source-url="data.source_url || projectV3?.link_urls?.source?.url"
 				:discord-url="data.discord_url || projectV3?.link_urls?.discord?.url"
@@ -61,6 +64,7 @@
 					<ProjectCreators
 						:organization="organization"
 						:members="members"
+						:loading="membersLoading"
 						:org-link="(slug) => `/organization/${encodeURIComponent(slug)}`"
 						:user-link="(username) => `/user/${encodeURIComponent(username)}`"
 						:variant="sidebarVariant"
@@ -593,6 +597,7 @@ const versionsError = computed(
 )
 const retryVersions = () => versionQuery.refetch()
 const members = shallowRef([])
+const membersLoading = ref(true)
 const categories = shallowRef([])
 const { data: organization } = useQuery(
 	computed(() => organizationOptions(client, queryClient, data.value?.organization ?? '')),
@@ -1031,6 +1036,7 @@ async function fetchProjectData(result, isCurrent) {
 	const { project, details } = result
 	if (data.value?.id !== project.id) {
 		members.value = []
+		membersLoading.value = true
 		instance.value = null
 		instanceProjects.value = null
 		installed.value = false
@@ -1054,6 +1060,7 @@ async function fetchProjectData(result, isCurrent) {
 	])
 	if (!isCurrent()) return
 	;[members.value, categories.value, instance.value, instanceProjects.value] = results
+	membersLoading.value = false
 
 	for (const member of members.value ?? []) {
 		for (const identifier of [member.user.id, member.user.username]) {

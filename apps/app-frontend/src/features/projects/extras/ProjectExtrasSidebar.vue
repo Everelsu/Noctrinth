@@ -207,26 +207,33 @@ import ProjectExtrasRepository from './ProjectExtrasRepository.vue'
 import ProjectExtrasTools from './ProjectExtrasTools.vue'
 import { type SidebarCardId, useProjectSidebarLayout } from './sidebar-layout'
 
-const props = defineProps<{
-	projectId: string
-	projectTitle: string
-	projectSlug: string
-	projectType: string
-	platform?: 'modrinth' | 'curseforge'
-	isServerProject?: boolean
-	authors: string[]
-	hasVersions: boolean
-	hasCompatibility?: boolean
-	hasLinks: boolean
-	hasTags: boolean
-	hasCreators?: boolean
-	hasDetails?: boolean
-	versionId?: string
-	sourceUrl?: string | null
-	discordUrl?: string | null
-	latestJarUrl?: string | null
-	variant?: ProjectSidebarVariant
-}>()
+const props = withDefaults(
+	defineProps<{
+		projectId: string
+		projectTitle: string
+		projectSlug: string
+		projectType: string
+		platform?: 'modrinth' | 'curseforge'
+		isServerProject?: boolean
+		authors: string[]
+		hasVersions: boolean
+		hasCompatibility?: boolean
+		hasLinks: boolean
+		hasTags: boolean
+		hasCreators?: boolean
+		hasDetails?: boolean
+		versionId?: string
+		sourceUrl?: string | null
+		discordUrl?: string | null
+		latestJarUrl?: string | null
+		variant?: ProjectSidebarVariant
+	}>(),
+	{
+		hasCompatibility: true,
+		hasCreators: true,
+		hasDetails: true,
+	},
+)
 
 const emit = defineEmits<{
 	'open-graph': [event: MouseEvent]

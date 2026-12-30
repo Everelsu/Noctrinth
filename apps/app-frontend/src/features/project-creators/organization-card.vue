@@ -39,7 +39,7 @@ const { formatMessage } = useVIntl()
 		>
 			{{ organization.description }}
 		</p>
-		<ButtonLink :href="link" target="_blank" type="colored" color="brand" class="mt-4 w-full">
+		<ButtonLink :to="link" type="colored" color="brand" class="mt-4 w-full">
 			<OrganizationIcon />
 			{{ formatMessage(projectCreatorMessages.viewOrganization) }}
 		</ButtonLink>

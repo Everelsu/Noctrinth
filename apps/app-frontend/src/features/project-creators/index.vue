@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { injectAuth, injectNotificationManager, ProjectSidebarCreators } from '@modrinth/ui'
+import {
+	injectAuth,
+	injectNotificationManager,
+	ProjectSidebarCreators,
+	type ProjectSidebarVariant,
+} from '@modrinth/ui'
 import { computed } from 'vue'
 
 import { useFriends } from '@/features/friends/use-friends'
@@ -15,6 +20,8 @@ const props = defineProps<{
 	members: ProjectCreatorMember[]
 	orgLink: (slug: string) => string
 	userLink: (username: string) => string
+	loading?: boolean
+	variant?: ProjectSidebarVariant
 }>()
 
 const auth = injectAuth()
@@ -52,6 +59,8 @@ function acceptMemberFriend(member: ProjectCreatorMember) {
 		:members="props.members"
 		:org-link="props.orgLink"
 		:user-link="props.userLink"
+		:loading="props.loading"
+		:variant="props.variant"
 	>
 		<template #organization-card="{ organization: org }">
 			<OrganizationCard :organization="org" :link="props.orgLink(org.slug)" />

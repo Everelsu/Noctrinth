@@ -15,9 +15,10 @@ use bytes::Bytes;
 use modrinth_content_management::{
     ContentMetadataProvider, ContentType, Error as ResolveError,
     ResolutionPreferences, ResolveContentPlan, ResolveContentRequest,
-    ResolvedContent,
+    ResolvedContent, SkippedContent, SkippedReason,
 };
 use sqlx::SqlitePool;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use super::content_mutation::{
@@ -221,9 +222,152 @@ pub(crate) async fn resolve_install_plan(
         )),
     };
 
-    modrinth_content_management::resolve_primary_content(provider, request)
+    let mut plan =
+        modrinth_content_management::resolve_content(provider, request)
+            .await
+            .map_err(resolver_error)?;
+
+    if !plan.dependencies.is_empty() {
+        deduplicate_cross_source_dependencies(instance_id, &mut plan, state)
+            .await;
+    }
+
+    Ok(plan)
+}
+
+fn normalize_content_key(value: &str) -> Option<String> {
+    let normalized: String = value
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .map(|c| c.to_ascii_lowercase())
+        .collect();
+    (normalized.len() >= 3).then_some(normalized)
+}
+
+async fn deduplicate_cross_source_dependencies(
+    instance_id: &str,
+    plan: &mut ResolveContentPlan,
+    state: &State,
+) {
+    let Ok(items) = crate::api::instance::get_content_items(instance_id, None)
         .await
-        .map_err(resolver_error)
+    else {
+        return;
+    };
+
+    let mut installed_file_names = HashSet::new();
+    let mut installed_hashes = HashSet::new();
+    let mut installed_slugs = HashSet::new();
+    let mut installed_keys = HashSet::new();
+
+    for item in items {
+        if !item.enabled {
+            continue;
+        }
+        if !item.file_name.is_empty() {
+            installed_file_names.insert(item.file_name.to_ascii_lowercase());
+        }
+        if let Some(hash) = item.hash
+            && !hash.is_empty()
+        {
+            installed_hashes.insert(hash.to_ascii_lowercase());
+        }
+        if let Some(project) = item.project {
+            if let Some(slug) = project.slug {
+                let lower = slug.to_ascii_lowercase();
+                if !lower.is_empty() {
+                    installed_slugs.insert(lower);
+                }
+                if let Some(key) = normalize_content_key(&slug) {
+                    installed_keys.insert(key);
+                }
+            }
+            if let Some(key) = normalize_content_key(&project.title) {
+                installed_keys.insert(key);
+            }
+        }
+        if let Some(embedded) = item.embedded_metadata
+            && let Some(name) = embedded.name
+            && let Some(key) = normalize_content_key(&name)
+        {
+            installed_keys.insert(key);
+        }
+    }
+
+    let project_ids: Vec<&str> = plan
+        .dependencies
+        .iter()
+        .map(|dep| dep.project_id.as_str())
+        .collect();
+    let projects_by_id: std::collections::HashMap<String, crate::state::Project> =
+        CachedEntry::get_project_many(
+            &project_ids,
+            None,
+            &state.pool,
+            &state.api_semaphore,
+        )
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|project| (project.id.clone(), project))
+        .collect();
+
+    let mut kept = Vec::with_capacity(plan.dependencies.len());
+    for dependency in std::mem::take(&mut plan.dependencies) {
+        let mut already_installed = false;
+
+        if let Some(project) = projects_by_id.get(&dependency.project_id) {
+            if let Some(slug) = &project.slug {
+                if installed_slugs.contains(&slug.to_ascii_lowercase())
+                    || normalize_content_key(slug)
+                        .is_some_and(|key| installed_keys.contains(&key))
+                {
+                    already_installed = true;
+                }
+            }
+            if !already_installed
+                && normalize_content_key(&project.title)
+                    .is_some_and(|key| installed_keys.contains(&key))
+            {
+                already_installed = true;
+            }
+        }
+
+        if !already_installed
+            && let Ok(Some(version)) = CachedEntry::get_version(
+                &dependency.version_id,
+                None,
+                &state.pool,
+                &state.api_semaphore,
+            )
+            .await
+            && let Some(file) = version
+                .files
+                .iter()
+                .find(|f| f.primary)
+                .or_else(|| version.files.first())
+        {
+            if installed_file_names.contains(&file.filename.to_ascii_lowercase())
+                || file.hashes.get("sha1").is_some_and(|sha1| {
+                    installed_hashes.contains(&sha1.to_ascii_lowercase())
+                })
+            {
+                already_installed = true;
+            }
+        }
+
+        if already_installed {
+            plan.skipped.push(SkippedContent {
+                project_id: dependency.project_id,
+                version_id: Some(dependency.version_id),
+                dependent_on_version_id: dependency.dependent_on_version_id,
+                reason: SkippedReason::AlreadyInstalled,
+            });
+        } else {
+            kept.push(dependency);
+        }
+    }
+    plan.dependencies = kept;
 }
 
 pub(crate) async fn install_resolved_content_plan(

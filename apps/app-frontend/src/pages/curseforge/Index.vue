@@ -18,6 +18,7 @@ import {
 	ClipboardCopyIcon,
 	DownloadIcon,
 	ExternalIcon,
+	GlobeIcon,
 	MoreVerticalIcon,
 	SpinnerIcon,
 	StarIcon,
@@ -27,6 +28,8 @@ import {
 	BrowseInstallHeader,
 	Button,
 	commonMessages,
+	ContentUpdaterModal,
+	ContextMenu,
 	defineMessages,
 	IconButton,
 	injectNotificationManager,
@@ -47,8 +50,12 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { SwapIcon } from '@/assets/icons/index.js'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { downloadProjectFileToDisk } from '@/features/browse/download-project-file'
+import StickyBrowseHeader from '@/features/browse/StickyBrowseHeader.vue'
+import InstanceHeaderBadges from '@/features/instances/InstanceHeaderBadges.vue'
+import InstanceMetadataItems from '@/features/instances/InstanceMetadataItems.vue'
 import DependencyGraphModal from '@/features/projects/DependencyGraphModal.vue'
 import ProjectExtrasSidebar from '@/features/projects/extras/ProjectExtrasSidebar.vue'
 import { SIDEBAR_HEADING_CLASS } from '@/features/projects/extras/sidebar-layout'
@@ -104,6 +111,11 @@ const messages = defineMessages({
 		defaultMessage: 'Open on CurseForge',
 	},
 	moreOptions: { id: 'app.project.more-options', defaultMessage: 'More options' },
+	projectActionsLabel: { id: 'app.project.actions.label', defaultMessage: 'Project actions' },
+	switchVersion: {
+		id: 'app.project.install-button.switch-version',
+		defaultMessage: 'Switch version',
+	},
 	linkCopied: { id: 'app.project.copy-link.copied', defaultMessage: 'Link copied to clipboard' },
 	addFavorite: {
 		id: 'app.curseforge.project.add-favorite',
@@ -356,7 +368,7 @@ const browseBackUrl = computed(() => {
 	return typeof browsePath === 'string' && browsePath.startsWith('/browse/') ? browsePath : null
 })
 
-const installContext = computed(() => {
+const projectInstallTarget = computed(() => {
 	const target = instance.value
 	if (!target || target.id !== instanceId.value) return null
 	return {
@@ -364,9 +376,12 @@ const installContext = computed(() => {
 		loader: target.loader,
 		gameVersion: target.game_version,
 		iconSrc: getInstanceIconUrl(target.icon_path),
+		tintBy: target.id,
 		heading: formatMessage(commonMessages.installingContentLabel),
-		backUrl: browseBackUrl.value ?? `/instance/${encodeURIComponent(target.id)}`,
-		backLabel: formatMessage(browseBackUrl.value ? messages.backToBrowse : messages.backToInstance),
+		back: {
+			to: browseBackUrl.value ?? `/instance/${encodeURIComponent(target.id)}`,
+			label: formatMessage(browseBackUrl.value ? messages.backToBrowse : messages.backToInstance),
+		},
 	}
 })
 
@@ -479,6 +494,65 @@ const moreActions = computed(() => [
  * the page was not opened from an instance, its incompatible-version warning
  * when it was, and a new instance for a modpack.
  */
+const showSwitchVersion = computed(() => !!instance.value && installed.value)
+const onVersionsPage = computed(() =>
+	['CurseforgeVersions', 'CurseforgeVersion'].includes(String(route.name ?? '')),
+)
+const switchVersionModal = ref<InstanceType<typeof ContentUpdaterModal> | null>(null)
+
+const updaterVersions = computed(() =>
+	(filesQuery.data.value ?? []).map((file) => ({
+		id: file.id,
+		project_id: file.project_id,
+		name: file.name,
+		version_number: file.name,
+		version_type: file.version_type,
+		game_versions: file.game_versions,
+		loaders: file.loaders.length > 0 || projectType.value !== 'mod' ? file.loaders : ['forge'],
+		date_published: file.date_published ?? '',
+		downloads: file.downloads,
+		files: [{ filename: file.file_name, size: file.size ?? 0, primary: true, url: '', hashes: {} }],
+		dependencies: [],
+		changelog: null,
+		author_id: '',
+		featured: false,
+		status: 'listed' as const,
+	})),
+)
+
+function openSwitchVersionModal() {
+	switchVersionModal.value?.show(installedVersion.value ?? undefined, { switchMode: true })
+}
+
+const contextMenu = ref<InstanceType<typeof ContextMenu> | null>(null)
+function handleRightClick(event: MouseEvent) {
+	contextMenu.value?.open(event, [
+		{
+			id: 'install',
+			label: formatMessage(commonMessages.installButton),
+			icon: DownloadIcon,
+			action: () => void install(null),
+		},
+		...(websiteUrl.value
+			? [
+					{ type: 'divider' as const },
+					{
+						id: 'open_link',
+						label: formatMessage(messages.openOnCurseforge),
+						icon: GlobeIcon,
+						action: () => websiteUrl.value && void openUrl(websiteUrl.value),
+					},
+					{
+						id: 'copy_link',
+						label: formatMessage(commonMessages.copyLinkButton),
+						icon: ClipboardCopyIcon,
+						action: () => void copyProjectLink(),
+					},
+				]
+			: []),
+	])
+}
+
 async function install(fileId: string | null = null) {
 	if (installing.value) return
 	installing.value = true
@@ -613,15 +687,33 @@ async function install(fileId: string | null = null) {
 			</ProjectExtrasSidebar>
 		</Teleport>
 		<div v-if="headerProject" class="flex flex-col gap-4 p-6">
-			<div
-				v-if="installContext"
-				class="sticky top-0 z-20 -mx-6 -mt-6 rounded-tl-[--radius-xl] border-0 border-b border-solid bg-surface-1 px-6 py-4 border-surface-5"
-			>
-				<BrowseInstallHeader :install-context="installContext" />
-			</div>
-			<ProjectPageHeader :project="headerProject">
+			<StickyBrowseHeader v-if="projectInstallTarget">
+				<BrowseInstallHeader :target="projectInstallTarget">
+					<template v-if="instance" #badges>
+						<InstanceHeaderBadges :instance="instance" />
+					</template>
+					<template v-if="instance" #metadata>
+						<InstanceMetadataItems
+							:instance="instance"
+							:show-instance-play-time="appSettings.showPlayTime"
+						/>
+					</template>
+				</BrowseInstallHeader>
+			</StickyBrowseHeader>
+			<ProjectPageHeader :project="headerProject" @contextmenu.prevent.stop="handleRightClick">
 				<template #actions>
 					<Button
+						v-if="showSwitchVersion && !onVersionsPage"
+						size="xl"
+						native-type="button"
+						:disabled="installing"
+						@click="openSwitchVersionModal"
+					>
+						<SwapIcon />
+						{{ formatMessage(messages.switchVersion) }}
+					</Button>
+					<Button
+						v-else
 						type="colored"
 						color="brand"
 						size="xl"
@@ -694,6 +786,25 @@ async function install(fileId: string | null = null) {
 					/>
 				</div>
 			</RouterView>
+			<ContentUpdaterModal
+				v-if="headerProject && instance && showSwitchVersion"
+				ref="switchVersionModal"
+				:versions="updaterVersions"
+				:current-game-version="instance.game_version"
+				:current-loader="instance.loader"
+				:current-version-id="installedVersion ?? ''"
+				:is-app="true"
+				:project-type="projectType"
+				:project-icon-url="headerProject.icon_url ?? undefined"
+				:project-name="headerProject.title"
+				:action-loading="installing"
+				@update="(version) => install(version.id)"
+			/>
+			<ContextMenu ref="contextMenu" :label="formatMessage(messages.projectActionsLabel)">
+				<template #open_link="{ option }">
+					<GlobeIcon /> {{ option.label }} <ExternalIcon />
+				</template>
+			</ContextMenu>
 		</div>
 		<ProjectPageSkeleton v-else-if="projectQuery.isPending.value" />
 		<p v-else class="p-6 text-secondary">{{ formatMessage(messages.loadError) }}</p>

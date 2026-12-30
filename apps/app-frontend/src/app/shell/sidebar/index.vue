@@ -64,7 +64,9 @@ const showDefaultContent = computed(
 				name === 'Collection' ||
 				name === 'Organization' ||
 				name === 'User' ||
-				name === 'Project',
+				name === 'Project' ||
+				name === 'CurseforgeProject' ||
+				name === 'FtbProject',
 		),
 )
 const { hasLoggedIntoMinecraft, hasLoggedIntoModrinth, showChecklist } = injectOnboardingChecklist()

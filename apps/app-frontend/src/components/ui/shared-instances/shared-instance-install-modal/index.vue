@@ -321,10 +321,9 @@ import {
 	useVIntl,
 } from '@modrinth/ui'
 import { useQueryClient } from '@tanstack/vue-query'
-import { openUrl } from '@tauri-apps/plugin-opener'
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
-import { config } from '@/config'
 import type { InstallSandboxChoice } from '@/features/sandbox/enable-instance-sandbox'
 import { useOfferSandbox } from '@/features/sandbox/use-offer-sandbox'
 import { toError } from '@/helpers/errors'
@@ -408,10 +407,14 @@ const reportReasonOptions = computed<ComboboxOption<ReportReason>[]>(() => [
 const canSubmitReport = computed(
 	() => Boolean(preview.value && additionalContext.value.trim()) && !submitLoading.value,
 )
+const router = useRouter()
 const creatorProfileLink = computed(() => {
 	const username = creator.value?.username
 	return username
-		? () => openUrl(`${config.siteUrl}/user/${encodeURIComponent(username)}`)
+		? () => {
+				hide()
+				void router.push(`/user/${encodeURIComponent(username)}`)
+			}
 		: undefined
 })
 

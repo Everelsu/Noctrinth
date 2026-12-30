@@ -19,7 +19,6 @@ import FilterPills from '#ui/components/base/FilterPills.vue'
 import ListToolbar from '#ui/components/base/ListToolbar.vue'
 import NewModal from '#ui/components/modal/NewModal.vue'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
-import { injectPageContext } from '#ui/providers/page-context'
 import {
 	commonMessages,
 	commonProjectTypeTitleMessages,
@@ -48,7 +47,6 @@ import ContentSortMenu from './ContentSortMenu.vue'
 import ContentTypeTabs from './ContentTypeTabs.vue'
 
 const { formatMessage } = useVIntl()
-const pageContext = injectPageContext(null)
 
 interface Props {
 	description?: string
@@ -296,7 +294,7 @@ const tableItems = computed<ContentTableItem[]>(() =>
 						item.owner.external_url ??
 						(item.owner.type === 'user'
 							? `/user/${encodeURIComponent(item.owner.id)}`
-							: `https://modrinth.com/organization/${item.owner.id}`),
+							: `/organization/${encodeURIComponent(item.owner.id)}`),
 				}
 			: undefined,
 		source: item.source
@@ -398,8 +396,7 @@ function getTypeIcon(type: string) {
 
 function sourceProjectLink(project: ContentCardProject) {
 	const projectId = project.slug ?? project.id
-	const url = `https://modrinth.com/modpack/${encodeURIComponent(projectId)}`
-	return pageContext ? () => pageContext.openExternalUrl(url) : url
+	return `/modpack/${encodeURIComponent(projectId)}`
 }
 
 function handleEnabledChange(id: string, value: boolean) {

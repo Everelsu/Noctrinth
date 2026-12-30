@@ -1318,7 +1318,7 @@ export function useAppBrowseManager({
 				path: `/project/${hit.slug ?? hit.project_id}`,
 				query: projectBrowseQuery(),
 			}),
-			organization: (organizationId) => `https://modrinth.com/organization/${organizationId}`,
+			organization: (organizationId) => `/organization/${encodeURIComponent(organizationId)}`,
 		},
 		serverPings: appServerBrowse.serverPings,
 		serverModpackContent: appServerBrowse.getServerModpackContent,

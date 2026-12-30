@@ -24,6 +24,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { useAppSettings } from '@/composables/use-app-settings.ts'
 import ProjectPageSkeleton from '@/features/projects/ProjectPageSkeleton.vue'
 import Description from '@/pages/project/Description.vue'
 import Gallery from '@/pages/project/Gallery.vue'
@@ -37,6 +38,10 @@ const props = defineProps<{ id: string; tab?: 'versions' | 'gallery' }>()
 const { formatMessage } = useVIntl()
 const { addNotification, handleError } = injectNotificationManager()
 const { install: installVersion } = injectContentInstall()
+const appSettings = useAppSettings()
+const sidebarVariant = computed(() =>
+	appSettings.getFeatureFlag('project_sidebar_redesign') ? 'browse' : 'legacy',
+)
 const tags = injectTags(null)
 const route = useRoute()
 const router = useRouter()
@@ -180,7 +185,12 @@ async function install(versionId: string | null = null) {
 			<ProjectSidebarCompatibility
 				:project="project"
 				:tags="{ loaders, gameVersions }"
-				class="border-0 border-b border-solid border-[--brand-gradient-border] p-4"
+				:variant="sidebarVariant"
+				:class="
+					sidebarVariant === 'browse'
+						? 'mx-4 py-4'
+						: 'border-0 border-b border-solid border-[--brand-gradient-border] p-4'
+				"
 			/>
 		</Teleport>
 		<ProjectPageHeader :project="project">

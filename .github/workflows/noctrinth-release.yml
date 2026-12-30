@@ -209,6 +209,12 @@ jobs:
             packages/app-lib/java/*.gradle*
             packages/app-lib/java/gradle/wrapper/gradle-wrapper.properties
 
+      - name: Clear stale Gradle daemon registry
+        shell: bash
+        run: |
+          rm -rf "$HOME/.gradle/daemon"
+          echo "GRADLE_OPTS=${GRADLE_OPTS:-} -Dorg.gradle.daemon.startup-timeout=180000" >> "$GITHUB_ENV"
+
       - name: Enable Corepack
         run: corepack enable
 

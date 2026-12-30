@@ -48,17 +48,30 @@ fn build_java_jars() {
 
     let mut build_dir_str = OsString::from("-Dorg.gradle.project.buildDir=");
     build_dir_str.push(out_dir.join("java"));
-    let exit_status = Command::new(gradle_path)
-        .arg(build_dir_str)
-        .arg("build")
-        .arg("--no-daemon")
-        .arg("--console=rich")
-        .current_dir(dunce::canonicalize("java").unwrap())
-        .status()
-        .expect("Failed to wait on Gradle build");
+    let java_dir = dunce::canonicalize("java").unwrap();
 
-    if !exit_status.success() {
-        println!("cargo::error=Gradle build failed with {exit_status}");
-        exit(exit_status.code().unwrap_or(1));
+    let mut last_status = None;
+    for attempt in 1..=2 {
+        let mut cmd = Command::new(&gradle_path);
+        cmd.arg(&build_dir_str)
+            .arg("build")
+            .arg("--no-daemon")
+            .arg("--console=rich")
+            .current_dir(&java_dir);
+        if attempt > 1 {
+            cmd.arg("--no-configuration-cache");
+        }
+        let exit_status = cmd.status().expect("Failed to wait on Gradle build");
+        if exit_status.success() {
+            return;
+        }
+        last_status = Some(exit_status);
+        if attempt == 1 {
+            std::thread::sleep(std::time::Duration::from_secs(2));
+        }
     }
+
+    let exit_status = last_status.unwrap();
+    println!("cargo::error=Gradle build failed with {exit_status}");
+    exit(exit_status.code().unwrap_or(1));
 }

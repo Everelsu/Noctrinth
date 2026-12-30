@@ -4,13 +4,6 @@
 		class="w-full pt-6"
 		:class="isOverviewRoute ? 'flex min-h-full flex-col' : 'h-full'"
 	>
-		<p
-			v-if="isLocalServer && isOverviewRoute"
-			class="mx-6 mb-3 mt-0 flex items-center gap-2 text-sm text-secondary"
-		>
-			<span class="rounded-full bg-surface-4 px-2 py-1 text-xs font-bold text-orange">WIP</span>
-			{{ formatMessage(messages.localWarning) }}
-		</p>
 		<ServersManageRootLayout
 			:server-id="serverId"
 			:layout-mode="isOverviewRoute ? 'fill' : 'page'"
@@ -100,10 +93,6 @@ const appSettings = useAppSettings()
 const { formatMessage } = useVIntl()
 const messages = defineMessages({
 	hosting: { id: 'app.hosting.title', defaultMessage: 'Hosting' },
-	localWarning: {
-		id: 'noctrinth.local-server.wip',
-		defaultMessage: 'Self-hosting is still in development. Some features are unavailable.',
-	},
 	thisPC: { id: 'servers.settings.network.local.addresses.this-pc', defaultMessage: 'This PC' },
 	title: { id: 'servers.list-empty.modrinth-hosting-label', defaultMessage: 'Modrinth Hosting' },
 	signIn: { id: 'servers.list-empty.sign-in-button', defaultMessage: 'Sign in to Modrinth' },
@@ -190,7 +179,7 @@ watch(
 )
 
 const serverIcon = useCachedServerIcon(() =>
-	auth.user.value && !isLocalServer.value ? breadcrumbServerId.value : '',
+	auth.user.value || isLocalServer.value ? breadcrumbServerId.value : '',
 )
 const hostingBreadcrumb = useRootBreadcrumb({
 	slot: 'root',

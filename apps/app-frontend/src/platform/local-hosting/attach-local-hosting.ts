@@ -1,30 +1,49 @@
 import {
 	type Archon,
 	type Kyros,
+	ModrinthApiError,
 	nodeAuthState,
 	type TauriModrinthClient,
 	type UploadHandle,
 } from '@modrinth/api-client'
 
+import { curseforgeGetFiles, curseforgeGetProject, curseforgeSearch } from '@/helpers/curseforge'
 import {
 	changeLocalServerLoaderV2,
 	checkLocalServerNetworkV2,
 	clearLocalServerConsole,
+	copyLocalServerFileFromHost,
 	deleteLocalServer,
+	deleteLocalServerIcon,
+	exportLocalServerClientMrpack,
+	extractLocalServerDryRun,
 	getLocalServer,
+	getLocalServerAccessV2,
+	getLocalServerEmbeddedIcon,
+	importLocalServerWorld,
+	installLocalServerCurseForgeModpackV2,
 	installLocalServerModpackFileV2,
+	installLocalServerModpackHostFileV2,
 	installLocalServerModpackV2,
 	isLocalServerId,
 	listLocalServers,
+	type LocalServerAccess,
 	type LocalServerBackupMeta,
+	type LocalServerBackupOptions,
+	type LocalServerDownload,
 	type LocalServerFile,
 	type LocalServerMetaPatch,
 	type LocalServerNetworkCheck,
+	type LocalServerPlayerAction,
 	type LocalServerScannedAddon,
+	type LocalServerUpdateChannel,
 	openLocalServerFolder,
 	openLocalServerPath,
+	patchLocalServerBackupOptions,
 	powerLocalServer,
 	readLocalServerFileV2,
+	runLocalServerPlayerAction,
+	setLocalServerIcon,
 	updateLocalServerMeta,
 	workspaceV2,
 	writeLocalServerFileV2,
@@ -36,6 +55,8 @@ import {
 	LOCAL_OWNER_ID,
 	makeLocalFsToken,
 	mapArchonLoaderToLocal,
+	mapArchonPropertiesPatchToMinecraft,
+	mapRawPropertiesToArchon,
 	parseLocalServerIdFromToken,
 	toArchonAddon,
 	toArchonBackupQueueItem,
@@ -51,11 +72,12 @@ function activeLocalServerIdFromNodeAuth(): string | null {
 }
 
 function makeResolvedUploadHandle<T>(promise: Promise<T>): UploadHandle<T> {
-	return {
+	const handle = {
 		promise,
-		onProgress: () => undefined,
+		onProgress: () => handle,
 		cancel: () => undefined,
-	} as unknown as UploadHandle<T>
+	}
+	return handle as unknown as UploadHandle<T>
 }
 
 function bindMethod<T extends object, K extends keyof T>(
@@ -69,6 +91,66 @@ function bindMethod<T extends object, K extends keyof T>(
 	return (async () => {
 		throw new Error(`[local-hosting] Missing cloud method: ${String(key)}`)
 	}) as unknown as T[K]
+}
+
+function parseShellArgs(input: string): string[] {
+	const args: string[] = []
+	let current = ''
+	let quote: '"' | "'" | null = null
+	let escape = false
+	for (const ch of input) {
+		if (escape) {
+			current += ch
+			escape = false
+			continue
+		}
+		if (ch === '\\' && quote !== "'") {
+			escape = true
+			continue
+		}
+		if (quote) {
+			if (ch === quote) quote = null
+			else current += ch
+			continue
+		}
+		if (ch === '"' || ch === "'") {
+			quote = ch
+			continue
+		}
+		if (/\s/.test(ch)) {
+			if (current.length > 0) {
+				args.push(current)
+				current = ''
+			}
+			continue
+		}
+		current += ch
+	}
+	if (current.length > 0) args.push(current)
+	return args
+}
+
+function formatShellArgs(args: string[]): string {
+	return args
+		.map((arg) => (/[\s"'\\]/.test(arg) ? `"${arg.replace(/(["\\])/g, '\\$1')}"` : arg))
+		.join(' ')
+}
+
+function parseCurseForgeLinkSlug(link: string): { slug: string; fileId: number | null } | null {
+	try {
+		const url = new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`)
+		const parts = url.pathname.split('/').filter(Boolean)
+		if (parts[0] === 'minecraft') parts.shift()
+		if (parts[0] !== 'modpacks' || !parts[1]) return null
+		const slug = parts[1]
+		const fileId =
+			(parts[2] === 'files' || parts[2] === 'download') && parts[3] && /^\d+$/.test(parts[3])
+				? Number(parts[3])
+				: null
+		return { slug, fileId }
+	} catch {
+		return null
+	}
 }
 
 export function attachLocalHostingSupport(client: TauriModrinthClient): TauriModrinthClient {
@@ -240,11 +322,36 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 			allowNetwork: boolean
 			upnpEnabled: boolean
 			javaMajor: number
+			javaPath: string | null
+			updateChannel: LocalServerUpdateChannel
+			backupOptions: LocalServerBackupOptions
 			lanIp: string | null
 			running: boolean
+			playersOnline: number | null
+			playersMax: number | null
+			onlinePlayers: { name: string; uuid: string | null }[]
 		}>
 		updateLocalConfig?: (serverId: string, patch: LocalServerMetaPatch) => Promise<void>
 		checkLocalNetwork?: (serverId: string, tryMap?: boolean) => Promise<LocalServerNetworkCheck>
+		getLocalAccess?: (serverId: string) => Promise<LocalServerAccess>
+		runLocalPlayerAction?: (
+			serverId: string,
+			action: LocalServerPlayerAction,
+			playerName: string,
+			reason?: string | null,
+		) => Promise<void>
+		copyLocalFileFromHost?: (
+			serverId: string,
+			hostPath: string,
+			destination: string,
+		) => Promise<void>
+		importLocalWorld?: (serverId: string, sourceDir: string) => Promise<void>
+		exportLocalClientMrpack?: (serverId: string, outputPath: string) => Promise<void>
+		installLocalModpackHostFile?: (
+			serverId: string,
+			hostPath: string,
+			softOverride?: boolean,
+		) => Promise<void>
 	}
 
 	localHelper.deleteLocal = async (serverId: string) => {
@@ -277,8 +384,19 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 			allowNetwork: status.config.allowNetwork,
 			upnpEnabled: Boolean(status.config.upnpEnabled),
 			javaMajor: status.config.javaMajor,
+			javaPath: status.config.javaPath ?? null,
+			updateChannel: status.config.updateChannel ?? 'release',
+			backupOptions: status.config.backupOptions ?? {
+				splitAutomatic: 0,
+				splitManual: 15,
+				intervalHours: 24,
+				lastAutoBackupAt: null,
+			},
 			lanIp: status.lanIp,
 			running: status.running,
+			playersOnline: status.playersOnline,
+			playersMax: status.playersMax,
+			onlinePlayers: status.onlinePlayers ?? [],
 		}
 	}
 
@@ -289,6 +407,28 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 
 	localHelper.checkLocalNetwork = async (serverId: string, tryMap = false) => {
 		return checkLocalServerNetworkV2(serverId, tryMap)
+	}
+
+	localHelper.getLocalAccess = async (serverId: string) => getLocalServerAccessV2(serverId)
+
+	localHelper.runLocalPlayerAction = async (serverId, action, playerName, reason) => {
+		await runLocalServerPlayerAction(serverId, action, playerName, reason)
+	}
+
+	localHelper.copyLocalFileFromHost = async (serverId, hostPath, destination) => {
+		await copyLocalServerFileFromHost(serverId, hostPath, destination)
+	}
+
+	localHelper.importLocalWorld = async (serverId, sourceDir) => {
+		await importLocalServerWorld(serverId, sourceDir)
+	}
+
+	localHelper.exportLocalClientMrpack = async (serverId, outputPath) => {
+		await exportLocalServerClientMrpack(serverId, outputPath)
+	}
+
+	localHelper.installLocalModpackHostFile = async (serverId, hostPath, softOverride = true) => {
+		await installLocalServerModpackHostFileV2(serverId, hostPath, softOverride)
 	}
 
 	const s1 = client.archon.servers_v1
@@ -332,8 +472,13 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 
 	s1.patchWorld = async (serverId: string, worldId: string, body) => {
 		if (!isLocalServerId(serverId)) return origS1PatchWorld(serverId, worldId, body)
-		if (body.name) {
-			await updateLocalServerMeta(serverId, { name: body.name })
+		const patch: LocalServerMetaPatch = {}
+		if (body.name) patch.name = body.name
+		if (body.update_channel) {
+			patch.updateChannel = body.update_channel as LocalServerUpdateChannel
+		}
+		if (Object.keys(patch).length > 0) {
+			await updateLocalServerMeta(serverId, patch)
 		}
 	}
 
@@ -373,42 +518,39 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 
 	iconsV1.get = async (serverId: string, original) => {
 		if (!isLocalServerId(serverId)) return origIconGet(serverId, original)
-		return await readLocalServerFileV2(serverId, 'server-icon.png')
+		return await readLocalServerFileV2(serverId, '/server-icon.png')
 	}
 
 	iconsV1.getMetadata = async (serverId: string) => {
 		if (!isLocalServerId(serverId)) return origIconGetMeta(serverId)
-		const entry = await workspaceV2<LocalServerFile | null>(serverId, {
-			type: 'stat',
-			path: 'server-icon.png',
-		}).catch(() => null)
-		if (!entry) {
-			const error = new Error('Local server has no custom icon') as Error & { statusCode?: number }
-			error.statusCode = 404
-			throw error
+		const status = await getLocalServer(serverId)
+		if (!status.iconHash) {
+			throw new ModrinthApiError('Local server has no custom icon', { statusCode: 404 })
 		}
-		return { hash: String(entry.modified), config: null }
+		return {
+			hash: status.iconHash,
+			config: (status.iconConfig ?? null) as Archon.Icons.v1.ServerIcon['config'],
+		}
 	}
 
 	iconsV1.set = async (serverId: string, image: Blob) => {
 		if (!isLocalServerId(serverId)) return origIconSet(serverId, image)
-		await writeLocalServerFileV2(serverId, 'server-icon.png', image)
-		return { hash: String(Date.now()), config: null }
+		const res = await setLocalServerIcon(serverId, image, null)
+		return { hash: res.hash, config: null }
 	}
 
 	iconsV1.setGenerated = async (serverId: string, image: Blob, config) => {
 		if (!isLocalServerId(serverId)) return origIconSetGenerated(serverId, image, config)
-		await writeLocalServerFileV2(serverId, 'server-icon.png', image)
-		return { hash: String(Date.now()), config }
+		const res = await setLocalServerIcon(serverId, image, config)
+		return {
+			hash: res.hash,
+			config: (res.config ?? config) as Archon.Icons.v1.ServerIcon['config'],
+		}
 	}
 
 	iconsV1.delete = async (serverId: string) => {
 		if (!isLocalServerId(serverId)) return origIconDelete(serverId)
-		await workspaceV2<void>(serverId, {
-			type: 'remove',
-			path: 'server-icon.png',
-			recursive: false,
-		}).catch(() => undefined)
+		await deleteLocalServerIcon(serverId)
 	}
 
 	const propsV1 = client.archon.properties_v1
@@ -418,25 +560,17 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 	propsV1.getProperties = async (serverId: string, worldId: string) => {
 		if (!isLocalServerId(serverId)) return origGetProps(serverId, worldId)
 		const raw = await workspaceV2<Record<string, string>>(serverId, { type: 'read_properties' })
-		return { known: raw as unknown as Archon.Content.v1.PropertiesFields['known'], custom: {} }
+		return mapRawPropertiesToArchon(raw)
 	}
 
 	propsV1.patchProperties = async (serverId: string, worldId: string, body) => {
 		if (!isLocalServerId(serverId)) return origPatchProps(serverId, worldId, body)
-		const merged: Record<string, string> = {}
-		if (body.known) {
-			for (const [k, v] of Object.entries(body.known)) {
-				if (v !== undefined && v !== null) merged[k] = String(v)
-			}
+		const updates = mapArchonPropertiesPatchToMinecraft(body)
+		if (Object.keys(updates).length > 0) {
+			await workspaceV2<void>(serverId, { type: 'write_properties', properties: updates })
 		}
-		if (body.custom) {
-			for (const [k, v] of Object.entries(body.custom)) {
-				if (v !== undefined && v !== null) merged[k] = String(v)
-			}
-		}
-		await workspaceV2<void>(serverId, { type: 'write_properties', properties: merged })
 		const raw = await workspaceV2<Record<string, string>>(serverId, { type: 'read_properties' })
-		return { known: raw as unknown as Archon.Content.v1.PropertiesFields['known'], custom: {} }
+		return mapRawPropertiesToArchon(raw)
 	}
 
 	const optionsV1 = client.archon.options_v1
@@ -450,18 +584,18 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 			java_version: status.config.javaMajor,
 			jre_vendor: null,
 			original_invocation: null,
-			startup_command: status.config.startupArgs.join(' ') || null,
+			startup_command: formatShellArgs(status.config.startupArgs) || null,
 		}
 	}
 
 	optionsV1.patchStartup = async (serverId: string, worldId: string, body) => {
 		if (!isLocalServerId(serverId)) return origPatchStartup(serverId, worldId, body)
 		const patch: LocalServerMetaPatch = {}
-		if (typeof body.startup_command === 'string') {
-			patch.startupArgs = body.startup_command
-				.split(/\s+/)
-				.map((s) => s.trim())
-				.filter(Boolean)
+		if (body.startup_command !== undefined) {
+			patch.startupArgs =
+				typeof body.startup_command === 'string' && body.startup_command.trim()
+					? parseShellArgs(body.startup_command)
+					: []
 		}
 		if (typeof body.java_version === 'number') {
 			patch.javaMajor = body.java_version
@@ -536,13 +670,37 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 
 	bq.listWithOptions = async (serverId: string, worldId: string) => {
 		if (!isLocalServerId(serverId)) return origBqListWithOptions(serverId, worldId)
-		const list = await workspaceV2<LocalServerBackupMeta[]>(serverId, { type: 'backups' })
+		const [status, list] = await Promise.all([
+			getLocalServer(serverId),
+			workspaceV2<LocalServerBackupMeta[]>(serverId, { type: 'backups' }),
+		])
+		const opts = status.config.backupOptions ?? {
+			splitAutomatic: 0,
+			splitManual: 15,
+			intervalHours: 24,
+			lastAutoBackupAt: null,
+		}
+		const limit = Math.max(15, opts.splitAutomatic + opts.splitManual)
+		const autoCount = list.filter((b) => Boolean(b.automated)).length
+		const manualCount = list.length - autoCount
+		let nextAutoBackupAt: string | null = null
+		if (opts.splitAutomatic > 0 && opts.intervalHours > 0) {
+			const baseSec =
+				opts.lastAutoBackupAt ?? status.config.createdAt ?? Math.floor(Date.now() / 1000)
+			nextAutoBackupAt = new Date((baseSec + opts.intervalHours * 3600) * 1000).toISOString()
+		}
 		return {
 			active_operations: [],
 			backups: list.map(toArchonBackupQueueItem),
-			options: { split_automatic: 0, split_manual: 25, limit: 25, interval: 0 },
-			next_auto_backup_at: null,
-			manual_count: list.length,
+			options: {
+				split_automatic: opts.splitAutomatic,
+				split_manual: opts.splitManual,
+				limit,
+				interval: opts.intervalHours,
+			},
+			next_auto_backup_at: nextAutoBackupAt,
+			auto_count: autoCount,
+			manual_count: manualCount,
 		}
 	}
 
@@ -588,8 +746,15 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		if (!isLocalServerId(serverId)) return origBqCancelRestore(serverId, worldId, backupId)
 	}
 
-	bq.patchOptions = async (serverId: string, worldId: string, options) => {
-		if (!isLocalServerId(serverId)) return origBqPatchOptions(serverId, worldId, options)
+	bq.patchOptions = async (serverId: string, worldId: string, options, acknowledgeRotation) => {
+		if (!isLocalServerId(serverId))
+			return origBqPatchOptions(serverId, worldId, options, acknowledgeRotation)
+		return await patchLocalServerBackupOptions(serverId, {
+			splitAutomatic: options.split_automatic ?? 0,
+			splitManual: options.split_manual ?? 15,
+			intervalHours: options.interval ?? null,
+			acknowledgeRotation: Boolean(acknowledgeRotation),
+		})
 	}
 
 	bq.retry = async (serverId: string, worldId: string, backupId: string) => {
@@ -616,6 +781,7 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 	const origSetSideToggleLocked = bindMethod(contentV1, 'setAddonSideToggleLocked')
 	const origCompleteSideReview = bindMethod(contentV1, 'completeSideTypeReview')
 	const origInstallContent = bindMethod(contentV1, 'installContent')
+	const origApplyGameVersionUpdate = bindMethod(contentV1, 'applyGameVersionUpdate')
 	const origRepair = bindMethod(contentV1, 'repair')
 	const origUnlinkModpack = bindMethod(contentV1, 'unlinkModpack')
 	const origUpdateAddon = bindMethod(contentV1, 'updateAddon')
@@ -638,6 +804,82 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		return `${folder}/${filename}`
 	}
 
+	async function collectModrinthDownloadsWithDeps(
+		serverId: string,
+		initialVersion: {
+			id: string
+			project_id: string
+			files: { primary?: boolean; filename: string; url: string; hashes: { sha1?: string } }[]
+			dependencies?: {
+				version_id?: string | null
+				project_id?: string | null
+				dependency_type: string
+			}[]
+		},
+		loader: string,
+		gameVersion: string,
+		isDatapack: boolean,
+	): Promise<LocalServerDownload[]> {
+		const scanned = await workspaceV2<LocalServerScannedAddon[]>(serverId, {
+			type: 'scan_addons',
+		}).catch(() => [])
+		const existingMeta = await addonMetadata.getMetadata(scanned.map((s) => s.sha512))
+		const installedProjectIds = new Set<string>()
+		for (const meta of existingMeta.values()) {
+			if (meta.project_id) installedProjectIds.add(meta.project_id)
+		}
+
+		const visited = new Set<string>([initialVersion.project_id])
+		const downloads: LocalServerDownload[] = []
+		const queue = [initialVersion]
+		const loaders = isDatapack ? ['datapack'] : [loader]
+
+		while (queue.length > 0 && downloads.length < 40) {
+			const ver = queue.shift()!
+			const primary = ver.files.find((f) => f.primary) ?? ver.files[0]
+			if (primary) {
+				downloads.push({
+					name: primary.filename,
+					url: primary.url,
+					sha1: primary.hashes.sha1 ?? '',
+				})
+			}
+
+			for (const dep of ver.dependencies ?? []) {
+				if (dep.dependency_type !== 'required') continue
+				const depProjectId = dep.project_id ?? null
+				if (depProjectId && (visited.has(depProjectId) || installedProjectIds.has(depProjectId))) {
+					continue
+				}
+				try {
+					const depVersion = dep.version_id
+						? await client.labrinth.versions_v2.getVersion(dep.version_id)
+						: depProjectId
+							? (
+									await client.labrinth.versions_v2.getProjectVersions(depProjectId, {
+										loaders,
+										game_versions: [gameVersion],
+									})
+								)[0]
+							: undefined
+					if (!depVersion) continue
+					if (
+						visited.has(depVersion.project_id) ||
+						installedProjectIds.has(depVersion.project_id)
+					) {
+						continue
+					}
+					visited.add(depVersion.project_id)
+					queue.push(depVersion)
+				} catch {
+					// Skip unresolvable optional/transient dependency lookups.
+				}
+			}
+		}
+
+		return downloads
+	}
+
 	contentV1.getAddons = async (serverId: string, worldId: string, options) => {
 		if (!isLocalServerId(serverId)) return origGetAddons(serverId, worldId, options)
 		const [status, scanned] = await Promise.all([
@@ -645,7 +887,15 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 			workspaceV2<LocalServerScannedAddon[]>(serverId, { type: 'scan_addons' }).catch(() => []),
 		])
 
-		const metaByHash = await addonMetadata(scanned.map((item) => item.sha512))
+		const metaByHash = await addonMetadata.getMetadata(scanned.map((item) => item.sha512))
+		const updateChannel = (status.config.updateChannel ?? 'release') as LocalServerUpdateChannel
+		const updatesByHash = await addonMetadata.checkUpdates(
+			scanned.map((item) => item.sha512),
+			status.config.loader,
+			status.config.version,
+			updateChannel,
+			metaByHash,
+		)
 
 		let modpack: Archon.Content.v1.ModpackFields | null = null
 		if (status.config.modpackProjectId && status.config.modpackVersionId) {
@@ -659,42 +909,95 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 					project_id: status.config.modpackProjectId,
 					version_id: status.config.modpackVersionId,
 				},
-				title: proj?.title ?? status.config.name,
+				title: proj?.title ?? status.config.modpackName ?? status.config.name,
 				icon_url: proj?.icon_url ?? null,
 				version_number: ver?.version_number ?? null,
 				date_published: ver?.date_published ?? null,
 			} as unknown as Archon.Content.v1.ModpackFields
+		} else if (status.config.modpackSource === 'local_file') {
+			modpack = {
+				spec: {
+					platform: 'local_file',
+					name: status.config.modpackName ?? status.config.name,
+					filename: status.config.modpackFilename ?? 'modpack.mrpack',
+				},
+				title: status.config.modpackName ?? status.config.name,
+				icon_url: null,
+				version_number: null,
+				date_published: null,
+			} as unknown as Archon.Content.v1.ModpackFields
+		} else if (status.config.modpackSource === 'curseforge') {
+			modpack = {
+				spec: {
+					platform: 'curseforge',
+					filename: status.config.modpackFilename ?? 'curseforge-modpack.zip',
+					link:
+						status.config.modpackCfSlug &&
+						status.config.modpackCfProjectId &&
+						status.config.modpackCfFileId
+							? {
+									slug: status.config.modpackCfSlug,
+									project_id: status.config.modpackCfProjectId,
+									file_id: status.config.modpackCfFileId,
+								}
+							: null,
+				},
+				title: status.config.modpackName ?? status.config.name,
+				icon_url: null,
+				version_number: null,
+				date_published: null,
+			} as unknown as Archon.Content.v1.ModpackFields
 		}
 
+		const wantFromModpack = Boolean(options?.from_modpack)
+		const hasLinkedModpack = modpack !== null
+		const filtered = scanned.filter((item) => {
+			if (wantFromModpack) return Boolean(item.fromModpack)
+			return hasLinkedModpack ? !item.fromModpack : true
+		})
+
 		return {
-			modloader: status.config.loader,
+			modloader:
+				status.config.loader === 'neoforge'
+					? ('neo_forge' as Archon.Content.v1.Modloader)
+					: status.config.loader,
 			modloader_version: status.config.loaderVersion,
 			game_version: status.config.version,
-			update_channel: 'release',
+			update_channel: updateChannel,
 			modpack,
 			files_need_side_type_review: 0,
-			addons: scanned.map((item) => toArchonAddon(item, metaByHash.get(item.sha512))),
+			addons: filtered.map((item) =>
+				toArchonAddon(item, metaByHash.get(item.sha512), updatesByHash.get(item.sha512)),
+			),
 		}
 	}
 
 	contentV1.addAddon = async (serverId: string, worldId: string, request) => {
 		if (!isLocalServerId(serverId)) return origAddAddon(serverId, worldId, request)
 		const status = await getLocalServer(serverId)
+		const isDatapack = request.kind === 'datapack'
+		const loaders = isDatapack ? ['datapack'] : [status.config.loader]
 		const version = request.version_id
 			? await client.labrinth.versions_v2.getVersion(request.version_id)
 			: (
 					await client.labrinth.versions_v2.getProjectVersions(request.project_id, {
-						loaders: [status.config.loader],
+						loaders,
 						game_versions: [status.config.version],
 					})
 				)[0]
 		if (!version) throw new Error('No compatible version found for this local server')
-		const primary = version.files.find((f) => f.primary) ?? version.files[0]
-		if (!primary) throw new Error('Selected Modrinth version has no downloadable files')
+		const files = await collectModrinthDownloadsWithDeps(
+			serverId,
+			version,
+			status.config.loader,
+			status.config.version,
+			isDatapack,
+		)
+		if (files.length === 0) throw new Error('Selected Modrinth version has no downloadable files')
 		await workspaceV2<void>(serverId, {
 			type: 'install',
-			datapacks: request.kind === 'datapack',
-			files: [{ name: primary.filename, url: primary.url, sha1: primary.hashes.sha1 ?? '' }],
+			datapacks: isDatapack,
+			files,
 		})
 	}
 
@@ -786,6 +1089,7 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 					primary.url,
 					status.config.modpackProjectId ?? '',
 					status.config.modpackVersionId,
+					true,
 				)
 				return
 			}
@@ -795,7 +1099,53 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 			status.config.loader,
 			status.config.version,
 			status.config.loaderVersion,
+			true,
 		)
+	}
+
+	contentV1.applyGameVersionUpdate = async (
+		serverId: string,
+		worldId: string,
+		gameVersion: string,
+	) => {
+		if (!isLocalServerId(serverId))
+			return origApplyGameVersionUpdate(serverId, worldId, gameVersion)
+		const status = await getLocalServer(serverId)
+		localAwareSockets.emitLocal(serverId, {
+			event: 'install-progress',
+			items: [
+				{
+					world_id: worldId,
+					id: 'local-platform-install',
+					key: {
+						type: 'platform',
+						platform: status.config.loader as Extract<
+							Archon.Websocket.v0.InstallProgressKey,
+							{ type: 'platform' }
+						>['platform'],
+						platform_version: '',
+						game_version: gameVersion,
+					},
+					progress: 5,
+					error: null,
+				},
+			],
+		})
+		void (async () => {
+			try {
+				await changeLocalServerLoaderV2(serverId, status.config.loader, gameVersion, null, true)
+				localAwareSockets.emitLocal(serverId, { event: 'install-progress', items: [] })
+				localAwareSockets.emitLocal(serverId, { event: 'installation-result', result: 'ok' })
+			} catch (error) {
+				console.error('[Noctrinth Local Server] Game version update failed:', error)
+				localAwareSockets.emitLocal(serverId, { event: 'install-progress', items: [] })
+				localAwareSockets.emitLocal(serverId, {
+					event: 'installation-result',
+					result: 'err',
+					reason: error instanceof Error ? error.message : String(error),
+				})
+			}
+		})()
 	}
 
 	contentV1.updateAddon = async (serverId: string, worldId: string, request) => {
@@ -810,18 +1160,25 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		const version = await client.labrinth.versions_v2.getVersion(req.version_id)
 		const primary = version.files.find((f) => f.primary) ?? version.files[0]
 		if (!primary) throw new Error('Selected Modrinth version has no downloadable files')
+		const wasDisabled = Boolean(req.filename?.endsWith('.disabled'))
+		const isDatapack =
+			req.kind === 'datapack' || Boolean(req.filename?.replace(/\.disabled$/, '').endsWith('.zip'))
 		if (req.filename) {
-			const oldPath = await resolveLocalAddonPath(serverId, req)
+			const oldPath = await resolveLocalAddonPath(serverId, {
+				filename: req.filename,
+				kind: isDatapack ? 'datapack' : req.kind,
+			})
 			await workspaceV2<void>(serverId, {
 				type: 'remove',
 				path: oldPath,
 				recursive: false,
 			}).catch(() => undefined)
 		}
+		const targetFilename = wasDisabled ? `${primary.filename}.disabled` : primary.filename
 		await workspaceV2<void>(serverId, {
 			type: 'install',
-			datapacks: req.kind === 'datapack',
-			files: [{ name: primary.filename, url: primary.url, sha1: primary.hashes.sha1 ?? '' }],
+			datapacks: isDatapack,
+			files: [{ name: targetFilename, url: primary.url, sha1: primary.hashes.sha1 ?? '' }],
 		})
 	}
 
@@ -874,10 +1231,10 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 			version?: string
 			loader_version?: string
 			game_version?: string
+			soft_override?: boolean
 			properties?: Archon.Content.v1.PatchPropertiesFields
 		}
-
-		await updateLocalServerMeta(serverId, { introCompleted: true })
+		const softOverride = req.soft_override ?? true
 
 		if (req.content_variant === 'modpack' && req.spec?.version_id) {
 			const projectId = req.spec.project_id ?? ''
@@ -893,7 +1250,7 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 							project_id: projectId,
 							version_id: versionId,
 						},
-						progress: 0.05,
+						progress: 5,
 						error: null,
 					},
 				],
@@ -909,23 +1266,37 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 					if (!primary?.url) {
 						throw new Error('Selected modpack version has no downloadable .mrpack file')
 					}
-					await installLocalServerModpackV2(serverId, primary.url, projectId, versionId)
+					await installLocalServerModpackV2(
+						serverId,
+						primary.url,
+						projectId,
+						versionId,
+						softOverride,
+					)
 					if (req.properties) {
 						await propsV1.patchProperties(serverId, worldId, req.properties)
 					}
 					localAwareSockets.emitLocal(serverId, {
 						event: 'install-progress',
-						items: [],
+						items: [
+							{
+								world_id: worldId,
+								id: 'local-modpack-install',
+								key: {
+									type: 'modrinth_modpack',
+									project_id: projectId,
+									version_id: versionId,
+								},
+								progress: 100,
+								error: null,
+							},
+						],
 					})
-					localAwareSockets.emitLocal(serverId, {
-						event: 'installation-result',
-						result: 'ok',
-					})
+					localAwareSockets.emitLocal(serverId, { event: 'install-progress', items: [] })
+					localAwareSockets.emitLocal(serverId, { event: 'installation-result', result: 'ok' })
 				} catch (error) {
-					localAwareSockets.emitLocal(serverId, {
-						event: 'install-progress',
-						items: [],
-					})
+					console.error('[Noctrinth Local Server] Modpack install failed:', error)
+					localAwareSockets.emitLocal(serverId, { event: 'install-progress', items: [] })
 					localAwareSockets.emitLocal(serverId, {
 						event: 'installation-result',
 						result: 'err',
@@ -953,7 +1324,7 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 						platform_version: req.version || req.loader_version || '',
 						game_version: req.game_version ?? '',
 					},
-					progress: 0.05,
+					progress: 5,
 					error: null,
 				},
 			],
@@ -967,6 +1338,7 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 						mapArchonLoaderToLocal(req.loader),
 						req.game_version ?? null,
 						req.version || req.loader_version || null,
+						softOverride,
 					)
 				}
 				if (req.properties) {
@@ -974,17 +1346,26 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 				}
 				localAwareSockets.emitLocal(serverId, {
 					event: 'install-progress',
-					items: [],
+					items: [
+						{
+							world_id: worldId,
+							id: 'local-platform-install',
+							key: {
+								type: 'platform',
+								platform,
+								platform_version: req.version || req.loader_version || '',
+								game_version: req.game_version ?? '',
+							},
+							progress: 100,
+							error: null,
+						},
+					],
 				})
-				localAwareSockets.emitLocal(serverId, {
-					event: 'installation-result',
-					result: 'ok',
-				})
+				localAwareSockets.emitLocal(serverId, { event: 'install-progress', items: [] })
+				localAwareSockets.emitLocal(serverId, { event: 'installation-result', result: 'ok' })
 			} catch (error) {
-				localAwareSockets.emitLocal(serverId, {
-					event: 'install-progress',
-					items: [],
-				})
+				console.error('[Noctrinth Local Server] Loader install failed:', error)
+				localAwareSockets.emitLocal(serverId, { event: 'install-progress', items: [] })
 				localAwareSockets.emitLocal(serverId, {
 					event: 'installation-result',
 					result: 'err',
@@ -1087,14 +1468,16 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 	f0.extractFile = async (path: string, override = false, dry = false, target?: string) => {
 		const localId = activeLocalServerIdFromNodeAuth()
 		if (!localId) return origExtractFile(path, override, dry, target)
-		if (!dry) {
-			await workspaceV2<void>(localId, {
-				type: 'extract',
-				path,
-				target: target ?? null,
-				override,
-			})
+		if (dry) {
+			const res = await extractLocalServerDryRun(localId, path, target ?? null)
+			return { modpack_name: null, conflicting_files: res.conflictingFiles ?? [] }
 		}
+		await workspaceV2<void>(localId, {
+			type: 'extract',
+			path,
+			target: target ?? null,
+			override,
+		})
 		return { modpack_name: null, conflicting_files: [] }
 	}
 
@@ -1135,7 +1518,7 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		const target =
 			data.target_type === 'Directory' ? `${data.path.replace(/\/$/, '')}.zip` : data.target
 		await workspaceV2<void>(localId, { type: 'create_zip', paths, target })
-		onProgress?.({ progress: 1, done: true })
+		onProgress?.({ progress: 100, done: true })
 	}
 
 	const logsV1 = client.kyros.logs_v1
@@ -1154,7 +1537,9 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 		kyrosContent.getEmbeddedAddonIcon = async (worldId: string, kind, filename) => {
 			const localId = activeLocalServerIdFromNodeAuth()
 			if (!localId) return origGetEmbeddedIcon(worldId, kind, filename)
-			return null as unknown as Awaited<ReturnType<typeof origGetEmbeddedIcon>>
+			const path = await resolveLocalAddonPath(localId, { filename, kind })
+			const blob = await getLocalServerEmbeddedIcon(localId, path).catch(() => null)
+			return blob as unknown as Awaited<ReturnType<typeof origGetEmbeddedIcon>>
 		}
 
 		kyrosContent.uploadModpackFile = (worldId, file, properties, options) => {
@@ -1164,6 +1549,8 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 			if (!localId) return origUploadModpackFile(worldId, file, properties, options)
 
 			const stagingPath = '/.noctrinth-upload.mrpack'
+			const softOverride = Boolean(options?.softOverride)
+			const fileName = file && 'name' in file ? (file as File).name : 'modpack.mrpack'
 			const promise = (async (): Promise<Kyros.Content.v1.UploadModpackFileResponse> => {
 				if (file) {
 					await writeLocalServerFileV2(localId, stagingPath, file)
@@ -1176,24 +1563,24 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 							world_id: worldId,
 							id: 'local-modpack-install',
 							key: {
-								type: 'modrinth_modpack',
-								project_id: '',
-								version_id: '',
+								type: 'local_modpack',
+								filename: fileName,
 							},
-							progress: 0.05,
+							progress: 5,
 							error: null,
 						},
 					],
 				})
 				void (async () => {
 					try {
-						await installLocalServerModpackFileV2(localId, stagingPath)
+						await installLocalServerModpackFileV2(localId, stagingPath, fileName, softOverride)
 						if (properties) {
 							await propsV1.patchProperties(localId, worldId, properties)
 						}
 						localAwareSockets.emitLocal(localId, { event: 'install-progress', items: [] })
 						localAwareSockets.emitLocal(localId, { event: 'installation-result', result: 'ok' })
 					} catch (error) {
+						console.error('[Noctrinth Local Server] Local modpack upload failed:', error)
 						localAwareSockets.emitLocal(localId, { event: 'install-progress', items: [] })
 						localAwareSockets.emitLocal(localId, {
 							event: 'installation-result',
@@ -1206,6 +1593,287 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 			})()
 
 			return makeResolvedUploadHandle(promise)
+		}
+	}
+
+	const flameanvil = client.kyros.flameanvil_v1
+	if (flameanvil) {
+		const origDetect = bindMethod(flameanvil, 'detect')
+		const origQueryLink = bindMethod(flameanvil, 'queryLink')
+		const origListProjectFiles = bindMethod(flameanvil, 'listProjectFiles')
+		const origGetSession = bindMethod(flameanvil, 'getSession')
+		const origCreateSession = bindMethod(flameanvil, 'createSession')
+		const origCancelSession = bindMethod(flameanvil, 'cancelSession')
+		const origUploadPlayer = bindMethod(flameanvil, 'uploadPlayerPack')
+		const origUploadServer = bindMethod(flameanvil, 'uploadServerPack')
+		const origExecuteSession = bindMethod(flameanvil, 'executeSession')
+
+		type LocalFlameSession = {
+			serverId: string
+			playerPackPath?: string
+			playerFilename?: string
+			serverPackPath?: string
+			serverFilename?: string
+		}
+		const flameSessions = new Map<string, LocalFlameSession>()
+
+		function resolveFlameLocalId(auth?: Archon.Servers.v0.JWTAuth): string | null {
+			return (
+				(auth ? parseLocalServerIdFromToken(auth.token) : null) ?? activeLocalServerIdFromNodeAuth()
+			)
+		}
+
+		flameanvil.detect = async (worldId, options) => {
+			const localId = resolveFlameLocalId(options?.auth)
+			if (!localId) return origDetect(worldId, options)
+			return {
+				likely_curseforge: false,
+				non_modrinth_mods: 0,
+				server_pack_creator_variables: false,
+				has_manually_uploaded_mrpack: false,
+			}
+		}
+
+		flameanvil.queryLink = async (worldId, data, options) => {
+			const localId = resolveFlameLocalId(options?.auth)
+			if (!localId) return origQueryLink(worldId, data, options)
+			const parsed = parseCurseForgeLinkSlug(data.link)
+			if (!parsed)
+				throw new ModrinthApiError('Invalid CurseForge modpack link', { statusCode: 400 })
+			const results = await curseforgeSearch({
+				query: parsed.slug.replace(/-/g, ' '),
+				project_type: 'modpack',
+				limit: 20,
+				offset: 0,
+			})
+			const hit =
+				results.hits.find((h) => h.slug.toLowerCase() === parsed.slug.toLowerCase()) ??
+				results.hits[0]
+			if (!hit) throw new ModrinthApiError('CurseForge modpack not found', { statusCode: 404 })
+			const [project, files] = await Promise.all([
+				curseforgeGetProject(hit.id),
+				curseforgeGetFiles(hit.id),
+			])
+			const targetFileId = data.file_id ?? parsed.fileId
+			const chosen =
+				(targetFileId ? files.find((f) => Number(f.id) === targetFileId) : undefined) ?? files[0]
+			if (!chosen)
+				throw new ModrinthApiError('CurseForge modpack has no files', { statusCode: 404 })
+			const numericProjectId = Number(project.id.replace(/^cf-/, ''))
+			const mappedFile: Kyros.FlameAnvil.v1.ProjectFile = {
+				id: Number(chosen.id),
+				display_name: chosen.name,
+				file_name: chosen.file_name,
+				file_date: chosen.date_published ?? new Date().toISOString(),
+				file_length: chosen.size ?? 0,
+				game_versions: [...chosen.game_versions, ...chosen.loaders],
+				minecraft_versions: chosen.game_versions,
+				loaders: chosen.loaders
+					.map((l) => l.toLowerCase())
+					.filter((l): l is Kyros.FlameAnvil.v1.Loader =>
+						['forge', 'neoforge', 'fabric', 'quilt'].includes(l),
+					),
+				release_channel: chosen.version_type,
+				available: chosen.launcher_download,
+				has_server_pack: false,
+				ftb_installer_hint: false,
+			}
+			return {
+				project_id: numericProjectId,
+				slug: project.slug,
+				name: project.name,
+				summary: project.summary ?? null,
+				icon_url: project.icon_url ?? null,
+				file: mappedFile,
+				server_pack: null,
+				ftb_installer_hint: false,
+				closest_server_pack_file: null,
+			}
+		}
+
+		flameanvil.listProjectFiles = async (worldId, projectId, params, options) => {
+			const localId = resolveFlameLocalId(options?.auth)
+			if (!localId) return origListProjectFiles(worldId, projectId, params, options)
+			const files = await curseforgeGetFiles(`cf-${projectId}`, params?.game_version)
+			const index = params?.index ?? 0
+			const pageSize = params?.page_size ?? 50
+			const slice = files.slice(index, index + pageSize)
+			return {
+				files: slice.map((f) => ({
+					id: Number(f.id),
+					display_name: f.name,
+					file_name: f.file_name,
+					file_date: f.date_published ?? new Date().toISOString(),
+					file_length: f.size ?? 0,
+					game_versions: [...f.game_versions, ...f.loaders],
+					minecraft_versions: f.game_versions,
+					loaders: f.loaders
+						.map((l) => l.toLowerCase())
+						.filter((l): l is Kyros.FlameAnvil.v1.Loader =>
+							['forge', 'neoforge', 'fabric', 'quilt'].includes(l),
+						),
+					release_channel: f.version_type,
+					available: f.launcher_download,
+					has_server_pack: false,
+					ftb_installer_hint: false,
+				})),
+				index,
+				page_size: pageSize,
+				total_count: files.length,
+			}
+		}
+
+		flameanvil.getSession = async (worldId, options) => {
+			const localId = resolveFlameLocalId(options?.auth)
+			if (!localId) return origGetSession(worldId, options)
+			return { session: null }
+		}
+
+		flameanvil.createSession = async (worldId, options) => {
+			const localId = resolveFlameLocalId(options?.auth)
+			if (!localId) return origCreateSession(worldId, options)
+			const uploadId = `local-cf-${Date.now()}`
+			flameSessions.set(uploadId, { serverId: localId })
+			const now = Math.floor(Date.now() / 1000)
+			return {
+				upload_id: uploadId,
+				status: 'open' as Kyros.FlameAnvil.v1.SessionStatus,
+				created_at: now,
+				updated_at: now,
+				expires_at: now + 3600,
+			}
+		}
+
+		flameanvil.cancelSession = async (worldId, uploadId, options) => {
+			const localId = resolveFlameLocalId(options?.auth)
+			if (!localId) return origCancelSession(worldId, uploadId, options)
+			flameSessions.delete(uploadId)
+			const now = Math.floor(Date.now() / 1000)
+			return {
+				upload_id: uploadId,
+				status: 'cancelled' as Kyros.FlameAnvil.v1.SessionStatus,
+				created_at: now,
+				updated_at: now,
+				expires_at: now,
+			}
+		}
+
+		flameanvil.uploadPlayerPack = (worldId, uploadId, file, options) => {
+			const localId = resolveFlameLocalId(options?.auth)
+			if (!localId) return origUploadPlayer(worldId, uploadId, file, options)
+			const path = '/.noctrinth-cf-player.zip'
+			const filename = 'name' in file ? (file as File).name : 'modpack.zip'
+			const promise = (async (): Promise<Kyros.FlameAnvil.v1.SessionResponse> => {
+				await writeLocalServerFileV2(localId, path, file as Blob)
+				options?.onProgress?.({ loaded: file.size, total: file.size, progress: 1 })
+				const session = flameSessions.get(uploadId) ?? { serverId: localId }
+				session.playerPackPath = path
+				session.playerFilename = filename
+				flameSessions.set(uploadId, session)
+				const now = Math.floor(Date.now() / 1000)
+				return {
+					upload_id: uploadId,
+					status: 'open' as Kyros.FlameAnvil.v1.SessionStatus,
+					created_at: now,
+					updated_at: now,
+					expires_at: now + 3600,
+					client_pack: { filename, size: file.size },
+				}
+			})()
+			return makeResolvedUploadHandle(promise)
+		}
+
+		flameanvil.uploadServerPack = (worldId, uploadId, file, options) => {
+			const localId = resolveFlameLocalId(options?.auth)
+			if (!localId) return origUploadServer(worldId, uploadId, file, options)
+			const path = '/.noctrinth-cf-server.zip'
+			const filename = 'name' in file ? (file as File).name : 'server-pack.zip'
+			const promise = (async (): Promise<Kyros.FlameAnvil.v1.SessionResponse> => {
+				await writeLocalServerFileV2(localId, path, file as Blob)
+				options?.onProgress?.({ loaded: file.size, total: file.size, progress: 1 })
+				const session = flameSessions.get(uploadId) ?? { serverId: localId }
+				session.serverPackPath = path
+				session.serverFilename = filename
+				flameSessions.set(uploadId, session)
+				const now = Math.floor(Date.now() / 1000)
+				return {
+					upload_id: uploadId,
+					status: 'open' as Kyros.FlameAnvil.v1.SessionStatus,
+					created_at: now,
+					updated_at: now,
+					expires_at: now + 3600,
+					server_pack: { filename, size: file.size },
+				}
+			})()
+			return makeResolvedUploadHandle(promise)
+		}
+
+		flameanvil.executeSession = async (worldId, uploadId, data, options) => {
+			const localId = resolveFlameLocalId(options?.auth)
+			if (!localId) return origExecuteSession(worldId, uploadId, data, options)
+			const session = flameSessions.get(uploadId)
+			flameSessions.delete(uploadId)
+			let cfProjectId: number | null = null
+			let cfFileId: number | null = data.file_id ?? null
+			let cfSlug: string | null = null
+			let filename = session?.playerFilename ?? session?.serverFilename ?? 'curseforge-modpack.zip'
+
+			if (data.link && !session?.playerPackPath) {
+				const queried = await flameanvil.queryLink(
+					worldId,
+					{ link: data.link, file_id: data.file_id },
+					options,
+				)
+				cfProjectId = queried.project_id
+				cfFileId = queried.file.id
+				cfSlug = queried.slug
+				filename = queried.file.file_name
+			}
+
+			localAwareSockets.emitLocal(localId, {
+				event: 'install-progress',
+				items: [
+					{
+						world_id: worldId,
+						id: 'local-cf-modpack-install',
+						key: {
+							type: 'curse_forge_modpack',
+							filename,
+						},
+						progress: 5,
+						error: null,
+					},
+				],
+			})
+
+			void (async () => {
+				try {
+					await installLocalServerCurseForgeModpackV2(localId, {
+						playerPackPath: session?.playerPackPath ?? null,
+						serverPackPath: session?.serverPackPath ?? null,
+						cfProjectId,
+						cfFileId,
+						cfSlug,
+						filename,
+						softOverride: data.soft_override ?? true,
+					})
+					if (data.properties) {
+						await propsV1.patchProperties(localId, worldId, data.properties)
+					}
+					localAwareSockets.emitLocal(localId, { event: 'install-progress', items: [] })
+					localAwareSockets.emitLocal(localId, { event: 'installation-result', result: 'ok' })
+				} catch (error) {
+					console.error('[Noctrinth Local Server] CurseForge modpack install failed:', error)
+					localAwareSockets.emitLocal(localId, { event: 'install-progress', items: [] })
+					localAwareSockets.emitLocal(localId, {
+						event: 'installation-result',
+						result: 'err',
+						reason: error instanceof Error ? error.message : String(error),
+					})
+				}
+			})()
+
+			return { backup_id: null }
 		}
 	}
 
@@ -1237,13 +1905,28 @@ export function attachLocalHostingSupport(client: TauriModrinthClient): TauriMod
 			const localId = activeLocalServerIdFromNodeAuth()
 			if (!localId) return origUploadSessionFiles(scope, worldId, uploadId, files, options)
 			const promise = (async () => {
-				const folder =
-					scope === 'addons'
-						? await workspaceV2<string>(localId, { type: 'content_path', datapacks: false })
-						: ''
+				const isContentScope = scope === 'addons' || scope === 'content'
+				let modsFolder = ''
+				let datapacksFolder = ''
+				if (isContentScope) {
+					;[modsFolder, datapacksFolder] = await Promise.all([
+						workspaceV2<string>(localId, { type: 'content_path', datapacks: false }),
+						workspaceV2<string>(localId, { type: 'content_path', datapacks: true }),
+					])
+				}
 				let completed = 0
 				for (const item of files) {
-					const targetPath = folder ? `${folder}/${item.filename}` : item.filename
+					let targetPath: string
+					if (isContentScope) {
+						const isZip = item.filename
+							.toLowerCase()
+							.replace(/\.disabled$/, '')
+							.endsWith('.zip')
+						const folder = isZip ? datapacksFolder : modsFolder
+						targetPath = `${folder}/${item.filename}`
+					} else {
+						targetPath = item.filename.startsWith('/') ? item.filename : `/${item.filename}`
+					}
 					await writeLocalServerFileV2(localId, targetPath, item.file)
 					completed += 1
 					options?.onProgress?.({

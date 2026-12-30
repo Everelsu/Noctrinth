@@ -53,7 +53,11 @@
 					@refresh="ctx.refresh"
 					@share="() => fileEditorRef?.shareToMclogs()"
 					@find="() => fileEditorRef?.toggleFind()"
-				/>
+				>
+					<template #extra-actions>
+						<slot name="navbar-extra-actions" />
+					</template>
+				</FileNavbar>
 
 				<div v-if="!isEditing">
 					<FileUploadDragAndDrop

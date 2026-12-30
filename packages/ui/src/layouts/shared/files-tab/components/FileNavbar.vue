@@ -98,21 +98,23 @@
 			</nav>
 
 			<Transition name="top-action" mode="out-in">
-				<SplitButton
-					v-if="!isEditing && !browseOnly"
-					v-tooltip="disabled ? disabledTooltip : undefined"
-					type="colored"
-					color="brand"
-					size="lg"
-					class="ml-auto shrink-0"
-					:options="createOptions"
-					:menu-label="formatMessage(messages.moreCreateOptions)"
-					:disabled="disabled"
-					@click="$emit('upload')"
-				>
-					<UploadIcon aria-hidden="true" />
-					{{ formatMessage(commonMessages.uploadFilesButton) }}
-				</SplitButton>
+				<div v-if="!isEditing && !browseOnly" class="ml-auto flex shrink-0 items-center gap-2">
+					<slot name="extra-actions" />
+					<SplitButton
+						v-tooltip="disabled ? disabledTooltip : undefined"
+						type="colored"
+						color="brand"
+						size="lg"
+						class="shrink-0"
+						:options="createOptions"
+						:menu-label="formatMessage(messages.moreCreateOptions)"
+						:disabled="disabled"
+						@click="$emit('upload')"
+					>
+						<UploadIcon aria-hidden="true" />
+						{{ formatMessage(commonMessages.uploadFilesButton) }}
+					</SplitButton>
+				</div>
 
 				<div v-else-if="isEditing && !isEditingImage" class="flex gap-2">
 					<IconButton

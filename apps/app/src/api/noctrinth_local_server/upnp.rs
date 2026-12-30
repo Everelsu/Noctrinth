@@ -1,4 +1,4 @@
-use std::net::{SocketAddr, TcpListener, UdpSocket};
+use std::net::{Ipv4Addr, SocketAddr, TcpListener, UdpSocket};
 use std::time::Duration;
 
 use tauri_plugin_http::reqwest::{Client, Url};
@@ -194,6 +194,36 @@ async fn get_external_ip(http: &Client, gw: &IgdGateway) -> Option<String> {
         .map(|s| s.to_string())
 }
 
+async fn detect_public_ip(http: &Client) -> Option<String> {
+    let resp = http
+        .get("https://api.ipify.org")
+        .timeout(Duration::from_secs(3))
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let text = resp.text().await.ok()?;
+    let trimmed = text.trim();
+    if trimmed.parse::<std::net::IpAddr>().is_ok() {
+        Some(trimmed.to_string())
+    } else {
+        None
+    }
+}
+
+fn is_private_or_cgnat_ipv4(ip: &str) -> bool {
+    let Ok(addr) = ip.parse::<Ipv4Addr>() else {
+        return false;
+    };
+    let [a, b, _, _] = addr.octets();
+    addr.is_private()
+        || addr.is_loopback()
+        || addr.is_link_local()
+        || (a == 100 && (64..=127).contains(&b))
+}
+
 pub fn check_port_available(port: u16) -> bool {
     let addr: SocketAddr = ([0, 0, 0, 0], port).into();
     TcpListener::bind(addr).is_ok()
@@ -213,6 +243,8 @@ pub async fn check_network(port: u16, running: bool, try_map: bool) -> NetworkCh
         return NetworkCheckResult {
             lan_ip,
             external_ip: None,
+            public_ip: None,
+            cgnat_suspected: false,
             upnp_available: false,
             upnp_mapped: false,
             port_available,
@@ -220,10 +252,14 @@ pub async fn check_network(port: u16, running: bool, try_map: bool) -> NetworkCh
         };
     };
 
-    let Some(gw) = discover_gateway(&http).await else {
+    let (gw, public_ip) = tokio::join!(discover_gateway(&http), detect_public_ip(&http));
+
+    let Some(gw) = gw else {
         return NetworkCheckResult {
             lan_ip,
             external_ip: None,
+            public_ip,
+            cgnat_suspected: false,
             upnp_available: false,
             upnp_mapped: false,
             port_available,
@@ -232,6 +268,12 @@ pub async fn check_network(port: u16, running: bool, try_map: bool) -> NetworkCh
     };
 
     let external_ip = get_external_ip(&http, &gw).await;
+    let cgnat_suspected = match (external_ip.as_deref(), public_ip.as_deref()) {
+        (Some(wan), _) if is_private_or_cgnat_ipv4(wan) => true,
+        (Some(wan), Some(pub_ip)) if wan != pub_ip => true,
+        _ => false,
+    };
+
     let mut upnp_mapped = false;
     let mut message = None;
 
@@ -255,6 +297,8 @@ pub async fn check_network(port: u16, running: bool, try_map: bool) -> NetworkCh
     NetworkCheckResult {
         lan_ip,
         external_ip,
+        public_ip,
+        cgnat_suspected,
         upnp_available: true,
         upnp_mapped,
         port_available,

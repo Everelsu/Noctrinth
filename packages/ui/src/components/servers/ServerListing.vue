@@ -45,6 +45,12 @@
 						{{ name }}
 					</h2>
 					<div
+						v-if="isLocalServer"
+						class="flex min-w-0 items-center gap-1 rounded-full bg-surface-4 px-2.5 py-0.5 text-xs font-semibold text-secondary !border !border-surface-5"
+					>
+						{{ formatMessage(messages.localBadge) }}
+					</div>
+					<div
 						v-if="owner"
 						v-tooltip="formatMessage(messages.ownerTooltip, { username: owner.username })"
 						class="flex min-w-0 items-center gap-1 rounded-full bg-surface-4 px-2 pr-2.5 py-1 text-sm font-medium text-primary !border !border-surface-5"
@@ -304,6 +310,10 @@ const messages = defineMessages({
 		id: 'servers.listing.new-label',
 		defaultMessage: 'New',
 	},
+	localBadge: {
+		id: 'servers.listing.local-badge',
+		defaultMessage: 'This PC',
+	},
 	serverIconAlt: {
 		id: 'servers.listing.server-icon-alt',
 		defaultMessage: 'Server icon',
@@ -446,6 +456,7 @@ const router = useRouter()
 
 const { labrinth } = injectModrinthClient()
 
+const isLocalServer = computed(() => props.server_id.startsWith('local-'))
 const isConfiguring = computed(() => props.flows?.intro)
 const isUpgrading = computed(
 	() => props.status === 'suspended' && props.suspension_reason === 'upgrading',

@@ -56,7 +56,7 @@
 				<div class="flex items-center justify-end gap-1">
 					<Button
 						v-tooltip="restoreDisabled"
-						class="!text-secondary [&>svg]:!text-secondary"
+						class="whitespace-nowrap !text-secondary [&>svg]:!text-secondary"
 						:disabled="!!restoreDisabled"
 						@click="emit('restore', backup)"
 					>
@@ -297,7 +297,7 @@ const columns = computed<TableColumn<'name' | 'created' | 'createdBy' | 'actions
 	{
 		key: 'actions',
 		label: formatMessage(commonMessages.actionsLabel),
-		width: '10.5rem',
+		width: '14rem',
 		align: 'right',
 	},
 ])

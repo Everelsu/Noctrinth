@@ -112,6 +112,59 @@
 								</div>
 
 								<div
+									v-if="isLocalServer && isPropertyVisible('online_mode')"
+									class="flex flex-row items-center justify-between gap-4 h-10"
+								>
+									<div class="flex flex-col">
+										<span class="font-semibold text-contrast">{{
+											formatMessage(messages.onlineMode)
+										}}</span>
+										<span class="text-xs text-secondary">{{
+											formatMessage(messages.onlineModeDescription)
+										}}</span>
+									</div>
+									<Toggle
+										id="server-property-online-mode"
+										v-tooltip="advancedActionTooltip"
+										:model-value="liveProperties.online_mode !== 'false'"
+										:disabled="!canUseAdvancedSettings"
+										@update:model-value="liveProperties.online_mode = $event ? 'true' : 'false'"
+									/>
+								</div>
+
+								<div
+									v-if="isLocalServer && isPropertyVisible('pvp')"
+									class="flex flex-row items-center justify-between gap-4 h-10"
+								>
+									<span class="font-semibold text-contrast">{{ formatMessage(messages.pvp) }}</span>
+									<Toggle
+										id="server-property-pvp"
+										v-tooltip="advancedActionTooltip"
+										:model-value="liveProperties.pvp !== 'false'"
+										:disabled="!canUseAdvancedSettings"
+										@update:model-value="liveProperties.pvp = $event ? 'true' : 'false'"
+									/>
+								</div>
+
+								<div
+									v-if="isLocalServer && isPropertyVisible('enable_command_block')"
+									class="flex flex-row items-center justify-between gap-4 h-10"
+								>
+									<span class="font-semibold text-contrast">{{
+										formatMessage(messages.commandBlocks)
+									}}</span>
+									<Toggle
+										id="server-property-command-blocks"
+										v-tooltip="advancedActionTooltip"
+										:model-value="liveProperties.enable_command_block === 'true'"
+										:disabled="!canUseAdvancedSettings"
+										@update:model-value="
+											liveProperties.enable_command_block = $event ? 'true' : 'false'
+										"
+									/>
+								</div>
+
+								<div
 									v-if="isPropertyVisible('allow_flight')"
 									class="flex flex-row items-center justify-between gap-4 h-10"
 								>
@@ -365,9 +418,26 @@ const messages = defineMessages({
 		defaultMessage:
 			"Due to Minecraft Usage Guidelines, your server's MOTD cannot contain profanity. Detected: “{value}”",
 	},
+	onlineMode: {
+		id: 'hosting.settings.properties.online-mode',
+		defaultMessage: 'Online mode (Mojang authentication)',
+	},
+	onlineModeDescription: {
+		id: 'hosting.settings.properties.online-mode.description',
+		defaultMessage: 'Disable to allow offline, Ely.by, or custom Yggdrasil accounts to join.',
+	},
+	pvp: {
+		id: 'hosting.settings.properties.pvp',
+		defaultMessage: 'PvP (Player vs Player)',
+	},
+	commandBlocks: {
+		id: 'hosting.settings.properties.command-blocks',
+		defaultMessage: 'Enable command blocks',
+	},
 })
 const client = injectModrinthClient()
 const { serverId, worldId, powerState, busyReasons } = injectModrinthServerContext()
+const isLocalServer = computed(() => serverId.startsWith('local-'))
 const queryClient = useQueryClient()
 const { canUseAdvancedSettings, canUsePowerActions, permissionDeniedMessage } =
 	useServerPermissions()
@@ -391,19 +461,23 @@ const KNOWN_PROPERTIES: Record<string, PropertyDef> = {
 	allow_cheats: { type: 'toggle' },
 	allow_flight: { type: 'toggle' },
 	difficulty: { type: 'text' },
+	enable_command_block: { type: 'toggle' },
 	enforce_whitelist: { type: 'toggle' },
 	force_gamemode: { type: 'toggle' },
 	gamemode: { type: 'text' },
 	generate_structures: { type: 'toggle' },
 	generator_settings: { type: 'text' },
 	hardcore: { type: 'toggle' },
+	level_name: { type: 'text' },
 	level_seed: { type: 'text' },
 	level_type: { type: 'text' },
 	max_players: { type: 'number' },
 	max_tick_time: { type: 'number' },
 	motd: { type: 'text' },
+	online_mode: { type: 'toggle' },
 	pause_when_empty_seconds: { type: 'number' },
 	player_idle_timeout: { type: 'number' },
+	pvp: { type: 'toggle' },
 	require_resource_pack: { type: 'toggle' },
 	resource_pack: { type: 'text' },
 	resource_pack_id: { type: 'text' },
@@ -469,13 +543,16 @@ const originalProperties = ref<Record<string, string>>({})
 const motdValidation = computed(() => validateProfanity(liveProperties.value.motd ?? ''))
 const hideSupportFeatures = useHideSupportFeatures()
 const motdBlocksSave = computed(
-	() => !motdValidation.value.valid && (!isStaff(auth.user.value) || hideSupportFeatures.value),
+	() =>
+		!isLocalServer.value &&
+		!motdValidation.value.valid &&
+		(!isStaff(auth.user.value) || hideSupportFeatures.value),
 )
 const detectedMotdProfanity = computed(() =>
 	[...new Set(motdValidation.value.matches.map((match) => match.rawText))].join(', '),
 )
 const motdValidationMessage = computed(() =>
-	motdValidation.value.valid
+	isLocalServer.value || motdValidation.value.valid
 		? undefined
 		: formatMessage(messages.motdProfanity, { value: detectedMotdProfanity.value }),
 )

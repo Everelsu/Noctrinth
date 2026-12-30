@@ -1,9 +1,11 @@
 import { ModrinthApiError } from '@modrinth/api-client'
+import { useQueryClient } from '@tanstack/vue-query'
 import { nextTick, type Ref, ref } from 'vue'
 
 import type UnknownFileWarningModal from '#ui/components/modal/UnknownFileWarningModal.vue'
 import { useUploadSessionUpload } from '#ui/composables/hosting/kyros-session-upload'
 import { defineMessages, useVIntl } from '#ui/composables/i18n'
+import { serverKeys } from '#ui/composables/server-queries'
 import type { ContentType } from '#ui/layouts/shared/content-tab/types'
 import {
 	injectModrinthClient,
@@ -31,8 +33,9 @@ const messages = defineMessages({
 export function useContentUpload(options: { actionDisabled: Readonly<Ref<boolean>> }) {
 	const { formatMessage } = useVIntl()
 	const client = injectModrinthClient()
+	const queryClient = useQueryClient()
 	const { addNotification } = injectNotificationManager()
-	const { worldId, uploadState, cancelUpload } = injectModrinthServerContext()
+	const { serverId, worldId, uploadState, cancelUpload } = injectModrinthServerContext()
 	const uploadSession = useUploadSessionUpload({
 		client,
 		scope: 'content',
@@ -92,7 +95,12 @@ export function useContentUpload(options: { actionDisabled: Readonly<Ref<boolean
 			}
 			if (confirmedFiles.length === 0) return
 
-			await uploadSession.uploadFiles(confirmedFiles.map((file) => ({ file, filename: file.name })))
+			const result = await uploadSession.uploadFiles(
+				confirmedFiles.map((file) => ({ file, filename: file.name })),
+			)
+			if (result === 'completed') {
+				await queryClient.invalidateQueries({ queryKey: serverKeys.content(serverId) })
+			}
 		} catch (err) {
 			addNotification({
 				type: 'error',

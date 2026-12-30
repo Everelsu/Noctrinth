@@ -163,7 +163,19 @@
 							class="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
 						>
 							<span class="sm:mt-1">{{ property.name }}</span>
-							<CopyCode v-if="property.type === 'copy'" :text="property.value" />
+							<div v-if="property.type === 'directory'" class="flex min-w-0 items-center gap-1.5">
+								<CopyCode :text="property.value" />
+								<IconButton
+									v-tooltip="formatMessage(messages.infoOpenFolder)"
+									:label="formatMessage(messages.infoOpenFolder)"
+									type="quiet"
+									size="sm"
+									@click="openLocalServerDirectory"
+								>
+									<FolderOpenIcon class="size-4" aria-hidden="true" />
+								</IconButton>
+							</div>
+							<CopyCode v-else-if="property.type === 'copy'" :text="property.value" />
 							<div
 								v-else-if="property.type === 'specs'"
 								class="flex flex-col text-sm leading-5 break-words sm:items-end sm:text-right"
@@ -189,11 +201,13 @@
 
 <script setup lang="ts">
 import type { Archon, Labrinth } from '@modrinth/api-client'
+import { FolderOpenIcon } from '@modrinth/assets'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { refDebounced } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 
 import { CopyCode, Input, Toggle } from '#ui/components'
+import { IconButton } from '#ui/components/base/buttons'
 import SegmentedControl from '#ui/components/base/tabs/SegmentedControl.vue'
 import EditServerIcon from '#ui/components/servers/edit-server-icon/EditServerIcon.vue'
 import SaveBanner from '#ui/components/servers/SaveBanner.vue'
@@ -369,6 +383,30 @@ const messages = defineMessages({
 		id: 'hosting.settings.warn-environment-changes.title',
 		defaultMessage: 'Warn about incompatible or required content',
 	},
+	infoServerId: {
+		id: 'hosting.settings.info.server-id',
+		defaultMessage: 'Server ID',
+	},
+	infoNode: {
+		id: 'hosting.settings.info.node',
+		defaultMessage: 'Node',
+	},
+	infoHostname: {
+		id: 'hosting.settings.info.hostname',
+		defaultMessage: 'Hostname',
+	},
+	infoDirectory: {
+		id: 'hosting.settings.info.directory',
+		defaultMessage: 'Directory',
+	},
+	infoServerSpecs: {
+		id: 'hosting.settings.info.server-specs',
+		defaultMessage: 'Server specs',
+	},
+	infoOpenFolder: {
+		id: 'hosting.settings.info.open-folder',
+		defaultMessage: 'Open folder',
+	},
 	environmentChangesDescription: {
 		id: 'hosting.settings.warn-environment-changes.description',
 		defaultMessage:
@@ -426,14 +464,33 @@ const setPreferenceValue = (key: string, value: boolean) => {
 	newUserPreferences.value[key as PreferenceKeys] = value
 }
 
+const localGeneralHelper = client.archon.servers_v0 as unknown as {
+	getLocalConfig?: (id: string) => Promise<{
+		directory: string
+		memoryMib: number
+		maxMemoryMib: number
+		port: number
+		javaMajor: number
+		lanIp: string | null
+	}>
+}
+
+const { data: localConfig } = useQuery({
+	queryKey: ['servers', 'local-config', serverId] as const,
+	queryFn: () => localGeneralHelper.getLocalConfig!(serverId),
+	enabled: computed(() => isLocalServer.value && Boolean(localGeneralHelper.getLocalConfig)),
+})
+
 const { data: subscriptions } = useQuery({
 	queryKey: ['billing', 'subscriptions'],
 	queryFn: () => client.labrinth.billing_internal.getSubscriptions(),
+	enabled: computed(() => !isLocalServer.value),
 })
 
 const { data: products } = useQuery({
 	queryKey: ['billing', 'products'],
 	queryFn: () => client.labrinth.billing_internal.getProducts(),
+	enabled: computed(() => !isLocalServer.value),
 })
 
 const serverSubscription = computed(() =>
@@ -496,6 +553,11 @@ type InfoProperty =
 	| {
 			name: string
 			value: string
+			type: 'directory'
+	  }
+	| {
+			name: string
+			value: string
 			type: 'text'
 	  }
 	| {
@@ -505,25 +567,62 @@ type InfoProperty =
 			lines: string[]
 	  }
 
+function openLocalServerDirectory() {
+	const helper = client.archon.servers_v0 as unknown as {
+		openLocalPath?: (id: string, relativePath?: string, reveal?: boolean) => Promise<void>
+	}
+	void helper.openLocalPath?.(serverId, '/', false)
+}
+
 // Info properties
-const infoProperties = computed<InfoProperty[]>(() => [
-	{ name: 'Server ID', value: serverId ?? 'Unknown', type: 'copy' },
-	{ name: 'Node', value: data.value?.node?.instance ?? 'Unknown', type: 'copy' },
-	{ name: 'Hostname', value: serverHostname.value, type: 'copy' },
-	{
-		name: 'Server specs',
-		value: serverSpecs.value ? 'Available' : 'Unknown',
-		type: 'specs',
-		lines: serverSpecs.value
-			? [
-					`${serverSpecs.value.sharedCpus} Shared CPU${Number(serverSpecs.value.sharedCpus) > 1 ? 's' : ''} (Bursts up to ${serverSpecs.value.burstCpus} CPUs)`,
-					`${serverSpecs.value.ramGb} GB RAM`,
-					`${serverSpecs.value.swapGb} GB Swap`,
-					`${serverSpecs.value.storageGb} GB SSD`,
-				]
-			: [],
-	},
-])
+const infoProperties = computed<InfoProperty[]>(() => {
+	if (isLocalServer.value) {
+		const cfg = localConfig.value
+		return [
+			{ name: formatMessage(messages.infoServerId), value: serverId ?? 'Unknown', type: 'copy' },
+			{ name: formatMessage(messages.infoHostname), value: serverHostname.value, type: 'copy' },
+			{
+				name: formatMessage(messages.infoDirectory),
+				value: cfg?.directory ?? 'Unknown',
+				type: 'directory',
+			},
+			{
+				name: formatMessage(messages.infoServerSpecs),
+				value: cfg ? 'Available' : 'Unknown',
+				type: 'specs',
+				lines: cfg
+					? [
+							`${cfg.memoryMib} MiB RAM (Host max: ${cfg.maxMemoryMib} MiB)`,
+							`Port ${cfg.port}`,
+							`Java ${cfg.javaMajor}`,
+						]
+					: [],
+			},
+		]
+	}
+	return [
+		{ name: formatMessage(messages.infoServerId), value: serverId ?? 'Unknown', type: 'copy' },
+		{
+			name: formatMessage(messages.infoNode),
+			value: data.value?.node?.instance ?? 'Unknown',
+			type: 'copy',
+		},
+		{ name: formatMessage(messages.infoHostname), value: serverHostname.value, type: 'copy' },
+		{
+			name: formatMessage(messages.infoServerSpecs),
+			value: serverSpecs.value ? 'Available' : 'Unknown',
+			type: 'specs',
+			lines: serverSpecs.value
+				? [
+						`${serverSpecs.value.sharedCpus} Shared CPU${Number(serverSpecs.value.sharedCpus) > 1 ? 's' : ''} (Bursts up to ${serverSpecs.value.burstCpus} CPUs)`,
+						`${serverSpecs.value.ramGb} GB RAM`,
+						`${serverSpecs.value.swapGb} GB Swap`,
+						`${serverSpecs.value.storageGb} GB SSD`,
+					]
+				: [],
+		},
+	]
+})
 
 const visibleInfoProperties = computed(() =>
 	infoProperties.value.filter((property) => property.value !== 'Unknown'),

@@ -597,7 +597,11 @@ provideFileManager({
 		<FilePageLayout
 			:show-debug-info="props.showDebugInfo"
 			:show-refresh-button="props.showRefreshButton"
-		/>
+		>
+			<template #navbar-extra-actions>
+				<slot name="navbar-extra-actions" />
+			</template>
+		</FilePageLayout>
 	</ReadyTransition>
 	<ConfigPushPromptModal
 		ref="configPushModal"

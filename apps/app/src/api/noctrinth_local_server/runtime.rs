@@ -2,19 +2,22 @@ use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Arc, LazyLock};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, ensure};
 use serde_json::json;
-use sysinfo::{Disks, Pid, ProcessRefreshKind, ProcessesToUpdate, System};
+use sysinfo::{
+    CpuRefreshKind, Disks, Pid, ProcessRefreshKind, ProcessesToUpdate,
+    RefreshKind, System,
+};
 use tauri::{AppHandle, Emitter};
 use tokio::fs::OpenOptions;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, BufWriter};
 use tokio::process::{Child, ChildStdin, Command};
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, Notify};
 
-use super::models::{Loader, ServerConfig, WsEventEnvelope};
-use super::upnp;
+use super::models::{Loader, OnlinePlayer, ServerConfig, WsEventEnvelope};
+use super::{read_config, storage, upnp};
 
 pub const WS_EVENT_NAME: &str = "noctrinth:local-server-ws";
 const MAX_CONSOLE_LINES: usize = 1000;
@@ -30,6 +33,10 @@ pub struct ServerProcess {
     pub exit_code: Option<i32>,
     pub started_at: Option<Instant>,
     pub console_lines: VecDeque<String>,
+    pub players_online: Option<i32>,
+    pub players_max: Option<i32>,
+    pub online_players: Vec<OnlinePlayer>,
+    pub world_saved_notify: Arc<Notify>,
 }
 
 impl Default for ServerProcess {
@@ -43,6 +50,10 @@ impl Default for ServerProcess {
             exit_code: None,
             started_at: None,
             console_lines: VecDeque::with_capacity(MAX_CONSOLE_LINES),
+            players_online: None,
+            players_max: None,
+            online_players: Vec::new(),
+            world_saved_notify: Arc::new(Notify::new()),
         }
     }
 }
@@ -132,6 +143,27 @@ pub fn emit_power_state<R: tauri::Runtime>(
     );
 }
 
+pub fn emit_backup_progress<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    server_id: &str,
+    backup_id: &str,
+    task: &str,
+    progress: f64,
+    state: &str,
+) {
+    emit_ws(
+        app,
+        server_id,
+        json!({
+            "event": "backup-progress",
+            "id": backup_id,
+            "task": task,
+            "progress": progress,
+            "state": state,
+        }),
+    );
+}
+
 pub fn compute_dir_size(path: &Path) -> u64 {
     let mut total = 0u64;
     let mut stack = vec![path.to_path_buf()];
@@ -185,14 +217,18 @@ pub async fn storage_stats(directory: &Path) -> (u64, u64) {
             samples.entry(directory.to_owned()).or_default().clone()
         }
     };
-    let result = sample.measured.get_or_try_init(|| async {
-        let path = directory.to_owned();
-        tokio::task::spawn_blocking(move || {
-            let size = compute_dir_size(&path);
-            let total = disk_total_bytes(&path);
-            (Instant::now(), size, total)
-        }).await
-    }).await;
+    let result = sample
+        .measured
+        .get_or_try_init(|| async {
+            let path = directory.to_owned();
+            tokio::task::spawn_blocking(move || {
+                let size = compute_dir_size(&path);
+                let total = disk_total_bytes(&path);
+                (Instant::now(), size, total)
+            })
+            .await
+        })
+        .await;
     result.map_or((0, 0), |&(_, size, total)| (size, total))
 }
 
@@ -220,14 +256,97 @@ fn disk_total_bytes(path: &Path) -> u64 {
     total
 }
 
-pub fn detect_lan_ip() -> Option<String> {
-    let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
-    socket.connect("8.8.8.8:80").ok()?;
-    let addr = socket.local_addr().ok()?;
-    Some(addr.ip().to_string())
+fn is_virtual_adapter_name(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    [
+        "vethernet",
+        "wsl",
+        "hyper-v",
+        "docker",
+        "br-",
+        "veth",
+        "virtualbox",
+        "vbox",
+        "vmware",
+        "vmnet",
+        "loopback",
+        "teredo",
+        "isatap",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
 }
 
-pub(super) async fn resolve_java(major_version: u32) -> anyhow::Result<PathBuf> {
+fn ipv4_lan_priority(ip: std::net::Ipv4Addr) -> Option<u8> {
+    if ip.is_loopback() || ip.is_link_local() || ip.is_unspecified() || ip.is_multicast() {
+        return None;
+    }
+    let [a, b, _, _] = ip.octets();
+    if a == 192 && b == 168 {
+        Some(0)
+    } else if a == 10 {
+        Some(1)
+    } else if a == 172 && (16..=31).contains(&b) {
+        Some(2)
+    } else {
+        Some(3)
+    }
+}
+
+pub fn detect_lan_ip() -> Option<String> {
+    let udp_ip = std::net::UdpSocket::bind("0.0.0.0:0")
+        .ok()
+        .and_then(|socket| {
+            socket.connect("8.8.8.8:80").ok()?;
+            match socket.local_addr().ok()?.ip() {
+                std::net::IpAddr::V4(v4) => Some(v4),
+                _ => None,
+            }
+        });
+
+    let networks = sysinfo::Networks::new_with_refreshed_list();
+    let mut best: Option<(u8, bool, std::net::Ipv4Addr)> = None;
+    for (name, data) in &networks {
+        let virtual_iface = is_virtual_adapter_name(name);
+        for net in data.ip_networks() {
+            let std::net::IpAddr::V4(v4) = net.addr else {
+                continue;
+            };
+            let Some(prio) = ipv4_lan_priority(v4) else {
+                continue;
+            };
+            // Prefer non-virtual adapters first, then 192.168.x.x > 10.x.x.x > 172.16-31.x.x,
+            // and break ties in favor of the OS default route IP from UDP connect.
+            let matches_udp = udp_ip == Some(v4);
+            let candidate = (
+                if virtual_iface { prio + 10 } else { prio },
+                !matches_udp,
+                v4,
+            );
+            if best.is_none_or(|cur| candidate < cur) {
+                best = Some(candidate);
+            }
+        }
+    }
+
+    if let Some((_, _, ip)) = best {
+        return Some(ip.to_string());
+    }
+    udp_ip.map(|ip| ip.to_string())
+}
+
+pub(super) async fn resolve_java(
+    major_version: u32,
+    custom_path: Option<&str>,
+) -> anyhow::Result<PathBuf> {
+    if let Some(custom) = custom_path.map(str::trim).filter(|p| !p.is_empty()) {
+        let candidate = PathBuf::from(custom);
+        ensure!(
+            candidate.is_file(),
+            "Configured Java executable was not found: {custom}"
+        );
+        return Ok(candidate);
+    }
     let configured = theseus::jre::get_java_versions().await?;
     let existing = configured
         .get(&major_version)
@@ -308,11 +427,51 @@ fn resolve_launch_args(directory: &Path, config: &ServerConfig) -> anyhow::Resul
                 "Forge/NeoForge server files were not found; reinstall the loader in Installation settings"
             );
         }
-        other => Ok(vec![
-            "-jar".to_string(),
-            other.jar_name().to_string(),
-            "nogui".to_string(),
-        ]),
+        other => {
+            let jar_path = directory.join(other.jar_name());
+            ensure!(
+                jar_path.is_file(),
+                "Server JAR ({}) was not found; complete setup or reinstall in Installation settings",
+                other.jar_name()
+            );
+            Ok(vec![
+                "-jar".to_string(),
+                other.jar_name().to_string(),
+                "nogui".to_string(),
+            ])
+        }
+    }
+}
+
+pub async fn prepare_hot_backup(server_id: &str) -> bool {
+    let notify = {
+        let mut runtimes = RUNTIMES.lock().await;
+        let Some(entry) = runtimes.get_mut(server_id) else {
+            return false;
+        };
+        if !entry.running || entry.starting || entry.stopping {
+            return false;
+        }
+        let Some(stdin) = entry.stdin.as_mut() else {
+            return false;
+        };
+        let _ = stdin.write_all(b"save-off\nsave-all flush\n").await;
+        let _ = stdin.flush().await;
+        Arc::clone(&entry.world_saved_notify)
+    };
+    let _ = tokio::time::timeout(Duration::from_secs(4), notify.notified()).await;
+    true
+}
+
+pub async fn finish_hot_backup(server_id: &str) {
+    let mut runtimes = RUNTIMES.lock().await;
+    if let Some(entry) = runtimes.get_mut(server_id)
+        && entry.running
+        && !entry.stopping
+        && let Some(stdin) = entry.stdin.as_mut()
+    {
+        let _ = stdin.write_all(b"save-on\n").await;
+        let _ = stdin.flush().await;
     }
 }
 
@@ -323,173 +482,230 @@ pub fn start_server<R: tauri::Runtime>(
     config: ServerConfig,
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = anyhow::Result<()>> + Send>> {
     Box::pin(async move {
-    {
-        let mut runtimes = RUNTIMES.lock().await;
-        let entry = runtimes.entry(server_id.clone()).or_default();
-        if entry.running || entry.starting {
-            return Ok(());
-        }
-        entry.starting = true;
-        entry.stopping = false;
-        entry.exit_code = None;
-        entry.console_lines.clear();
-    }
-
-    emit_power_state(&app, &server_id, "starting", None, 0);
-
-    let java = match resolve_java(config.java_major).await {
-        Ok(path) => path,
-        Err(error) => {
-            let mut runtimes = RUNTIMES.lock().await;
-            if let Some(entry) = runtimes.get_mut(&server_id) {
-                entry.starting = false;
-                entry.running = false;
-            }
-            emit_power_state(&app, &server_id, "stopped", None, 0);
-            return Err(error);
-        }
-    };
-
-    let launch_args = match resolve_launch_args(&directory, &config) {
-        Ok(args) => args,
-        Err(error) => {
-            let mut runtimes = RUNTIMES.lock().await;
-            if let Some(entry) = runtimes.get_mut(&server_id) {
-                entry.starting = false;
-                entry.running = false;
-            }
-            emit_power_state(&app, &server_id, "stopped", None, 0);
-            return Err(error);
-        }
-    };
-    let _ = tokio::fs::write(directory.join("console.log"), b"").await;
-
-    let mut command = Command::new(java);
-    command
-        .current_dir(&directory)
-        .arg(format!("-Xmx{}M", config.memory_mib));
-    for arg in &config.startup_args {
-        if !arg.trim().is_empty() {
-            command.arg(arg);
-        }
-    }
-    command
-        .args(&launch_args)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true);
-    #[cfg(windows)]
-    command.creation_flags(0x0800_0000);
-
-    let mut child: Child = match command.spawn() {
-        Ok(child) => child,
-        Err(error) => {
-            let mut runtimes = RUNTIMES.lock().await;
-            if let Some(entry) = runtimes.get_mut(&server_id) {
-                entry.starting = false;
-                entry.running = false;
-            }
-            emit_power_state(&app, &server_id, "stopped", None, 0);
-            return Err(error).context("could not start the Minecraft server");
-        }
-    };
-
-    let pid = child.id();
-    let stdin = child.stdin.take();
-    let stdout = child.stdout.take();
-    let stderr = child.stderr.take();
-
-    {
-        let mut runtimes = RUNTIMES.lock().await;
-        let entry = runtimes.entry(server_id.clone()).or_default();
-        entry.pid = pid;
-        entry.stdin = stdin;
-        entry.running = true;
-        entry.starting = true;
-        entry.stopping = false;
-        entry.exit_code = None;
-        entry.started_at = Some(Instant::now());
-    }
-
-    if let Some(stdout) = stdout {
-        spawn_log_reader(
-            app.clone(),
-            server_id.clone(),
-            directory.join("console.log"),
-            "stdout",
-            stdout,
+        ensure!(
+            !config.version.trim().is_empty(),
+            "Complete server setup before starting this server"
         );
-    }
-    if let Some(stderr) = stderr {
-        spawn_log_reader(
-            app.clone(),
-            server_id.clone(),
-            directory.join("console.log"),
-            "stderr",
-            stderr,
-        );
-    }
 
-    let stats = spawn_stats_poller(
-        app.clone(),
-        server_id.clone(),
-        directory.clone(),
-        config.memory_mib,
-    );
-
-    let upnp_mapped_port = if config.upnp_enabled && config.allow_network {
         let port = config.port;
-        tokio::spawn(async move {
-            let _ = upnp::add_port_mapping(port).await;
-        });
-        Some(port)
-    } else {
-        None
-    };
+        let port_free = tokio::task::spawn_blocking(move || upnp::check_port_available(port))
+            .await
+            .unwrap_or(true);
+        ensure!(
+            port_free,
+            "Port {port} is already in use by another application. Change the port in Network settings."
+        );
 
-    let wait_app = app.clone();
-    let wait_id = server_id.clone();
-    let wait_dir = directory.clone();
-    let wait_config = config.clone();
-    tokio::spawn(async move {
-        let status = child.wait().await;
-        stats.abort();
-        if let Some(port) = upnp_mapped_port {
-            tokio::spawn(async move {
-                let _ = upnp::delete_port_mapping(port).await;
-            });
-        }
-        let exit_code = status.ok().and_then(|s| s.code());
-        let (was_stopping, uptime_before_exit) = {
+        {
             let mut runtimes = RUNTIMES.lock().await;
-            if let Some(entry) = runtimes.get_mut(&wait_id) {
-                let stopping = entry.stopping;
-                let uptime = entry.uptime_secs();
-                entry.pid = None;
-                entry.stdin = None;
-                entry.running = false;
-                entry.starting = false;
-                entry.stopping = false;
-                entry.started_at = None;
-                entry.exit_code = exit_code;
-                (stopping, uptime)
-            } else {
-                (true, 0)
+            let entry = runtimes.entry(server_id.clone()).or_default();
+            if entry.running || entry.starting {
+                return Ok(());
+            }
+            entry.starting = true;
+            entry.stopping = false;
+            entry.exit_code = None;
+            entry.players_online = Some(0);
+            entry.players_max = None;
+            entry.online_players.clear();
+            entry.console_lines.clear();
+        }
+
+        emit_power_state(&app, &server_id, "starting", None, 0);
+
+        let java = match resolve_java(config.java_major, config.java_path.as_deref()).await {
+            Ok(path) => path,
+            Err(error) => {
+                let mut runtimes = RUNTIMES.lock().await;
+                if let Some(entry) = runtimes.get_mut(&server_id) {
+                    entry.starting = false;
+                    entry.running = false;
+                }
+                emit_power_state(&app, &server_id, "stopped", None, 0);
+                return Err(error);
             }
         };
-        let crashed = !was_stopping && exit_code.unwrap_or(0) != 0;
-        let state = if crashed { "crashed" } else { "stopped" };
-        emit_power_state(&wait_app, &wait_id, state, exit_code, 0);
 
-        if crashed && wait_config.auto_restart_on_crash && uptime_before_exit >= 15 {
-            tokio::time::sleep(Duration::from_secs(2)).await;
-            let _ = start_server(wait_app, wait_id, wait_dir, wait_config).await;
+        let launch_args = match resolve_launch_args(&directory, &config) {
+            Ok(args) => args,
+            Err(error) => {
+                let mut runtimes = RUNTIMES.lock().await;
+                if let Some(entry) = runtimes.get_mut(&server_id) {
+                    entry.starting = false;
+                    entry.running = false;
+                }
+                emit_power_state(&app, &server_id, "stopped", None, 0);
+                return Err(error);
+            }
+        };
+        let _ = tokio::fs::write(directory.join("console.log"), b"").await;
+
+        let has_custom_xmx = config
+            .startup_args
+            .iter()
+            .any(|arg| arg.starts_with("-Xmx"));
+
+        let mut command = Command::new(java);
+        command.current_dir(&directory);
+        if !has_custom_xmx {
+            command.arg(format!("-Xmx{}M", config.memory_mib));
         }
-    });
+        for arg in &config.startup_args {
+            if !arg.trim().is_empty() {
+                command.arg(arg);
+            }
+        }
+        command
+            .args(&launch_args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
+        #[cfg(windows)]
+        command.creation_flags(0x0800_0000);
 
-    Ok(())
+        let mut child: Child = match command.spawn() {
+            Ok(child) => child,
+            Err(error) => {
+                let mut runtimes = RUNTIMES.lock().await;
+                if let Some(entry) = runtimes.get_mut(&server_id) {
+                    entry.starting = false;
+                    entry.running = false;
+                }
+                emit_power_state(&app, &server_id, "stopped", None, 0);
+                return Err(error).context("could not start the Minecraft server");
+            }
+        };
+
+        let pid = child.id();
+        let stdin = child.stdin.take();
+        let stdout = child.stdout.take();
+        let stderr = child.stderr.take();
+
+        {
+            let mut runtimes = RUNTIMES.lock().await;
+            let entry = runtimes.entry(server_id.clone()).or_default();
+            entry.pid = pid;
+            entry.stdin = stdin;
+            entry.running = true;
+            entry.starting = true;
+            entry.stopping = false;
+            entry.exit_code = None;
+            entry.started_at = Some(Instant::now());
+        }
+
+        if let Some(stdout) = stdout {
+            spawn_log_reader(
+                app.clone(),
+                server_id.clone(),
+                directory.join("console.log"),
+                "stdout",
+                stdout,
+            );
+        }
+        if let Some(stderr) = stderr {
+            spawn_log_reader(
+                app.clone(),
+                server_id.clone(),
+                directory.join("console.log"),
+                "stderr",
+                stderr,
+            );
+        }
+
+        let stats = spawn_stats_poller(
+            app.clone(),
+            server_id.clone(),
+            directory.clone(),
+            config.memory_mib,
+            config.port,
+        );
+
+        let upnp_mapped_port = if config.upnp_enabled && config.allow_network {
+            let port = config.port;
+            let upnp_app = app.clone();
+            let upnp_server_id = server_id.clone();
+            tokio::spawn(async move {
+                match upnp::add_port_mapping(port).await {
+                    Ok(()) => {
+                        emit_ws(
+                            &upnp_app,
+                            &upnp_server_id,
+                            json!({
+                                "event": "log",
+                                "stream": "stdout",
+                                "message": format!("[Noctrinth] UPnP port forwarding enabled on TCP/{port}."),
+                            }),
+                        );
+                    }
+                    Err(err) => {
+                        emit_ws(
+                            &upnp_app,
+                            &upnp_server_id,
+                            json!({
+                                "event": "log",
+                                "stream": "stderr",
+                                "message": format!("[Noctrinth] UPnP port forwarding failed: {err}"),
+                            }),
+                        );
+                    }
+                }
+            });
+            Some(port)
+        } else {
+            None
+        };
+
+        let wait_app = app.clone();
+        let wait_id = server_id.clone();
+        let wait_dir = directory.clone();
+        let wait_config = config.clone();
+        tokio::spawn(async move {
+            let status = child.wait().await;
+            stats.abort();
+            if let Some(port) = upnp_mapped_port {
+                tokio::spawn(async move {
+                    let _ = upnp::delete_port_mapping(port).await;
+                });
+            }
+            let exit_code = status.ok().and_then(|s| s.code());
+            let (was_stopping, uptime_before_exit) = {
+                let mut runtimes = RUNTIMES.lock().await;
+                if let Some(entry) = runtimes.get_mut(&wait_id) {
+                    let stopping = entry.stopping;
+                    let uptime = entry.uptime_secs();
+                    entry.pid = None;
+                    entry.stdin = None;
+                    entry.running = false;
+                    entry.starting = false;
+                    entry.stopping = false;
+                    entry.started_at = None;
+                    entry.exit_code = exit_code;
+                    entry.players_online = None;
+                    entry.players_max = None;
+                    entry.online_players.clear();
+                    (stopping, uptime)
+                } else {
+                    (true, 0)
+                }
+            };
+            let crashed = !was_stopping && exit_code.unwrap_or(0) != 0;
+            let state = if crashed { "crashed" } else { "stopped" };
+            emit_power_state(&wait_app, &wait_id, state, exit_code, 0);
+
+            if crashed && wait_config.auto_restart_on_crash && uptime_before_exit >= 15 {
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                let _ = start_server(wait_app, wait_id, wait_dir, wait_config).await;
+            }
+        });
+
+        Ok(())
     })
+}
+
+fn is_server_done_line(line: &str) -> bool {
+    line.contains("Done (")
+        || (line.contains("For help, type \"help\"") && line.contains("Done"))
 }
 
 fn spawn_log_reader<R, S>(
@@ -530,20 +746,32 @@ fn spawn_log_reader<R, S>(
                 }
             }
 
-            let became_running = {
+            let saved_signal =
+                line.contains("Saved the game") || line.contains("Saved the world");
+
+            let (became_running, notify) = {
                 let mut runtimes = RUNTIMES.lock().await;
                 if let Some(entry) = runtimes.get_mut(&server_id) {
                     entry.push_line(line.clone());
-                    if entry.starting && line.contains("Done (") {
-                        entry.starting = false;
-                        true
+                    let notify = if saved_signal {
+                        Some(Arc::clone(&entry.world_saved_notify))
                     } else {
-                        false
+                        None
+                    };
+                    if entry.starting && is_server_done_line(&line) {
+                        entry.starting = false;
+                        (true, notify)
+                    } else {
+                        (false, notify)
                     }
                 } else {
-                    false
+                    (false, None)
                 }
             };
+
+            if let Some(notify) = notify {
+                notify.notify_waiters();
+            }
 
             emit_ws(
                 &app,
@@ -571,31 +799,45 @@ fn spawn_log_reader<R, S>(
     });
 }
 
+fn now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
 fn spawn_stats_poller<R: tauri::Runtime>(
     app: AppHandle<R>,
     server_id: String,
     directory: PathBuf,
     memory_mib: u32,
+    port: u16,
 ) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
-        let mut system = System::new();
+        let mut system = System::new_with_specifics(
+            RefreshKind::nothing().with_cpu(CpuRefreshKind::nothing()),
+        );
+        let cpu_count = system.cpus().len().max(1) as f64;
         let ram_total_bytes = u64::from(memory_mib) * 1024 * 1024;
+        let mut tick = 0u64;
         loop {
             tokio::time::sleep(Duration::from_secs(2)).await;
-            let (pid, running, uptime) = {
+            tick = tick.wrapping_add(1);
+
+            let (pid, running, starting, uptime) = {
                 let runtimes = RUNTIMES.lock().await;
                 match runtimes.get(&server_id) {
                     Some(entry) if entry.running => {
-                        (entry.pid, true, entry.uptime_secs())
+                        (entry.pid, true, entry.starting, entry.uptime_secs())
                     }
-                    _ => (None, false, 0),
+                    _ => (None, false, false, 0),
                 }
             };
             if !running {
                 break;
             }
 
-            let (cached_storage_bytes, storage_total_bytes) = storage_stats(&directory).await;
+            let (cached_storage_bytes, storage_total_bytes) =
+                storage_stats(&directory).await;
 
             let (cpu_percent, ram_usage_bytes) = if let Some(raw_pid) = pid {
                 let sys_pid = Pid::from_u32(raw_pid);
@@ -605,7 +847,9 @@ fn spawn_stats_poller<R: tauri::Runtime>(
                     ProcessRefreshKind::nothing().with_cpu().with_memory(),
                 );
                 system.process(sys_pid).map_or((0.0, 0), |proc_info| {
-                    (f64::from(proc_info.cpu_usage()), proc_info.memory())
+                    let normalized_cpu =
+                        (f64::from(proc_info.cpu_usage()) / cpu_count).clamp(0.0, 100.0);
+                    (normalized_cpu, proc_info.memory())
                 })
             } else {
                 (0.0, 0)
@@ -633,6 +877,86 @@ fn spawn_stats_poller<R: tauri::Runtime>(
                     "uptime": uptime,
                 }),
             );
+
+            if tick % 3 == 0 {
+                let addr = format!("127.0.0.1:{port}");
+                if let Ok(status) = theseus::worlds::get_server_status(&addr, None).await {
+                    let (online, max, sample) = match status.players {
+                        Some(p) => (
+                            p.online,
+                            p.max,
+                            p.sample
+                                .into_iter()
+                                .map(|gp| OnlinePlayer {
+                                    name: gp.name,
+                                    uuid: if gp.id.is_empty() {
+                                        None
+                                    } else {
+                                        Some(gp.id)
+                                    },
+                                })
+                                .collect::<Vec<_>>(),
+                        ),
+                        None => (0, 20, Vec::new()),
+                    };
+                    let mut flipped_running = false;
+                    {
+                        let mut runtimes = RUNTIMES.lock().await;
+                        if let Some(entry) = runtimes.get_mut(&server_id) {
+                            entry.players_online = Some(online);
+                            entry.players_max = Some(max);
+                            entry.online_players = sample.clone();
+                            if entry.starting {
+                                entry.starting = false;
+                                flipped_running = true;
+                            }
+                        }
+                    }
+                    if flipped_running {
+                        emit_power_state(&app, &server_id, "running", None, uptime);
+                    }
+                    emit_ws(
+                        &app,
+                        &server_id,
+                        json!({
+                            "event": "local-players",
+                            "online": online,
+                            "max": max,
+                            "players": sample,
+                        }),
+                    );
+                }
+            }
+
+            if tick % 15 == 0
+                && !starting
+                && let Ok(Some(mut cfg)) = read_config(&directory).await
+            {
+                let opts = &cfg.backup_options;
+                if opts.split_automatic > 0 && opts.interval_hours > 0 {
+                    let interval_secs = u64::from(opts.interval_hours) * 3600;
+                    let now = now_secs();
+                    let last = opts.last_auto_backup_at.unwrap_or(cfg.created_at);
+                    if now.saturating_sub(last) >= interval_secs {
+                        let backup_app = app.clone();
+                        let backup_sid = server_id.clone();
+                        let backup_dir = directory.clone();
+                        let max_auto = opts.split_automatic as usize;
+                        cfg.backup_options.last_auto_backup_at = Some(now);
+                        let _ = storage::replace_file(
+                            &directory.join("noctrinth-server.json"),
+                            &serde_json::to_vec_pretty(&cfg).unwrap_or_default(),
+                        );
+                        let _ = storage::run_automated_backup(
+                            &backup_app,
+                            &backup_sid,
+                            backup_dir,
+                            max_auto,
+                        )
+                        .await;
+                    }
+                }
+            }
         }
     })
 }

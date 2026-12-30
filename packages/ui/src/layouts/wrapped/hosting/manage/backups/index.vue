@@ -469,7 +469,11 @@ const restoreDisabledReason = computed(() => {
 
 async function downloadBackup(backup: Backup) {
 	if (isLocalServer.value) {
-		await localBackupsHelper.openLocalPath?.(serverId, `.noctrinth-backups/${backup.id}`, false)
+		await localBackupsHelper
+			.openLocalPath?.(serverId, `.noctrinth-backups/${backup.id}.zip`, true)
+			.catch(() =>
+				localBackupsHelper.openLocalPath?.(serverId, `.noctrinth-backups/${backup.id}`, false),
+			)
 		return
 	}
 	const node = server.value.node

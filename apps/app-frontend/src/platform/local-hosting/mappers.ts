@@ -21,6 +21,82 @@ export function parseLocalServerIdFromToken(token: string | null | undefined): s
 	return token.slice(LOCAL_TOKEN_PREFIX.length) || null
 }
 
+const KNOWN_PROPERTIES_MC_TO_ARCHON: Record<string, string> = {
+	'allow-cheats': 'allow_cheats',
+	'allow-flight': 'allow_flight',
+	difficulty: 'difficulty',
+	'enable-command-block': 'enable_command_block',
+	'enforce-whitelist': 'enforce_whitelist',
+	'force-gamemode': 'force_gamemode',
+	gamemode: 'gamemode',
+	'generate-structures': 'generate_structures',
+	'generator-settings': 'generator_settings',
+	hardcore: 'hardcore',
+	'level-name': 'level_name',
+	'level-seed': 'level_seed',
+	'level-type': 'level_type',
+	'max-players': 'max_players',
+	'max-tick-time': 'max_tick_time',
+	motd: 'motd',
+	'online-mode': 'online_mode',
+	'pause-when-empty-seconds': 'pause_when_empty_seconds',
+	'player-idle-timeout': 'player_idle_timeout',
+	pvp: 'pvp',
+	'require-resource-pack': 'require_resource_pack',
+	'resource-pack': 'resource_pack',
+	'resource-pack-id': 'resource_pack_id',
+	'resource-pack-sha1': 'resource_pack_sha1',
+	'simulation-distance': 'simulation_distance',
+	'spawn-protection': 'spawn_protection',
+	'sync-chunk-writes': 'sync_chunk_writes',
+	'view-distance': 'view_distance',
+	'white-list': 'white_list',
+}
+
+const KNOWN_PROPERTIES_ARCHON_TO_MC: Record<string, string> = Object.fromEntries(
+	Object.entries(KNOWN_PROPERTIES_MC_TO_ARCHON).map(([mc, archon]) => [archon, mc]),
+)
+
+export function mapRawPropertiesToArchon(
+	raw: Record<string, string>,
+): Archon.Content.v1.PropertiesFields {
+	const known: Record<string, string> = {}
+	const custom: Record<string, string> = {}
+	for (const [key, value] of Object.entries(raw)) {
+		const archonKey = KNOWN_PROPERTIES_MC_TO_ARCHON[key]
+		if (archonKey) {
+			known[archonKey] = value
+		} else {
+			custom[key] = value
+		}
+	}
+	return {
+		known: known as unknown as Archon.Content.v1.PropertiesFields['known'],
+		custom,
+	}
+}
+
+export function mapArchonPropertiesPatchToMinecraft(
+	body: Archon.Content.v1.PatchPropertiesFields,
+): Record<string, string> {
+	const merged: Record<string, string> = {}
+	if (body.known) {
+		for (const [key, value] of Object.entries(body.known)) {
+			if (value === undefined || value === null) continue
+			const mcKey = KNOWN_PROPERTIES_ARCHON_TO_MC[key] ?? key.replace(/_/g, '-')
+			merged[mcKey] = String(value)
+		}
+	}
+	if (body.custom) {
+		for (const [key, value] of Object.entries(body.custom)) {
+			if (value === undefined || value === null) continue
+			const mcKey = KNOWN_PROPERTIES_ARCHON_TO_MC[key] ?? key
+			merged[mcKey] = String(value)
+		}
+	}
+	return merged
+}
+
 export function mapLoaderToArchonV0(loader: LocalServerLoader): Archon.Servers.v0.Loader {
 	switch (loader) {
 		case 'fabric':
@@ -47,6 +123,7 @@ export function mapArchonLoaderToLocal(loader: string): LocalServerLoader {
 		case 'forge':
 			return 'forge'
 		case 'neoforge':
+		case 'neo_forge':
 			return 'neoforge'
 		case 'quilt':
 			return 'quilt'
@@ -64,8 +141,28 @@ export function formatLocalAddress(summary: LocalServerSummary): string {
 	return summary.config.port === 25565 ? host : `${host}:${summary.config.port}`
 }
 
-export function toArchonServerV0(summary: LocalServerSummary): Archon.Servers.v0.Server {
+function buildServerIcon(summary: LocalServerSummary): Archon.Icons.v1.ServerIcon | null {
+	if (!summary.iconHash) return null
+	return {
+		hash: summary.iconHash,
+		config: (summary.iconConfig ?? null) as Archon.Icons.v1.ServerIcon['config'],
+	}
+}
+
+export function toArchonServerV0(summary: LocalServerSummary): Archon.Servers.v0.Server & {
+	online?: boolean
+	playerCount?: { current?: number; max?: number }
+} {
 	const domain = formatLocalAddress(summary)
+	const backupLimit = summary.config.backupOptions?.splitManual ?? 15
+	const upstream: Archon.Servers.v0.Upstream | null = summary.config.modpackProjectId
+		? ({
+				kind: 'modrinth',
+				project_id: summary.config.modpackProjectId,
+				version_id: summary.config.modpackVersionId ?? '',
+			} as unknown as Archon.Servers.v0.Upstream)
+		: null
+
 	return {
 		server_id: summary.id,
 		name: summary.config.name,
@@ -76,14 +173,14 @@ export function toArchonServerV0(summary: LocalServerSummary): Archon.Servers.v0
 			domain,
 		},
 		game: 'Minecraft',
-		backup_quota: 25,
+		backup_quota: backupLimit,
 		used_backup_quota: 0,
 		status: 'available',
 		suspension_reason: null,
 		loader: summary.config.version ? mapLoaderToArchonV0(summary.config.loader) : null,
 		loader_version: summary.config.loaderVersion ?? (summary.config.version || null),
 		mc_version: summary.config.version || null,
-		upstream: null,
+		upstream,
 		sftp_username: 'local',
 		sftp_password: '',
 		sftp_host: '127.0.0.1',
@@ -99,7 +196,12 @@ export function toArchonServerV0(summary: LocalServerSummary): Archon.Servers.v0
 		is_medal: false,
 		current_user_permissions: 'SERVER_ADMIN' as unknown as Archon.Servers.v0.UserScope,
 		locked_since: null,
-		icon: null,
+		icon: buildServerIcon(summary),
+		online: summary.running,
+		playerCount:
+			summary.running && summary.playersOnline != null
+				? { current: summary.playersOnline, max: summary.playersMax ?? 20 }
+				: undefined,
 	}
 }
 
@@ -140,12 +242,13 @@ export function toArchonServerV1(
 				is_decommissioned_node: false,
 			},
 		},
-		icon: null,
+		icon: buildServerIcon(summary),
 		worlds: [
 			{
 				id: LOCAL_WORLD_ID,
 				name: summary.config.name,
-				update_channel: 'release',
+				update_channel: (summary.config.updateChannel ??
+					'release') as Archon.Servers.v1.ReleaseChannel,
 				created_at: createdAt,
 				is_active: true,
 				download_method: { method_type: 'unavailable' },
@@ -154,7 +257,10 @@ export function toArchonServerV1(
 					shared_instance_id: null,
 					shared_instance_needs_update: false,
 					requires_restart: false,
-					modloader: summary.config.loader,
+					modloader:
+						summary.config.loader === 'neoforge'
+							? ('neo_forge' as Archon.Content.v1.Modloader)
+							: summary.config.loader,
 					modloader_version: summary.config.loaderVersion ?? '',
 					game_version: summary.config.version,
 					java_version: summary.config.javaMajor,
@@ -175,7 +281,7 @@ export function toArchonBackupV1(backup: LocalServerBackupMeta): Archon.Backups.
 		physical_id: backup.id,
 		name: backup.name,
 		created_at: new Date(backup.createdAt * 1000).toISOString(),
-		automated: false,
+		automated: Boolean(backup.automated),
 		status: 'done',
 		interrupted: false,
 		ongoing: false,
@@ -193,7 +299,7 @@ export function toArchonBackupQueueItem(
 		created_at: createdAt,
 		status: 'done',
 		locked: false,
-		automated: false,
+		automated: Boolean(backup.automated),
 		history: [
 			{
 				operation_type: 'create',
@@ -246,6 +352,7 @@ export function toArchonAddon(
 		name?: string
 		icon_url?: string | null
 	},
+	hasUpdate?: string | null,
 ): Archon.Content.v1.Addon {
 	const cleanFilename = addon.name.endsWith('.disabled')
 		? addon.name.slice(0, -'.disabled'.length)
@@ -263,12 +370,12 @@ export function toArchonAddon(
 		side_toggle_unlocked: true,
 		manifest: null,
 		kind: addon.kind,
-		from_modpack: false,
+		from_modpack: Boolean(addon.fromModpack),
 		status: 'installed',
 		pack_client_retained: false,
 		pack_client_depends: false,
 		needs_side_type_review: false,
-		has_update: null,
+		has_update: hasUpdate ?? null,
 		name: displayName,
 		project_id: modrinthMeta?.project_id ?? null,
 		version: modrinthMeta?.version_id

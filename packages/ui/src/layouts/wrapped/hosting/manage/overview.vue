@@ -93,24 +93,113 @@ const dismissedUntil = useStorage(`modrinth-crash-dismissed-${serverId}`, 0)
 
 const isDismissed = () => Date.now() < dismissedUntil.value
 
+function analyzeLocalLogOffline(log: string): Mclogs.Insights.v1.InsightsResponse | null {
+	const problems: Mclogs.Insights.v1.Problem[] = []
+	const lines = log.split(/\r?\n/)
+	const findLine = (regex: RegExp) => {
+		const idx = lines.findIndex((line) => regex.test(line))
+		return idx >= 0 ? idx + 1 : 1
+	}
+
+	if (/FAILED TO BIND TO PORT|Address already in use/i.test(log)) {
+		problems.push({
+			message: 'The server port is already in use by another process.',
+			counter: 1,
+			entry: {
+				level: 3,
+				time: null,
+				prefix: '',
+				lines: [
+					{ number: findLine(/FAILED TO BIND TO PORT|Address already in use/i), content: '' },
+				],
+			},
+			solutions: [
+				{
+					message: 'Change the server port in Settings → Network or stop the conflicting program.',
+				},
+			],
+		})
+	}
+	if (/OutOfMemoryError|Java heap space/i.test(log)) {
+		problems.push({
+			message: 'The server ran out of allocated RAM (OutOfMemoryError).',
+			counter: 1,
+			entry: {
+				level: 3,
+				time: null,
+				prefix: '',
+				lines: [{ number: findLine(/OutOfMemoryError|Java heap space/i), content: '' }],
+			},
+			solutions: [{ message: 'Increase the RAM allocation in Settings → Advanced.' }],
+		})
+	}
+	if (
+		/UnsupportedClassVersionError|has been compiled by a more recent version of the Java Runtime/i.test(
+			log,
+		)
+	) {
+		problems.push({
+			message: 'Incompatible Java version for this Minecraft server or mod.',
+			counter: 1,
+			entry: {
+				level: 3,
+				time: null,
+				prefix: '',
+				lines: [{ number: findLine(/UnsupportedClassVersionError/i), content: '' }],
+			},
+			solutions: [
+				{ message: 'Select a compatible Java version (e.g. Java 21) in Settings → Advanced.' },
+			],
+		})
+	}
+	if (/You need to agree to the EULA/i.test(log)) {
+		problems.push({
+			message: 'Minecraft EULA is not accepted in eula.txt.',
+			counter: 1,
+			entry: {
+				level: 3,
+				time: null,
+				prefix: '',
+				lines: [{ number: findLine(/EULA/i), content: '' }],
+			},
+			solutions: [{ message: 'Open Files → eula.txt and set eula=true.' }],
+		})
+	}
+
+	if (problems.length === 0) return null
+	return {
+		id: 'local-offline',
+		name: 'Local server',
+		type: 'server',
+		version: null,
+		title: 'Local server crash analysis',
+		analysis: { problems, information: [] },
+	}
+}
+
 const inspectError = async () => {
 	if (isDismissed()) return
 
+	let log = ''
 	try {
 		const blob = await client.kyros.files_v0.downloadFile('/logs/latest.log')
-		const log = await blob.text()
-		if (!log) return
+		log = await blob.text()
+	} catch {
+		log = modrinthServersConsole.output.value.map((l) => l.text).join('\n')
+	}
+	if (!log) return
 
+	try {
 		const data = await client.mclogs.insights_v1.analyse(log)
 		if (data.analysis?.problems?.length) {
 			crashAnalysis.value = data
-		} else {
-			crashAnalysis.value = null
+			return
 		}
 	} catch (error) {
-		console.error('Failed to analyze logs:', error)
-		crashAnalysis.value = null
+		console.error('Failed to analyze logs via mclogs:', error)
 	}
+
+	crashAnalysis.value = serverId.startsWith('local-') ? analyzeLocalLogOffline(log) : null
 }
 
 const dismissCrash = () => {

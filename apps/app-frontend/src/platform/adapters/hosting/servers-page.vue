@@ -22,10 +22,6 @@ import { useRootBreadcrumb } from '@/shared/breadcrumbs'
 const messages = defineMessages({
 	breadcrumb: { id: 'app.hosting.title', defaultMessage: 'Hosting' },
 	localTitle: { id: 'noctrinth.local-server.title', defaultMessage: 'Host on this PC' },
-	localWarning: {
-		id: 'noctrinth.local-server.wip',
-		defaultMessage: 'Self-hosting is still in development. Some features are unavailable.',
-	},
 	localDescription: {
 		id: 'noctrinth.local-server.description',
 		defaultMessage: 'Run a Minecraft Java server on your computer without a hosting subscription.',
@@ -57,6 +53,7 @@ const { data: localServers, isPending: localPending } = useQuery({
 	queryFn: listLocalServers,
 	networkMode: 'always',
 	select: (servers) => servers.map(toArchonServerV0),
+	refetchInterval: 5000,
 	staleTime: 0,
 })
 
@@ -96,12 +93,8 @@ async function createAndOpenLocalServer(close?: () => boolean | undefined) {
 				<div class="flex min-w-0 flex-[1_1_20rem] flex-col gap-1">
 					<div class="flex flex-wrap items-center gap-2 text-2xl font-semibold text-contrast">
 						{{ formatMessage(messages.localTitle) }}
-						<span class="rounded-full bg-surface-4 px-2 py-1 text-xs font-bold text-orange"
-							>WIP</span
-						>
 					</div>
 					<p class="m-0 text-sm text-secondary">{{ formatMessage(messages.localDescription) }}</p>
-					<p class="m-0 text-sm text-orange">{{ formatMessage(messages.localWarning) }}</p>
 				</div>
 				<Button class="shrink-0" :loading="creatingLocal" @click="createAndOpenLocalServer(close)">
 					{{ formatMessage(commonMessages.continueButton) }}
@@ -117,9 +110,7 @@ async function createAndOpenLocalServer(close?: () => boolean | undefined) {
 				@click="createAndOpenLocalServer()"
 			>
 				{{ formatMessage(messages.localTitle) }}
-				<span class="rounded-full bg-surface-4 px-2 py-1 text-xs font-bold text-orange">WIP</span>
 			</Button>
-			<p class="m-0 mt-2 text-sm text-orange">{{ formatMessage(messages.localWarning) }}</p>
 		</template>
 	</ServersManagePageIndex>
 </template>

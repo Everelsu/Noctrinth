@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::io::{ErrorKind, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -17,8 +18,8 @@ mod storage;
 mod upnp;
 
 pub use models::{
-    CreateServer, Loader, LocalServerSummary, NetworkCheckResult, ServerConfig,
-    ServerMetaPatch, ServerStatus,
+    BackupOptions, CreateServer, Loader, LocalServerSummary, NetworkCheckResult,
+    ServerConfig, ServerMetaPatch, ServerStatus,
 };
 
 const MAX_LOG_TAIL: u64 = 64 * 1024;
@@ -28,13 +29,6 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("noctrinth-local-server")
         .invoke_handler(tauri::generate_handler![
             versions,
-            status,
-            create,
-            start,
-            stop,
-            send_command,
-            set_loader,
-            storage::workspace,
             list_servers,
             get_server,
             create_server_shell,
@@ -47,6 +41,8 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             change_loader_v2,
             install_modpack_v2,
             install_modpack_file_v2,
+            install_modpack_host_file_v2,
+            install_curseforge_modpack_v2,
             check_network_v2,
             storage::workspace_v2,
         ])
@@ -106,23 +102,6 @@ pub async fn server_directory(server_id: &str) -> anyhow::Result<PathBuf> {
     Ok(dir)
 }
 
-pub async fn resolve_default_server() -> anyhow::Result<(String, PathBuf)> {
-    let root = servers_root().await?;
-    if !root.is_dir() {
-        anyhow::bail!("no local server has been created");
-    }
-    let mut entries = fs::read_dir(&root).await?;
-    while let Some(entry) = entries.next_entry().await? {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with("local-")
-            && entry.path().join("noctrinth-server.json").is_file()
-        {
-            return Ok((name, entry.path()));
-        }
-    }
-    anyhow::bail!("no local server has been created")
-}
-
 pub async fn read_config(directory: &Path) -> anyhow::Result<Option<ServerConfig>> {
     match fs::read(directory.join("noctrinth-server.json")).await {
         Ok(data) => {
@@ -162,7 +141,16 @@ async fn build_summary(
     max_memory_mib: u64,
     lan_ip: Option<String>,
 ) -> LocalServerSummary {
-    let (running, starting, stopping, exit_code, uptime_secs) = {
+    let (
+        running,
+        starting,
+        stopping,
+        exit_code,
+        uptime_secs,
+        players_online,
+        players_max,
+        online_players,
+    ) = {
         let runtimes = runtime::RUNTIMES.lock().await;
         match runtimes.get(server_id) {
             Some(entry) => (
@@ -171,11 +159,20 @@ async fn build_summary(
                 entry.stopping,
                 entry.exit_code,
                 entry.uptime_secs(),
+                entry.players_online,
+                entry.players_max,
+                entry.online_players.clone(),
             ),
-            None => (false, false, false, None, 0),
+            None => (false, false, false, None, 0, None, None, Vec::new()),
         }
     };
     let (storage_bytes, total_disk_bytes) = runtime::storage_stats(&directory).await;
+    let dir_for_icon = directory.clone();
+    let (icon_hash, icon_config) = tokio::task::spawn_blocking(move || {
+        storage::read_icon_meta(&dir_for_icon)
+    })
+    .await
+    .unwrap_or((None, None));
 
     LocalServerSummary {
         id: server_id.to_string(),
@@ -190,6 +187,11 @@ async fn build_summary(
         total_disk_bytes,
         max_memory_mib,
         lan_ip,
+        icon_hash,
+        icon_config,
+        players_online,
+        players_max,
+        online_players,
     }
 }
 
@@ -233,6 +235,11 @@ async fn build_status(server_id: &str, directory: PathBuf) -> anyhow::Result<Ser
         total_disk_bytes: summary.total_disk_bytes,
         max_memory_mib: summary.max_memory_mib,
         lan_ip: summary.lan_ip,
+        icon_hash: summary.icon_hash,
+        icon_config: summary.icon_config,
+        players_online: summary.players_online,
+        players_max: summary.players_max,
+        online_players: summary.online_players,
         console,
     })
 }
@@ -279,6 +286,7 @@ async fn create_server_internal(settings: CreateServer) -> anyhow::Result<Server
         name,
         version: settings.version,
         java_major,
+        java_path: None,
         memory_mib: settings.memory_mib,
         port: settings.port,
         allow_network: settings.allow_network,
@@ -288,22 +296,22 @@ async fn create_server_internal(settings: CreateServer) -> anyhow::Result<Server
         created_at: now_secs(),
         intro_completed: true,
         auto_restart_on_crash: false,
+        update_channel: "release".to_string(),
         modpack_project_id: None,
         modpack_version_id: None,
+        modpack_name: None,
+        modpack_source: None,
+        modpack_filename: None,
+        modpack_cf_slug: None,
+        modpack_cf_project_id: None,
+        modpack_cf_file_id: None,
         upnp_enabled: false,
+        backup_options: BackupOptions::default(),
     };
 
-    let address = if config.allow_network {
-        ""
-    } else {
-        "127.0.0.1"
-    };
     fs::write(
         staging.path().join("server.properties"),
-        format!(
-            "server-ip={address}\nserver-port={}\nonline-mode=true\nenable-rcon=false\nmotd={}\n",
-            config.port, config.name
-        ),
+        storage::default_server_properties(&config),
     )
     .await?;
     fs::write(staging.path().join("eula.txt"), "eula=true\n").await?;
@@ -323,7 +331,6 @@ pub async fn versions() -> Result<Vec<String>> {
         .await?
         .versions
         .into_iter()
-        .filter(|version| version.kind == "release")
         .map(|version| version.id)
         .collect())
 }
@@ -362,7 +369,7 @@ pub async fn get_server(server_id: String) -> Result<ServerStatus> {
 }
 
 async fn next_available_port(root: &Path) -> u16 {
-    let mut used = std::collections::HashSet::new();
+    let mut used = HashSet::new();
     if let Ok(mut entries) = fs::read_dir(root).await {
         while let Ok(Some(entry)) = entries.next_entry().await {
             if let Ok(Some(cfg)) = read_config(&entry.path()).await {
@@ -398,6 +405,7 @@ pub async fn create_server_shell(name: Option<String>) -> Result<ServerStatus> {
         name: server_name,
         version: String::new(),
         java_major: 21,
+        java_path: None,
         memory_mib: 2048,
         port,
         allow_network: true,
@@ -407,17 +415,22 @@ pub async fn create_server_shell(name: Option<String>) -> Result<ServerStatus> {
         created_at: now_secs(),
         intro_completed: false,
         auto_restart_on_crash: false,
+        update_channel: "release".to_string(),
         modpack_project_id: None,
         modpack_version_id: None,
+        modpack_name: None,
+        modpack_source: None,
+        modpack_filename: None,
+        modpack_cf_slug: None,
+        modpack_cf_project_id: None,
+        modpack_cf_file_id: None,
         upnp_enabled: false,
+        backup_options: BackupOptions::default(),
     };
 
     fs::write(
         directory.join("server.properties"),
-        format!(
-            "server-ip=\nserver-port={}\nonline-mode=true\nenable-rcon=false\nmotd={}\n",
-            config.port, config.name
-        ),
+        storage::default_server_properties(&config),
     )
     .await?;
     fs::write(directory.join("eula.txt"), "eula=true\n").await?;
@@ -501,20 +514,51 @@ pub async fn update_server_meta(
         config.allow_network = allow_network;
         sync_network_props = true;
     }
-    if let Some(java_major) = patch.java_major {
-        if java_major >= 8 && java_major <= 30 {
-            config.java_major = java_major;
-        }
+    if let Some(java_major) = patch.java_major
+        && (8..=30).contains(&java_major)
+    {
+        config.java_major = java_major;
+    }
+    if let Some(java_path) = patch.java_path {
+        let trimmed = java_path.trim();
+        config.java_path = if trimmed.is_empty() {
+            None
+        } else {
+            Some(trimmed.to_string())
+        };
     }
     if let Some(auto_restart) = patch.auto_restart_on_crash {
         config.auto_restart_on_crash = auto_restart;
     }
+    if let Some(channel) = patch.update_channel
+        && matches!(channel.as_str(), "release" | "beta" | "alpha")
+    {
+        config.update_channel = channel;
+    }
     if patch.clear_modpack == Some(true) {
         config.modpack_project_id = None;
         config.modpack_version_id = None;
+        config.modpack_name = None;
+        config.modpack_source = None;
+        config.modpack_filename = None;
+        config.modpack_cf_slug = None;
+        config.modpack_cf_project_id = None;
+        config.modpack_cf_file_id = None;
+        storage::clear_modpack_manifest(&directory);
     }
     if let Some(upnp_enabled) = patch.upnp_enabled {
         config.upnp_enabled = upnp_enabled;
+    }
+    if let Some(bp) = patch.backup_options {
+        if let Some(auto_slots) = bp.split_automatic {
+            config.backup_options.split_automatic = auto_slots;
+        }
+        if let Some(manual_slots) = bp.split_manual {
+            config.backup_options.split_manual = manual_slots;
+        }
+        if let Some(hours) = bp.interval_hours {
+            config.backup_options.interval_hours = hours;
+        }
     }
     if sync_network_props {
         let mut updates = std::collections::BTreeMap::new();
@@ -595,6 +639,7 @@ pub async fn change_loader_v2<R: tauri::Runtime>(
     loader: Loader,
     game_version: Option<String>,
     loader_version: Option<String>,
+    soft_override: Option<bool>,
 ) -> Result<ServerConfig> {
     if runtime::is_running(&server_id).await {
         return Err(
@@ -606,6 +651,7 @@ pub async fn change_loader_v2<R: tauri::Runtime>(
         .await?
         .context("local server configuration not found")?;
     let target_game = game_version.unwrap_or_else(|| config.version.clone());
+    let soft = soft_override.unwrap_or(true);
 
     let loading_bar = theseus::init_loading(
         theseus::LoadingBarType::MinecraftDownload {
@@ -641,7 +687,7 @@ pub async fn change_loader_v2<R: tauri::Runtime>(
                             "platform_version": loader_version.as_deref().unwrap_or(""),
                             "game_version": target_game,
                         },
-                        "progress": (clamped / 100.0).min(0.99),
+                        "progress": clamped.min(99.0),
                         "error": null,
                     }]
                 }),
@@ -649,8 +695,21 @@ pub async fn change_loader_v2<R: tauri::Runtime>(
         }
     };
 
+    if !soft {
+        advance_bar(1.0, "Resetting server files...");
+        loaders::reset_server_directory(&directory).await?;
+        fs::write(
+            directory.join("server.properties"),
+            storage::default_server_properties(&config),
+        )
+        .await?;
+        fs::write(directory.join("eula.txt"), "eula=true\n").await?;
+    } else if loader != config.loader {
+        loaders::cleanup_old_loader_artifacts(&directory, loader).await;
+    }
+
     advance_bar(2.0, &format!("Downloading Minecraft {target_game}..."));
-    if target_game != config.version || !directory.join("server.jar").is_file() {
+    if !soft || target_game != config.version || !directory.join("server.jar").is_file() {
         let game_msg = format!("Downloading Minecraft {target_game}...");
         config.java_major = loaders::install_vanilla_with_progress(
             &directory,
@@ -675,6 +734,13 @@ pub async fn change_loader_v2<R: tauri::Runtime>(
     config.loader_version = resolved_loader_version;
     config.modpack_project_id = None;
     config.modpack_version_id = None;
+    config.modpack_name = None;
+    config.modpack_source = None;
+    config.modpack_filename = None;
+    config.modpack_cf_slug = None;
+    config.modpack_cf_project_id = None;
+    config.modpack_cf_file_id = None;
+    storage::clear_modpack_manifest(&directory);
     config.intro_completed = true;
     storage::replace_file(
         &directory.join("noctrinth-server.json"),
@@ -693,6 +759,7 @@ pub async fn install_modpack_v2<R: tauri::Runtime>(
     mrpack_url: String,
     project_id: Option<String>,
     version_id: Option<String>,
+    soft_override: Option<bool>,
 ) -> Result<ServerConfig> {
     if runtime::is_running(&server_id).await {
         return Err(
@@ -703,6 +770,18 @@ pub async fn install_modpack_v2<R: tauri::Runtime>(
     let mut config = read_config(&directory)
         .await?
         .context("local server configuration not found")?;
+    let soft = soft_override.unwrap_or(true);
+    let previous_manifest = storage::read_modpack_manifest(&directory);
+
+    if !soft {
+        loaders::reset_server_directory(&directory).await?;
+        fs::write(
+            directory.join("server.properties"),
+            storage::default_server_properties(&config),
+        )
+        .await?;
+        fs::write(directory.join("eula.txt"), "eula=true\n").await?;
+    }
 
     let loading_bar = theseus::init_loading(
         theseus::LoadingBarType::MinecraftDownload {
@@ -737,7 +816,7 @@ pub async fn install_modpack_v2<R: tauri::Runtime>(
                             "project_id": project_id.as_deref().unwrap_or(""),
                             "version_id": version_id.as_deref().unwrap_or(""),
                         },
-                        "progress": (target / 100.0).min(0.99),
+                        "progress": target.min(99.0),
                         "error": null,
                     }]
                 }),
@@ -746,10 +825,25 @@ pub async fn install_modpack_v2<R: tauri::Runtime>(
     })
     .await?;
 
-    if let Some(pack_name) = info.name.filter(|n| !n.trim().is_empty())
+    if !info.failed_files.is_empty() {
+        tracing::warn!(
+            server_id = %server_id,
+            count = info.failed_files.len(),
+            "Some modpack files failed to download: {:?}",
+            info.failed_files
+        );
+    }
+    if soft && !previous_manifest.files.is_empty() {
+        let next_set: HashSet<String> = info.installed_files.iter().cloned().collect();
+        loaders::remove_stale_modpack_files(&directory, &previous_manifest.files, &next_set).await;
+    }
+    let _ = storage::save_modpack_manifest(&directory, &info.installed_files);
+
+    if let Some(ref pack_name) = info.name
+        && !pack_name.trim().is_empty()
         && config.name == "Local Minecraft Server"
     {
-        config.name = pack_name;
+        config.name = pack_name.clone();
     }
     config.version = info.game_version;
     config.loader = info.loader;
@@ -757,6 +851,118 @@ pub async fn install_modpack_v2<R: tauri::Runtime>(
     config.java_major = info.java_major;
     config.modpack_project_id = project_id.filter(|id| !id.trim().is_empty());
     config.modpack_version_id = version_id.filter(|id| !id.trim().is_empty());
+    config.modpack_name = info.name;
+    config.modpack_source = Some("modrinth".to_string());
+    config.modpack_filename = None;
+    config.modpack_cf_slug = None;
+    config.modpack_cf_project_id = None;
+    config.modpack_cf_file_id = None;
+    config.intro_completed = true;
+    storage::replace_file(
+        &directory.join("noctrinth-server.json"),
+        &serde_json::to_vec_pretty(&config)?,
+    )?;
+    if let Some(bar) = &loading_bar {
+        let _ = theseus::emit_loading(bar, (100.0 - last_percent).max(0.0), Some("Modpack ready"));
+    }
+    Ok(config)
+}
+
+async fn finish_local_mrpack_install<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    server_id: &str,
+    directory: &Path,
+    mut config: ServerConfig,
+    mrpack_bytes: Vec<u8>,
+    filename: Option<String>,
+    soft: bool,
+) -> anyhow::Result<ServerConfig> {
+    let previous_manifest = storage::read_modpack_manifest(directory);
+
+    if !soft {
+        loaders::reset_server_directory(directory).await?;
+        fs::write(
+            directory.join("server.properties"),
+            storage::default_server_properties(&config),
+        )
+        .await?;
+        fs::write(directory.join("eula.txt"), "eula=true\n").await?;
+    }
+
+    let loading_bar = theseus::init_loading(
+        theseus::LoadingBarType::MinecraftDownload {
+            instance_id: server_id.to_string(),
+            instance_name: config.name.clone(),
+        },
+        100.0,
+        "Installing modpack...",
+    )
+    .await
+    .ok();
+
+    let display_filename = filename.clone().unwrap_or_else(|| "modpack.mrpack".to_string());
+    let mut last_percent = 0.0f64;
+    let info = loaders::install_mrpack_bytes(directory, mrpack_bytes, |frac, msg| {
+        let target = (frac * 100.0).clamp(last_percent, 100.0);
+        let delta = target - last_percent;
+        if delta >= 0.5 || target >= 100.0 {
+            if let Some(bar) = &loading_bar {
+                let _ = theseus::emit_loading(bar, delta, Some(msg));
+            }
+            last_percent = target;
+            runtime::emit_ws(
+                app,
+                server_id,
+                serde_json::json!({
+                    "event": "install-progress",
+                    "items": [{
+                        "world_id": "local-world",
+                        "id": "local-modpack-install",
+                        "key": {
+                            "type": "local_modpack",
+                            "filename": display_filename,
+                        },
+                        "progress": target.min(99.0),
+                        "error": null,
+                    }]
+                }),
+            );
+        }
+    })
+    .await?;
+
+    if !info.failed_files.is_empty() {
+        tracing::warn!(
+            server_id = %server_id,
+            count = info.failed_files.len(),
+            "Some modpack files failed to download: {:?}",
+            info.failed_files
+        );
+    }
+    if soft && !previous_manifest.files.is_empty() {
+        let next_set: HashSet<String> = info.installed_files.iter().cloned().collect();
+        loaders::remove_stale_modpack_files(directory, &previous_manifest.files, &next_set).await;
+    }
+    let _ = storage::save_modpack_manifest(directory, &info.installed_files);
+
+    if let Some(ref pack_name) = info.name
+        && !pack_name.trim().is_empty()
+        && config.name == "Local Minecraft Server"
+    {
+        config.name = pack_name.clone();
+    }
+    config.version = info.game_version;
+    config.loader = info.loader;
+    config.loader_version = info.loader_version;
+    config.java_major = info.java_major;
+    config.modpack_project_id = None;
+    config.modpack_version_id = None;
+    config.modpack_name = info.name.or_else(|| filename.clone());
+    config.modpack_source = Some("local_file".to_string());
+    config.modpack_filename = filename;
+    config.modpack_cf_slug = None;
+    config.modpack_cf_project_id = None;
+    config.modpack_cf_file_id = None;
     config.intro_completed = true;
     storage::replace_file(
         &directory.join("noctrinth-server.json"),
@@ -773,6 +979,86 @@ pub async fn install_modpack_file_v2<R: tauri::Runtime>(
     app: AppHandle<R>,
     server_id: String,
     relative_path: String,
+    filename: Option<String>,
+    soft_override: Option<bool>,
+) -> Result<ServerConfig> {
+    if runtime::is_running(&server_id).await {
+        return Err(
+            anyhow::anyhow!("stop the server before installing a modpack").into(),
+        );
+    }
+    let directory = server_directory(&server_id).await?;
+    let config = read_config(&directory)
+        .await?
+        .context("local server configuration not found")?;
+
+    let vpath = format!("/{}", relative_path.trim_start_matches('/'));
+    let file_path = storage::resolve(&directory, &vpath, false)?;
+    let mrpack_bytes = fs::read(&file_path)
+        .await
+        .context("uploaded .mrpack file not found")?;
+    let _ = fs::remove_file(&file_path).await;
+
+    Ok(finish_local_mrpack_install(
+        &app,
+        &server_id,
+        &directory,
+        config,
+        mrpack_bytes,
+        filename,
+        soft_override.unwrap_or(true),
+    )
+    .await?)
+}
+
+#[tauri::command]
+pub async fn install_modpack_host_file_v2<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    server_id: String,
+    host_path: String,
+    soft_override: Option<bool>,
+) -> Result<ServerConfig> {
+    if runtime::is_running(&server_id).await {
+        return Err(
+            anyhow::anyhow!("stop the server before installing a modpack").into(),
+        );
+    }
+    let directory = server_directory(&server_id).await?;
+    let config = read_config(&directory)
+        .await?
+        .context("local server configuration not found")?;
+    let path = PathBuf::from(&host_path);
+    let filename = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned());
+    let mrpack_bytes = fs::read(&path)
+        .await
+        .context("selected .mrpack file could not be read")?;
+
+    Ok(finish_local_mrpack_install(
+        &app,
+        &server_id,
+        &directory,
+        config,
+        mrpack_bytes,
+        filename,
+        soft_override.unwrap_or(true),
+    )
+    .await?)
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn install_curseforge_modpack_v2<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    server_id: String,
+    player_pack_path: Option<String>,
+    server_pack_path: Option<String>,
+    cf_project_id: Option<u64>,
+    cf_file_id: Option<u64>,
+    cf_slug: Option<String>,
+    filename: Option<String>,
+    soft_override: Option<bool>,
 ) -> Result<ServerConfig> {
     if runtime::is_running(&server_id).await {
         return Err(
@@ -783,12 +1069,63 @@ pub async fn install_modpack_file_v2<R: tauri::Runtime>(
     let mut config = read_config(&directory)
         .await?
         .context("local server configuration not found")?;
+    let soft = soft_override.unwrap_or(true);
+    let previous_manifest = storage::read_modpack_manifest(&directory);
 
-    let vpath = format!("/{}", relative_path.trim_start_matches('/'));
-    let file_path = storage::resolve(&directory, &vpath, false)?;
-    let mrpack_bytes = fs::read(&file_path)
-        .await
-        .context("uploaded .mrpack file not found")?;
+    let mut player_bytes = if let Some(ref rel) = player_pack_path {
+        let vpath = format!("/{}", rel.trim_start_matches('/'));
+        let file_path = storage::resolve(&directory, &vpath, false)?;
+        let bytes = fs::read(&file_path).await?;
+        let _ = fs::remove_file(&file_path).await;
+        Some(bytes)
+    } else {
+        None
+    };
+
+    let server_bytes = if let Some(ref rel) = server_pack_path {
+        let vpath = format!("/{}", rel.trim_start_matches('/'));
+        let file_path = storage::resolve(&directory, &vpath, false)?;
+        let bytes = fs::read(&file_path).await?;
+        let _ = fs::remove_file(&file_path).await;
+        Some(bytes)
+    } else {
+        None
+    };
+
+    if player_bytes.is_none()
+        && let (Some(pid), Some(fid)) = (cf_project_id, cf_file_id)
+    {
+        let ver = theseus::curseforge_browse::get_version(
+            &format!("cf-{pid}"),
+            &fid.to_string(),
+        )
+        .await?;
+        if !ver.file.launcher_download {
+            return Err(anyhow::anyhow!(
+                "This CurseForge modpack disables third-party downloads. Upload the modpack ZIP file manually."
+            )
+            .into());
+        }
+        let url = format!(
+            "https://edge.forgecdn.net/files/{}/{}/{}",
+            fid / 1000,
+            fid % 1000,
+            urlencoding::encode(&ver.file.file_name)
+        );
+        let http = loaders::client()?;
+        let (bytes, _, _) = loaders::download(&http, &url, loaders::MAX_MRPACK, None).await?;
+        player_bytes = Some(bytes);
+    }
+
+    if !soft {
+        loaders::reset_server_directory(&directory).await?;
+        fs::write(
+            directory.join("server.properties"),
+            storage::default_server_properties(&config),
+        )
+        .await?;
+        fs::write(directory.join("eula.txt"), "eula=true\n").await?;
+    }
 
     let loading_bar = theseus::init_loading(
         theseus::LoadingBarType::MinecraftDownload {
@@ -796,48 +1133,68 @@ pub async fn install_modpack_file_v2<R: tauri::Runtime>(
             instance_name: config.name.clone(),
         },
         100.0,
-        "Installing modpack...",
+        "Installing CurseForge modpack...",
     )
     .await
     .ok();
 
+    let display_filename = filename
+        .clone()
+        .unwrap_or_else(|| "curseforge-modpack.zip".to_string());
     let mut last_percent = 0.0f64;
-    let info = loaders::install_mrpack_bytes(&directory, mrpack_bytes, |frac, msg| {
-        let target = (frac * 100.0).clamp(last_percent, 100.0);
-        let delta = target - last_percent;
-        if delta >= 0.5 || target >= 100.0 {
-            if let Some(bar) = &loading_bar {
-                let _ = theseus::emit_loading(bar, delta, Some(msg));
+    let info = loaders::install_curseforge_pack_bytes(
+        &directory,
+        player_bytes,
+        server_bytes,
+        |frac, msg| {
+            let target = (frac * 100.0).clamp(last_percent, 100.0);
+            let delta = target - last_percent;
+            if delta >= 0.5 || target >= 100.0 {
+                if let Some(bar) = &loading_bar {
+                    let _ = theseus::emit_loading(bar, delta, Some(msg));
+                }
+                last_percent = target;
+                runtime::emit_ws(
+                    &app,
+                    &server_id,
+                    serde_json::json!({
+                        "event": "install-progress",
+                        "items": [{
+                            "world_id": "local-world",
+                            "id": "local-cf-modpack-install",
+                            "key": {
+                                "type": "curse_forge_modpack",
+                                "filename": display_filename,
+                            },
+                            "progress": target.min(99.0),
+                            "error": null,
+                        }]
+                    }),
+                );
             }
-            last_percent = target;
-            runtime::emit_ws(
-                &app,
-                &server_id,
-                serde_json::json!({
-                    "event": "install-progress",
-                    "items": [{
-                        "world_id": "local-world",
-                        "id": "local-modpack-install",
-                        "key": {
-                            "type": "modrinth_modpack",
-                            "project_id": "",
-                            "version_id": "",
-                        },
-                        "progress": (target / 100.0).min(0.99),
-                        "error": null,
-                    }]
-                }),
-            );
-        }
-    })
+        },
+    )
     .await?;
 
-    let _ = fs::remove_file(&file_path).await;
+    if !info.failed_files.is_empty() {
+        tracing::warn!(
+            server_id = %server_id,
+            count = info.failed_files.len(),
+            "Some modpack files failed to download: {:?}",
+            info.failed_files
+        );
+    }
+    if soft && !previous_manifest.files.is_empty() {
+        let next_set: HashSet<String> = info.installed_files.iter().cloned().collect();
+        loaders::remove_stale_modpack_files(&directory, &previous_manifest.files, &next_set).await;
+    }
+    let _ = storage::save_modpack_manifest(&directory, &info.installed_files);
 
-    if let Some(pack_name) = info.name.filter(|n| !n.trim().is_empty())
+    if let Some(ref pack_name) = info.name
+        && !pack_name.trim().is_empty()
         && config.name == "Local Minecraft Server"
     {
-        config.name = pack_name;
+        config.name = pack_name.clone();
     }
     config.version = info.game_version;
     config.loader = info.loader;
@@ -845,6 +1202,12 @@ pub async fn install_modpack_file_v2<R: tauri::Runtime>(
     config.java_major = info.java_major;
     config.modpack_project_id = None;
     config.modpack_version_id = None;
+    config.modpack_name = info.name.or_else(|| filename.clone());
+    config.modpack_source = Some("curseforge".to_string());
+    config.modpack_filename = filename;
+    config.modpack_cf_slug = cf_slug;
+    config.modpack_cf_project_id = cf_project_id;
+    config.modpack_cf_file_id = cf_file_id;
     config.intro_completed = true;
     storage::replace_file(
         &directory.join("noctrinth-server.json"),
@@ -867,48 +1230,6 @@ pub async fn check_network_v2(
         .context("local server configuration not found")?;
     let running = runtime::is_running(&server_id).await;
     Ok(upnp::check_network(config.port, running, try_map.unwrap_or(false)).await)
-}
-
-#[tauri::command]
-pub async fn status() -> Result<Option<ServerStatus>> {
-    match resolve_default_server().await {
-        Ok((id, dir)) => Ok(Some(build_status(&id, dir).await?)),
-        Err(_) => Ok(None),
-    }
-}
-
-#[tauri::command]
-pub async fn create(settings: CreateServer) -> Result<()> {
-    let _ = create_server_internal(settings).await?;
-    Ok(())
-}
-
-#[tauri::command]
-pub async fn start<R: tauri::Runtime>(app: AppHandle<R>) -> Result<()> {
-    let (id, _) = resolve_default_server().await?;
-    power(app, id, "start".to_string()).await
-}
-
-#[tauri::command]
-pub async fn stop<R: tauri::Runtime>(app: AppHandle<R>) -> Result<()> {
-    let (id, _) = resolve_default_server().await?;
-    power(app, id, "stop".to_string()).await
-}
-
-#[tauri::command]
-pub async fn send_command(text: String) -> Result<()> {
-    let (id, _) = resolve_default_server().await?;
-    send_command_v2(id, text).await
-}
-
-#[tauri::command]
-pub async fn set_loader<R: tauri::Runtime>(
-    app: AppHandle<R>,
-    loader: Loader,
-) -> Result<()> {
-    let (id, _) = resolve_default_server().await?;
-    let _ = change_loader_v2(app, id, loader, None, None).await?;
-    Ok(())
 }
 
 pub async fn shutdown() {

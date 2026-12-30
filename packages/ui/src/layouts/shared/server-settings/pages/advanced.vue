@@ -48,17 +48,6 @@
 							<label for="local-server-memory-mib" class="text-lg font-semibold text-contrast">
 								{{ formatMessage(messages.localMemoryTitle) }}
 							</label>
-							<Button
-								type="colored"
-								color="brand"
-								size="sm"
-								:loading="savingLocalMemory"
-								:disabled="!localMemoryChanged || localMemoryInvalid"
-								@click="saveLocalMemory"
-							>
-								<SaveIcon class="size-4" aria-hidden="true" />
-								{{ formatMessage(messages.saveMemoryButton) }}
-							</Button>
 						</div>
 						<div
 							class="card-surface flex flex-col gap-3 border-surface-5 p-4"
@@ -241,6 +230,17 @@
 							<SpinnerIcon class="h-6 w-6 animate-spin text-secondary" />
 						</div>
 					</div>
+					<div v-if="isLocalServer" class="flex flex-wrap gap-2">
+						<Button size="sm" type="outlined" @click="applyJvmPreset('default')">
+							{{ formatMessage(messages.jvmPresetDefault) }}
+						</Button>
+						<Button size="sm" type="outlined" @click="applyJvmPreset('aikar')">
+							{{ formatMessage(messages.jvmPresetAikar) }}
+						</Button>
+						<Button size="sm" type="outlined" @click="applyJvmPreset('zgc')">
+							{{ formatMessage(messages.jvmPresetZgc) }}
+						</Button>
+					</div>
 					<span> {{ formatMessage(hostingMessages.commandDescription) }} </span>
 				</div>
 
@@ -288,8 +288,22 @@
 					<span> {{ formatMessage(hostingMessages.javaDescription) }} </span>
 				</div>
 
-				<!-- Java runtime section -->
-				<div class="flex flex-col gap-2.5">
+				<!-- Custom Java executable path (local servers) / Java runtime vendor (cloud) -->
+				<div v-if="isLocalServer" class="flex flex-col gap-2.5">
+					<label for="local-java-path" class="text-lg font-semibold text-contrast">
+						{{ formatMessage(messages.localJavaPathTitle) }}
+					</label>
+					<Input
+						id="local-java-path"
+						v-model="localJavaPath"
+						wrapper-class="w-full max-w-xl"
+						:placeholder="formatMessage(messages.localJavaPathPlaceholder)"
+					/>
+					<span class="text-sm text-secondary">
+						{{ formatMessage(messages.localJavaPathDescription) }}
+					</span>
+				</div>
+				<div v-else class="flex flex-col gap-2.5">
 					<div class="flex flex-col gap-2">
 						<span class="text-lg font-semibold text-contrast">{{
 							formatMessage(hostingMessages.runtime)
@@ -319,8 +333,10 @@
 		</div>
 		<SaveBanner
 			:is-visible="!!hasUnsavedChanges || isPending"
+			:has-errors="isLocalServer && localMemoryInvalid"
 			:server-id="serverId"
 			:is-updating="isPending"
+			:restart="isLocalServer"
 			:save="saveStartup"
 			:reset="resetStartup"
 		/>
@@ -336,7 +352,6 @@ import {
 	EyeOffIcon,
 	FolderOpenIcon,
 	RefreshCwIcon,
-	SaveIcon,
 	SpinnerIcon,
 	UpdatedIcon,
 } from '@modrinth/assets'
@@ -420,6 +435,31 @@ const messages = defineMessages({
 		id: 'servers.settings.advanced.local.memory.saved-title',
 		defaultMessage: 'Memory limit updated',
 	},
+	localJavaPathTitle: {
+		id: 'servers.settings.advanced.local.java-path.title',
+		defaultMessage: 'Custom Java executable (optional)',
+	},
+	localJavaPathPlaceholder: {
+		id: 'servers.settings.advanced.local.java-path.placeholder',
+		defaultMessage: 'Leave empty to use launcher-managed Java automatically',
+	},
+	localJavaPathDescription: {
+		id: 'servers.settings.advanced.local.java-path.description',
+		defaultMessage:
+			'Full path to a specific java / javaw executable if you want to override the auto-selected JRE.',
+	},
+	jvmPresetDefault: {
+		id: 'servers.settings.advanced.local.jvm-preset.default',
+		defaultMessage: 'Default flags',
+	},
+	jvmPresetAikar: {
+		id: 'servers.settings.advanced.local.jvm-preset.aikar',
+		defaultMessage: "Aikar's Flags (G1GC)",
+	},
+	jvmPresetZgc: {
+		id: 'servers.settings.advanced.local.jvm-preset.zgc',
+		defaultMessage: 'Generational ZGC (Java 21+)',
+	},
 })
 
 const isLocalServer = computed(() => serverId.startsWith('local-'))
@@ -432,10 +472,14 @@ const localHelper = client.archon.servers_v0 as unknown as {
 		port: number
 		allowNetwork: boolean
 		javaMajor: number
+		javaPath?: string | null
 		lanIp: string | null
 		running: boolean
 	}>
-	updateLocalConfig?: (id: string, patch: { memoryMib?: number }) => Promise<void>
+	updateLocalConfig?: (
+		id: string,
+		patch: { memoryMib?: number; javaPath?: string },
+	) => Promise<void>
 }
 
 const { data: localConfig, refetch: refetchLocalConfig } = useQuery({
@@ -445,7 +489,7 @@ const { data: localConfig, refetch: refetchLocalConfig } = useQuery({
 })
 
 const localMemoryMib = ref<number>(2048)
-const savingLocalMemory = ref(false)
+const localJavaPath = ref<string>('')
 const localMaxMemoryMib = computed(() => Math.max(2048, localConfig.value?.maxMemoryMib ?? 8192))
 
 watch(
@@ -453,6 +497,7 @@ watch(
 	(cfg) => {
 		if (cfg) {
 			localMemoryMib.value = cfg.memoryMib
+			localJavaPath.value = cfg.javaPath ?? ''
 		}
 	},
 	{ immediate: true },
@@ -460,6 +505,11 @@ watch(
 
 const localMemoryChanged = computed(
 	() => localConfig.value !== undefined && localMemoryMib.value !== localConfig.value.memoryMib,
+)
+const localJavaPathChanged = computed(
+	() =>
+		localConfig.value !== undefined &&
+		localJavaPath.value.trim() !== (localConfig.value.javaPath ?? '').trim(),
 )
 const localMemoryInvalid = computed(
 	() =>
@@ -472,28 +522,14 @@ function openLocalFolder() {
 	void localHelper.openLocalFolder?.(serverId)
 }
 
-async function saveLocalMemory() {
-	if (savingLocalMemory.value || localMemoryInvalid.value) return
-	savingLocalMemory.value = true
-	try {
-		await localHelper.updateLocalConfig?.(serverId, { memoryMib: localMemoryMib.value })
-		await Promise.all([
-			refetchLocalConfig(),
-			queryClient.invalidateQueries({ queryKey: ['servers', 'detail', serverId] }),
-			queryClient.invalidateQueries({ queryKey: ['servers', 'v1', 'detail', serverId] }),
-		])
-		addNotification({
-			type: 'success',
-			title: formatMessage(messages.saveMemorySuccessTitle),
-		})
-	} catch (error) {
-		addNotification({
-			type: 'error',
-			title: formatMessage(messages.localMemoryTitle),
-			text: error instanceof Error ? error.message : String(error),
-		})
-	} finally {
-		savingLocalMemory.value = false
+function applyJvmPreset(preset: 'default' | 'aikar' | 'zgc') {
+	if (preset === 'default') {
+		startupCommand.value = ''
+	} else if (preset === 'aikar') {
+		startupCommand.value =
+			'-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1'
+	} else {
+		startupCommand.value = '-XX:+UseZGC -XX:+ZGenerational -XX:+AlwaysPreTouch'
 	}
 }
 
@@ -671,6 +707,10 @@ function syncFormFromData() {
 	startupCommand.value = savedStartupCommand.value
 	javaVersion.value = savedJavaVersion.value
 	jreVendor.value = savedJreVendor.value
+	if (localConfig.value) {
+		localMemoryMib.value = localConfig.value.memoryMib
+		localJavaPath.value = localConfig.value.javaPath ?? ''
+	}
 }
 
 watch(
@@ -687,18 +727,35 @@ const hasUnsavedChanges = computed(
 	() =>
 		startupCommand.value !== savedStartupCommand.value ||
 		javaVersion.value !== savedJavaVersion.value ||
-		jreVendor.value !== savedJreVendor.value,
+		(!isLocalServer.value && jreVendor.value !== savedJreVendor.value) ||
+		(isLocalServer.value && (localMemoryChanged.value || localJavaPathChanged.value)),
 )
 
-const { mutate: saveStartupMutation, isPending } = useMutation({
-	mutationFn: () =>
-		client.archon.options_v1.patchStartup(serverId, worldId.value!, {
+const { mutateAsync: saveStartupMutation, isPending } = useMutation({
+	mutationFn: async () => {
+		await client.archon.options_v1.patchStartup(serverId, worldId.value!, {
 			startup_command: startupCommand.value || null,
 			java_version: javaVersion.value ?? null,
 			jre_vendor: jreVendor.value ?? null,
-		}),
+		})
+		if (isLocalServer.value && (localMemoryChanged.value || localJavaPathChanged.value)) {
+			await localHelper.updateLocalConfig?.(serverId, {
+				...(localMemoryChanged.value ? { memoryMib: localMemoryMib.value } : {}),
+				...(localJavaPathChanged.value ? { javaPath: localJavaPath.value.trim() } : {}),
+			})
+		}
+	},
 	onSuccess: async () => {
-		await queryClient.invalidateQueries({ queryKey: startupQueryKey.value })
+		await Promise.all([
+			queryClient.invalidateQueries({ queryKey: startupQueryKey.value }),
+			...(isLocalServer.value
+				? [
+						refetchLocalConfig(),
+						queryClient.invalidateQueries({ queryKey: ['servers', 'detail', serverId] }),
+						queryClient.invalidateQueries({ queryKey: ['servers', 'v1', 'detail', serverId] }),
+					]
+				: []),
+		])
 		syncFormFromData()
 		addNotification({
 			type: 'success',
@@ -711,14 +768,15 @@ const { mutate: saveStartupMutation, isPending } = useMutation({
 		addNotification({
 			type: 'error',
 			title: 'Failed to update server arguments',
-			text: 'Please try again later.',
+			text: error instanceof Error ? error.message : 'Please try again later.',
 		})
 	},
 })
 
-function saveStartup() {
-	if (!canUseAdvancedSettings.value) return
-	saveStartupMutation()
+async function saveStartup() {
+	if (!canUseAdvancedSettings.value) return false
+	if (isLocalServer.value && localMemoryInvalid.value) return false
+	await saveStartupMutation()
 }
 
 function resetStartup() {

@@ -282,8 +282,11 @@ import {
 	FolderOpenIcon,
 	HammerIcon,
 	LoaderCircleIcon,
+	PlayIcon,
 	PlusIcon,
+	RotateCounterClockwiseIcon,
 	SearchIcon,
+	StopCircleIcon,
 	TrashIcon,
 } from '@modrinth/assets'
 import {
@@ -347,6 +350,18 @@ const messages = defineMessages({
 	openLocalFolderButton: {
 		id: 'servers.manage.local.open-folder.button',
 		defaultMessage: 'Open folder',
+	},
+	startLocalServerButton: {
+		id: 'servers.manage.local.start.button',
+		defaultMessage: 'Start server',
+	},
+	stopLocalServerButton: {
+		id: 'servers.manage.local.stop.button',
+		defaultMessage: 'Stop server',
+	},
+	restartLocalServerButton: {
+		id: 'servers.manage.local.restart.button',
+		defaultMessage: 'Restart server',
 	},
 	deleteLocalServerTitle: {
 		id: 'servers.manage.local.delete.title',
@@ -501,7 +516,41 @@ function handleServerContextMenu(event: MouseEvent, server: Archon.Servers.v0.Se
 	if (!server.server_id.startsWith('local-')) return
 	event.preventDefault()
 	event.stopPropagation()
+	const isOnline = Boolean((server as Archon.Servers.v0.Server & { online?: boolean }).online)
+	const powerAction = (action: 'Start' | 'Stop' | 'Restart') => {
+		void client.archon.servers_v0
+			.power(server.server_id, action)
+			.then(() => queryClient.invalidateQueries({ queryKey: ['servers'] }))
+			.catch((error) => handleError(error))
+	}
 	void serverContextMenu.value?.open(event, [
+		...(!server.flows?.intro
+			? isOnline
+				? [
+						{
+							id: 'stop-local-server',
+							label: formatMessage(messages.stopLocalServerButton),
+							icon: StopCircleIcon,
+							action: () => powerAction('Stop'),
+						},
+						{
+							id: 'restart-local-server',
+							label: formatMessage(messages.restartLocalServerButton),
+							icon: RotateCounterClockwiseIcon,
+							action: () => powerAction('Restart'),
+						},
+						{ type: 'divider' as const },
+					]
+				: [
+						{
+							id: 'start-local-server',
+							label: formatMessage(messages.startLocalServerButton),
+							icon: PlayIcon,
+							action: () => powerAction('Start'),
+						},
+						{ type: 'divider' as const },
+					]
+			: []),
 		{
 			id: 'open-local-folder',
 			label: formatMessage(messages.openLocalFolderButton),

@@ -151,7 +151,6 @@
 				</Transition>
 			</div>
 		</Motion>
-		<NotificationsIndicator />
 	</div>
 </template>
 
@@ -184,7 +183,6 @@ import { useRouter } from 'vue-router'
 import AppUpdateButton from '@/components/ui/app-update-button/index.vue'
 import DownloadManager from '@/components/ui/download-manager/index.vue'
 import { useAppEvent } from '@/composables/use-app-event'
-import NotificationsIndicator from '@/features/notifications/NotificationsIndicator.vue'
 import { get_many as getInstances } from '@/helpers/instance'
 import { get_all as getRunningProcesses, kill as killProcess } from '@/helpers/process'
 import type { LoadingBar } from '@/helpers/state'
@@ -481,23 +479,28 @@ async function refreshLoadingBars() {
 
 	currentLoadingBars.value = Object.values(bars)
 		.map(formatLoadingBars)
-		.filter(
-			(bar) =>
-				bar?.bar_type?.type !== 'launcher_update' &&
-				![
-					'java_download',
-					'pack_file_download',
-					'pack_download',
-					'minecraft_download',
-					'copy_instance',
-				].includes(bar?.bar_type?.type ?? ''),
-		)
+		.filter((bar) => {
+			const type = bar?.bar_type?.type ?? ''
+			if (type === 'launcher_update') return false
+			if (type === 'minecraft_download' && bar?.bar_type?.instance_id?.startsWith('local-')) {
+				return true
+			}
+			return ![
+				'java_download',
+				'pack_file_download',
+				'pack_download',
+				'minecraft_download',
+				'copy_instance',
+			].includes(type)
+		})
 
 	const instanceIds = Array.from(
 		new Set(
 			currentLoadingBars.value
 				.map((bar) => bar.bar_type?.instance_id)
-				.filter((instanceId): instanceId is string => !!instanceId),
+				.filter(
+					(instanceId): instanceId is string => !!instanceId && !instanceId.startsWith('local-'),
+				),
 		),
 	)
 	const instances = instanceIds.length

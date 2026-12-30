@@ -2426,11 +2426,41 @@
   "hosting.settings.auto-restart-on-crash.title": {
     "defaultMessage": "Restart on crash"
   },
+  "hosting.settings.info.directory": {
+    "defaultMessage": "Directory"
+  },
+  "hosting.settings.info.hostname": {
+    "defaultMessage": "Hostname"
+  },
+  "hosting.settings.info.node": {
+    "defaultMessage": "Node"
+  },
+  "hosting.settings.info.open-folder": {
+    "defaultMessage": "Open folder"
+  },
+  "hosting.settings.info.server-id": {
+    "defaultMessage": "Server ID"
+  },
+  "hosting.settings.info.server-specs": {
+    "defaultMessage": "Server specs"
+  },
+  "hosting.settings.properties.command-blocks": {
+    "defaultMessage": "Enable command blocks"
+  },
   "hosting.settings.properties.motd-profanity": {
     "defaultMessage": "Due to Minecraft Usage Guidelines, your server's MOTD cannot contain profanity. Detected: “{value}”."
   },
   "hosting.settings.properties.motd-profanity-save-error": {
     "defaultMessage": "Due to Minecraft Usage Guidelines, your server's MOTD cannot contain profanity. Detected: “{value}”"
+  },
+  "hosting.settings.properties.online-mode": {
+    "defaultMessage": "Online mode (Mojang authentication)"
+  },
+  "hosting.settings.properties.online-mode.description": {
+    "defaultMessage": "Disable to allow offline, Ely.by, or custom Yggdrasil accounts to join."
+  },
+  "hosting.settings.properties.pvp": {
+    "defaultMessage": "PvP (Player vs Player)"
   },
   "hosting.settings.update-channel": {
     "defaultMessage": "Update channel"
@@ -7568,6 +7598,9 @@
   "servers.listing.copy-id-label": {
     "defaultMessage": "Copy ID"
   },
+  "servers.listing.local-badge": {
+    "defaultMessage": "This PC"
+  },
   "servers.listing.manage-billing-label": {
     "defaultMessage": "Manage billing"
   },
@@ -7726,6 +7759,15 @@
   },
   "servers.manage.local.open-folder.button": {
     "defaultMessage": "Open folder"
+  },
+  "servers.manage.local.restart.button": {
+    "defaultMessage": "Restart server"
+  },
+  "servers.manage.local.start.button": {
+    "defaultMessage": "Start server"
+  },
+  "servers.manage.local.stop.button": {
+    "defaultMessage": "Stop server"
   },
   "servers.manage.lock-server": {
     "defaultMessage": "Lock server"
@@ -8231,6 +8273,24 @@
   "servers.settings.advanced.local.folder.title": {
     "defaultMessage": "Server folder"
   },
+  "servers.settings.advanced.local.java-path.description": {
+    "defaultMessage": "Full path to a specific java / javaw executable if you want to override the auto-selected JRE."
+  },
+  "servers.settings.advanced.local.java-path.placeholder": {
+    "defaultMessage": "Leave empty to use launcher-managed Java automatically"
+  },
+  "servers.settings.advanced.local.java-path.title": {
+    "defaultMessage": "Custom Java executable (optional)"
+  },
+  "servers.settings.advanced.local.jvm-preset.aikar": {
+    "defaultMessage": "Aikar's Flags (G1GC)"
+  },
+  "servers.settings.advanced.local.jvm-preset.default": {
+    "defaultMessage": "Default flags"
+  },
+  "servers.settings.advanced.local.jvm-preset.zgc": {
+    "defaultMessage": "Generational ZGC (Java 21+)"
+  },
   "servers.settings.advanced.local.memory.description": {
     "defaultMessage": "Maximum RAM allocated to this local server (up to {max} MiB). Restart the server after changing."
   },
@@ -8293,6 +8353,9 @@
   },
   "servers.settings.network.local.addresses.title": {
     "defaultMessage": "Connection addresses"
+  },
+  "servers.settings.network.local.cgnat-warning": {
+    "defaultMessage": "Your ISP appears to use CGNAT (carrier-grade NAT / private WAN IP). UPnP port forwarding will not be reachable from the internet — use a tunnel such as playit.gg, Radmin VPN, or ZeroTier."
   },
   "servers.settings.network.local.check-button": {
     "defaultMessage": "Check port & UPnP"
@@ -8422,6 +8485,18 @@
   },
   "servers.setup.onboarding.invite.unavailable": {
     "defaultMessage": "Invite link unavailable"
+  },
+  "servers.setup.onboarding.local.step.play.description": {
+    "defaultMessage": "Join directly from your library, share over your local network (LAN), or enable UPnP in Network settings."
+  },
+  "servers.setup.onboarding.local.step.play.title": {
+    "defaultMessage": "Play locally or with friends"
+  },
+  "servers.setup.onboarding.local.welcome.description": {
+    "defaultMessage": "Host a Minecraft server right on your PC. Follow these steps to pick your software and start playing."
+  },
+  "servers.setup.onboarding.local.welcome.title": {
+    "defaultMessage": "Set up your local server"
   },
   "servers.setup.onboarding.setup-server.button": {
     "defaultMessage": "Setup server"

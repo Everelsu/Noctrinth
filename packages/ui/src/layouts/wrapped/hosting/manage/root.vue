@@ -917,7 +917,6 @@ watch(
 )
 
 const navLinks = computed<Tab[]>(() => {
-	const isLocal = props.serverId.startsWith('local-')
 	const tabs: Tab[] = [
 		{
 			label: formatMessage(hostingMessages.overview),
@@ -925,16 +924,12 @@ const navLinks = computed<Tab[]>(() => {
 			icon: LayoutTemplateIcon,
 			subpages: [],
 		},
-	]
-	if (!isLocal) {
-		tabs.push({
+		{
 			label: formatMessage(hostingMessages.play),
 			href: `/hosting/manage/${props.serverId}/play`,
 			icon: PlayIcon,
 			subpages: [],
-		})
-	}
-	tabs.push(
+		},
 		{
 			label: formatMessage(hostingMessages.content),
 			href: `/hosting/manage/${props.serverId}/content`,
@@ -953,15 +948,13 @@ const navLinks = computed<Tab[]>(() => {
 			icon: DatabaseBackupIcon,
 			subpages: [],
 		},
-	)
-	if (!isLocal) {
-		tabs.push({
+		{
 			label: formatMessage(hostingMessages.access),
 			href: `/hosting/manage/${props.serverId}/access`,
 			icon: UsersIcon,
 			subpages: [],
-		})
-	}
+		},
+	]
 	tabs.push(...props.additionalTabs)
 	return tabs
 })

@@ -45,6 +45,7 @@ import { serverDetailQueryOptions } from '#ui/composables/server-queries'
 import { useServerProject } from '#ui/composables/use-server-project'
 import { injectModrinthClient, injectNotificationManager } from '#ui/providers'
 import { formatLoaderLabel } from '#ui/utils/loaders'
+import { getHostingServerAddress } from '#ui/utils/servers'
 
 const props = defineProps<{
 	serverId: string
@@ -72,9 +73,10 @@ const { data: server } = useQuery(computed(() => serverDetailQueryOptions(client
 const serverPreferences = useServerPreferences(props.serverId)
 const { data: serverProject } = useServerProject(computed(() => server.value?.upstream ?? null))
 
-const serverAddress = computed(() =>
-	server.value?.net?.domain ? `${server.value.net.domain}.modrinth.gg` : null,
-)
+const serverAddress = computed(() => {
+	const addr = getHostingServerAddress(server.value?.net)
+	return addr || null
+})
 const serverProjectLink = computed(() => {
 	if (!serverProject.value) return ''
 	return `/project/${serverProject.value.slug ?? serverProject.value.id}`

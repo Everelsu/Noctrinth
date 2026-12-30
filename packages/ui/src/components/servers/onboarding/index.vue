@@ -141,8 +141,24 @@ async function onCreate(config: CreationFlowContextValue) {
 		return
 	}
 
-	flow.inviteActive.value = true
 	const navigateToOverview = () => navigateAndWaitForPage(`/hosting/manage/${request.serverId}`)
+	if (request.serverId.startsWith('local-')) {
+		config.navigating.value = true
+		try {
+			introCompletion = dismissServerIntro.mutateAsync(request.serverId).then(() => {})
+			await introCompletion
+			modalRef.value?.hide()
+			await navigateToOverview()
+		} catch (error) {
+			handleError(error as Error)
+		} finally {
+			config.navigating.value = false
+			config.loading.value = false
+		}
+		return
+	}
+
+	flow.inviteActive.value = true
 	config.navigating.value = true
 	config.showInvite(request.serverId, request.worldId, request.siteUrl, () => {
 		introCompletion = dismissServerIntro.mutateAsync(request.serverId).then(() => {})

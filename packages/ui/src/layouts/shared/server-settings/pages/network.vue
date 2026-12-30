@@ -141,6 +141,12 @@
 							</span>
 							<CopyCode :text="externalAddress" />
 						</div>
+						<div
+							v-if="localNetworkCheck?.cgnatSuspected"
+							class="rounded-xl border border-solid border-orange bg-highlight-orange p-3 text-sm text-primary"
+						>
+							{{ formatMessage(localNetworkMessages.cgnatWarning) }}
+						</div>
 
 						<div
 							v-if="localNetworkCheck"
@@ -598,6 +604,11 @@ const localNetworkMessages = defineMessages({
 		id: 'servers.settings.network.local.saved-title',
 		defaultMessage: 'Network settings saved',
 	},
+	cgnatWarning: {
+		id: 'servers.settings.network.local.cgnat-warning',
+		defaultMessage:
+			'Your ISP appears to use CGNAT (carrier-grade NAT / private WAN IP). UPnP port forwarding will not be reachable from the internet — use a tunnel such as playit.gg, Radmin VPN, or ZeroTier.',
+	},
 })
 
 const localNetHelper = client.archon.servers_v0 as unknown as {
@@ -622,6 +633,8 @@ const localNetHelper = client.archon.servers_v0 as unknown as {
 	) => Promise<{
 		lanIp: string | null
 		externalIp: string | null
+		publicIp?: string | null
+		cgnatSuspected?: boolean
 		upnpAvailable: boolean
 		upnpMapped: boolean
 		portAvailable: boolean
@@ -643,6 +656,8 @@ const checkingLocalNetwork = ref(false)
 const localNetworkCheck = ref<{
 	lanIp: string | null
 	externalIp: string | null
+	publicIp?: string | null
+	cgnatSuspected?: boolean
 	upnpAvailable: boolean
 	upnpMapped: boolean
 	portAvailable: boolean
@@ -673,7 +688,7 @@ const lanAddress = computed(() => {
 })
 
 const externalAddress = computed(() => {
-	const ip = localNetworkCheck.value?.externalIp
+	const ip = localNetworkCheck.value?.publicIp || localNetworkCheck.value?.externalIp
 	if (!ip) return null
 	const port = localPort.value ?? 25565
 	return port === 25565 ? ip : `${ip}:${port}`
@@ -760,6 +775,7 @@ const {
 } = useQuery({
 	queryKey: ['servers', 'allocations', serverId] as const,
 	queryFn: () => client.archon.servers_v0.getAllocations(serverId),
+	enabled: computed(() => !isLocalServer.value),
 })
 const allocations = allocationsData
 

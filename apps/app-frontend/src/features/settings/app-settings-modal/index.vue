@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+	BookOpenIcon,
 	CodeIcon,
 	CoffeeIcon,
 	CurseForgeIcon,
@@ -39,6 +40,7 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import NoctrinthIcon from '@/assets/noctrinth-icon.svg?component'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { troubleshootingMessages } from '@/features/debug-info/messages'
+import { guideMessages } from '@/features/guides/guide-messages'
 import type { InstanceDefaultsTab } from '@/features/settings/settings-actions'
 import type { SettingsField, SettingsTabEntry } from '@/features/settings/settings-search'
 import { appSettingsKeys, appSettingsQueryOptions, set } from '@/helpers/settings.ts'
@@ -64,6 +66,9 @@ const BehaviorSettings = defineAsyncComponent(
 )
 const ChangelogSettings = defineAsyncComponent(
 	() => import('@/features/settings/display/ChangelogSettings.vue'),
+)
+const GuidesSettings = defineAsyncComponent(
+	() => import('@/features/settings/display/GuidesSettings.vue'),
 )
 const FeatureFlagSettings = defineAsyncComponent(
 	() => import('@/features/settings/display/feature-flag-settings.vue'),
@@ -180,6 +185,12 @@ const tabs = [
 		category: tabCategories.display,
 		icon: NewspaperIcon,
 		content: ChangelogSettings,
+	},
+	{
+		name: guideMessages.hubHeader,
+		category: tabCategories.display,
+		icon: BookOpenIcon,
+		content: GuidesSettings,
 	},
 	{
 		name: commonSettingsMessages.featureFlags,

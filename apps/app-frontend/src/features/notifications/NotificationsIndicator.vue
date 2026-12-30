@@ -1,26 +1,24 @@
 <template>
-	<div
-		v-if="userId"
-		class="flex shrink-0 items-center justify-center transition-[width,margin,opacity] duration-200 ease-out"
-		:class="
-			isOpen || unreadCount > 0
-				? 'ml-0 w-9 overflow-visible opacity-100'
-				: '-ml-2 w-0 overflow-hidden opacity-0 pointer-events-none group-hover/titlebar:ml-0 group-hover/titlebar:w-9 group-hover/titlebar:overflow-visible group-hover/titlebar:opacity-100 group-hover/titlebar:pointer-events-auto focus-within:ml-0 focus-within:w-9 focus-within:overflow-visible focus-within:opacity-100 focus-within:pointer-events-auto'
-		"
-	>
+	<div v-if="userId" class="flex flex-col">
 		<TeleportPopoutMenu
 			ref="notificationsPopout"
+			v-tooltip.right="formatMessage(messages.label)"
 			type="quiet"
+			size="xl"
 			icon-only
-			placement="bottom-end"
+			placement="right-end"
+			:distance="4"
 			:label="formatMessage(messages.label)"
-			:tooltip="formatMessage(messages.label)"
 			@open="handlePopoutOpen"
 			@close="handlePopoutClose"
 		>
 			<template #trigger>
 				<div class="relative flex items-center justify-center">
-					<BellIcon aria-hidden="true" class="size-[18px]" />
+					<BellIcon
+						aria-hidden="true"
+						class="size-5"
+						:class="unreadCount > 0 || isOpen ? 'text-contrast' : 'text-secondary'"
+					/>
 					<span
 						v-if="unreadCount > 0"
 						class="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold leading-none text-brand-inverted"

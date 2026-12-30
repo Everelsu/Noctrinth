@@ -235,7 +235,7 @@ watch(
 			if (returnTo) await router.replace(returnTo).catch(() => undefined)
 			await nextTick()
 			if (!cancelled && !hubOpen.value) {
-				const fallback = document.querySelector<HTMLElement>('[data-guide="nav-guides"]')
+				const fallback = document.querySelector<HTMLElement>('[data-guide="nav-settings"]')
 				const returnFocus = focus?.isConnected && focus !== document.body ? focus : fallback
 				returnFocus?.focus({ preventScroll: true })
 			}

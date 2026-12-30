@@ -42,6 +42,38 @@ export interface NoctrinthVersionEntry {
 
 export const NOCTRINTH_CHANGELOG: NoctrinthVersionEntry[] = [
 	{
+		version: '0.25.1+3',
+		date: '2026-12-31T00:00:00+09:00',
+		body: `Primarily a bug-fix release addressing project pages, dependency installation, and CurseForge/FTB navigation, along with early improvements to Plugins v2 and local servers (WIP).
+
+### Fixed
+- Restored the Creators, Compatibility, and Details sections in the project sidebar that had gone missing on Modrinth project pages.
+- Fixed organization, user profile, and modpack links opening in an external browser instead of inside the launcher.
+- Restored automatic installation of required Modrinth dependencies when adding mods to an instance.
+- Fixed missing install target headers and double horizontal scrollbars on CurseForge project pages, as well as sidebar flashes when switching to CurseForge and FTB projects.
+
+### Changed
+- Moved Interactive Guides into Settings and relocated the Notifications indicator into the left navigation rail above Settings so it no longer shifts top-bar controls.
+- Upgraded the Plugins system to v2 (full-access WebView ES modules, intercepting hooks, configurable themes with sliders/colours/presets, static package analyzer, and Dev Hot-Reload).
+- Continued work-in-progress improvements to Local Minecraft Servers (LAN IP detection, download progress bar visibility, Files toolbar alignment, Backup restore button width, and an Open folder button in Server Info).
+
+- Yeah, it took me a long time to put out this release.`,
+		body_ru: `В основном багфикс-релиз: исправлены страницы проектов, установка зависимостей и навигация по CurseForge/FTB, а также добавлены первые улучшения Плагинов v2 и локальных серверов (WIP).
+
+### Исправлено
+- Возвращены пропавшие секции «Авторы», «Совместимость» и «Детали» в боковой панели на страницах проектов Modrinth.
+- Исправлены ссылки на организации, профили пользователей и модпаки — теперь они снова открываются внутри лаунчера, а не во внешнем браузере.
+- Восстановлена автоматическая установка обязательных зависимостей Modrinth при добавлении модов в сборку.
+- Исправлены отсутствующая шапка целевой сборки и двойной скроллбар на страницах CurseForge, а также мелькание стандартной боковой панели при переходе на проекты CurseForge и FTB.
+
+### Изменено
+- Интерактивные гайды перенесены в Настройки, а индикатор уведомлений перемещён в левую панель навигации над Настройками, чтобы больше не сдвигать элементы верхней панели.
+- Система плагинов обновлена до v2 (прямые WebView ES-модули с полным доступом, перехватывающие хуки, конфигурируемые темы со слайдерами/цветами/пресетами, статический анализатор локальных пакетов и Dev Hot-Reload).
+- Продолжена доработка локальных серверов Minecraft (WIP): исправлено определение локального IP, отображение установки в загрузках лаунчера, выравнивание панели файлов, ширина кнопки восстановления бэкапа и добавлена кнопка открытия папки в «Сведениях».
+
+- Да я долго выпускал этот релиз`,
+	},
+	{
 		version: '0.25.1+2',
 		date: '2026-12-26T00:00:00+09:00',
 		body: `### Added
